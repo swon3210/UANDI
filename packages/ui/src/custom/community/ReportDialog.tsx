@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { Button } from '../../components/button';
 import {
   Dialog,
@@ -14,13 +15,6 @@ import { Label } from '../../components/label';
 import { RadioGroup, RadioGroupItem } from '../../components/radio-group';
 
 export type ReportReason = 'spam' | 'inappropriate' | 'copyright' | 'other';
-
-export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
-  spam: '스팸',
-  inappropriate: '부적절',
-  copyright: '저작권',
-  other: '기타',
-};
 
 const REPORT_REASONS: ReportReason[] = ['spam', 'inappropriate', 'copyright', 'other'];
 
@@ -39,16 +33,15 @@ export function ReportDialog({
   isPending,
   defaultReason = 'inappropriate',
 }: ReportDialogProps) {
+  const t = useTranslations('ui.community.report');
   const [reason, setReason] = useState<ReportReason>(defaultReason);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent data-testid="community-report-dialog">
         <DialogHeader>
-          <DialogTitle>이 글을 신고할까요?</DialogTitle>
-          <DialogDescription>
-            관리자가 검토한 후 부적절한 글은 숨김 처리해요. 신고는 익명으로 접수돼요.
-          </DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <RadioGroup
           value={reason}
@@ -57,27 +50,19 @@ export function ReportDialog({
         >
           {REPORT_REASONS.map((r) => (
             <div key={r} className="flex items-center gap-2">
-              <RadioGroupItem
-                id={`report-reason-${r}`}
-                value={r}
-                aria-label={REPORT_REASON_LABELS[r]}
-              />
+              <RadioGroupItem id={`report-reason-${r}`} value={r} aria-label={t(`reasons.${r}`)} />
               <Label htmlFor={`report-reason-${r}`} className="cursor-pointer">
-                {REPORT_REASON_LABELS[r]}
+                {t(`reasons.${r}`)}
               </Label>
             </div>
           ))}
         </RadioGroup>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={isPending}>
-            취소
+            {t('cancel')}
           </Button>
-          <Button
-            variant="destructive"
-            onClick={() => onSubmit(reason)}
-            disabled={isPending}
-          >
-            {isPending ? '제출 중...' : '신고'}
+          <Button variant="destructive" onClick={() => onSubmit(reason)} disabled={isPending}>
+            {isPending ? t('submitting') : t('submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

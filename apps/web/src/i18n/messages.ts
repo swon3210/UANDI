@@ -21,6 +21,7 @@ export const MESSAGE_NAMESPACES = [
   'cashbook',
   'photos',
   'outer',
+  'community',
 ] as const;
 export type MessageNamespace = (typeof MESSAGE_NAMESPACES)[number];
 

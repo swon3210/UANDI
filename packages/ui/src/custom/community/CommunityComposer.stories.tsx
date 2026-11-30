@@ -38,7 +38,9 @@ function Harness({
 
   return (
     <div className="min-h-[600px] bg-background p-4">
-      <Button onClick={() => setOpen(true)}>{mode === 'edit' ? '글 수정 열기' : '글쓰기 열기'}</Button>
+      <Button onClick={() => setOpen(true)}>
+        {mode === 'edit' ? '글 수정 열기' : '글쓰기 열기'}
+      </Button>
       {last ? (
         <p className="mt-4 text-sm text-muted-foreground">
           제출됨: 본문 {last.body.length}자 / 이미지{' '}

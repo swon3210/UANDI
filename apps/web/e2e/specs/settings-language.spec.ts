@@ -41,6 +41,9 @@ test.describe('설정 — 언어', () => {
     await page.getByTestId('sidebar-trigger').click();
     await expect(page.getByTestId('app-sidebar')).toContainText('Budget');
     await page.keyboard.press('Escape');
+    // 사이드바가 닫히며 history 를 정리하는 동안 이동하면 goto 가 ERR_ABORTED 로 끊긴다
+    await expect(page.getByTestId('app-sidebar')).toBeHidden();
+    await page.waitForLoadState('networkidle');
 
     // 가계부 내역·카테고리 설정도 영어다 (Phase 2 2차 추출 범위)
     await page.goto('/inner/cashbook/history');
@@ -55,6 +58,16 @@ test.describe('설정 — 언어', () => {
     await expect(page.getByTestId('outer-allocation-header')).toContainText('Asset allocation');
     await expect(page.getByTestId('allocation-row-realEstate')).toContainText('Real estate');
     await expect(page.getByTestId('allocation-save')).toHaveText('Save');
+
+    // 커뮤니티도 영어다 (Phase 2 6차 추출 범위, packages/ui 글쓰기 시트 포함)
+    await page.goto('/community');
+    await expect(page.getByTestId('community-header')).toContainText('Community');
+    await page.getByTestId('community-write').click();
+    await expect(page.getByTestId('community-composer')).toContainText('New post');
+    await expect(page.getByTestId('composer-body')).toHaveAttribute(
+      'placeholder',
+      "What's been happening?"
+    );
   });
 
   test('쿠키가 지워져도(새 기기) users.locale 로 영어가 복원된다', async ({ authedContext }) => {

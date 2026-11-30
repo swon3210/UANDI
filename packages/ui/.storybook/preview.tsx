@@ -17,6 +17,7 @@ import koDashboard from '../../../apps/web/messages/ko/dashboard.json';
 import koCashbook from '../../../apps/web/messages/ko/cashbook.json';
 import koPhotos from '../../../apps/web/messages/ko/photos.json';
 import koOuter from '../../../apps/web/messages/ko/outer.json';
+import koCommunity from '../../../apps/web/messages/ko/community.json';
 import enCommon from '../../../apps/web/messages/en/common.json';
 import enMetadata from '../../../apps/web/messages/en/metadata.json';
 import enSettings from '../../../apps/web/messages/en/settings.json';
@@ -30,6 +31,7 @@ import enDashboard from '../../../apps/web/messages/en/dashboard.json';
 import enCashbook from '../../../apps/web/messages/en/cashbook.json';
 import enPhotos from '../../../apps/web/messages/en/photos.json';
 import enOuter from '../../../apps/web/messages/en/outer.json';
+import enCommunity from '../../../apps/web/messages/en/community.json';
 
 const MESSAGES = {
   ko: {
@@ -46,6 +48,7 @@ const MESSAGES = {
     cashbook: koCashbook,
     photos: koPhotos,
     outer: koOuter,
+    community: koCommunity,
   },
   en: {
     common: enCommon,
@@ -61,6 +64,7 @@ const MESSAGES = {
     cashbook: enCashbook,
     photos: enPhotos,
     outer: enOuter,
+    community: enCommunity,
   },
 } as const;
 

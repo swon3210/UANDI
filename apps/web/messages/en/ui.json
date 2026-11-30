@@ -131,5 +131,45 @@
     "saving": "Saving…",
     "yearTick": "Y{year}",
     "yearsLater": "In {year, plural, one {# year} other {# years}}"
+  },
+  "community": {
+    "composer": {
+      "createTitle": "New post",
+      "editTitle": "Edit post",
+      "createDescription": "Share a post with the newlywed community",
+      "editDescription": "Edit the post you shared with the community",
+      "bodyLabel": "Body",
+      "placeholder": "What's been happening?",
+      "bodyRequired": "Please write something",
+      "bodyTooLong": "Posts can be up to {max} characters",
+      "imageOnly": "Only image files can be attached",
+      "imageTooLarge": "Images must be 5MB or smaller",
+      "removeImage": "Remove image",
+      "addImage": "Add image",
+      "submit": "Post",
+      "submitting": "Posting...",
+      "update": "Save changes",
+      "updating": "Saving..."
+    },
+    "report": {
+      "title": "Report this post?",
+      "description": "An admin will review it and hide it if it is inappropriate. Reports are anonymous.",
+      "reasons": {
+        "spam": "Spam",
+        "inappropriate": "Inappropriate",
+        "copyright": "Copyright",
+        "other": "Other"
+      },
+      "submit": "Report",
+      "submitting": "Submitting...",
+      "cancel": "Cancel"
+    },
+    "menu": {
+      "label": "Actions",
+      "report": "Report",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "viewOriginal": "View original"
   }
 }

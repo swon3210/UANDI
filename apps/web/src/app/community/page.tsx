@@ -1,6 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
+import { useTranslations } from 'next-intl';
 import { MessageCircle, Pencil } from 'lucide-react';
 import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
@@ -42,10 +43,11 @@ function FeedSkeleton() {
 
 function postToCardProps(
   post: CommunityPost,
-  actionSlot: React.ReactNode
+  actionSlot: React.ReactNode,
+  editedLabel: (time: string) => string
 ): CommunityPostCardProps | null {
   const baseTime = formatRelativeTime(post.publishedAt);
-  const timeLabel = post.editedAt ? `${baseTime} · 수정됨` : baseTime;
+  const timeLabel = post.editedAt ? editedLabel(baseTime) : baseTime;
   if (post.type === 'user') {
     if (!post.author) return null;
     return {
@@ -74,6 +76,7 @@ function postToCardProps(
 }
 
 export default function CommunityFeedPage() {
+  const t = useTranslations('community');
   const user = useAtomValue(userAtom);
   const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useCommunityFeed();
   const createMutation = useCreateCommunityPost();
@@ -107,11 +110,11 @@ export default function CommunityFeedPage() {
                   photoURL: user.photoURL,
                 },
               });
-              toast.success('글이 올라갔어요');
+              toast.success(t('toast.created'));
               close();
               setTimeout(unmount, 300);
             } catch {
-              toast.error('글을 올리지 못했어요. 잠시 후 다시 시도해주세요.');
+              toast.error(t('toast.createFailed'));
             }
           }}
         />
@@ -130,11 +133,11 @@ export default function CommunityFeedPage() {
           onSubmit={async ({ body, imageFile, imageRemoved }) => {
             try {
               await updateMutation.mutateAsync({ post, body, imageFile, imageRemoved });
-              toast.success('글을 수정했어요');
+              toast.success(t('toast.updated'));
               close();
               setTimeout(unmount, 300);
             } catch {
-              toast.error('글을 수정하지 못했어요. 잠시 후 다시 시도해주세요.');
+              toast.error(t('toast.updateFailed'));
             }
           }}
         />
@@ -161,14 +164,14 @@ export default function CommunityFeedPage() {
 
     try {
       await reportMutation.mutateAsync({ postId: post.id, uid: user.uid, reason });
-      toast.success('신고가 접수됐어요');
+      toast.success(t('toast.reported'));
     } catch (err) {
       // Firestore rule이 update를 deny → 두 번째 신고 시도면 PERMISSION_DENIED
       const code = (err as { code?: string } | null)?.code ?? '';
       if (code === 'permission-denied') {
-        toast.error('이미 신고한 글이에요');
+        toast.error(t('toast.alreadyReported'));
       } else {
-        toast.error('신고를 접수하지 못했어요. 잠시 후 다시 시도해주세요.');
+        toast.error(t('toast.reportFailed'));
       }
     }
   };
@@ -191,18 +194,18 @@ export default function CommunityFeedPage() {
 
     try {
       await deleteMutation.mutateAsync(post);
-      toast.success('글을 삭제했어요');
+      toast.success(t('toast.deleted'));
     } catch {
-      toast.error('삭제하지 못했어요. 잠시 후 다시 시도해주세요.');
+      toast.error(t('toast.deleteFailed'));
     }
   };
 
   return (
     <>
-      <PageHeader title="커뮤니티" data-testid="community-header" />
+      <PageHeader title={t('feed.title')} data-testid="community-header" />
       <Fab
         icon={<Pencil size={20} />}
-        label="글쓰기"
+        label={t('feed.write')}
         data-testid="community-write"
         onClick={openComposer}
       />
@@ -213,8 +216,8 @@ export default function CommunityFeedPage() {
           <div data-testid="community-empty">
             <EmptyState
               icon={<MessageCircle />}
-              title="아직 글이 없어요"
-              description="신혼부부들의 이야기가 곧 채워질 거예요."
+              title={t('feed.emptyTitle')}
+              description={t('feed.emptyDescription')}
             />
           </div>
         ) : (
@@ -230,7 +233,7 @@ export default function CommunityFeedPage() {
               ) : user ? (
                 <ReportMenu onReport={() => openReportDialog(post)} />
               ) : null;
-              const props = postToCardProps(post, actionSlot);
+              const props = postToCardProps(post, actionSlot, (time) => t('edited', { time }));
               if (!props) return null;
               return <CommunityPostCard key={post.id} {...props} />;
             })}

@@ -44,7 +44,7 @@ export type {
 } from './custom/community/CommunityComposer';
 export { ReportMenu } from './custom/community/ReportMenu';
 export type { ReportMenuProps } from './custom/community/ReportMenu';
-export { ReportDialog, REPORT_REASON_LABELS } from './custom/community/ReportDialog';
+export { ReportDialog } from './custom/community/ReportDialog';
 export type { ReportDialogProps, ReportReason } from './custom/community/ReportDialog';
 export { SourceForm } from './custom/community/SourceForm';
 export type { SourceFormProps, SourceFormSubmit } from './custom/community/SourceForm';
