@@ -49,5 +49,17 @@
     "reset": "Reset to defaults",
     "saved": "AI settings saved.",
     "saveError": "Couldn't save AI settings. Please try again."
+  },
+  "accountPage": {
+    "title": "Account",
+    "signOut": "Log out",
+    "signOutFailed": "Couldn't log you out. Please try again."
+  },
+  "feedbackPage": {
+    "title": "Send feedback",
+    "intro": "Tell us what's bothering you or what you'd like to see. We read every message.",
+    "failed": "Couldn't send it. Please try again in a moment",
+    "sent": "Thanks for sending this",
+    "sentDescription": "We'll read it and reply over the weekend"
   }
 }

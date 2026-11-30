@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { FeedbackForm, FeedbackResponseNotice, Header, type FeedbackFormSubmit } from '@uandi/ui';
 import { BackButton, goBackOrReplace } from '@/components/shell/BackButton';
@@ -11,6 +12,7 @@ const PARENT = '/settings';
 
 /** 의견 보내기 — 피드백·버그 제보(docs/pages/07-feedback.md). */
 export default function FeedbackPage() {
+  const t = useTranslations('settings.feedbackPage');
   const router = useRouter();
   const { user } = useAuth();
   const submit = useSubmitFeedback(user ?? null);
@@ -22,20 +24,18 @@ export default function FeedbackPage() {
       await submit.mutateAsync(values);
     } catch (e) {
       console.error('[feedback] 제출 실패:', e);
-      toast.error('보내지 못했어요. 잠시 후 다시 시도해 주세요');
+      toast.error(t('failed'));
       return;
     }
-    toast.success('보내 주셔서 고마워요', { description: '주말에 확인하고 답장할게요' });
+    toast.success(t('sent'), { description: t('sentDescription') });
     goBackOrReplace(router, PARENT);
   };
 
   return (
     <div className="flex min-h-screen flex-col" data-testid="feedback-page">
-      <Header title="의견 보내기" leftSlot={<BackButton fallbackHref={PARENT} />} />
+      <Header title={t('title')} leftSlot={<BackButton fallbackHref={PARENT} />} />
       <main className="mx-auto w-full max-w-md px-4 pb-10 pt-6">
-        <p className="mb-6 text-sm text-muted-foreground">
-          불편한 점이나 바라는 점을 알려 주세요. 하나하나 읽어 볼게요.
-        </p>
+        <p className="mb-6 text-sm text-muted-foreground">{t('intro')}</p>
         <FeedbackForm
           defaultEmail={user.email}
           onSubmit={handleSubmit}

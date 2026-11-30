@@ -49,5 +49,17 @@
     "reset": "기본값으로",
     "saved": "AI 설정을 저장했어요.",
     "saveError": "AI 설정 저장에 실패했어요. 다시 시도해주세요."
+  },
+  "accountPage": {
+    "title": "계정",
+    "signOut": "로그아웃",
+    "signOutFailed": "로그아웃에 실패했어요. 다시 시도해주세요."
+  },
+  "feedbackPage": {
+    "title": "의견 보내기",
+    "intro": "불편한 점이나 바라는 점을 알려 주세요. 하나하나 읽어 볼게요.",
+    "failed": "보내지 못했어요. 잠시 후 다시 시도해 주세요",
+    "sent": "보내 주셔서 고마워요",
+    "sentDescription": "주말에 확인하고 답장할게요"
   }
 }

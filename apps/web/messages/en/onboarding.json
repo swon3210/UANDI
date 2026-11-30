@@ -31,5 +31,6 @@
     "title": "Malang Budget invitation",
     "text": "Join me on Malang Budget, a budget for the two of us. Invite code: {code}",
     "copied": "Invite link copied"
-  }
+  },
+  "signOut": "Log out"
 }

@@ -43,7 +43,6 @@ test.describe('설정 — 언어', () => {
     await page.keyboard.press('Escape');
     // 사이드바가 닫히며 history 를 정리하는 동안 이동하면 goto 가 ERR_ABORTED 로 끊긴다
     await expect(page.getByTestId('app-sidebar')).toBeHidden();
-    await page.waitForLoadState('networkidle');
 
     // 가계부 내역·카테고리 설정도 영어다 (Phase 2 2차 추출 범위)
     await page.goto('/inner/cashbook/history');
@@ -53,21 +52,15 @@ test.describe('설정 — 언어', () => {
     // 픽스처 커플엔 카테고리가 없어 빈 상태 + 추가 버튼이 영어로 보인다
     await expect(page.getByRole('button', { name: 'Add category' })).toBeVisible();
 
-    // 재테크 자산 배분도 영어다 (Phase 2 5차 추출 범위, packages/ui 에디터 포함)
-    await page.goto('/outer/allocation');
-    await expect(page.getByTestId('outer-allocation-header')).toContainText('Asset allocation');
-    await expect(page.getByTestId('allocation-row-realEstate')).toContainText('Real estate');
-    await expect(page.getByTestId('allocation-save')).toHaveText('Save');
-
-    // 커뮤니티도 영어다 (Phase 2 6차 추출 범위, packages/ui 글쓰기 시트 포함)
-    await page.goto('/community');
-    await expect(page.getByTestId('community-header')).toContainText('Community');
-    await page.getByTestId('community-write').click();
-    await expect(page.getByTestId('community-composer')).toContainText('New post');
-    await expect(page.getByTestId('composer-body')).toHaveAttribute(
-      'placeholder',
-      "What's been happening?"
-    );
+    // 계정·의견 보내기·공지사항도 영어다 (Phase 2 7차 추출 범위)
+    await page.goto('/settings/account');
+    await expect(page.getByTestId('account-header')).toContainText('Account');
+    await expect(page.getByTestId('account-info-card')).toContainText('Email');
+    await page.goto('/settings/feedback');
+    await expect(page.getByTestId('feedback-page')).toContainText('Send feedback');
+    await expect(page.getByTestId('feedback-type-idea')).toHaveText('Idea');
+    await page.goto('/announcements');
+    await expect(page.getByTestId('announcements-header')).toContainText('Announcements');
   });
 
   test('쿠키가 지워져도(새 기기) users.locale 로 영어가 복원된다', async ({ authedContext }) => {

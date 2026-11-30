@@ -1,3 +1,5 @@
+'use client';
+
 import { useTranslations } from 'use-intl';
 import { MoreHorizontal } from 'lucide-react';
 import { Button } from '../../components/button';

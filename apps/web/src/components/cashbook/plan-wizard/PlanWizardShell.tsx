@@ -66,7 +66,9 @@ export function PlanWizardShell({
               type="button"
               variant="ghost"
               onClick={onTitleClick}
-              aria-label={`위치 선택 — 지금: ${title}${subtitle ? ` (${subtitle})` : ''}`}
+              aria-label={t('stepPickerAria', {
+                current: subtitle ? `${title} (${subtitle})` : title,
+              })}
               aria-haspopup="dialog"
               data-testid="wizard-step-picker"
               className="h-auto min-w-0 flex-1 flex-col items-start gap-0 rounded-lg px-2 py-1 text-left font-normal hover:bg-stone-100"

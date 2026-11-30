@@ -248,7 +248,9 @@
     "deleteChildren": "{count} subcategories will be deleted too.",
     "deleteUsed": "{count} entries use this category. Their category name will stay as it is after deletion.",
     "deleteConfirm": "Delete it?",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "payerMe": "Me",
+    "payerPartner": "Partner"
   },
   "categoryForm": {
     "amountInteger": "Enter the amount in whole won",
@@ -373,7 +375,8 @@
       "next": "Next",
       "prev": "Back",
       "exit": "Exit wizard",
-      "skipItem": "Skip this item"
+      "skipItem": "Skip this item",
+      "stepPickerAria": "Jump to a step — now: {current}"
     },
     "page": {
       "titleIntro": "{year} annual budget",
@@ -450,6 +453,19 @@
       "description": "All 12 months were filled with the average. Edit a cell to make a month different.",
       "annualTotal": "Annual total",
       "vsAvg": "vs. average {sign}{amount}"
+    },
+    "stepSheet": {
+      "title": "Jump to a step",
+      "description": "What you've entered is saved before you move",
+      "empty": "Nothing to fill in",
+      "validateTitle": "Check budget",
+      "validateSubtitle": "Income ≥ spending",
+      "summaryTitle": "Done",
+      "summaryReady": "Review the budget summary and save",
+      "summaryBlocked": "Pass the check first",
+      "here": "You're here",
+      "monthly": "{amount}/mo",
+      "annual": "{amount}/yr"
     }
   },
   "goals": {
@@ -688,7 +704,9 @@
       "nudgeTitle": "Entry requests",
       "nudgeHint": "Let you know when your partner nudges you to log entries.",
       "saving": "Saving...",
-      "save": "Save"
+      "save": "Save",
+      "announcementTitle": "Announcements",
+      "announcementHint": "Get notified about things you need to know, like bug fixes or feature changes."
     },
     "saved": "Notification settings saved.",
     "saveFailed": "Couldn't save notification settings.",
@@ -785,5 +803,11 @@
     "otherCategory": "Other",
     "messageSaved": "Message saved 🐹",
     "messageSaveFailed": "Couldn't save. Please try again in a moment."
-  }
+  },
+  "entryLink": {
+    "notFound": "Couldn't find that entry",
+    "loadFailed": "Couldn't load that entry"
+  },
+  "autoRecordBadge": "Auto",
+  "autoRecordMark": "· Auto-record"
 }

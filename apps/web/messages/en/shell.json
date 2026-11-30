@@ -17,5 +17,9 @@
     "savings": "Savings",
     "community": "Community",
     "communityFeed": "Feed"
+  },
+  "footer": {
+    "announcements": "Announcements",
+    "feedback": "Send feedback"
   }
 }

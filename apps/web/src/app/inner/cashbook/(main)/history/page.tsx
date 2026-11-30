@@ -379,9 +379,9 @@ export default function CashbookPage() {
     getEntry(coupleId, entryId)
       .then((entry) => {
         if (entry) handleEntryClick(entry);
-        else toast.error('내역을 찾을 수 없어요');
+        else toast.error(t('entryLink.notFound'));
       })
-      .catch(() => toast.error('내역을 불러오지 못했어요'));
+      .catch(() => toast.error(t('entryLink.loadFailed')));
     // handleEntryClick은 매 렌더 새로 생성되어 deps에서 제외(일회성 가드로 충분)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, coupleId, categories]);

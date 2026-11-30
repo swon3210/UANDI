@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { AccountInfoCard, Button, Header } from '@uandi/ui';
@@ -16,6 +17,7 @@ const PARENT = '/settings';
  * 프로필 편집(이름·사진 저장 폼)과 분리해, 되돌릴 수 없는 계정 동작을 한곳에 모은다.
  */
 export default function AccountPage() {
+  const t = useTranslations('settings.accountPage');
   const router = useRouter();
   const { user } = useAuth();
 
@@ -27,7 +29,7 @@ export default function AccountPage() {
     try {
       await signOut();
     } catch {
-      toast.error('로그아웃에 실패했어요. 다시 시도해주세요.');
+      toast.error(t('signOutFailed'));
       return;
     }
     router.replace('/');
@@ -37,7 +39,7 @@ export default function AccountPage() {
     <div className="flex min-h-screen flex-col" data-testid="account-page">
       <Header
         data-testid="account-header"
-        title="계정"
+        title={t('title')}
         leftSlot={<BackButton fallbackHref={PARENT} />}
       />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-10 pt-6">
@@ -50,7 +52,7 @@ export default function AccountPage() {
           data-testid="sign-out-button"
         >
           <LogOut size={18} className="mr-2" />
-          로그아웃
+          {t('signOut')}
         </Button>
 
         {/* 회원탈퇴 — 페이지 맨 아래, 눈에 띄지 않는 텍스트 버튼. 확인 다이얼로그를 거쳐 서버가 처리한다. */}

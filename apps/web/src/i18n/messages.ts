@@ -22,6 +22,7 @@ export const MESSAGE_NAMESPACES = [
   'photos',
   'outer',
   'community',
+  'announcements',
 ] as const;
 export type MessageNamespace = (typeof MESSAGE_NAMESPACES)[number];
 

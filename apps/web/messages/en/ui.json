@@ -171,5 +171,42 @@
       "delete": "Delete"
     },
     "viewOriginal": "View original"
+  },
+  "feedback": {
+    "typeLabel": "What is it about?",
+    "types": {
+      "bug": "Bug",
+      "idea": "Idea",
+      "other": "Other"
+    },
+    "typeRequired": "Please choose a type",
+    "contentLabel": "Details",
+    "contentTooShort": "Please write at least {min} characters",
+    "contentTooLong": "You can write up to {max} characters",
+    "emailInvalid": "Please check the email address",
+    "bugPlaceholder": "Tell us which screen you were on, what you did, and what happened",
+    "placeholder": "Write anything you like",
+    "emailLabel": "Email for our reply (optional)",
+    "emailPlaceholder": "Leave it empty if you don't need a reply",
+    "screenshotLabel": "Screenshot (optional)",
+    "screenshotAlt": "Attached screenshot",
+    "screenshotRemove": "Remove screenshot",
+    "screenshotAdd": "Add screenshot",
+    "imageOnly": "Only image files can be attached",
+    "imageTooLarge": "Images must be {max}MB or smaller",
+    "deviceInfo": "The app version, device info and the screen you were just on are sent along. Your budget data isn't sent.",
+    "submit": "Send",
+    "submitting": "Sending…",
+    "notice": {
+      "aria": "When to expect a reply",
+      "imageAlt": "Malang thinking",
+      "title": "We reply on weekends",
+      "description": "We usually answer questions and handle suggestions and bugs on weekends. It may take a little while, but we read and reply to every message."
+    }
+  },
+  "account": {
+    "email": "Email",
+    "provider": "Sign-in method",
+    "providerAccount": "{provider} account"
   }
 }

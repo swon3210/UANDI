@@ -53,7 +53,7 @@ export default function CashbookCategoriesPage() {
   const { data: members } = useCoupleMembers(coupleId);
   const payerOptions = (members ?? []).map((m) => ({
     uid: m.uid,
-    label: m.uid === user?.uid ? '나' : m.displayName || '짝꿍',
+    label: m.uid === user?.uid ? t('payerMe') : m.displayName || t('payerPartner'),
   }));
   const addMutation = useAddCategory(coupleId);
   const updateMutation = useUpdateCategory(coupleId);

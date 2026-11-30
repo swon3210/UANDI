@@ -20,5 +20,14 @@
     "popupBlocked": "팝업이 차단되었어요. 브라우저 설정에서 팝업을 허용해 주세요.",
     "network": "네트워크 오류가 발생했어요. 연결 상태를 확인해 주세요.",
     "unknown": "로그인 중 문제가 발생했어요. 다시 시도해 주세요."
+  },
+  "getApp": {
+    "inviteTitle": "초대 링크로 들어왔어요",
+    "inviteDescription": "앱을 설치한 뒤 받은 초대 링크를 다시 누르면 짝꿍과 연결돼요",
+    "headline": "말랑 가계부는<br></br>앱에서 만나요",
+    "description": "둘의 가계부를 안전하게 지키기 위해<br></br>웹 브라우저에서는 로그인할 수 없어요",
+    "playStore": "Google Play에서 받기",
+    "appStore": "App Store에서 받기",
+    "support": "고객 지원"
   }
 }

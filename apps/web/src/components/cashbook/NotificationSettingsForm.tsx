@@ -250,7 +250,7 @@ export function NotificationSettingsForm({
 
         {/* 공지 알림 — 어드민 공지 푸시(docs/pages/10-announcement-push.md) */}
         <div className="space-y-4">
-          <h3 className="text-base font-semibold">공지 알림</h3>
+          <h3 className="text-base font-semibold">{t('announcementTitle')}</h3>
 
           <FormField
             control={form.control}
@@ -258,9 +258,9 @@ export function NotificationSettingsForm({
             render={({ field }) => (
               <FormItem className={SWITCH_ROW}>
                 <div className="space-y-1">
-                  <FormLabel className="text-sm">알림 받기</FormLabel>
+                  <FormLabel className="text-sm">{t('enable')}</FormLabel>
                   <p className="break-keep text-xs text-muted-foreground">
-                    버그 수정이나 기능 변경처럼 꼭 알아야 할 소식을 알려드려요.
+                    {t('announcementHint')}
                   </p>
                 </div>
                 <FormControl>

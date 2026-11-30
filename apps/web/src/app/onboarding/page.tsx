@@ -225,7 +225,7 @@ export default function OnboardingPage() {
               router.replace('/');
             }}
           >
-            로그아웃
+            {t('signOut')}
           </Button>
           <span aria-hidden>·</span>
           <DeleteAccountButton data-testid="onboarding-delete-account" />

@@ -1,14 +1,16 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import { Bug, Lightbulb, MessageCircle, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export type FeedbackType = 'bug' | 'idea' | 'other';
 
-export const FEEDBACK_TYPE_OPTIONS: { value: FeedbackType; label: string; Icon: LucideIcon }[] = [
-  { value: 'bug', label: '버그', Icon: Bug },
-  { value: 'idea', label: '의견', Icon: Lightbulb },
-  { value: 'other', label: '기타', Icon: MessageCircle },
+/** 유형별 아이콘. 라벨은 messages ui.feedback.types.* */
+export const FEEDBACK_TYPE_OPTIONS: { value: FeedbackType; Icon: LucideIcon }[] = [
+  { value: 'bug', Icon: Bug },
+  { value: 'idea', Icon: Lightbulb },
+  { value: 'other', Icon: MessageCircle },
 ];
 
 export type FeedbackTypeSelectorProps = {
@@ -25,9 +27,10 @@ export function FeedbackTypeSelector({
   disabled,
   'aria-invalid': ariaInvalid,
 }: FeedbackTypeSelectorProps) {
+  const t = useTranslations('ui.feedback.types');
   return (
     <div role="radiogroup" aria-invalid={ariaInvalid} className="grid grid-cols-3 gap-2">
-      {FEEDBACK_TYPE_OPTIONS.map(({ value: option, label, Icon }) => {
+      {FEEDBACK_TYPE_OPTIONS.map(({ value: option, Icon }) => {
         const selected = value === option;
         return (
           <button
@@ -47,7 +50,7 @@ export function FeedbackTypeSelector({
             )}
           >
             <Icon size={18} aria-hidden />
-            {label}
+            {t(option)}
           </button>
         );
       })}

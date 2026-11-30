@@ -1,3 +1,5 @@
+'use client';
+
 import type { AnchorHTMLAttributes, ComponentType, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { useTranslations } from 'use-intl';

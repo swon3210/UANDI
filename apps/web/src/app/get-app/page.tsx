@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { AppInstallLanding } from '@/components/landing/AppInstallLanding';
 import { BrowserSessionCleanup } from '@/components/landing/BrowserSessionCleanup';
 import { APP_STORE_URL, PLAY_STORE_URL } from '@/constants/store-links';
 import { APP_CLIENT_COOKIE, sanitizeNextPath } from '@/lib/app-gate';
 
-export const metadata: Metadata = {
-  title: '앱 설치 안내 | 말랑 가계부',
-  description: '말랑 가계부는 앱에서 사용할 수 있어요. Google Play와 App Store에서 설치하세요.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata.getApp');
+  return { title: t('title'), description: t('description') };
+}
 
 // 앱(WebView)인데 표식 쿠키가 아직 없어 여기로 온 경우(첫 실행, 쿠키 만료) — 쿠키를 심고 원래
 // 가려던 곳으로 돌려보낸다. 하이드레이션 전에 실행돼 안내 화면이 비치지 않는다.

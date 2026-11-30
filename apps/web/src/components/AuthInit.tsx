@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useSetAtom } from 'jotai';
 import { WifiOff } from 'lucide-react';
 import { Button, EmptyState } from '@uandi/ui';
@@ -18,6 +19,7 @@ import type { User } from '@/types';
 export function AuthInit() {
   const setUser = useSetAtom(userAtom);
   const router = useRouter();
+  const t = useTranslations('common.loadFailed');
   // 내 users 문서를 끝내 못 읽었을 때 — 신규 가입으로 착각해 문서를 만들지 않고 재시도 화면을 띄운다
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -92,11 +94,11 @@ export function AuthInit() {
     >
       <EmptyState
         icon={<WifiOff />}
-        title="계정 정보를 불러오지 못했어요"
-        description="네트워크 연결을 확인한 뒤 다시 시도해 주세요"
+        title={t('title')}
+        description={t('description')}
         action={
           <Button data-testid="auth-load-error-retry" onClick={() => window.location.reload()}>
-            다시 시도
+            {t('retry')}
           </Button>
         }
       />

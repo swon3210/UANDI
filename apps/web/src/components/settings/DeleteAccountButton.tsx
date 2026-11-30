@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { overlay } from 'overlay-kit';
 import { Button } from '@uandi/ui';
 import { AccountDeleteConfirmDialog } from '@/components/settings/AccountDeleteConfirmDialog';
@@ -18,6 +19,7 @@ export function DeleteAccountButton({
   'data-testid': testId = 'delete-account-button',
   className,
 }: DeleteAccountButtonProps) {
+  const t = useTranslations('settings.deleteAccount');
   const deleteAccountMutation = useDeleteAccount();
 
   const handleClick = async () => {
@@ -50,7 +52,7 @@ export function DeleteAccountButton({
       disabled={deleteAccountMutation.isPending}
       data-testid={testId}
     >
-      {deleteAccountMutation.isPending ? '처리 중...' : '회원탈퇴'}
+      {deleteAccountMutation.isPending ? t('pending') : t('button')}
     </Button>
   );
 }

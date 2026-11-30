@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { CalendarClock } from 'lucide-react';
 import { Badge } from '@uandi/ui';
 import type { RecurringSchedule } from '@uandi/cashbook-core';
@@ -10,6 +11,7 @@ type RecurringBadgeProps = {
 };
 
 export function RecurringBadge({ schedule }: RecurringBadgeProps) {
+  const t = useTranslations('cashbook');
   const formatRecurrence = useFormatRecurrence();
   if (!schedule || !schedule.enabled) return null;
 
@@ -23,7 +25,7 @@ export function RecurringBadge({ schedule }: RecurringBadgeProps) {
       {formatRecurrence(schedule)}
       {schedule.autoRecord && (
         <span data-testid="category-auto-record-mark" className="text-primary">
-          · 자동 기록
+          {t('autoRecordMark')}
         </span>
       )}
     </Badge>

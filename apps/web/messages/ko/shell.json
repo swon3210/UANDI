@@ -17,5 +17,9 @@
     "savings": "적금",
     "community": "커뮤니티",
     "communityFeed": "피드"
+  },
+  "footer": {
+    "announcements": "공지사항",
+    "feedback": "의견 보내기"
   }
 }

@@ -20,5 +20,14 @@
     "popupBlocked": "The pop-up was blocked. Please allow pop-ups in your browser settings.",
     "network": "A network error occurred. Please check your connection.",
     "unknown": "Something went wrong while signing in. Please try again."
+  },
+  "getApp": {
+    "inviteTitle": "You came from an invite link",
+    "inviteDescription": "After installing the app, tap the invite link again to connect with your partner",
+    "headline": "Malang Budget<br></br>lives in the app",
+    "description": "To keep your shared budget safe,<br></br>you can't sign in from a web browser",
+    "playStore": "Get it on Google Play",
+    "appStore": "Download on the App Store",
+    "support": "Support"
   }
 }

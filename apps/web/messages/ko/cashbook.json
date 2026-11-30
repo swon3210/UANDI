@@ -248,7 +248,9 @@
     "deleteChildren": "하위 카테고리 {count}개도 함께 삭제됩니다.",
     "deleteUsed": "이 카테고리를 사용 중인 항목이 {count}건 있습니다. 삭제해도 기존 항목의 카테고리 이름은 그대로 유지됩니다.",
     "deleteConfirm": "삭제하시겠습니까?",
-    "cancel": "취소"
+    "cancel": "취소",
+    "payerMe": "나",
+    "payerPartner": "짝꿍"
   },
   "categoryForm": {
     "amountInteger": "금액은 원 단위 정수로 입력해주세요",
@@ -373,7 +375,8 @@
       "next": "다음",
       "prev": "이전",
       "exit": "위저드 종료",
-      "skipItem": "이 항목은 건너뛰기"
+      "skipItem": "이 항목은 건너뛰기",
+      "stepPickerAria": "위치 선택 — 지금: {current}"
     },
     "page": {
       "titleIntro": "{year}년 연간 예산",
@@ -450,6 +453,19 @@
       "description": "12개월이 평균값으로 자동 채워졌어요. 특정 달만 다르게 두려면 셀을 직접 수정하세요.",
       "annualTotal": "연간 합계",
       "vsAvg": "평균 대비 {sign}{amount}"
+    },
+    "stepSheet": {
+      "title": "위치 선택",
+      "description": "적던 금액은 저장하고 바로 이동해요",
+      "empty": "적을 항목이 없어요",
+      "validateTitle": "예산 검증",
+      "validateSubtitle": "수입 ≥ 지출",
+      "summaryTitle": "완료",
+      "summaryReady": "예산 요약을 보고 저장해요",
+      "summaryBlocked": "검증을 먼저 통과해야 해요",
+      "here": "지금 여기",
+      "monthly": "월 {amount}원",
+      "annual": "연 {amount}원"
     }
   },
   "goals": {
@@ -688,7 +704,9 @@
       "nudgeTitle": "입력 요청 알림",
       "nudgeHint": "파트너가 “콕 찌르기”로 가계부 입력을 요청하면 알려드려요.",
       "saving": "저장 중...",
-      "save": "저장"
+      "save": "저장",
+      "announcementTitle": "공지 알림",
+      "announcementHint": "버그 수정이나 기능 변경처럼 꼭 알아야 할 소식을 알려드려요."
     },
     "saved": "알림 설정이 저장되었습니다.",
     "saveFailed": "알림 설정 저장에 실패했습니다.",
@@ -785,5 +803,11 @@
     "otherCategory": "기타",
     "messageSaved": "한마디를 남겼어요 🐹",
     "messageSaveFailed": "저장에 실패했어요. 잠시 후 다시 시도해 주세요."
-  }
+  },
+  "entryLink": {
+    "notFound": "내역을 찾을 수 없어요",
+    "loadFailed": "내역을 불러오지 못했어요"
+  },
+  "autoRecordBadge": "자동",
+  "autoRecordMark": "· 자동 기록"
 }

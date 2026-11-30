@@ -1,12 +1,17 @@
 import Image from 'next/image';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge, Button, type BadgeProps } from '@uandi/ui';
-import type { Announcement, AnnouncementKind } from '@/content/announcements';
+import {
+  localizeAnnouncement,
+  type Announcement,
+  type AnnouncementKind,
+} from '@/content/announcements';
 
-const KIND_BADGE: Record<AnnouncementKind, { label: string; variant: BadgeProps['variant'] }> = {
-  new: { label: '새 기능', variant: 'default' },
-  changed: { label: '바뀌었어요', variant: 'secondary' },
-  fixed: { label: '고쳤어요', variant: 'secondary' },
-  ended: { label: '종료', variant: 'outline' },
+const KIND_BADGE_VARIANT: Record<AnnouncementKind, BadgeProps['variant']> = {
+  new: 'default',
+  changed: 'secondary',
+  fixed: 'secondary',
+  ended: 'outline',
 };
 
 /** 'YYYY-MM-DD' → 'YYYY.MM.DD' */
@@ -22,15 +27,16 @@ type AnnouncementItemProps = {
 
 /** 공지 한 건 — 배지·날짜·제목·본문·바로 가기. 공지 시트와 공지사항 목록이 함께 쓴다. */
 export function AnnouncementItem({ announcement, onLinkClick }: AnnouncementItemProps) {
-  const { kind, date, title, body, link, image } = announcement;
-  const badge = kind ? KIND_BADGE[kind] : null;
+  const t = useTranslations('announcements.kinds');
+  const locale = useLocale();
+  const { kind, date, title, body, link, image } = localizeAnnouncement(announcement, locale);
 
   return (
     <article className="space-y-2" data-testid="announcement-item">
       <div className="flex items-center gap-2">
-        {badge ? (
-          <Badge variant={badge.variant} data-testid="announcement-badge">
-            {badge.label}
+        {kind ? (
+          <Badge variant={KIND_BADGE_VARIANT[kind]} data-testid="announcement-badge">
+            {t(kind)}
           </Badge>
         ) : null}
         <time dateTime={date} className="text-xs text-muted-foreground">

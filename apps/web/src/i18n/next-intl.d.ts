@@ -13,6 +13,7 @@ import type cashbook from '../../messages/ko/cashbook.json';
 import type photos from '../../messages/ko/photos.json';
 import type outer from '../../messages/ko/outer.json';
 import type community from '../../messages/ko/community.json';
+import type announcements from '../../messages/ko/announcements.json';
 
 /**
  * next-intl 타입 보강 — `useLocale()`/`getLocale()` 이 Locale 유니온을 돌려주고,
@@ -37,6 +38,7 @@ declare module 'next-intl' {
       photos: typeof photos;
       outer: typeof outer;
       community: typeof community;
+      announcements: typeof announcements;
     };
   }
 }

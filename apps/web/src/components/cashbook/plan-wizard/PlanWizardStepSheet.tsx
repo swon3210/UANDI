@@ -1,9 +1,10 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ChevronRight, ClipboardCheck, Flag } from 'lucide-react';
-import { SUB_GROUP_LABELS } from '@uandi/cashbook-core';
 import { Button, cn, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@uandi/ui';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
+import { useCategoryLabels, type CategoryLabels } from '@/i18n/cashbook-labels';
 import { formatCurrencyMan } from '@/utils/currency';
 import type { AnnualPlanItem, CashbookCategory } from '@/types';
 import { avgValueOf } from './PlanWizardCategoryStep';
@@ -36,21 +37,28 @@ type PlanWizardStepSheetProps = {
   onSelect: (target: WizardJumpTarget) => void;
 };
 
+/** 금액 문구 — ko "월 1,235만원" / en "₩12.3M/mo" (messages cashbook.wizard.stepSheet) */
+export type StepRowAmountFormat = {
+  monthly: (amount: string) => string;
+  annual: (amount: string) => string;
+};
+
 /** 행 오른쪽 금액. 12개월이 같거나 평균 입력 항목이면 "월 …", 달마다 다르면 "연 …", 0원이면 null */
 export function stepRowAmountLabel(
-  row: Pick<WizardStepSheetRow, 'item' | 'usesAvg'>
+  row: Pick<WizardStepSheetRow, 'item' | 'usesAvg'>,
+  format: StepRowAmountFormat
 ): string | null {
   const months = row.item.monthlyAmounts ?? [];
   const annual = months.reduce((s, v) => s + v, 0);
   if (annual === 0) return null;
   const flat = months.length > 0 && months.every((v) => v === months[0]);
-  if (row.usesAvg || flat) return `월 ${formatCurrencyMan(avgValueOf(row.item))}원`;
-  return `연 ${formatCurrencyMan(annual)}원`;
+  if (row.usesAvg || flat) return format.monthly(formatCurrencyMan(avgValueOf(row.item)));
+  return format.annual(formatCurrencyMan(annual));
 }
 
 type Section = { key: string; label: string; rows: WizardStepSheetRow[] };
 
-function toSections(rows: WizardStepSheetRow[]): Section[] {
+function toSections(rows: WizardStepSheetRow[], labels: CategoryLabels): Section[] {
   const sections: Section[] = [];
   for (const row of rows) {
     const last = sections[sections.length - 1];
@@ -59,7 +67,7 @@ function toSections(rows: WizardStepSheetRow[]): Section[] {
     } else {
       sections.push({
         key: row.item.subGroup,
-        label: SUB_GROUP_LABELS[row.item.subGroup],
+        label: labels.subGroup(row.item.subGroup),
         rows: [row],
       });
     }
@@ -78,7 +86,12 @@ export function PlanWizardStepSheet({
   validationOk,
   onSelect,
 }: PlanWizardStepSheetProps) {
-  const sections = toSections(rows);
+  const t = useTranslations('cashbook.wizard.stepSheet');
+  const sections = toSections(rows, useCategoryLabels());
+  const amountFormat: StepRowAmountFormat = {
+    monthly: (amount) => t('monthly', { amount }),
+    annual: (amount) => t('annual', { amount }),
+  };
   const isCurrentItem = (itemId: string) => current.kind === 'item' && current.itemId === itemId;
 
   return (
@@ -88,13 +101,13 @@ export function PlanWizardStepSheet({
       data-testid="wizard-step-sheet"
     >
       <SheetHeader>
-        <SheetTitle>위치 선택</SheetTitle>
-        <SheetDescription>적던 금액은 저장하고 바로 이동해요</SheetDescription>
+        <SheetTitle>{t('title')}</SheetTitle>
+        <SheetDescription>{t('description')}</SheetDescription>
       </SheetHeader>
 
       <div className="-mx-1 flex-1 overflow-y-auto px-1 pb-[calc(1rem+var(--safe-bottom))]">
         {sections.length === 0 ? (
-          <p className="py-6 text-center text-sm text-stone-500">적을 항목이 없어요</p>
+          <p className="py-6 text-center text-sm text-stone-500">{t('empty')}</p>
         ) : null}
 
         {sections.map((section) => (
@@ -103,11 +116,12 @@ export function PlanWizardStepSheet({
             <ul>
               {section.rows.map((row) => {
                 const active = isCurrentItem(row.item.id);
-                const amount = stepRowAmountLabel(row);
+                const amount = stepRowAmountLabel(row, amountFormat);
                 return (
                   <li key={row.item.id}>
                     <StepRow
                       testId="wizard-step-row"
+                      hereLabel={t('here')}
                       active={active}
                       onClick={() => onSelect({ kind: 'item', itemId: row.item.id })}
                       icon={
@@ -144,19 +158,21 @@ export function PlanWizardStepSheet({
         <div className="mt-3 border-t border-stone-200 pt-2">
           <StepRow
             testId="wizard-step-validate"
+            hereLabel={t('here')}
             active={current.kind === 'validate'}
             onClick={() => onSelect({ kind: 'validate' })}
             icon={<PlainIcon icon={<ClipboardCheck size={16} />} />}
-            title="예산 검증"
-            subtitle="수입 ≥ 지출"
+            title={t('validateTitle')}
+            subtitle={t('validateSubtitle')}
           />
           <StepRow
             testId="wizard-step-summary"
+            hereLabel={t('here')}
             active={current.kind === 'summary'}
             onClick={() => onSelect({ kind: 'summary' })}
             icon={<PlainIcon icon={<Flag size={16} />} />}
-            title="완료"
-            subtitle={validationOk ? '예산 요약을 보고 저장해요' : '검증을 먼저 통과해야 해요'}
+            title={t('summaryTitle')}
+            subtitle={validationOk ? t('summaryReady') : t('summaryBlocked')}
           />
         </div>
       </div>
@@ -180,6 +196,7 @@ function StepRow({
   title,
   subtitle,
   trailing,
+  hereLabel,
 }: {
   testId: string;
   active: boolean;
@@ -188,6 +205,8 @@ function StepRow({
   title: string;
   subtitle?: string;
   trailing?: React.ReactNode;
+  /** 현재 위치 표시 문구("지금 여기") */
+  hereLabel: string;
 }) {
   return (
     <Button
@@ -218,7 +237,7 @@ function StepRow({
       </span>
       {trailing}
       {active ? (
-        <span className="shrink-0 text-[11px] font-medium text-coral-600">지금 여기</span>
+        <span className="shrink-0 text-[11px] font-medium text-coral-600">{hereLabel}</span>
       ) : (
         <ChevronRight size={16} className="shrink-0 text-stone-300" />
       )}
