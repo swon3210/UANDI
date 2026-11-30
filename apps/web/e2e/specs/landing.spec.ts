@@ -3,6 +3,7 @@ import type { Dialog, Page, Route } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import { LandingPage } from '../page-objects/LandingPage';
 import { clearEmulatorData, createTestUser, seedUserDocument } from '../helpers/emulator';
+import { FIRESTORE_DOCUMENTS } from '../helpers/emulator-hosts';
 
 const PASSWORD = 'testpassword123';
 
@@ -24,10 +25,9 @@ async function signInOnPage(page: Page, email: string) {
 // Firestore REST API로 users 문서 존재 여부 확인
 async function userDocExists(uid: string): Promise<boolean> {
   // 규칙(users/* 읽기는 본인·커플 멤버만)을 우회하려면 에뮬레이터 owner 토큰이 필요하다
-  const res = await fetch(
-    `http://localhost:8080/v1/projects/uandi-test/databases/(default)/documents/users/${uid}`,
-    { headers: { Authorization: 'Bearer owner' } }
-  );
+  const res = await fetch(`${FIRESTORE_DOCUMENTS}/users/${uid}`, {
+    headers: { Authorization: 'Bearer owner' },
+  });
   return res.status === 200;
 }
 

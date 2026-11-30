@@ -54,8 +54,15 @@ NEXT_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000
 ```ts
 if (process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR === 'true') {
   connectAuthEmulator(auth, `http://${process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST}`);
-  connectFirestoreEmulator(db, 'localhost', 8080);
-  connectStorageEmulator(storage, 'localhost', 9199);
+  // 포트는 NEXT_PUBLIC_FIREBASE_{FIRESTORE,STORAGE}_EMULATOR_HOST 로 바꿀 수 있다(기본 8080 / 9199)
+  connectFirestoreEmulator(
+    db,
+    ...emulatorHost(process.env.NEXT_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_HOST, 8080)
+  );
+  connectStorageEmulator(
+    storage,
+    ...emulatorHost(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST, 9199)
+  );
 }
 ```
 
@@ -65,6 +72,25 @@ if (process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR === 'true') {
 # firebase.json에 에뮬레이터 설정 필요
 firebase emulators:start --only auth,firestore,storage
 ```
+
+### 워크트리 전용 에뮬레이터
+
+워크트리 여러 개가 기본 포트의 에뮬레이터 하나를 같이 쓰면, 한쪽 E2E 픽스처가 시작할 때 데이터를 통째로
+지워 다른 쪽 E2E·수동 테스트가 로그아웃되거나 시드가 사라진다. 다른 워크트리가 E2E 를 돌리는 중이면
+포트를 옮긴 전용 에뮬레이터를 띄운다.
+
+```bash
+# 터미널 1 — firebase.json 포트에 오프셋을 더한 설정(firebase.e2e-10000.json, gitignore)으로 실행
+E2E_EMULATOR_PORT_OFFSET=10000 pnpm emulators:isolated   # auth 19099 · firestore 18080 · storage 19199
+
+# 터미널 2 — 같은 오프셋으로 E2E. dev 서버 포트(E2E_PORT)도 다른 워크트리와 겹치지 않게
+cd apps/web && E2E_EMULATOR_PORT_OFFSET=10000 E2E_PORT=3300 pnpm exec playwright test …
+```
+
+- `playwright.config.ts` 가 오프셋으로 에뮬레이터 주소를 계산해 dev 서버 env 와 테스트 헬퍼
+  (`e2e/helpers/emulator-hosts.ts`)에 같이 넘긴다. 오프셋이 없으면 기본 포트(공용 에뮬레이터)를 쓴다.
+- 스펙에서 Firestore REST 를 직접 부를 때는 `localhost:8080` 을 쓰지 말고 `FIRESTORE_DOCUMENTS` 를 쓴다.
+- 오프셋은 워크트리마다 다르게(10000, 20000 …). 새 워크트리는 `npm --prefix functions ci` 가 먼저 필요하다.
 
 ---
 
@@ -200,10 +226,7 @@ export async function clearEmulatorData() {
       `${FIRESTORE_EMULATOR}/emulator/v1/projects/${PROJECT_ID}/databases/(default)/documents`,
       { method: 'DELETE' }
     ),
-    fetch(
-      `${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT_ID}/accounts`,
-      { method: 'DELETE' }
-    ),
+    fetch(`${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT_ID}/accounts`, { method: 'DELETE' }),
   ]);
 }
 
@@ -222,11 +245,7 @@ export async function createTestUser(email: string, password: string): Promise<s
 }
 
 // Firestore REST API로 users 문서 직접 생성
-export async function seedUserDocument(
-  uid: string,
-  email: string,
-  coupleId: string | null = null
-) {
+export async function seedUserDocument(uid: string, email: string, coupleId: string | null = null) {
   await fetch(
     `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`,
     {

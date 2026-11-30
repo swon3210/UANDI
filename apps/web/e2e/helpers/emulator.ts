@@ -1,8 +1,6 @@
 import { createHash } from 'node:crypto';
 
-const PROJECT_ID = 'uandi-test';
-const AUTH_EMULATOR = 'http://localhost:9099';
-const FIRESTORE_EMULATOR = 'http://localhost:8080';
+import { AUTH_EMULATOR, FIRESTORE_EMULATOR, PROJECT_ID } from './emulator-hosts';
 
 export async function clearEmulatorData() {
   await Promise.all([
