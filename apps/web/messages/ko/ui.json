@@ -208,5 +208,57 @@
     "email": "이메일",
     "provider": "로그인 수단",
     "providerAccount": "{provider} 계정"
+  },
+  "couple": {
+    "editMessageAria": "한마디 수정",
+    "mascotAlt": "{name} 마스코트",
+    "ourCouple": "우리 커플",
+    "inviteTitle": "짝꿍과 함께 시작해요",
+    "inviteDescription": "초대하면 서로의 접속 상태와 한마디를 주고받을 수 있어요",
+    "inviteButton": "짝꿍 초대하기",
+    "online": "접속 중",
+    "offline": "오프라인",
+    "lastSeen": "{time} 접속",
+    "newMessage": "새 한마디",
+    "partnerEmpty": "아직 한마디가 없어요",
+    "tapToEdit": "탭해서 한마디 수정",
+    "myEmpty": "한마디 남기기",
+    "composer": {
+      "title": "{name}님에게 한마디 🐹",
+      "description": "짝꿍 화면에 보일 한마디를 남깁니다",
+      "label": "한마디",
+      "placeholder": "예: 오늘도 고마워 ❤️",
+      "submit": "한마디 남기기",
+      "submitting": "남기는 중...",
+      "presets": {
+        "thanks": "오늘도 고마워 ❤️",
+        "love": "사랑해",
+        "sleep": "먼저 자~",
+        "miss": "보고싶어",
+        "cheer": "오늘도 화이팅!"
+      }
+    }
+  },
+  "nudge": {
+    "title": "{name}님에게 입력 요청 보내기 🐹",
+    "description": "파트너에게 가계부 입력을 콕 찔러 요청합니다",
+    "custom": "직접 입력",
+    "placeholder": "예: 어제 데이트 비용 기록해줘",
+    "submit": "콕 찌르기",
+    "submitting": "보내는 중...",
+    "presets": {
+      "today": "오늘 쓴 거 입력해줘",
+      "week": "이번 주 가계부 정리하자",
+      "card": "카드값 기록 부탁해"
+    }
+  },
+  "charts": {
+    "cumulative": "누적 지출",
+    "cumulativeValue": "누적 지출 {amount}",
+    "dayTick": "{day}일",
+    "dayLabel": "{day}일",
+    "budgetLine": "예산 {amount}",
+    "budget": "예산",
+    "actual": "실적"
   }
 }

@@ -219,7 +219,9 @@
     "loginHint": "Sign in from the app and try again",
     "title": "Quick Add",
     "hint": "Type naturally or attach a receipt photo or statement PDF and the AI will organize the entries.",
-    "openApp": "View entries in the app"
+    "openApp": "View entries in the app",
+    "manualEntry": "Enter amount and category",
+    "signInFirst": "Sign in to use this"
   },
   "toasts": {
     "viewHistory": "View entries",
@@ -809,5 +811,10 @@
     "loadFailed": "Couldn't load that entry"
   },
   "autoRecordBadge": "Auto",
-  "autoRecordMark": "· Auto-record"
+  "autoRecordMark": "· Auto-record",
+  "liveSync": {
+    "partnerAdded": "{name} added an entry",
+    "partnerFallback": "Your partner",
+    "viewHistory": "View entries"
+  }
 }

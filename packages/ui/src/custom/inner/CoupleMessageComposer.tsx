@@ -1,27 +1,22 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { Button } from '../../components/button';
 import { Label } from '../../components/label';
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/sheet';
 import { Textarea } from '../../components/textarea';
 import { COUPLE_MESSAGE_MAX } from './CoupleStatusCard';
 
-/** 빠른 선택 문구 — 빈 칸을 마주하지 않도록 탭 한 번으로 채운다. */
-export const COUPLE_MESSAGE_PRESETS = [
-  '오늘도 고마워 ❤️',
-  '사랑해',
-  '먼저 자~',
-  '보고싶어',
-  '오늘도 화이팅!',
-];
+/** 빠른 선택 문구 키 — 빈 칸을 마주하지 않도록 탭 한 번으로 채운다 (ui.couple.composer.presets) */
+const PRESET_KEYS = ['thanks', 'love', 'sleep', 'miss', 'cheer'] as const;
 
 export type CoupleMessageComposerProps = {
   /** 받는 짝꿍 이름 (헤더 표시용). */
   partnerName: string;
   /** 현재 내 한마디 (편집 시작값). */
   initialMessage?: string | null;
-  /** 빠른 선택 문구. 미지정 시 기본 프리셋. */
+  /** 빠른 선택 문구. 미지정 시 로케일별 기본 프리셋. */
   presets?: string[];
   /** 저장 콜백. 최종 한마디를 전달한다. */
   onSubmit: (message: string) => void | Promise<void>;
@@ -36,10 +31,12 @@ export type CoupleMessageComposerProps = {
 export function CoupleMessageComposer({
   partnerName,
   initialMessage,
-  presets = COUPLE_MESSAGE_PRESETS,
+  presets: presetsProp,
   onSubmit,
   isPending,
 }: CoupleMessageComposerProps) {
+  const t = useTranslations('ui.couple.composer');
+  const presets = presetsProp ?? PRESET_KEYS.map((key) => t(`presets.${key}`));
   const id = useId();
   const [value, setValue] = useState((initialMessage ?? '').slice(0, COUPLE_MESSAGE_MAX));
 
@@ -58,8 +55,8 @@ export function CoupleMessageComposer({
       className="rounded-t-[20px] max-h-[90vh]"
     >
       <SheetHeader>
-        <SheetTitle>{partnerName}님에게 한마디 🐹</SheetTitle>
-        <SheetDescription className="sr-only">짝꿍 화면에 보일 한마디를 남깁니다</SheetDescription>
+        <SheetTitle>{t('title', { name: partnerName })}</SheetTitle>
+        <SheetDescription className="sr-only">{t('description')}</SheetDescription>
       </SheetHeader>
 
       <div className="mt-4 space-y-4">
@@ -78,14 +75,14 @@ export function CoupleMessageComposer({
 
         <div className="space-y-1">
           <Label htmlFor={`${id}-input`} className="sr-only">
-            한마디
+            {t('label')}
           </Label>
           <Textarea
             id={`${id}-input`}
             data-testid="couple-message-input"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="예: 오늘도 고마워 ❤️"
+            placeholder={t('placeholder')}
             rows={2}
             maxLength={COUPLE_MESSAGE_MAX}
             className="resize-none"
@@ -102,7 +99,7 @@ export function CoupleMessageComposer({
           disabled={!canSubmit}
           onClick={handleSubmit}
         >
-          {isPending ? '남기는 중...' : '한마디 남기기'}
+          {isPending ? t('submitting') : t('submit')}
         </Button>
       </div>
     </SheetContent>

@@ -208,5 +208,57 @@
     "email": "Email",
     "provider": "Sign-in method",
     "providerAccount": "{provider} account"
+  },
+  "couple": {
+    "editMessageAria": "Edit your message",
+    "mascotAlt": "{name} mascot",
+    "ourCouple": "Our couple",
+    "inviteTitle": "Get started with your partner",
+    "inviteDescription": "Invite your partner to see each other's status and share messages",
+    "inviteButton": "Invite your partner",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Seen {time}",
+    "newMessage": "New message",
+    "partnerEmpty": "No message yet",
+    "tapToEdit": "Tap to edit your message",
+    "myEmpty": "Leave a message",
+    "composer": {
+      "title": "A message for {name} 🐹",
+      "description": "Leave a message that shows on your partner's screen",
+      "label": "Message",
+      "placeholder": "e.g. Thanks for today ❤️",
+      "submit": "Leave message",
+      "submitting": "Saving...",
+      "presets": {
+        "thanks": "Thanks for today ❤️",
+        "love": "Love you",
+        "sleep": "Heading to bed~",
+        "miss": "Miss you",
+        "cheer": "You've got this!"
+      }
+    }
+  },
+  "nudge": {
+    "title": "Ask {name} to log entries 🐹",
+    "description": "Nudge your partner to log entries in the budget",
+    "custom": "Write your own",
+    "placeholder": "e.g. Please log yesterday's date",
+    "submit": "Nudge",
+    "submitting": "Sending...",
+    "presets": {
+      "today": "Please log what you spent today",
+      "week": "Let's tidy up this week's budget",
+      "card": "Please log the card payments"
+    }
+  },
+  "charts": {
+    "cumulative": "Cumulative spending",
+    "cumulativeValue": "Cumulative spending {amount}",
+    "dayTick": "{day}",
+    "dayLabel": "Day {day}",
+    "budgetLine": "Budget {amount}",
+    "budget": "Budget",
+    "actual": "Actual"
   }
 }

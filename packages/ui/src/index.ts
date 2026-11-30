@@ -62,16 +62,13 @@ export { AssetGrowthChart } from './custom/outer/AssetGrowthChart';
 export type { AssetGrowthChartProps, AssetGrowthPoint } from './custom/outer/AssetGrowthChart';
 
 // 가계부 입력 요청 "콕 찌르기" (프레젠테이션 전용 — 도메인 타입과 디커플)
-export { NudgeComposer, NUDGE_PRESETS, NUDGE_MAX_MESSAGE } from './custom/inner/NudgeComposer';
+export { NudgeComposer, NUDGE_MAX_MESSAGE } from './custom/inner/NudgeComposer';
 export type { NudgeComposerProps } from './custom/inner/NudgeComposer';
 
 // 대시보드 커플 카드 — 접속 상태 + 서로를 위한 한마디 (프레젠테이션 전용)
 export { CoupleStatusCard, COUPLE_MESSAGE_MAX } from './custom/inner/CoupleStatusCard';
 export type { CoupleStatusCardProps, CoupleStatusPerson } from './custom/inner/CoupleStatusCard';
-export {
-  CoupleMessageComposer,
-  COUPLE_MESSAGE_PRESETS,
-} from './custom/inner/CoupleMessageComposer';
+export { CoupleMessageComposer } from './custom/inner/CoupleMessageComposer';
 export type { CoupleMessageComposerProps } from './custom/inner/CoupleMessageComposer';
 
 // AI 설정 — 가계부 프롬프트 맞춤화 (프레젠테이션 전용 — 도메인 디커플)

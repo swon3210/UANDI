@@ -31,8 +31,8 @@ const SCAN_DIRS = [
 ];
 
 const SOURCE_EXT = /\.(ts|tsx)$/;
-/** 제외: 스토리·테스트·E2E·타입 선언 */
-const EXCLUDE_FILE = /(\.stories\.tsx?|\.test\.tsx?|\.spec\.tsx?|\.d\.ts)$/;
+/** 제외: 스토리·테스트·E2E·타입 선언, 한국어판 콘텐츠(*.ko.tsx — 영어판 *.en.tsx 와 짝, 예: content/legal) */
+const EXCLUDE_FILE = /(\.stories\.tsx?|\.test\.tsx?|\.spec\.tsx?|\.d\.ts|\.ko\.tsx?)$/;
 const EXCLUDE_DIR = new Set(['node_modules', '__tests__', 'e2e', '.next', 'lib']);
 
 const HANGUL = /[ㄱ-ㆎ가-힣]/;

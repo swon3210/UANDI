@@ -219,7 +219,9 @@
     "loginHint": "앱에서 로그인한 뒤 다시 시도해주세요",
     "title": "빠른 추가",
     "hint": "자연어로 입력하거나 영수증 사진·이용내역서 PDF를 첨부하면 AI가 내역을 정리해드려요.",
-    "openApp": "앱에서 내역 보기"
+    "openApp": "앱에서 내역 보기",
+    "manualEntry": "금액·카테고리 직접 입력",
+    "signInFirst": "로그인 후 이용할 수 있어요"
   },
   "toasts": {
     "viewHistory": "내역 보기",
@@ -809,5 +811,10 @@
     "loadFailed": "내역을 불러오지 못했어요"
   },
   "autoRecordBadge": "자동",
-  "autoRecordMark": "· 자동 기록"
+  "autoRecordMark": "· 자동 기록",
+  "liveSync": {
+    "partnerAdded": "{name}님이 내역을 적었어요",
+    "partnerFallback": "짝꿍",
+    "viewHistory": "내역 보기"
+  }
 }

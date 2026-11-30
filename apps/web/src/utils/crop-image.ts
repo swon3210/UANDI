@@ -10,7 +10,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('이미지를 불러오지 못했습니다.'));
+    img.onerror = () => reject(new Error('Failed to load image'));
     img.src = src;
   });
 }
@@ -20,7 +20,7 @@ export async function getCroppedBlob(imageSrc: string, area: CropArea): Promise<
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas 2d 컨텍스트를 만들지 못했습니다.');
+  if (!ctx) throw new Error('Failed to create canvas 2d context');
 
   const sourceSize = Math.max(1, Math.round(Math.min(area.width, area.height)));
   const outSize = Math.min(OUTPUT_MAX, sourceSize);
@@ -31,7 +31,7 @@ export async function getCroppedBlob(imageSrc: string, area: CropArea): Promise<
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('이미지 변환에 실패했습니다.'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error('Failed to convert image'))),
       'image/jpeg',
       0.9
     );

@@ -11,5 +11,6 @@
     "title": "Couldn't load your account",
     "description": "Check your network connection and try again",
     "retry": "Try again"
-  }
+  },
+  "goHome": "Home"
 }

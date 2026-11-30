@@ -11,6 +11,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '../../components/chart';
+import { formatCompactKrw, formatKrw } from '../../lib/krw-format';
 
 export type AssetGrowthPoint = {
   year: number;
@@ -37,31 +38,6 @@ const BUCKET_COLORS: Record<BucketKey, string> = {
   crypto: '#d946ef',
   forex: '#0ea5e9',
 };
-
-/** 축 눈금용 축약 원화. ko: 만/억 단위, en: "₩12.3M" 같은 compact 표기 */
-function formatCompactKrw(n: number, locale: string): string {
-  if (locale === 'en') {
-    if (n < 1_000) return String(n);
-    return `₩${n.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 })}`;
-  }
-  return formatCompactKrwKo(n);
-}
-
-function formatCompactKrwKo(n: number): string {
-  if (n >= 100_000_000) return `${(n / 100_000_000).toFixed(1)}억`;
-  if (n >= 10_000) return `${Math.round(n / 10_000)}만`;
-  return String(n);
-}
-
-/** 툴팁용 원화. ko "12,000원" / en "₩12,000" */
-function formatKrw(n: number, locale: string): string {
-  const rounded = Math.round(n);
-  return locale === 'en' ? `₩${rounded.toLocaleString('en-US')}` : formatKrwKo(rounded);
-}
-
-function formatKrwKo(n: number): string {
-  return `${n.toLocaleString('ko-KR')}원`;
-}
 
 export function AssetGrowthChart({ data, className }: AssetGrowthChartProps) {
   const t = useTranslations('ui.assets');

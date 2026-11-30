@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -25,6 +26,7 @@ export function CashbookLiveSync(): null {
   const queryClient = useQueryClient();
   const router = useRouter();
   const memberMap = useCoupleMemberMap(coupleId);
+  const t = useTranslations('cashbook.liveSync');
   // 구독을 다시 걸지 않고 최신 멤버 정보를 읽기 위한 ref (렌더 중 ref 쓰기 금지 → effect에서 동기화)
   const memberMapRef = useRef(memberMap);
   useEffect(() => {
@@ -58,18 +60,19 @@ export function CashbookLiveSync(): null {
       void queryClient.invalidateQueries({ queryKey: ['hasAnyEntries', coupleId] });
 
       if (!latest || !isNewer || latest.createdBy === uid) return;
-      const name = memberMapRef.current.get(latest.createdBy)?.displayName?.trim() || '짝꿍';
+      const name =
+        memberMapRef.current.get(latest.createdBy)?.displayName?.trim() || t('partnerFallback');
       const onHistory = window.location.pathname.startsWith(HISTORY_PATH);
       toast(
-        `${name}님이 내역을 적었어요`,
+        t('partnerAdded', { name }),
         onHistory
           ? undefined
-          : { action: { label: '내역 보기', onClick: () => router.push(HISTORY_PATH) } }
+          : { action: { label: t('viewHistory'), onClick: () => router.push(HISTORY_PATH) } }
       );
     });
 
     return unsubscribe;
-  }, [coupleId, uid, queryClient, router]);
+  }, [coupleId, uid, queryClient, router, t]);
 
   return null;
 }

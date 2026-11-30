@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
@@ -32,6 +33,7 @@ function QuickAddSheetContent({
   // 안드로이드 백버튼 닫기(overlay.close) 경로에서는 onOpenChange 기반 리셋이 동작하지 않는다.
   useEffect(() => onDismiss, [onDismiss]);
 
+  const t = useTranslations('cashbook.quickAdd');
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? '';
@@ -72,7 +74,7 @@ function QuickAddSheetContent({
       <SheetHeader>
         <SheetTitle className="flex items-center gap-2">
           <Sparkles size={16} className="text-primary" />
-          빠른 추가
+          {t('title')}
         </SheetTitle>
       </SheetHeader>
 
@@ -126,7 +128,7 @@ function QuickAddSheetContent({
             data-testid="quick-add-manual"
           >
             <PencilLine size={14} aria-hidden />
-            금액·카테고리 직접 입력
+            {t('manualEntry')}
           </Button>
         </div>
       </div>
@@ -140,6 +142,7 @@ function QuickAddSheetContent({
  * native bridge(__UANDI_NATIVE__)와 동일하게 인증된 웹 컨텍스트에서 기존 로직을 재사용한다.
  */
 export function QuickAddBridge(): null {
+  const t = useTranslations('cashbook.quickAdd');
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const openRef = useRef(false);
@@ -149,7 +152,7 @@ export function QuickAddBridge(): null {
 
     const handler = () => {
       if (!coupleId) {
-        toast.info('로그인 후 이용할 수 있어요');
+        toast.info(t('signInFirst'));
         return;
       }
       if (openRef.current) return;
@@ -184,7 +187,7 @@ export function QuickAddBridge(): null {
 
     window.addEventListener('uandi:quick-add', handler);
     return () => window.removeEventListener('uandi:quick-add', handler);
-  }, [coupleId]);
+  }, [coupleId, t]);
 
   return null;
 }

@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import { SettingsPage } from '../page-objects/SettingsPage';
+import { seedUserDocument, seedCouplePresence } from '../helpers/emulator';
 
 // 언어 설정 — /settings 첫 화면의 "언어" 행에서 한국어/English 를 고른다.
 // 선택값은 쿠키(uandi-locale)와 users/{uid}.locale 에 저장돼 새로고침·재로그인 후에도 유지된다.
@@ -21,6 +22,8 @@ test.describe('설정 — 언어', () => {
   test('English 로 바꾸면 화면이 영어로 전환되고 새로고침 후에도 유지된다', async ({
     authedContext,
   }) => {
+    // 화면 여러 개를 차례로 연다 — dev 서버가 처음 컴파일하면 기본 30초를 넘길 수 있다
+    test.slow();
     const { page } = authedContext;
     const settings = new SettingsPage(page);
     await settings.goto();
@@ -78,6 +81,51 @@ test.describe('설정 — 언어', () => {
     await settings.goto();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(settings.header).toContainText('Settings');
+  });
+
+  test('영어로 바꾸면 커플 카드·한마디 시트도 영어다', async ({ twoUserAuthedContext }) => {
+    const { page, uid1, uid2, coupleId } = twoUserAuthedContext;
+    await seedUserDocument(uid1, 'user1@test.com', coupleId, { displayName: '지수' });
+    await seedUserDocument(uid2, 'user2@test.com', coupleId, { displayName: '현우' });
+    await seedCouplePresence(coupleId, {
+      [uid2]: { lastSeenIso: new Date().toISOString(), message: '사랑해' },
+    });
+    const settings = new SettingsPage(page);
+    await settings.goto();
+    await settings.selectLanguage('en');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    await page.goto('/inner/cashbook');
+    const card = page.getByTestId('couple-status-card');
+    await expect(card).toContainText('Online');
+    await expect(card).toContainText('Tap to edit your message');
+
+    await page.getByTestId('couple-message-edit').click();
+    const composer = page.getByTestId('couple-message-composer');
+    await expect(composer).toContainText('A message for 현우');
+    await expect(composer.getByRole('button', { name: 'Thanks for today ❤️' })).toBeVisible();
+  });
+
+  test('공개 안내 문서는 쿠키 언어에 맞춰 한국어·영어판을 보여준다', async ({ page }) => {
+    const pages = [
+      { path: '/privacy', ko: '개인정보처리방침', en: 'Privacy Policy' },
+      { path: '/support', ko: '고객 지원', en: 'Support' },
+      { path: '/account-deletion', ko: '계정 및 데이터 삭제', en: 'Account and data deletion' },
+    ];
+    for (const { path, ko } of pages) {
+      await page.goto(path);
+      await expect(page.locator('header').first()).toContainText(ko);
+    }
+
+    await page
+      .context()
+      .addCookies([{ name: 'uandi-locale', value: 'en', url: new URL(page.url()).origin }]);
+    for (const { path, en } of pages) {
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(page.locator('header').first()).toContainText(en);
+    }
+    await expect(page).toHaveTitle('Account and data deletion | Malang Budget');
   });
 
   test('한국어로 되돌릴 수 있다', async ({ authedContext }) => {

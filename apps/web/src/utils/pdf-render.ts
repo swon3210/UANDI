@@ -9,7 +9,7 @@ export type PdfPasswordReason = 'need' | 'incorrect';
 /** 잠긴 PDF: 비밀번호가 필요하거나(need) 틀렸다(incorrect). */
 export class PdfPasswordError extends Error {
   constructor(public readonly reason: PdfPasswordReason) {
-    super(reason === 'incorrect' ? 'PDF 비밀번호가 맞지 않습니다' : 'PDF 비밀번호가 필요합니다');
+    super(reason === 'incorrect' ? 'Incorrect PDF password' : 'PDF password required');
     this.name = 'PdfPasswordError';
   }
 }
@@ -20,7 +20,7 @@ export class PdfTooManyPagesError extends Error {
     public readonly pageCount: number,
     public readonly max: number
   ) {
-    super(`PDF 페이지가 너무 많습니다 (${pageCount} > ${max})`);
+    super(`Too many PDF pages (${pageCount} > ${max})`);
     this.name = 'PdfTooManyPagesError';
   }
 }
@@ -93,7 +93,7 @@ export async function renderPdfToImages(
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
       const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('canvas 2d context를 만들 수 없습니다');
+      if (!ctx) throw new Error('Failed to create canvas 2d context');
       // 투명 배경이 JPEG에서 검게 나오지 않도록 흰색으로 깐다
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
