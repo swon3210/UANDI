@@ -30,6 +30,8 @@ couples/{coupleId}
       ├── forexHoldings/{currency}        (v1.1)
       ├── positions/{positionId}          (v1.1)
       └── savings/{accountId}             (v1.1)
+feedback/{feedbackId}                     (운영 — 의견 보내기, 클라이언트는 create만)
+announcementPushes/{pushId}               (운영 — 공지 푸시 발송 기록, Admin SDK만)
 ```
 
 > **v1 시점**: 환테크 화면은 차트·전망 표시만 하므로 실제 재테크 컬렉션은 도입되지 않습니다. `meta/outerSummary`와 `sideHustles/*` 컬렉션은 v1.1에서 본격 사용되며, 보안 규칙만 v1에 선제 적용해 둡니다.
@@ -54,6 +56,8 @@ type User = {
   clientPlatforms?: { web?: Timestamp; android?: Timestamp; ios?: Timestamp };
   // 설정에서 고른 표시 언어. 서버(AI 라우트·푸시)가 읽는 단일 소스. 없으면 쿠키/Accept-Language (docs/10-i18n.md)
   locale?: 'ko' | 'en';
+  // 마지막으로 본 공지 id. 없으면 아직 본 적 없음 (docs/pages/09-announcements.md)
+  lastSeenAnnouncementId?: string;
 };
 ```
 
@@ -167,6 +171,9 @@ type CashbookEntry = {
   description: string; // 메모 (빈 문자열 허용)
   date: Timestamp; // 거래 발생일 (사용자가 지정)
   createdAt: Timestamp; // 서버 생성 시각
+  // 정기 발생 자동 기록(cron)으로 생성된 내역이면 존재. 문서 id는 `recurrence-{categoryId}-{YYYY-MM}`.
+  // 내역 카드에 "자동" 배지 (pages/inner/cashbook-recurring-auto-record.md)
+  autoRecord?: { categoryId: string; month: string };
 };
 ```
 
@@ -475,13 +482,70 @@ type CommunitySource = {
 
 ---
 
+## 의견 보내기 (운영 데이터 — 커플 격리 예외)
+
+사용자가 보낸 피드백·버그 제보. 최상위 `feedback/{feedbackId}`에 저장하고, 클라이언트는 **생성만** 한다.
+조회·상태 변경은 어드민 API(Admin SDK)만 한다. 화면·필드 상세는 `docs/pages/07-feedback.md`.
+
+### Feedback
+
+```ts
+type FeedbackType = 'bug' | 'idea' | 'other';
+type FeedbackStatus = 'new' | 'checked' | 'resolved';
+
+type Feedback = {
+  id: string;
+  uid: string;
+  coupleId: string | null;
+  type: FeedbackType;
+  content: string; // 10~2000자
+  contactEmail: string | null;
+  screenshotPath: string | null; // Storage feedback/{uid}/{feedbackId}.{ext}
+  context: {
+    platform: 'web' | 'android' | 'ios';
+    userAgent: string;
+    appVersion: string | null;
+    previousPath: string | null;
+    viewport: string;
+  };
+  status: FeedbackStatus; // 생성 시 항상 'new'
+  createdAt: Timestamp;
+  statusUpdatedAt: Timestamp | null;
+};
+```
+
+---
+
+## 공지 푸시 발송 기록 (운영 데이터)
+
+어드민이 공지사항을 골라 사용자에게 보낸 푸시 기록. 클라이언트 규칙이 없어 기본 거부되고 Admin SDK만 읽고 쓴다.
+같은 공지를 같은 사용자에게 다시 보내지 않는 데 `sentUids`를 쓴다. 상세는 `docs/pages/10-announcement-push.md`.
+
+```ts
+type AnnouncementPush = {
+  id: string;
+  announcementId: string;
+  targetUids: string[];
+  sentUids: string[]; // 토큰 1개 이상 성공한 사용자
+  optedOutCount: number;
+  noTokenCount: number;
+  alreadySentCount: number;
+  successCount: number; // 기기 기준
+  failureCount: number;
+  sentByEmail: string;
+  createdAt: Timestamp;
+};
+```
+
+---
+
 ## Firestore 보안 규칙 명세
 
 > 실제 rules 파일 작성 시 이 명세를 기반으로 합니다.
 
 | 컬렉션                                    | 읽기                                                                                                                                                                                                                    | 쓰기                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users/{uid}`                             | 본인만                                                                                                                                                                                                                  | 본인만                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `users/{uid}`                             | 본인 + 같은 커플 멤버(상대 문서의 coupleId가 내 커플일 때)                                                                                                                                                              | create/delete 본인만. update는 본인만 + **연결된 `coupleId`를 null로 되돌리거나 지우는 변경 금지**(2026-11 덮어쓰기 사고 재발 방지, 커플 해제 기능 없음). 하위 컬렉션(`fcmTokens` 등)은 본인만                                                                                                                                                                                                                          |
 | `couples/{coupleId}`                      | memberUids에 포함된 유저                                                                                                                                                                                                | memberUids 본인 또는 self-join(size 1→2, memberUids만 변경, 본인 추가)                                                                                                                                                                                                                                                                                                                                                  |
 | `inviteCodes/{code}`                      | 로그인 유저, **get만 허용 (list 금지)** — 코드를 알아야 read 가능                                                                                                                                                       | create: 본인이 createdBy. update: consumedBy를 null→본인 uid로 한 번만 (createdBy ≠ 본인). delete: createdBy 본인만                                                                                                                                                                                                                                                                                                     |
 | `couples/{coupleId}/folders/*`            | 같은 커플 멤버                                                                                                                                                                                                          | 같은 커플 멤버                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -495,6 +559,7 @@ type CommunitySource = {
 | `communityPosts/{postId}/reports/{uid}`   | 클라이언트 read 불가(누적은 `reportCount`로만 노출)                                                                                                                                                                     | `create` 본인 uid 문서만(중복 신고는 같은 doc — rule이 update를 deny). update/delete는 차단                                                                                                                                                                                                                                                                                                                             |
 | `admins/{uid}`                            | 본인 uid 문서만(가드용)                                                                                                                                                                                                 | 콘솔/Admin SDK만                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `communitySources/{id}` _(전역)_          | admin만(`admins/{uid}` 존재)                                                                                                                                                                                            | 클라이언트 전면 차단 — 추가/수정/삭제·크롤 갱신은 `/api/community/sources` + `runCrawl`(Admin SDK)만                                                                                                                                                                                                                                                                                                                    |
+| `feedback/{feedbackId}` _(전역)_          | 클라이언트 read 불가 — `/api/admin/feedback`(Admin SDK)만                                                                                                                                                               | `create`만: 본인 uid + `status='new'` + `statusUpdatedAt=null` + `createdAt=request.time` + type enum + content 10~2000자 + `screenshotPath`는 null 또는 `feedback/{auth.uid}/…` + 키 `hasOnly`. update/delete 차단(상태 변경은 어드민 API)                                                                                                                                                                             |
 
 ---
 
@@ -515,3 +580,6 @@ type CommunitySource = {
 | communityPosts     | `status ASC`, `publishedAt DESC`                      | 피드(승인 글 최신순)                                               |
 | communityPosts     | `status ASC`, `createdAt DESC`                        | admin 승인 대기 큐                                                 |
 | communityPosts     | `status ASC`, `reportCount DESC`                      | admin 신고 검토 (`status='published' AND reportCount >= 1`)        |
+| feedback           | `type ASC`, `createdAt DESC`                          | 어드민 유형 필터                                                   |
+| feedback           | `status ASC`, `createdAt DESC`                        | 어드민 상태 필터·신규 개수                                         |
+| feedback           | `type ASC`, `status ASC`, `createdAt DESC`            | 어드민 유형+상태 필터                                              |

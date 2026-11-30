@@ -1,12 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
-import { Smartphone } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useAtomValue } from 'jotai';
-import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
-import { Header, Button, Separator } from '@uandi/ui';
+import { Header } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import {
   useNotificationSettings,
@@ -14,9 +12,7 @@ import {
 } from '@/hooks/useNotificationSettings';
 import { useFcmToken, type FcmEnableState } from '@/hooks/useFcmToken';
 import { NotificationSettingsForm } from '@/components/cashbook/NotificationSettingsForm';
-import { InstallPwaBanner } from '@/components/InstallPwaBanner';
 import { MascotLoader } from '@/components/MascotLoader';
-import { sendTestPush } from '@/services/test-push';
 import { BackButton } from '@/components/shell/BackButton';
 
 type NotiT = ReturnType<typeof useTranslations<'cashbook.notifications'>>;
@@ -46,6 +42,9 @@ const DEFAULT_VALUES = {
   recordRequest: {
     enabled: true,
   },
+  announcement: {
+    enabled: true,
+  },
 };
 
 export default function NotificationSettingsPage() {
@@ -57,40 +56,6 @@ export default function NotificationSettingsPage() {
   const { data: settings, isPending } = useNotificationSettings(uid);
   const updateMutation = useUpdateNotificationSettings(uid);
   const { enable: enableFcm } = useFcmToken();
-  const [testPushSending, setTestPushSending] = useState(false);
-
-  const handleOpenInstallGuide = () => {
-    overlay.open(({ isOpen, close, unmount }) => (
-      <InstallPwaBanner
-        open={isOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            close();
-            setTimeout(unmount, 300);
-          }
-        }}
-      />
-    ));
-  };
-
-  const handleSendTestPush = async () => {
-    setTestPushSending(true);
-    try {
-      const result = await sendTestPush();
-      if (result.successCount > 0) {
-        toast.success(
-          t('testSent', { success: result.successCount, failure: result.failureCount })
-        );
-      } else {
-        toast.error(t('testAllFailed', { reason: result.failures[0]?.error ?? t('unknown') }));
-      }
-    } catch (e) {
-      const message = e instanceof Error ? e.message : t('testFailed');
-      toast.error(message);
-    } finally {
-      setTestPushSending(false);
-    }
-  };
 
   const shouldAutoEnable =
     !!settings && (settings.budgetWarning.enabled || settings.recordReminder.enabled);
@@ -130,6 +95,10 @@ export default function NotificationSettingsPage() {
           // 기존 사용자 문서에는 recordRequest가 없을 수 있어 기본값 true 보정.
           enabled: settings.recordRequest?.enabled ?? true,
         },
+        announcement: {
+          // 공지 알림은 2026-11 추가 — 없으면 켜짐(docs/pages/10-announcement-push.md).
+          enabled: settings.announcement?.enabled ?? true,
+        },
       }
     : DEFAULT_VALUES;
 
@@ -141,7 +110,7 @@ export default function NotificationSettingsPage() {
         leftSlot={<BackButton fallbackHref="/inner/cashbook/settings" />}
       />
 
-      <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4">
+      <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4 pb-12">
         <NotificationSettingsForm
           defaultValues={formValues}
           onSave={(data) =>
@@ -152,6 +121,7 @@ export default function NotificationSettingsPage() {
                 budgetWarning: data.budgetWarning,
                 recurringTransaction: data.recurringTransaction,
                 recordRequest: data.recordRequest,
+                announcement: data.announcement,
               },
               {
                 onSuccess: async () => {
@@ -165,40 +135,6 @@ export default function NotificationSettingsPage() {
           }
           isSaving={updateMutation.isPending}
         />
-
-        <Separator className="my-6" />
-
-        <section className="space-y-2" data-testid="install-pwa-section">
-          <h3 className="text-base font-semibold">{t('pwaTitle')}</h3>
-          <p className="text-sm text-muted-foreground">{t('pwaDescription')}</p>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleOpenInstallGuide}
-            data-testid="open-install-pwa-guide-button"
-          >
-            <Smartphone size={16} className="mr-2" />
-            {t('pwaHow')}
-          </Button>
-        </section>
-
-        <Separator className="my-6" />
-
-        <section className="space-y-2 pb-12" data-testid="test-push-section">
-          <h3 className="text-base font-semibold">{t('testTitle')}</h3>
-          <p className="text-sm text-muted-foreground">{t('testDescription')}</p>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleSendTestPush}
-            disabled={testPushSending}
-            data-testid="send-test-push-button"
-          >
-            {testPushSending ? t('testSending') : t('testSend')}
-          </Button>
-        </section>
       </main>
     </div>
   );

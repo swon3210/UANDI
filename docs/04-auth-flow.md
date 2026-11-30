@@ -7,6 +7,9 @@
     Firebase Console에서 Apple provider 활성화 + Apple Developer의 Service ID/Key 설정이 선행돼야 한다.
 - 이메일/비밀번호 로그인은 MVP에서 제외
 
+- **로그인은 앱(WebView) 안에서만 받는다.** 일반 브라우저 요청은 `middleware.ts`의 앱 전용 게이트가
+  인증 라우팅보다 먼저 `/get-app`(앱 설치 안내)으로 보낸다. 자세한 동작은 `pages/08-get-app.md`.
+
 ---
 
 ## 상태 분류
@@ -29,10 +32,12 @@
 앱 진입
   │
   ├─ [세션 없음] ──────────────────→ 랜딩 페이지
-  │                                   └─ "구글로 시작하기" 클릭
+  │                                   └─ "Google로 시작하기" 클릭
   │                                       └─ Firebase Google 로그인
-  │                                           ├─ 신규 유저: users/{uid} 문서 생성
-  │                                           └─ 기존 유저: 그대로
+  │                                           ├─ 신규 유저: users/{uid} 문서 생성 (없을 때만, 트랜잭션)
+  │                                           ├─ 기존 유저: 그대로
+  │                                           └─ 문서 읽기 실패(오프라인 등): 재시도 후에도 실패하면
+  │                                              문서를 만들지 않고 재시도 화면(auth-load-error)
   │
   ├─ [로그인 O, coupleId 없음] ────→ /onboarding
   │                                   ├─ [새 커플 만들기]
@@ -95,8 +100,11 @@ export const couplesCol: CollectionReference<Couple>;
 ### `services/user.ts` — 유저 서비스
 
 ```ts
-createUserDocument(uid: string, data: Omit<User, 'uid'>): Promise<void>
+// 문서가 없을 때만 만든다(트랜잭션). 이미 있으면 덮어쓰지 않고 기존 문서를 돌려준다.
+createUserDocumentIfAbsent(uid: string, data: Omit<User, 'uid' | 'createdAt'>): Promise<{ user: User; created: boolean }>
 getUserDocument(uid: string): Promise<User | null>
+// 내 문서 읽기 — 실패 시 재시도, 끝내 실패하면 throw (null = "문서 없음"과 구분)
+getOwnUserDocumentWithRetry(uid: string): Promise<User | null>
 ```
 
 ### `services/couple.ts` — 커플 서비스
@@ -157,7 +165,46 @@ Next.js App Router의 `middleware.ts`에서 처리합니다.
 - 현재 유효한 코드는 `couples/{coupleId}.inviteCode`에도 기록한다. 대시보드 초대 카드가 코드를 다시 보여줄 때 이 값을 읽고, 만료·소진됐으면 `ensureActiveInviteCode`가 새 코드를 발급한다.
 - 초대 링크는 `/invite/{code}`. 링크로 진입하면 코드를 저장해 두고 로그인 뒤 코드 입력 화면을 자동으로 연다.
 
-## 회원탈퇴 위치
+## 계정 관리 페이지 (`/settings/account`)
 
-- 회원탈퇴 버튼(`delete-account-button`)은 **프로필 편집 페이지(`/settings/profile`) 맨 아래**에 둔다. 설정 첫 화면(`/settings`)에는 두지 않는다(2026-11 걷기: 첫 주 사용자가 설정에 들어가자마자 빨간 "회원탈퇴"를 보는 건 어색하다).
-- 확인 다이얼로그(`delete-account-dialog`)·탈퇴 후 랜딩 리다이렉트·커플 데이터 보존 규칙은 그대로다.
+로그인 수단 확인·로그아웃·회원탈퇴처럼 **"계정" 자체를 다루는 동작**은 프로필 편집과 분리해 계정 관리 페이지 한곳에 모은다.
+
+- 진입: 설정 첫 화면(`/settings`)의 「계정」 행(`settings-account`). 헤더 좌측은 `BackButton`(부모 `/settings`).
+- 구성(위에서 아래로):
+  1. `AccountInfoCard`(`@uandi/ui`) — 로그인 이메일(`account-email`) + 로그인 수단 배지(`account-provider`, Google/Apple).
+     로그인 수단은 Firebase `currentUser.providerData[0].providerId`로 판별하고, Google/Apple이 아니면(에뮬레이터 이메일 로그인 등) 행을 숨긴다.
+  2. 로그아웃(`sign-out-button`, outline) — 헤더 프로필 메뉴의 로그아웃과 같은 `signOut()`을 호출한다.
+  3. 회원탈퇴(`delete-account-button`) — 페이지 맨 아래 회색 텍스트 버튼. 확인 다이얼로그(`delete-account-dialog`)·탈퇴 후 랜딩 리다이렉트·커플 데이터 보존 규칙은 그대로다.
+- 프로필 편집(`/settings/profile`)은 **이름·사진 저장 폼만** 둔다. "완료를 눌러야 저장되는 draft 폼" 안에 되돌릴 수 없는 계정 동작을 섞지 않기 위해서다.
+- 설정 첫 화면에는 회원탈퇴를 두지 않는다(2026-11 걷기: 첫 주 사용자가 설정에 들어가자마자 빨간 "회원탈퇴"를 보는 건 어색하다). 계정 페이지는 두 번 들어가야 보이므로 이 취지를 유지한다.
+
+> 이력: 회원탈퇴는 설정 첫 화면 → 프로필 편집 맨 아래(2026-11) → 계정 관리 페이지(2026-11)로 옮겨 왔다.
+
+## 회원탈퇴 처리 (서버, 2026-11 사고 이후)
+
+회원탈퇴는 **서버 API `POST /api/account/delete`** 가 Admin SDK로 처리한다. 클라이언트는 ID 토큰을 Bearer로 보내고,
+성공하면 로컬 세션(`signOut`)과 인증 쿠키만 정리한 뒤 랜딩(`/`)으로 보낸다.
+
+- **왜 서버인가**: 클라이언트 `deleteUser()`는 로그인한 지 오래된 계정에 `auth/requires-recent-login`을 내고,
+  대안인 `reauthenticateWithPopup`은 인앱 WebView(특히 iOS WKWebView)에서 팝업이 열리지 않아 실패한다.
+  게다가 예전 구현은 Firestore(커플 멤버 제거·users 문서 삭제)를 먼저 지운 뒤 Auth 삭제에 실패해,
+  "탈퇴는 안 됐는데 커플 연결만 끊기고 다음 실행 때 온보딩으로 떨어지는" 반쪽 삭제가 생겼다(2026-11-17 iOS 제보).
+  Admin SDK 삭제는 재인증이 필요 없다.
+- **서버 순서(각 단계 멱등)**: ① 커플 멤버 제거 — `users/{uid}.coupleId`와 `couples.memberUids array-contains uid`
+  역조회를 모두 봐서, users 문서가 먼저 지워진 계정도 커플에서 빠지게 한다 → ② `users/{uid}` 하위 컬렉션 포함 삭제
+  (`recursiveDelete`) → ③ 프로필 사진 `users/{uid}/profile/avatar` 삭제(best-effort) → ④ Auth 계정 삭제.
+- **진입점**: 계정 관리 페이지(`/settings/account`) 맨 아래, 그리고 **온보딩 선택 화면 하단**(`onboarding-delete-account`,
+  옆에 로그아웃 `onboarding-sign-out`). 커플 연결 전 사용자(반쪽 삭제된 계정 포함)는 `/settings`에 못 들어가므로
+  온보딩에서 스스로 정리할 수 있어야 한다. 둘 다 `@/components/settings/DeleteAccountButton`을 쓴다.
+- 확인 다이얼로그(`delete-account-dialog`)·탈퇴 후 랜딩 리다이렉트·커플 데이터 보존(짝꿍 쪽 기록 유지) 규칙은 그대로다.
+
+## 사용자 문서 덮어쓰기 금지 (2026-11 사고)
+
+로그인 시 `getUserDocument`가 오프라인 등으로 실패했는데 이를 "문서 없음"으로 취급해
+`setDoc`으로 새 문서를 만들면, 기존 문서가 `coupleId: null`로 통째로 덮어써져 커플 연결이 끊긴다.
+(실제 사고: 짝꿍 화면의 커플 카드가 스켈레톤에 멈추고, 본인은 온보딩으로 보내져 빈 커플을 새로 만듦)
+
+- AuthInit은 읽기 실패를 재시도하고, 끝내 실패하면 **문서를 만들지 않고** 재시도 화면을 띄운다.
+- 생성은 `createUserDocumentIfAbsent`(트랜잭션 get → 없을 때만 set)로만 한다.
+- `sign_up` 이벤트는 실제로 문서를 새로 만들었을 때만 보낸다.
+

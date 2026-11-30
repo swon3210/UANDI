@@ -169,7 +169,12 @@
     "leadSuffix": "days before (0 = same day)",
     "expected": "Expected amount (optional)",
     "expectedPlaceholder": "e.g. 800000",
-    "won": "KRW"
+    "won": "KRW",
+    "autoRecord": "Record automatically on the date",
+    "autoRecordHint": "Only turn this on for items with the same amount every month. The entry is created on the morning of the date and you'll get a notification.",
+    "autoRecordDisabledHint": "Enter an expected amount to turn this on.",
+    "payer": "Recorded for",
+    "autoRecordNote": "If the date has already passed, recording starts from the next one. You'll get a recorded notification instead of a reminder."
   },
   "aiParse": {
     "wrongPassword": "That password didn't work. Please try again.",
@@ -271,7 +276,9 @@
     "subGroup": "Type",
     "saving": "Saving...",
     "save": "Save",
-    "makeTitle": "Create {subGroup} category"
+    "makeTitle": "Create {subGroup} category",
+    "autoRecordAmount": "Enter an expected amount to turn on auto-record",
+    "payerRequired": "Choose who it is recorded for"
   },
   "orphans": {
     "title": "Uncategorized entries",

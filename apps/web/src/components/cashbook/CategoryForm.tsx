@@ -35,11 +35,13 @@ import { IconPicker } from './IconPicker';
 import { ColorPicker } from './ColorPicker';
 import { CategoryIcon } from './CategoryIcon';
 import { ExampleTagInput, ExampleChipList, EXAMPLES_MAX } from './ExampleTagInput';
-import { RecurringScheduleFields } from './RecurringScheduleFields';
+import { RecurringScheduleFields, type PayerOption } from './RecurringScheduleFields';
 
 /** 로케일별 폼 에러 문구 (cashbook.categoryForm) */
 type CategoryFormMessages = {
   amountInteger: string;
+  autoRecordAmount: string;
+  payerRequired: string;
   dayRequired: string;
   weekRequired: string;
   weekdayRequired: string;
@@ -63,9 +65,28 @@ const buildRecurrenceSchema = (msg: CategoryFormMessages) =>
       expectedAmount: z.number().int(msg.amountInteger).min(0).nullable().optional(),
       intervalMonths: z.number().optional(),
       anchorMonth: z.string().optional(),
+      // 발생일 자동 기록(docs/pages/inner/cashbook-recurring-auto-record.md)
+      autoRecord: z.boolean().optional(),
+      payerUid: z.string().nullable().optional(),
     })
     .superRefine((val, ctx) => {
       if (!val.enabled) return;
+      if (val.autoRecord) {
+        if (val.expectedAmount == null || val.expectedAmount <= 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: msg.autoRecordAmount,
+            path: ['autoRecord'],
+          });
+        }
+        if (!val.payerUid) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: msg.payerRequired,
+            path: ['payerUid'],
+          });
+        }
+      }
       if (val.kind === 'dayOfMonth') {
         if (val.dayOfMonth == null) {
           ctx.addIssue({
@@ -127,6 +148,10 @@ type CategoryFormProps = {
   /** 시트 제목 override. */
   title?: string;
   isSubmitting?: boolean;
+  /** 자동 기록 기록자 후보(커플 멤버). 정기 발생 섹션에서만 쓰인다. */
+  payerOptions?: PayerOption[];
+  /** 자동 기록을 켤 때 기본 기록자(현재 사용자 uid). */
+  defaultPayerUid?: string;
   onSubmit: (data: FormValues) => Promise<void>;
   onClose: () => void;
 };
@@ -140,6 +165,8 @@ export function CategoryForm({
   takenNames,
   title,
   isSubmitting,
+  payerOptions,
+  defaultPayerUid,
   onSubmit,
   onClose,
 }: CategoryFormProps) {
@@ -149,6 +176,8 @@ export function CategoryForm({
   const { msg, schema } = useMemo(() => {
     const msg: CategoryFormMessages = {
       amountInteger: t('amountInteger'),
+      autoRecordAmount: t('autoRecordAmount'),
+      payerRequired: t('payerRequired'),
       dayRequired: t('dayRequired'),
       weekRequired: t('weekRequired'),
       weekdayRequired: t('weekdayRequired'),
@@ -206,6 +235,8 @@ export function CategoryForm({
             expectedAmount: editingCategory.recurrence.expectedAmount ?? null,
             intervalMonths: editingCategory.recurrence.intervalMonths,
             anchorMonth: editingCategory.recurrence.anchorMonth,
+            autoRecord: editingCategory.recurrence.autoRecord ?? false,
+            payerUid: editingCategory.recurrence.payerUid ?? null,
           }
         : (prefill?.recurrence ?? { enabled: false, kind: 'dayOfMonth' }),
     },
@@ -411,6 +442,8 @@ export function CategoryForm({
                         value={field.value}
                         onChange={field.onChange}
                         variant={group === 'income' ? 'income' : 'expense'}
+                        payerOptions={payerOptions}
+                        defaultPayerUid={defaultPayerUid}
                       />
                     </FormControl>
                     <FormMessage />

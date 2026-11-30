@@ -9,7 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useLocaleSetting } from '@/hooks/useLocaleSetting';
 import { LanguageSettingRow } from '@/components/settings/LanguageSettingRow';
 
-/** 설정 첫 화면. 회원탈퇴는 프로필 편집 페이지 맨 아래로 옮겼다(docs/04-auth-flow.md). */
+/** 설정 첫 화면. 로그아웃·회원탈퇴는 계정 관리(/settings/account)에 있다(docs/04-auth-flow.md). */
 export default function SettingsPage() {
   const router = useRouter();
   const { user } = useAuth();
@@ -77,6 +77,26 @@ export default function SettingsPage() {
             <ChevronRight size={18} className="text-muted-foreground" />
           </Link>
           <LanguageSettingRow value={locale} onChange={setLocale} disabled={isPending} />
+          <Link
+            href="/settings/feedback"
+            data-testid="settings-feedback"
+            className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium"
+          >
+            {t('feedback')}
+            <ChevronRight size={18} className="text-muted-foreground" />
+          </Link>
+        </div>
+
+        {/* 계정 — 로그인 수단·로그아웃·회원탈퇴. 첫 화면엔 진입 행만 둔다. */}
+        <div className="space-y-2">
+          <Link
+            href="/settings/account"
+            data-testid="settings-account"
+            className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium"
+          >
+            {t('account')}
+            <ChevronRight size={18} className="text-muted-foreground" />
+          </Link>
         </div>
       </main>
     </div>

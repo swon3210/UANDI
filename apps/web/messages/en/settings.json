@@ -2,6 +2,8 @@
   "title": "Settings",
   "cashbook": "Budget settings",
   "ai": "AI settings",
+  "feedback": "Send feedback",
+  "account": "Account",
   "language": {
     "label": "Language",
     "description": "Choose the language the app is shown in",

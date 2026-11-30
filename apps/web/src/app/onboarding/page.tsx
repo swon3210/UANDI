@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Loader2, ChevronLeft, Home, Mail } from 'lucide-react';
 import { MascotLoader } from '@/components/MascotLoader';
+import { DeleteAccountButton } from '@/components/settings/DeleteAccountButton';
 import { useCopyToClipboard } from '@uidotdev/usehooks';
 import {
   Button,
@@ -23,6 +24,7 @@ import coralMascot from '@uandi/ui/assets/mascot-couple-coral.png';
 import sageMascot from '@uandi/ui/assets/mascot-couple-sage.png';
 import { userAtom, authStatusAtom } from '@/stores/auth.store';
 import { setAuthCookie } from '@/lib/auth-cookie';
+import { signOut } from '@/lib/firebase/auth';
 import { trackEvent } from '@/lib/analytics';
 import { consumePendingInviteCode } from '@/lib/invite-code';
 import { shareInviteLink } from '@/lib/share-invite';
@@ -209,6 +211,25 @@ export default function OnboardingPage() {
             {t('create.creating')}
           </p>
         ) : null}
+        {/* 커플 연결 전에도 계정을 정리할 수 있게 — 다른 계정으로 바꾸거나(로그아웃) 탈퇴한다.
+            탈퇴가 중간에 실패해 users 문서만 지워진 계정은 여기로 오므로 탈퇴 진입이 꼭 필요하다. */}
+        <div className="mt-12 flex items-center gap-1 text-sm text-muted-foreground">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            data-testid="onboarding-sign-out"
+            onClick={async () => {
+              await signOut();
+              router.replace('/');
+            }}
+          >
+            로그아웃
+          </Button>
+          <span aria-hidden>·</span>
+          <DeleteAccountButton data-testid="onboarding-delete-account" />
+        </div>
       </main>
     );
   }
@@ -307,6 +328,14 @@ export default function OnboardingPage() {
         <h2 className="mb-8 text-xl font-semibold">{t('join.enterCode')}</h2>
         <InputOTP
           maxLength={6}
+          // input-otp 기본값은 inputMode="numeric"이라 모바일에서 숫자 키패드만 뜬다.
+          // 초대 코드는 영숫자(A-Z0-9)이므로 텍스트 키보드 + 영숫자 패턴으로 명시한다.
+          inputMode="text"
+          pattern="^[a-zA-Z0-9]+$"
+          autoCapitalize="characters"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
           value={otpValue}
           onChange={(val) => {
             const next = val.toUpperCase();

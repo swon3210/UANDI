@@ -71,6 +71,7 @@
 
 ```
 /                            → 랜딩(비로그인) / 대시보드(로그인)
+/get-app                     → 앱 설치 안내 (일반 브라우저는 모두 여기로)
 /onboarding                  → 최초 가입 + 커플 연결
 
 # 우리집 (커플 공동)
@@ -94,6 +95,14 @@
 /community/[id]              → 유저 글 상세
 /community/new               → 글쓰기 (bottom sheet)
 /community/admin             → 모더레이션 (admin 전용)
+
+# 공통
+/settings                    → 설정 (프로필·가계부 설정·AI 설정·계정)
+/settings/profile            → 프로필 편집 (이름·사진)
+/settings/account            → 계정 관리 (로그인 수단·로그아웃·회원탈퇴)
+/settings/feedback           → 의견 보내기 (피드백·버그 제보)
+/announcements               → 공지사항 (골라 올린 변경 소식, 사이드바 footer에서 진입)
+/admin                       → 운영자 어드민 (사용자 현황·피드백)
 ```
 
 > **커뮤니티**는 우리집·재테크와 달리 커플 단위로 격리되지 않는 **전역 공유 공간**이다. 데이터는 최상위 `communityPosts/*`에 저장되고 모든 로그인 유저에게 공개된다. 정의·경계는 `08-spaces.md`, 페이지 명세는 `pages/community/community-feed.md` 참고.
@@ -112,6 +121,9 @@
 | `pages/01-onboarding.md`   | `/onboarding`   | 커플 연결                         |
 | `pages/02-dashboard.md`    | `/` (로그인)    | 진입 대시보드 (양쪽 공간 요약)    |
 | `pages/05-ai-features.md`  | (API 공통)      | AI 라우트 공통 규칙               |
+| `pages/08-get-app.md`      | `/get-app`      | 앱 설치 안내 + 앱 전용 게이트     |
+| `pages/09-announcements.md` | `/announcements` | 공지사항 (대시보드 시트 + 목록) |
+| `pages/10-announcement-push.md` | `/admin` 「공지 푸시」 | 어드민 공지 푸시 (대상 선택·발송·기록) |
 
 **🏠 우리집 (`pages/inner/*`)**
 

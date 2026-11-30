@@ -249,6 +249,9 @@ type SeedRecurrence = {
   expectedAmount?: number | null;
   intervalMonths?: number;
   anchorMonth?: string;
+  /** 발생일 자동 기록(docs/pages/inner/cashbook-recurring-auto-record.md) */
+  autoRecord?: boolean;
+  payerUid?: string;
 };
 
 export async function seedCashbookCategory(
@@ -303,6 +306,10 @@ export async function seedCashbookCategory(
     if (r.weekday != null) rf.weekday = { integerValue: String(r.weekday) };
     if (r.leadDays != null) rf.leadDays = { integerValue: String(r.leadDays) };
     if (r.expectedAmount != null) rf.expectedAmount = { integerValue: String(r.expectedAmount) };
+    if (r.intervalMonths != null) rf.intervalMonths = { integerValue: String(r.intervalMonths) };
+    if (r.anchorMonth != null) rf.anchorMonth = { stringValue: r.anchorMonth };
+    if (r.autoRecord != null) rf.autoRecord = { booleanValue: r.autoRecord };
+    if (r.payerUid != null) rf.payerUid = { stringValue: r.payerUid };
     fields.recurrence = { mapValue: { fields: rf } };
   }
 
@@ -499,9 +506,14 @@ export async function seedCashbookEntry(
     category?: string;
     description?: string;
     date?: string;
+    /** 문서 id 지정(자동 기록 내역의 결정적 id 재현 등). 생략 시 랜덤. */
+    id?: string;
+    /** 정기 발생 자동 기록 표식(docs/pages/inner/cashbook-recurring-auto-record.md) */
+    autoRecord?: { categoryId: string; month: string };
   }
 ): Promise<string> {
-  const entryId = `entry-test-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const entryId =
+    options.id ?? `entry-test-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const date = options.date ?? new Date().toISOString();
 
   const fields: Record<string, unknown> = {
@@ -515,6 +527,16 @@ export async function seedCashbookEntry(
     date: { timestampValue: date },
     createdAt: { timestampValue: new Date().toISOString() },
   };
+  if (options.autoRecord) {
+    fields.autoRecord = {
+      mapValue: {
+        fields: {
+          categoryId: { stringValue: options.autoRecord.categoryId },
+          month: { stringValue: options.autoRecord.month },
+        },
+      },
+    };
+  }
 
   await fetch(
     `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/cashbookEntries/${entryId}`,
@@ -1162,9 +1184,19 @@ export async function seedNotificationSettings(
     recordReminderTime?: string;
     recordReminderDays?: number[];
     budgetWarningEnabled?: boolean;
+    /** 공지 알림(어드민 공지 푸시) 수신 여부. 지정하지 않으면 필드를 만들지 않는다(기본 켜짐 취급) */
+    announcementEnabled?: boolean;
   }
 ): Promise<void> {
   const days = options.recordReminderDays ?? [1, 2, 3, 4, 5];
+  const announcementField =
+    options.announcementEnabled === undefined
+      ? {}
+      : {
+          announcement: {
+            mapValue: { fields: { enabled: { booleanValue: options.announcementEnabled } } },
+          },
+        };
   await fetch(
     `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${userId}/settings/notifications`,
     {
@@ -1194,6 +1226,7 @@ export async function seedNotificationSettings(
               },
             },
           },
+          ...announcementField,
           updatedAt: { timestampValue: new Date().toISOString() },
         },
       }),
@@ -1271,4 +1304,362 @@ export async function getUserCoupleId(uid: string): Promise<string | null> {
 export async function listAnnualPlans(coupleId: string): Promise<{ id: string; year: number }[]> {
   const docs = await listCoupleSubcollection(coupleId, 'annualPlans');
   return docs.map((d) => ({ id: String(d.id), year: Number(d.year) }));
+}
+
+// 일반 유저 권한(ID 토큰)으로 users 문서를 쓴다 — 보안 규칙 검증용. HTTP 상태 코드를 돌려준다.
+export async function writeOwnUserDocAsUser(
+  email: string,
+  password: string,
+  uid: string,
+  coupleId: string | null,
+  { replace = false }: { replace?: boolean } = {}
+): Promise<number> {
+  const signIn = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    }
+  );
+  const { idToken } = (await signIn.json()) as { idToken: string };
+  // replace=true면 updateMask 없이 문서 전체를 바꾼다(setDoc merge 없음과 같은 효과)
+  const mask = replace ? '' : '?updateMask.fieldPaths=coupleId';
+  const fields = replace
+    ? {
+        uid: { stringValue: uid },
+        email: { stringValue: email },
+        coupleId: coupleId ? { stringValue: coupleId } : { nullValue: null },
+      }
+    : { coupleId: coupleId ? { stringValue: coupleId } : { nullValue: null } };
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}${mask}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ fields }),
+    }
+  );
+  return res.status;
+}
+
+// ── 의견 보내기(feedback) — docs/pages/07-feedback.md ─────────────────
+
+export type EmulatorFeedback = {
+  id: string;
+  uid: string;
+  type: string;
+  content: string;
+  contactEmail: string | null;
+  screenshotPath: string | null;
+  status: string;
+  platform: string | null;
+};
+
+/** feedback 컬렉션을 owner 권한으로 전부 읽는다(테스트 검증용). */
+export async function listFeedback(): Promise<EmulatorFeedback[]> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/feedback?pageSize=300`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  const data = (await res.json()) as { documents?: RestDoc[] };
+  return (data.documents ?? []).map((d) => {
+    const f = d.fields ?? {};
+    const ctx = (f.context?.mapValue as { fields?: Record<string, Record<string, unknown>> })
+      ?.fields;
+    return {
+      id: d.name.split('/').pop() as string,
+      uid: restValue(f.uid) as string,
+      type: restValue(f.type) as string,
+      content: restValue(f.content) as string,
+      contactEmail: (restValue(f.contactEmail) as string | null) ?? null,
+      screenshotPath: (restValue(f.screenshotPath) as string | null) ?? null,
+      status: restValue(f.status) as string,
+      platform: (restValue(ctx?.platform) as string | undefined) ?? null,
+    };
+  });
+}
+
+/** 어드민 화면 검증용 피드백 문서를 owner 권한으로 심는다. */
+export async function seedFeedback(
+  feedbackId: string,
+  data: {
+    uid: string;
+    type: 'bug' | 'idea' | 'other';
+    content: string;
+    createdAt: Date;
+    contactEmail?: string | null;
+    status?: 'new' | 'checked' | 'resolved';
+  }
+): Promise<void> {
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/feedback/${feedbackId}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          uid: { stringValue: data.uid },
+          coupleId: { nullValue: null },
+          type: { stringValue: data.type },
+          content: { stringValue: data.content },
+          contactEmail: data.contactEmail
+            ? { stringValue: data.contactEmail }
+            : { nullValue: null },
+          screenshotPath: { nullValue: null },
+          context: {
+            mapValue: {
+              fields: {
+                platform: { stringValue: 'web' },
+                userAgent: { stringValue: 'Mozilla/5.0 (E2E)' },
+                appVersion: { nullValue: null },
+                previousPath: { stringValue: '/inner/cashbook' },
+                viewport: { stringValue: '390x844' },
+              },
+            },
+          },
+          status: { stringValue: data.status ?? 'new' },
+          createdAt: { timestampValue: data.createdAt.toISOString() },
+          statusUpdatedAt: { nullValue: null },
+        },
+      }),
+    }
+  );
+}
+
+async function idTokenOf(email: string, password: string): Promise<string> {
+  const res = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    }
+  );
+  return ((await res.json()) as { idToken: string }).idToken;
+}
+
+/**
+ * 일반 유저 권한으로 feedback 문서를 만든다 — 보안 규칙 검증용. HTTP 상태 코드를 돌려준다.
+ * createdAt은 서버 시각(request.time)이어야 하므로 commit + transform으로 보낸다.
+ */
+export async function createFeedbackAsUser(
+  email: string,
+  password: string,
+  feedbackId: string,
+  data: { uid: string; status: string }
+): Promise<number> {
+  const idToken = await idTokenOf(email, password);
+  const name = `projects/${PROJECT_ID}/databases/(default)/documents/feedback/${feedbackId}`;
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({
+        writes: [
+          {
+            update: {
+              name,
+              fields: {
+                uid: { stringValue: data.uid },
+                coupleId: { nullValue: null },
+                type: { stringValue: 'bug' },
+                content: { stringValue: '규칙 검증용 피드백 내용입니다' },
+                contactEmail: { nullValue: null },
+                screenshotPath: { nullValue: null },
+                context: {
+                  mapValue: {
+                    fields: {
+                      platform: { stringValue: 'web' },
+                      userAgent: { stringValue: 'E2E' },
+                      appVersion: { nullValue: null },
+                      previousPath: { nullValue: null },
+                      viewport: { stringValue: '390x844' },
+                    },
+                  },
+                },
+                status: { stringValue: data.status },
+                statusUpdatedAt: { nullValue: null },
+              },
+            },
+            updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+            currentDocument: { exists: false },
+          },
+        ],
+      }),
+    }
+  );
+  return res.status;
+}
+
+/** 일반 유저 권한으로 feedback 문서를 읽는다 — 보안 규칙 검증용. HTTP 상태 코드를 돌려준다. */
+export async function readFeedbackAsUser(
+  email: string,
+  password: string,
+  feedbackId: string
+): Promise<number> {
+  const idToken = await idTokenOf(email, password);
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/feedback/${feedbackId}`,
+    { headers: { Authorization: `Bearer ${idToken}` } }
+  );
+  return res.status;
+}
+
+// ── 공지사항 — docs/pages/09-announcements.md ─────────────────
+
+/**
+ * users/{uid} 문서의 일부 필드만 owner 권한으로 바꾼다(나머지 필드는 유지).
+ * 공지 판정에 쓰는 가입일(createdAt)·마지막으로 본 공지 id를 심을 때 쓴다.
+ */
+export async function patchUserAnnouncementFields(
+  uid: string,
+  fields: { createdAt?: Date; lastSeenAnnouncementId?: string }
+): Promise<void> {
+  const restFields: Record<string, unknown> = {};
+  if (fields.createdAt) restFields.createdAt = { timestampValue: fields.createdAt.toISOString() };
+  if (fields.lastSeenAnnouncementId !== undefined) {
+    restFields.lastSeenAnnouncementId = { stringValue: fields.lastSeenAnnouncementId };
+  }
+  const mask = Object.keys(restFields)
+    .map((k) => `updateMask.fieldPaths=${k}`)
+    .join('&');
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}?${mask}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: restFields }),
+    }
+  );
+}
+
+/** users/{uid}.lastSeenAnnouncementId 를 owner 권한으로 읽는다. 없으면 null. */
+export async function getUserLastSeenAnnouncementId(uid: string): Promise<string | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return null;
+  const doc = (await res.json()) as RestDoc;
+  const v = restValue(doc.fields?.lastSeenAnnouncementId);
+  return typeof v === 'string' ? v : null;
+}
+
+// ── 공지 푸시 — docs/pages/10-announcement-push.md ─────────────────
+
+export type EmulatorAnnouncementPush = {
+  id: string;
+  announcementId: string;
+  targetUids: string[];
+  sentUids: string[];
+  successCount: number;
+  failureCount: number;
+  sentByEmail: string;
+};
+
+function restStringArray(v: Record<string, unknown> | undefined): string[] {
+  const values = (v as { arrayValue?: { values?: { stringValue?: string }[] } } | undefined)
+    ?.arrayValue?.values;
+  return (values ?? []).map((x) => x.stringValue ?? '');
+}
+
+/** announcementPushes 전체를 owner 권한으로 읽는다(테스트 검증용). */
+export async function listAnnouncementPushes(): Promise<EmulatorAnnouncementPush[]> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/announcementPushes?pageSize=100`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  const data = (await res.json()) as { documents?: RestDoc[] };
+  return (data.documents ?? []).map((d) => ({
+    id: d.name.split('/').pop()!,
+    announcementId: String(restValue(d.fields?.announcementId)),
+    targetUids: restStringArray(d.fields?.targetUids),
+    sentUids: restStringArray(d.fields?.sentUids),
+    successCount: Number(restValue(d.fields?.successCount) ?? 0),
+    failureCount: Number(restValue(d.fields?.failureCount) ?? 0),
+    sentByEmail: String(restValue(d.fields?.sentByEmail) ?? ''),
+  }));
+}
+
+/** 이미 보낸 공지 푸시 기록을 심는다(중복 발송 방지 검증용). */
+export async function seedAnnouncementPush(announcementId: string, sentUids: string[]) {
+  const arr = { arrayValue: { values: sentUids.map((u) => ({ stringValue: u })) } };
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/announcementPushes`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          announcementId: { stringValue: announcementId },
+          targetUids: arr,
+          sentUids: arr,
+          optedOutCount: { integerValue: '0' },
+          noTokenCount: { integerValue: '0' },
+          alreadySentCount: { integerValue: '0' },
+          successCount: { integerValue: String(sentUids.length) },
+          failureCount: { integerValue: '0' },
+          sentByEmail: { stringValue: 'admin@test.com' },
+          createdAt: { timestampValue: new Date(Date.now() - 60_000).toISOString() },
+        },
+      }),
+    }
+  );
+}
+
+/** users/{uid}/settings/notifications 의 announcement.enabled 값. 없으면 null. */
+export async function getAnnouncementNotificationEnabled(uid: string): Promise<boolean | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}/settings/notifications`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return null;
+  const doc = (await res.json()) as RestDoc;
+  const announcement = doc.fields?.announcement as
+    | { mapValue?: { fields?: Record<string, Record<string, unknown>> } }
+    | undefined;
+  const v = restValue(announcement?.mapValue?.fields?.enabled);
+  return typeof v === 'boolean' ? v : null;
+}
+
+// ── 회원탈퇴 검증용 조회 ──────────────────────────────────────────────────────
+
+/** Auth 에뮬레이터에서 이메일로 계정을 찾는다. 탈퇴 뒤에는 null 이어야 한다. */
+export async function lookupAuthUserByEmail(email: string): Promise<{ localId: string } | null> {
+  const res = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ email: [email] }),
+    }
+  );
+  const data = (await res.json()) as { users?: { localId: string }[] };
+  return data.users?.[0] ?? null;
+}
+
+/** users/{uid} 문서 존재 여부 */
+export async function userDocumentExists(uid: string): Promise<boolean> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  return res.status === 200;
+}
+
+/** couples/{coupleId}.memberUids */
+export async function getCoupleMemberUids(coupleId: string): Promise<string[]> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return [];
+  const doc = (await res.json()) as {
+    fields?: { memberUids?: { arrayValue?: { values?: { stringValue?: string }[] } } };
+  };
+  return (doc.fields?.memberUids?.arrayValue?.values ?? [])
+    .map((v) => v.stringValue)
+    .filter((v): v is string => typeof v === 'string');
 }

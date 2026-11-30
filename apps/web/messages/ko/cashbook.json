@@ -169,7 +169,12 @@
     "leadSuffix": "일 전 (0 = 당일)",
     "expected": "예상 금액 (선택)",
     "expectedPlaceholder": "예: 800000",
-    "won": "원"
+    "won": "원",
+    "autoRecord": "발생일에 자동으로 기록",
+    "autoRecordHint": "매달 금액이 같은 항목에만 켜 주세요. 발생일 아침에 내역이 생기고 알림으로 알려드려요.",
+    "autoRecordDisabledHint": "예상 금액을 입력하면 켤 수 있어요.",
+    "payer": "기록자",
+    "autoRecordNote": "발생일이 이미 지났으면 다음 발생일부터 기록돼요. 미리 알림 대신 기록 완료 알림을 받아요."
   },
   "aiParse": {
     "wrongPassword": "비밀번호가 맞지 않아요. 다시 입력해주세요.",
@@ -271,7 +276,9 @@
     "subGroup": "구분",
     "saving": "저장 중...",
     "save": "저장",
-    "makeTitle": "{subGroup} 카테고리 만들기"
+    "makeTitle": "{subGroup} 카테고리 만들기",
+    "autoRecordAmount": "자동 기록을 켜려면 예상 금액을 입력해주세요",
+    "payerRequired": "기록자를 선택해주세요"
   },
   "orphans": {
     "title": "미분류 내역 정리",

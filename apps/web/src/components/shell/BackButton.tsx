@@ -9,12 +9,30 @@ import { hasInAppPrevious, markNextAsRoot } from '@/lib/nav-history';
 /** 가계부 서비스의 루트(대시보드). 모든 하위 페이지의 뒤로가기는 결국 여기로 수렴한다. */
 export const CASHBOOK_ROOT = '/inner/cashbook';
 
+/**
+ * BackButton과 같은 규칙으로 돌아간다 — 앱 안에서 왔으면 router.back(), 아니면 부모 경로로 replace.
+ * 제출 완료 후 자동으로 이전 화면으로 돌아갈 때도 쓴다.
+ */
+export function goBackOrReplace(router: ReturnType<typeof useRouter>, fallbackHref: string) {
+  if (hasInAppPrevious()) {
+    router.back();
+    return;
+  }
+  markNextAsRoot();
+  router.replace(fallbackHref);
+}
+
 type BackButtonProps = {
   /**
    * 앱 내 이전 기록이 없을 때(딥링크·알림·새로고침 직후 직접 진입) 이동할 부모 경로.
    * 생략하면 가계부 대시보드로 보낸다.
    */
   fallbackHref?: string;
+  /**
+   * 앱 내 이동 기록과 상관없이 항상 fallbackHref로 replace 한다.
+   * 푸시처럼 트리 밖에서 들어온 화면에서 ←가 보던 화면이 아니라 부모로 가야 할 때 쓴다.
+   */
+  alwaysFallback?: boolean;
   'data-testid'?: string;
 };
 
@@ -27,18 +45,19 @@ type BackButtonProps = {
  */
 export function BackButton({
   fallbackHref = CASHBOOK_ROOT,
+  alwaysFallback = false,
   'data-testid': testId = 'header-back',
 }: BackButtonProps) {
   const router = useRouter();
   const t = useTranslations('shell');
 
   const handleBack = () => {
-    if (hasInAppPrevious()) {
-      router.back();
+    if (alwaysFallback) {
+      markNextAsRoot();
+      router.replace(fallbackHref);
       return;
     }
-    markNextAsRoot();
-    router.replace(fallbackHref);
+    goBackOrReplace(router, fallbackHref);
   };
 
   return (

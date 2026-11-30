@@ -98,6 +98,7 @@
 - 경로: `/inner/cashbook/history/weekly/notifications`
 - `budgetWarning.enabled = false`이면 토스트와 배너 모두 표시하지 않음
 - 푸시 알림도 발송하지 않음
+- 맨 아래 「공지 알림」(`announcement.enabled`, 기본 켜짐): 끄면 어드민 공지 푸시를 받지 않는다(`docs/pages/10-announcement-push.md`)
 
 ---
 
@@ -146,12 +147,12 @@ value: boolean
 
 | 단계 | 푸시 제목 | 푸시 본문 |
 |------|----------|----------|
-| warn80 (카테고리) | UANDI 가계부 | 이번 달 {카테고리}가 예산의 80%를 넘었어요 🟡 |
-| over100 (카테고리) | UANDI 가계부 | 이번 달 {카테고리}가 예산을 넘었어요 🔴 |
-| over120 (카테고리) | UANDI 가계부 | {카테고리}가 예산보다 20% 이상 초과됐어요 🚨 |
-| warn80 (월 전체) | UANDI 가계부 | 이번 달 전체 지출이 예산의 80%를 넘었어요 🟡 |
-| over100 (월 전체) | UANDI 가계부 | 이번 달 전체 지출이 예산을 넘었어요 🔴 |
-| over120 (월 전체) | UANDI 가계부 | 이번 달 전체 지출이 예산보다 20% 이상 초과됐어요 🚨 |
+| warn80 (카테고리) | 말랑 가계부 | 이번 달 {카테고리}가 예산의 80%를 넘었어요 🟡 |
+| over100 (카테고리) | 말랑 가계부 | 이번 달 {카테고리}가 예산을 넘었어요 🔴 |
+| over120 (카테고리) | 말랑 가계부 | {카테고리}가 예산보다 20% 이상 초과됐어요 🚨 |
+| warn80 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산의 80%를 넘었어요 🟡 |
+| over100 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산을 넘었어요 🔴 |
+| over120 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산보다 20% 이상 초과됐어요 🚨 |
 
 ### 푸시 클릭 시 동작
 
@@ -171,6 +172,8 @@ type NotificationSettings = {
   userId: string;
   recordReminder: { enabled: boolean; time: string; days: number[] };
   budgetWarning: { enabled: boolean };
+  // 어드민 공지 푸시 수신 여부. 미지정 시 true(docs/pages/10-announcement-push.md)
+  announcement?: { enabled: boolean };
   updatedAt: Timestamp;
 };
 ```
