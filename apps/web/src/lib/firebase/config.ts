@@ -44,6 +44,12 @@ const firebaseConfig = {
 
 let _app: FirebaseApp | undefined;
 
+/** "host:port" 를 [host, port] 로 나눈다. 값이 없으면 기본 포트(firebase.json) */
+function emulatorHost(value: string | undefined, defaultPort: number): [string, number] {
+  const [host, port] = (value ?? '').split(':');
+  return [host || 'localhost', Number(port) || defaultPort];
+}
+
 export function getFirebaseApp(): FirebaseApp {
   // Firebase Client SDK는 브라우저 전용 — 서버에서 호출 시 아무 동작도 하지 않음
   if (typeof window === 'undefined') return undefined as unknown as FirebaseApp;
@@ -58,8 +64,15 @@ export function getFirebaseApp(): FirebaseApp {
           `http://${process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST ?? 'localhost:9099'}`,
           { disableWarnings: true }
         );
-        connectFirestoreEmulator(firebaseGetFirestore(_app), 'localhost', 8080);
-        connectStorageEmulator(firebaseGetStorage(_app), 'localhost', 9199);
+        // 포트는 .env 로 바꿀 수 있다 — 워크트리 전용 에뮬레이터(docs/05-testing-strategy.md)
+        connectFirestoreEmulator(
+          firebaseGetFirestore(_app),
+          ...emulatorHost(process.env.NEXT_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_HOST, 8080)
+        );
+        connectStorageEmulator(
+          firebaseGetStorage(_app),
+          ...emulatorHost(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST, 9199)
+        );
       } catch {
         // 이미 연결된 경우 무시 (HMR 재연결 방지)
       }

@@ -13,6 +13,7 @@
     "test:e2e:visible": "pnpm --filter web test:e2e:visible",
     "test:e2e:ui": "pnpm --filter web test:e2e:ui",
     "emulators": "npm --prefix functions run build && firebase emulators:start --only auth,firestore,storage,functions",
+    "emulators:isolated": "node scripts/e2e-emulators.mjs",
     "play:listing:pull": "node scripts/play-listing.mjs pull",
     "play:listing:push": "node scripts/play-listing.mjs push",
     "play:notes:pull": "node scripts/play-release-notes.mjs pull",
