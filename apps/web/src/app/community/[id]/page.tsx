@@ -2,6 +2,7 @@
 
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { useAtomValue } from 'jotai';
+import { useTranslations } from 'next-intl';
 import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
 import { CommunityComposer, PostAuthor, ReportMenu, Sheet } from '@uandi/ui';
@@ -18,6 +19,7 @@ import { formatRelativeTime } from '@/utils/date';
 import type { CommunityPost } from '@/types';
 
 export default function CommunityPostDetailPage() {
+  const t = useTranslations('community');
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const postId = params.id ?? null;
@@ -49,11 +51,11 @@ export default function CommunityPostDetailPage() {
           onSubmit={async ({ body, imageFile, imageRemoved }) => {
             try {
               await updateMutation.mutateAsync({ post: userPost, body, imageFile, imageRemoved });
-              toast.success('글을 수정했어요');
+              toast.success(t('toast.updated'));
               close();
               setTimeout(unmount, 300);
             } catch {
-              toast.error('글을 수정하지 못했어요. 잠시 후 다시 시도해주세요.');
+              toast.error(t('toast.updateFailed'));
             }
           }}
         />
@@ -79,16 +81,16 @@ export default function CommunityPostDetailPage() {
 
     try {
       await deleteMutation.mutateAsync(userPost);
-      toast.success('글을 삭제했어요');
+      toast.success(t('toast.deleted'));
       router.push('/community');
     } catch {
-      toast.error('삭제하지 못했어요. 잠시 후 다시 시도해주세요.');
+      toast.error(t('toast.deleteFailed'));
     }
   };
 
   return (
     <>
-      <PageHeader title="글" />
+      <PageHeader title={t('detail.title')} />
       <main className="mx-auto max-w-md px-4 pb-8 pt-4">
         <article
           data-testid="community-post-detail"
@@ -101,7 +103,7 @@ export default function CommunityPostDetailPage() {
                 photoURL={userPost.author.photoURL}
                 timeLabel={
                   userPost.editedAt
-                    ? `${formatRelativeTime(userPost.publishedAt)} · 수정됨`
+                    ? t('edited', { time: formatRelativeTime(userPost.publishedAt) })
                     : formatRelativeTime(userPost.publishedAt)
                 }
               />

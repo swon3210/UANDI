@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
-import { Sparkles } from 'lucide-react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@uandi/ui';
+import { PencilLine, Sparkles } from 'lucide-react';
+import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useAddEntry, useAddEntries, useResolveCategoryHints } from '@/hooks/useCashbook';
@@ -32,16 +33,18 @@ function QuickAddSheetContent({
   // 안드로이드 백버튼 닫기(overlay.close) 경로에서는 onOpenChange 기반 리셋이 동작하지 않는다.
   useEffect(() => onDismiss, [onDismiss]);
 
+  const t = useTranslations('cashbook.quickAdd');
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? '';
 
   const { data: categories } = useCashbookCategories(coupleId);
   const resolveCategoryHints = useResolveCategoryHints(coupleId);
-  const addMutation = useAddEntry(coupleId);
-  const addManyMutation = useAddEntries(coupleId);
+  const addMutation = useAddEntry(coupleId, 'quick_add');
+  const addManyMutation = useAddEntries(coupleId, 'quick_add');
 
   // 빈 입력으로 제출하면 직접 입력 폼을 연다(history 페이지와 동일한 UX).
+  // 저장하면 폼과 함께 빠른 추가 시트도 닫는다(남겨 두면 한 번 더 닫아야 했다 — 2026-11 걷기 6구간).
   const openManualForm = () => {
     overlay.open(({ isOpen, close, unmount }) => (
       <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
@@ -49,7 +52,10 @@ function QuickAddSheetContent({
           categories={categories ?? []}
           coupleId={coupleId}
           createdBy={uid}
-          onSubmit={(data) => addMutation.mutate(data)}
+          onSubmit={(data) => {
+            addMutation.mutate(data);
+            onClose();
+          }}
           onClose={() => {
             close();
             setTimeout(unmount, 300);
@@ -68,7 +74,7 @@ function QuickAddSheetContent({
       <SheetHeader>
         <SheetTitle className="flex items-center gap-2">
           <Sparkles size={16} className="text-primary" />
-          빠른 추가
+          {t('title')}
         </SheetTitle>
       </SheetHeader>
 
@@ -111,6 +117,20 @@ function QuickAddSheetContent({
             ));
           }}
         />
+        {/* 화살표 아이콘만으로는 수동 폼 경로를 못 찾는다(2026-11 걷기) → 텍스트 버튼을 따로 둔다 */}
+        <div className="mt-2 flex justify-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-muted-foreground"
+            onClick={openManualForm}
+            data-testid="quick-add-manual"
+          >
+            <PencilLine size={14} aria-hidden />
+            {t('manualEntry')}
+          </Button>
+        </div>
       </div>
     </SheetContent>
   );
@@ -122,6 +142,7 @@ function QuickAddSheetContent({
  * native bridge(__UANDI_NATIVE__)와 동일하게 인증된 웹 컨텍스트에서 기존 로직을 재사용한다.
  */
 export function QuickAddBridge(): null {
+  const t = useTranslations('cashbook.quickAdd');
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const openRef = useRef(false);
@@ -131,7 +152,7 @@ export function QuickAddBridge(): null {
 
     const handler = () => {
       if (!coupleId) {
-        toast.info('로그인 후 이용할 수 있어요');
+        toast.info(t('signInFirst'));
         return;
       }
       if (openRef.current) return;
@@ -166,7 +187,7 @@ export function QuickAddBridge(): null {
 
     window.addEventListener('uandi:quick-add', handler);
     return () => window.removeEventListener('uandi:quick-add', handler);
-  }, [coupleId]);
+  }, [coupleId, t]);
 
   return null;
 }

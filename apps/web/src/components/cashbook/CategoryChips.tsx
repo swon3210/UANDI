@@ -1,14 +1,12 @@
 'use client';
 
+import { useCategoryLabels } from '@/i18n/cashbook-labels';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Plus, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Badge, Input } from '@uandi/ui';
 import type { CashbookCategory, CashbookEntryType, CategoryGroup, CategorySubGroup } from '@/types';
-import {
-  SUB_GROUPS_BY_GROUP,
-  SUB_GROUP_LABELS,
-  SUB_GROUP_SHORT_LABELS,
-} from '@/constants/default-categories';
+import { SUB_GROUPS_BY_GROUP } from '@/constants/default-categories';
 import { CategoryIcon } from './CategoryIcon';
 
 const MAX_RECOMMENDATIONS = 3;
@@ -63,11 +61,24 @@ export function CategoryChips({
   hideAdd,
   hideHint,
 }: CategoryChipsProps) {
+  const t = useTranslations('cashbook.categoryPicker');
+  const labels = useCategoryLabels();
   const group = activeType as CategoryGroup;
   const subGroups = SUB_GROUPS_BY_GROUP[group] ?? [];
 
   const parentById = new Map(categories.map((c) => [c.id, c]));
   const parents = categories.filter((c) => c.parentCategoryId === null);
+  // 같은 그룹에 이름이 같은 부모가 둘 이상(공통 식비·각자 식비)이면 칩에 subGroup 라벨을 붙여 구분한다.
+  const duplicateNames = new Set(
+    parents
+      .filter((c) => c.group === group)
+      .map((c) => c.name)
+      .filter((name, i, arr) => arr.indexOf(name) !== i)
+  );
+  const parentChipLabel = (parent: CashbookCategory) =>
+    duplicateNames.has(parent.name)
+      ? `${parent.name} (${labels.subGroupShort(parent.subGroup)})`
+      : parent.name;
   const childrenByParent = new Map<string, CashbookCategory[]>();
   for (const c of categories) {
     if (c.parentCategoryId) {
@@ -77,18 +88,31 @@ export function CategoryChips({
     }
   }
 
-  const selectedCat = value ? findCategoryByName(categories, value, group) : undefined;
+  // 폼 값은 이름 문자열뿐이라 동명 카테고리(공통 식비·각자 식비)를 구분하지 못한다.
+  // 마지막으로 누른 칩의 id를 기억해, 값과 이름이 같으면 그 칩을 선택으로 본다.
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const picked = pickedId ? parentById.get(pickedId) : undefined;
+  const selectedCat = !value
+    ? undefined
+    : picked && picked.name === value && picked.group === group
+      ? picked
+      : findCategoryByName(categories, value, group);
   const selectedParent = selectedCat?.parentCategoryId
     ? parentById.get(selectedCat.parentCategoryId)
     : undefined;
   const presetNames = new Set(categories.map((c) => c.name));
   const hasOrphanValue = value !== '' && !presetNames.has(value);
 
-  const recommended = recommendCategories(categories, memo).filter((c) => c.name !== value);
+  const recommended = recommendCategories(categories, memo).filter((c) => c.id !== selectedCat?.id);
 
   const [search, setSearch] = useState('');
   // 자식이 선택된 채로 열리면(수정 등) 해당 부모의 소분류 화면에서 시작한다.
   const [drilledParentId, setDrilledParentId] = useState<string | null>(selectedParent?.id ?? null);
+
+  const pick = (cat: CashbookCategory) => {
+    setPickedId(cat.id);
+    onChange(cat.name);
+  };
 
   const showSearch = categories.length >= SHOW_SEARCH_THRESHOLD;
   const query = search.trim().toLowerCase();
@@ -119,9 +143,10 @@ export function CategoryChips({
       key={cat.id}
       type="button"
       data-testid={`category-chip-${cat.name}`}
-      className={chipClass(value === cat.name)}
+      aria-pressed={selectedCat?.id === cat.id}
+      className={chipClass(selectedCat?.id === cat.id)}
       onClick={() => {
-        onChange(cat.name);
+        pick(cat);
         setSearch('');
         setDrilledParentId(cat.parentCategoryId ?? null);
       }}
@@ -130,7 +155,7 @@ export function CategoryChips({
       {label ?? cat.name}
       {cat.parentCategoryId && (
         <Badge variant="secondary" className="px-1 py-0 text-[9px] font-normal">
-          {SUB_GROUP_SHORT_LABELS[cat.subGroup]}
+          {labels.subGroupShort(cat.subGroup)}
         </Badge>
       )}
     </button>
@@ -148,7 +173,7 @@ export function CategoryChips({
             data-testid="category-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="카테고리 검색"
+            placeholder={t('search')}
             className="h-9 pl-8"
           />
         </div>
@@ -157,7 +182,7 @@ export function CategoryChips({
       {query ? (
         <div data-testid="category-search-results">
           {searchResults.length === 0 ? (
-            <p className="text-xs text-muted-foreground">검색 결과가 없어요</p>
+            <p className="text-xs text-muted-foreground">{t('noResults')}</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {searchResults.map((cat) => renderSelectChip(cat))}
@@ -173,14 +198,14 @@ export function CategoryChips({
             onClick={() => setDrilledParentId(null)}
           >
             <ChevronLeft size={14} />
-            대분류
+            {t('parents')}
           </button>
           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <CategoryIcon name={drilledParent.icon} size={14} />
             {drilledParent.name}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {renderSelectChip(drilledParent, `${drilledParent.name} 전체`)}
+            {renderSelectChip(drilledParent, t('allOf', { name: drilledParent.name }))}
             {drilledChildren.map((child) => renderSelectChip(child))}
           </div>
         </div>
@@ -192,29 +217,30 @@ export function CategoryChips({
             return (
               <div key={sg}>
                 <div className="mb-1 text-xs text-muted-foreground">
-                  {SUB_GROUP_LABELS[sg as CategorySubGroup]}
+                  {labels.subGroup(sg as CategorySubGroup)}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {subParents.map((parent) => {
                     const hasChildren = (childrenByParent.get(parent.id)?.length ?? 0) > 0;
-                    const isSelected = value === parent.name && !selectedParent;
+                    const isSelected = selectedCat?.id === parent.id;
                     return (
                       <button
                         key={parent.id}
                         type="button"
                         data-testid={`category-chip-${parent.name}`}
+                        aria-pressed={isSelected}
                         className={chipClass(isSelected)}
                         onClick={() => {
                           if (hasChildren) setDrilledParentId(parent.id);
-                          else onChange(parent.name);
+                          else pick(parent);
                         }}
                       >
                         <CategoryIcon name={parent.icon} size={16} />
-                        {parent.name}
+                        {parentChipLabel(parent)}
                         {hasChildren && (
                           <ChevronRight
                             size={13}
-                            aria-label="하위 카테고리 보기"
+                            aria-label={t('showChildren')}
                             className="opacity-50"
                           />
                         )}
@@ -230,7 +256,7 @@ export function CategoryChips({
 
       {hasOrphanValue && !query && (
         <div>
-          <div className="mb-1 text-xs text-muted-foreground">선택됨</div>
+          <div className="mb-1 text-xs text-muted-foreground">{t('selected')}</div>
           <button
             type="button"
             data-testid={`category-chip-${value}`}
@@ -249,7 +275,7 @@ export function CategoryChips({
               <>
                 {selectedParent.name}{' '}
                 <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-normal">
-                  {SUB_GROUP_SHORT_LABELS[selectedParent.subGroup]}
+                  {labels.subGroupShort(selectedParent.subGroup)}
                 </Badge>{' '}
                 <span className="text-muted-foreground">&gt;</span> {selectedCat.name}
               </>
@@ -257,7 +283,7 @@ export function CategoryChips({
               <>
                 {selectedCat.name}{' '}
                 <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-normal">
-                  {SUB_GROUP_SHORT_LABELS[selectedCat.subGroup]}
+                  {labels.subGroupShort(selectedCat.subGroup)}
                 </Badge>
               </>
             )}
@@ -267,7 +293,8 @@ export function CategoryChips({
               {selectedCat.description && <span>{selectedCat.description}</span>}
               {selectedCat.examples.length > 0 && (
                 <span>
-                  {selectedCat.description ? ' · ' : ''}예시: {selectedCat.examples.join(', ')}
+                  {selectedCat.description ? ' · ' : ''}
+                  {t('examples', { examples: selectedCat.examples.join(', ') })}
                 </span>
               )}
             </div>
@@ -277,7 +304,7 @@ export function CategoryChips({
 
       {!query && recommended.length > 0 && (
         <div data-testid="category-recommendations">
-          <div className="mb-1 text-xs text-muted-foreground">메모와 비슷한 카테고리</div>
+          <div className="mb-1 text-xs text-muted-foreground">{t('similar')}</div>
           <div className="flex flex-wrap gap-1.5">
             {recommended.map((cat) => (
               <button
@@ -286,7 +313,7 @@ export function CategoryChips({
                 data-testid={`recommended-chip-${cat.name}`}
                 className="flex items-center gap-1.5 rounded-full border border-dashed border-primary/60 bg-accent px-2.5 py-1 text-xs text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                 onClick={() => {
-                  onChange(cat.name);
+                  pick(cat);
                   setSearch('');
                   setDrilledParentId(cat.parentCategoryId ?? null);
                 }}
@@ -294,7 +321,7 @@ export function CategoryChips({
                 <CategoryIcon name={cat.icon} size={12} />
                 {cat.name}
                 <Badge variant="secondary" className="px-1 py-0 text-[9px] font-normal">
-                  {SUB_GROUP_SHORT_LABELS[cat.subGroup]}
+                  {labels.subGroupShort(cat.subGroup)}
                 </Badge>
               </button>
             ))}
@@ -311,7 +338,7 @@ export function CategoryChips({
           disabled={disableAdd}
         >
           <Plus size={14} />
-          카테고리 추가
+          {t('add')}
         </button>
       )}
     </div>

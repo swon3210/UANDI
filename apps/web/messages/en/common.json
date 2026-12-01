@@ -1,0 +1,16 @@
+{
+  "appName": "Malang Budget",
+  "back": "Back",
+  "save": "Save",
+  "cancel": "Cancel",
+  "confirm": "OK",
+  "delete": "Delete",
+  "close": "Close",
+  "loading": "Loading",
+  "loadFailed": {
+    "title": "Couldn't load your account",
+    "description": "Check your network connection and try again",
+    "retry": "Try again"
+  },
+  "goHome": "Home"
+}

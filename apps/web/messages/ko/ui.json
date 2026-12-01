@@ -1,0 +1,264 @@
+{
+  "close": "닫기",
+  "loading": "로딩 중",
+  "sidebar": {
+    "title": "메뉴",
+    "description": "공간과 페이지로 이동합니다",
+    "nav": "주요 메뉴"
+  },
+  "onboarding": {
+    "connectedTitle": "{name}님과 연결됐어요!",
+    "connectedDescription": "이제 둘이 함께 가계부를 채워갈 수 있어요",
+    "start": "시작하기",
+    "checkingCode": "초대 코드를 확인하는 중…",
+    "inviteFrom": "{name}님의 초대예요",
+    "codeConfirmed": "초대 코드를 확인했어요",
+    "copied": "복사됨",
+    "copyCode": "코드 복사",
+    "shareLink": "링크 공유",
+    "expires": "코드는 48시간 후 만료돼요",
+    "waiting": "짝꿍이 입력하면 여기서 바로 알려드릴게요",
+    "startAlone": "먼저 시작하기",
+    "startHint": "짝꿍은 나중에 합류해도 돼요"
+  },
+  "avatar": {
+    "change": "사진 변경",
+    "add": "사진 등록",
+    "remove": "삭제",
+    "uploading": "업로드 중... {progress}%"
+  },
+  "aiPrefs": {
+    "tone": {
+      "legend": "말투",
+      "friendly": {
+        "label": "친근하게",
+        "description": "다정하고 격려하는 말투"
+      },
+      "concise": {
+        "label": "간결하게",
+        "description": "핵심만 짧고 담백하게"
+      },
+      "strict": {
+        "label": "엄격하게",
+        "description": "냉정하게 문제점 위주로 짚기"
+      }
+    },
+    "focus": {
+      "legend": "분석 관점",
+      "saving": {
+        "label": "절약 중심",
+        "description": "아낄 수 있는 지출을 먼저"
+      },
+      "investment": {
+        "label": "자산 형성",
+        "description": "저축·투자 여력을 먼저"
+      },
+      "balanced": {
+        "label": "균형",
+        "description": "수입·지출을 고르게"
+      }
+    },
+    "length": {
+      "legend": "분량",
+      "short": {
+        "label": "짧게",
+        "description": "요점만 3~4줄"
+      },
+      "normal": {
+        "label": "보통",
+        "description": "기본 분량"
+      },
+      "detailed": {
+        "label": "자세히",
+        "description": "항목별 근거까지 자세히"
+      }
+    },
+    "stance": {
+      "legend": "예측 성향",
+      "conservative": {
+        "label": "보수적",
+        "description": "적게, 낮은 확신으로 예측"
+      },
+      "standard": {
+        "label": "표준",
+        "description": "평소 패턴 그대로"
+      },
+      "aggressive": {
+        "label": "적극적",
+        "description": "더 많이, 높은 확신으로 예측"
+      }
+    },
+    "analyze": {
+      "title": "지출 분석 맞춤화",
+      "description": "월 지출 분석 보고서의 말투와 방향을 우리 커플에 맞게 바꿔요."
+    },
+    "predict": {
+      "title": "현금흐름 예측 맞춤화",
+      "description": "캘린더의 'AI 예상 내역' 추정 방식을 조정해요.",
+      "excludeLegend": "예측에서 제외할 카테고리",
+      "noCategories": "등록된 카테고리가 없어요.",
+      "excludeHint": "선택한 카테고리는 예측 목록에 나타나지 않아요."
+    },
+    "parse": {
+      "title": "거래 파싱 맞춤화",
+      "description": "영수증·내역을 자동 분류할 때 우리만의 규칙을 먼저 적용해요.",
+      "rulesLegend": "가맹점·키워드 → 카테고리",
+      "needCategories": "먼저 가계부 카테고리를 만들면 규칙을 추가할 수 있어요.",
+      "matchPlaceholder": "예: 스타벅스",
+      "categoryPlaceholder": "카테고리",
+      "removeRule": "규칙 삭제",
+      "addRule": "규칙 추가",
+      "maxRules": "규칙은 최대 {max}개까지 추가할 수 있어요.",
+      "transferLegend": "이체로 볼 키워드",
+      "transferHint": "이 키워드가 들어간 계좌 거래는 소비가 아닌 이체로 표시해 확인 대상에 넣어요.",
+      "transferPlaceholder": "예: 홍길동, 토스",
+      "add": "추가",
+      "removeKeyword": "{keyword} 삭제"
+    }
+  },
+  "assets": {
+    "buckets": {
+      "savings": "예적금",
+      "stocks": "주식",
+      "realEstate": "부동산",
+      "crypto": "코인",
+      "forex": "외환"
+    },
+    "ratioAria": "{label} 비율",
+    "total": "합계",
+    "totalWarning": "모든 항목의 합이 100%가 되어야 저장할 수 있어요.",
+    "save": "저장",
+    "saving": "저장 중…",
+    "yearTick": "{year}년",
+    "yearsLater": "{year}년 후"
+  },
+  "community": {
+    "composer": {
+      "createTitle": "글쓰기",
+      "editTitle": "글 수정",
+      "createDescription": "신혼부부 커뮤니티에 글을 올립니다",
+      "editDescription": "커뮤니티에 올린 글을 수정합니다",
+      "bodyLabel": "본문",
+      "placeholder": "무슨 일이 있었나요?",
+      "bodyRequired": "본문을 입력해주세요",
+      "bodyTooLong": "본문은 {max}자까지 가능해요",
+      "imageOnly": "이미지 파일만 첨부할 수 있어요",
+      "imageTooLarge": "이미지는 5MB 이하만 가능해요",
+      "removeImage": "이미지 제거",
+      "addImage": "이미지 추가",
+      "submit": "올리기",
+      "submitting": "올리는 중...",
+      "update": "수정하기",
+      "updating": "수정하는 중..."
+    },
+    "report": {
+      "title": "이 글을 신고할까요?",
+      "description": "관리자가 검토한 후 부적절한 글은 숨김 처리해요. 신고는 익명으로 접수돼요.",
+      "reasons": {
+        "spam": "스팸",
+        "inappropriate": "부적절",
+        "copyright": "저작권",
+        "other": "기타"
+      },
+      "submit": "신고",
+      "submitting": "제출 중...",
+      "cancel": "취소"
+    },
+    "menu": {
+      "label": "액션 메뉴",
+      "report": "신고하기",
+      "edit": "수정하기",
+      "delete": "삭제하기"
+    },
+    "viewOriginal": "원문 보기"
+  },
+  "feedback": {
+    "typeLabel": "어떤 내용인가요?",
+    "types": {
+      "bug": "버그",
+      "idea": "의견",
+      "other": "기타"
+    },
+    "typeRequired": "어떤 내용인지 골라 주세요",
+    "contentLabel": "내용",
+    "contentTooShort": "{min}자 이상 적어 주세요",
+    "contentTooLong": "{max}자까지 적을 수 있어요",
+    "emailInvalid": "이메일 형식을 확인해 주세요",
+    "bugPlaceholder": "어떤 화면에서 무엇을 했을 때 어떻게 됐는지 적어 주세요",
+    "placeholder": "자유롭게 적어 주세요",
+    "emailLabel": "답장받을 이메일 (선택)",
+    "emailPlaceholder": "비워 두면 답장을 보내지 않아요",
+    "screenshotLabel": "스크린샷 (선택)",
+    "screenshotAlt": "첨부한 스크린샷",
+    "screenshotRemove": "스크린샷 삭제",
+    "screenshotAdd": "스크린샷 추가",
+    "imageOnly": "이미지 파일만 첨부할 수 있어요",
+    "imageTooLarge": "이미지는 {max}MB 이하만 첨부할 수 있어요",
+    "deviceInfo": "앱 버전, 기기 정보, 직전에 보던 화면이 함께 전송돼요. 가계부 내용은 보내지 않아요.",
+    "submit": "보내기",
+    "submitting": "보내는 중…",
+    "notice": {
+      "aria": "답장 시점 안내",
+      "imageAlt": "생각하는 말랑",
+      "title": "답장은 주말에 드려요",
+      "description": "문의 답변과 건의·버그 처리는 대체로 주말에 하고 있어요. 조금 늦더라도 하나하나 읽고 답장할게요."
+    }
+  },
+  "account": {
+    "email": "이메일",
+    "provider": "로그인 수단",
+    "providerAccount": "{provider} 계정"
+  },
+  "couple": {
+    "editMessageAria": "한마디 수정",
+    "mascotAlt": "{name} 마스코트",
+    "ourCouple": "우리 커플",
+    "inviteTitle": "짝꿍과 함께 시작해요",
+    "inviteDescription": "초대하면 서로의 접속 상태와 한마디를 주고받을 수 있어요",
+    "inviteButton": "짝꿍 초대하기",
+    "online": "접속 중",
+    "offline": "오프라인",
+    "lastSeen": "{time} 접속",
+    "newMessage": "새 한마디",
+    "partnerEmpty": "아직 한마디가 없어요",
+    "tapToEdit": "탭해서 한마디 수정",
+    "myEmpty": "한마디 남기기",
+    "composer": {
+      "title": "{name}님에게 한마디 🐹",
+      "description": "짝꿍 화면에 보일 한마디를 남깁니다",
+      "label": "한마디",
+      "placeholder": "예: 오늘도 고마워 ❤️",
+      "submit": "한마디 남기기",
+      "submitting": "남기는 중...",
+      "presets": {
+        "thanks": "오늘도 고마워 ❤️",
+        "love": "사랑해",
+        "sleep": "먼저 자~",
+        "miss": "보고싶어",
+        "cheer": "오늘도 화이팅!"
+      }
+    }
+  },
+  "nudge": {
+    "title": "{name}님에게 입력 요청 보내기 🐹",
+    "description": "파트너에게 가계부 입력을 콕 찔러 요청합니다",
+    "custom": "직접 입력",
+    "placeholder": "예: 어제 데이트 비용 기록해줘",
+    "submit": "콕 찌르기",
+    "submitting": "보내는 중...",
+    "presets": {
+      "today": "오늘 쓴 거 입력해줘",
+      "week": "이번 주 가계부 정리하자",
+      "card": "카드값 기록 부탁해"
+    }
+  },
+  "charts": {
+    "cumulative": "누적 지출",
+    "cumulativeValue": "누적 지출 {amount}",
+    "dayTick": "{day}일",
+    "dayLabel": "{day}일",
+    "budgetLine": "예산 {amount}",
+    "budget": "예산",
+    "actual": "실적"
+  }
+}

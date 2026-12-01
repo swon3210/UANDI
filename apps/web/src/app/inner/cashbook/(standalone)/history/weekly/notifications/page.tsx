@@ -1,12 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronLeft, Smartphone } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 import { useAtomValue } from 'jotai';
-import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
-import { Header, Button, Separator } from '@uandi/ui';
+import { Header } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import {
   useNotificationSettings,
@@ -14,17 +12,17 @@ import {
 } from '@/hooks/useNotificationSettings';
 import { useFcmToken, type FcmEnableState } from '@/hooks/useFcmToken';
 import { NotificationSettingsForm } from '@/components/cashbook/NotificationSettingsForm';
-import { InstallPwaBanner } from '@/components/InstallPwaBanner';
 import { MascotLoader } from '@/components/MascotLoader';
-import { sendTestPush } from '@/services/test-push';
+import { BackButton } from '@/components/shell/BackButton';
 
-function reportFcmResult(result: FcmEnableState) {
+type NotiT = ReturnType<typeof useTranslations<'cashbook.notifications'>>;
+function reportFcmResult(result: FcmEnableState, t: NotiT) {
   if (result === 'denied') {
-    toast.error('브라우저 알림 권한이 거부되어 푸시 알림을 받을 수 없어요.');
+    toast.error(t('denied'));
   } else if (result === 'unsupported') {
-    toast.error('이 브라우저에서는 푸시 알림을 지원하지 않아요.');
+    toast.error(t('unsupported'));
   } else if (result === 'error') {
-    toast.error('푸시 알림 등록에 실패했어요. 잠시 후 다시 시도해주세요.');
+    toast.error(t('registerFailed'));
   }
 }
 
@@ -44,10 +42,13 @@ const DEFAULT_VALUES = {
   recordRequest: {
     enabled: true,
   },
+  announcement: {
+    enabled: true,
+  },
 };
 
 export default function NotificationSettingsPage() {
-  const router = useRouter();
+  const t = useTranslations('cashbook.notifications');
   const user = useAtomValue(userAtom);
   const uid = user?.uid ?? null;
   const coupleId = user?.coupleId ?? '';
@@ -55,42 +56,6 @@ export default function NotificationSettingsPage() {
   const { data: settings, isPending } = useNotificationSettings(uid);
   const updateMutation = useUpdateNotificationSettings(uid);
   const { enable: enableFcm } = useFcmToken();
-  const [testPushSending, setTestPushSending] = useState(false);
-
-  const handleOpenInstallGuide = () => {
-    overlay.open(({ isOpen, close, unmount }) => (
-      <InstallPwaBanner
-        open={isOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            close();
-            setTimeout(unmount, 300);
-          }
-        }}
-      />
-    ));
-  };
-
-  const handleSendTestPush = async () => {
-    setTestPushSending(true);
-    try {
-      const result = await sendTestPush();
-      if (result.successCount > 0) {
-        toast.success(
-          `테스트 푸시를 발송했어요 (성공 ${result.successCount}, 실패 ${result.failureCount})`
-        );
-      } else {
-        toast.error(
-          `발송에 모두 실패했어요. 첫 실패 사유: ${result.failures[0]?.error ?? '알 수 없음'}`
-        );
-      }
-    } catch (e) {
-      const message = e instanceof Error ? e.message : '테스트 푸시 발송에 실패했어요.';
-      toast.error(message);
-    } finally {
-      setTestPushSending(false);
-    }
-  };
 
   const shouldAutoEnable =
     !!settings && (settings.budgetWarning.enabled || settings.recordReminder.enabled);
@@ -130,28 +95,22 @@ export default function NotificationSettingsPage() {
           // 기존 사용자 문서에는 recordRequest가 없을 수 있어 기본값 true 보정.
           enabled: settings.recordRequest?.enabled ?? true,
         },
+        announcement: {
+          // 공지 알림은 2026-11 추가 — 없으면 켜짐(docs/pages/10-announcement-push.md).
+          enabled: settings.announcement?.enabled ?? true,
+        },
       }
     : DEFAULT_VALUES;
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header
-        title="알림 설정"
+        title={t('title')}
         data-testid="notification-settings-header"
-        leftSlot={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => router.back()}
-            aria-label="뒤로가기"
-          >
-            <ChevronLeft size={20} />
-          </Button>
-        }
+        leftSlot={<BackButton fallbackHref="/inner/cashbook/settings" />}
       />
 
-      <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4">
+      <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4 pb-12">
         <NotificationSettingsForm
           defaultValues={formValues}
           onSave={(data) =>
@@ -162,12 +121,13 @@ export default function NotificationSettingsPage() {
                 budgetWarning: data.budgetWarning,
                 recurringTransaction: data.recurringTransaction,
                 recordRequest: data.recordRequest,
+                announcement: data.announcement,
               },
               {
                 onSuccess: async () => {
                   if (data.budgetWarning.enabled || data.recordReminder.enabled) {
                     const result = await enableFcm();
-                    reportFcmResult(result);
+                    reportFcmResult(result, t);
                   }
                 },
               }
@@ -175,43 +135,6 @@ export default function NotificationSettingsPage() {
           }
           isSaving={updateMutation.isPending}
         />
-
-        <Separator className="my-6" />
-
-        <section className="space-y-2" data-testid="install-pwa-section">
-          <h3 className="text-base font-semibold">모바일에서 백그라운드 알림 받기</h3>
-          <p className="text-sm text-muted-foreground">
-            홈 화면에 추가해야 브라우저가 꺼져 있어도 푸시 알림이 도달해요.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleOpenInstallGuide}
-            data-testid="open-install-pwa-guide-button"
-          >
-            <Smartphone size={16} className="mr-2" />홈 화면에 추가하는 방법 보기
-          </Button>
-        </section>
-
-        <Separator className="my-6" />
-
-        <section className="space-y-2 pb-12" data-testid="test-push-section">
-          <h3 className="text-base font-semibold">알림 동작 확인</h3>
-          <p className="text-sm text-muted-foreground">
-            등록된 디바이스로 테스트 푸시를 1건 발송해 셋업이 정상인지 확인할 수 있어요.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleSendTestPush}
-            disabled={testPushSending}
-            data-testid="send-test-push-button"
-          >
-            {testPushSending ? '발송 중…' : '테스트 푸시 보내기'}
-          </Button>
-        </section>
       </main>
     </div>
   );

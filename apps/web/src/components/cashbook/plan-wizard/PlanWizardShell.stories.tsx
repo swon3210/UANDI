@@ -42,6 +42,24 @@ export const Mid: Story = {
   },
 };
 
+/** 카테고리 단계 — "이 항목은 건너뛰기" 텍스트 버튼이 푸터 위에 붙는다 */
+export const WithSkip: Story = {
+  args: {
+    title: '정기급여',
+    subtitle: '수입 · 1 / 2 · 평균',
+    progress: 0.2,
+    onPrev: () => {},
+    onNext: () => {},
+    onExit: () => {},
+    onSkip: () => {},
+    children: (
+      <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-500">
+        본문 영역
+      </div>
+    ),
+  },
+};
+
 export const NextDisabled: Story = {
   args: {
     title: '검증',
@@ -70,6 +88,25 @@ export const Summary: Story = {
     children: (
       <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-500">
         요약
+      </div>
+    ),
+  },
+};
+
+/** 헤더 제목을 누르면 위치 선택 시트가 열린다(부제 옆 ⌄) */
+export const WithStepPicker: Story = {
+  args: {
+    title: '정기결제',
+    subtitle: '지출 · 7 / 20 · 평균',
+    progress: 0.4,
+    onPrev: () => {},
+    onNext: () => {},
+    onExit: () => {},
+    onSkip: () => {},
+    onTitleClick: () => console.log('open step picker'),
+    children: (
+      <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-500">
+        본문 영역
       </div>
     ),
   },

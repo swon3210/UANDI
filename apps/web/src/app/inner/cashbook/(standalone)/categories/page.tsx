@@ -1,5 +1,7 @@
 'use client';
 
+import { useCategoryLabels } from '@/i18n/cashbook-labels';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAtomValue } from 'jotai';
@@ -19,7 +21,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@uandi/ui';
-import { ChevronLeft, Inbox, Plus } from 'lucide-react';
+import { Inbox, Plus } from 'lucide-react';
 import { userAtom } from '@/stores/auth.store';
 import {
   useCashbookCategories,
@@ -29,61 +31,30 @@ import {
   useDeleteCategory,
 } from '@/hooks/useCashbookCategories';
 import { countEntriesByCategory } from '@/services/cashbook';
-import { GROUP_LABELS } from '@/constants/default-categories';
+import { useCoupleMembers } from '@/hooks/useCoupleMembers';
+import { RECURRENCE_SUBGROUPS } from '@/constants/default-categories';
 import { CategoryList } from '@/components/cashbook/CategoryList';
 import { CategoryForm } from '@/components/cashbook/CategoryForm';
-import type { CashbookCategory, CategoryGroup, RecurringSchedule } from '@/types';
+import { buildRecurrencePayload } from '@/utils/recurrence-form';
+import type { CashbookCategory, CategoryGroup } from '@/types';
+import { BackButton } from '@/components/shell/BackButton';
 
 const TAB_ORDER: CategoryGroup[] = ['income', 'expense'];
 
-const RECURRENCE_SUBGROUPS: CashbookCategory['subGroup'][] = ['fixed_expense', 'regular_income'];
-
-type RecurrenceFormValue = {
-  enabled: boolean;
-  kind: 'dayOfMonth' | 'nthWeekday';
-  dayOfMonth?: number;
-  week?: number;
-  weekday?: number;
-  leadDays?: number;
-  expectedAmount?: number | null;
-  intervalMonths?: number;
-  anchorMonth?: string;
-};
-
-// 폼 값 → Firestore 저장용 payload. undefined 필드를 제거하고(Firestore가 거부),
-// 설정이 전혀 없으면 null을 반환한다.
-function buildRecurrencePayload(value: RecurrenceFormValue): RecurringSchedule | null {
-  const hasConfig =
-    value.dayOfMonth != null ||
-    value.week != null ||
-    value.weekday != null ||
-    value.expectedAmount != null;
-  if (!value.enabled && !hasConfig) return null;
-
-  const payload: RecurringSchedule = { enabled: value.enabled, kind: value.kind };
-  if (value.kind === 'dayOfMonth') {
-    if (value.dayOfMonth != null) payload.dayOfMonth = value.dayOfMonth;
-  } else {
-    if (value.week != null) payload.week = value.week as RecurringSchedule['week'];
-    if (value.weekday != null) payload.weekday = value.weekday;
-  }
-  if (value.leadDays != null) payload.leadDays = value.leadDays;
-  payload.expectedAmount = value.expectedAmount ?? null;
-  // 반복 주기: 격월 이상일 때만 저장(매월=기본이라 생략, 하위호환). anchorMonth는 위상 기준.
-  const interval = value.intervalMonths ?? 1;
-  if (interval > 1) {
-    payload.intervalMonths = interval;
-    if (value.anchorMonth) payload.anchorMonth = value.anchorMonth;
-  }
-  return payload;
-}
-
 export default function CashbookCategoriesPage() {
+  const t = useTranslations('cashbook.categories');
+  const labels = useCategoryLabels();
   const router = useRouter();
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
 
   const { data: categories, isLoading } = useCashbookCategories(coupleId);
+  // 자동 기록 기록자 후보: 본인은 "나", 짝꿍은 이름(없으면 "짝꿍"). 명세 「UI 구성 6」.
+  const { data: members } = useCoupleMembers(coupleId);
+  const payerOptions = (members ?? []).map((m) => ({
+    uid: m.uid,
+    label: m.uid === user?.uid ? t('payerMe') : m.displayName || t('payerPartner'),
+  }));
   const addMutation = useAddCategory(coupleId);
   const updateMutation = useUpdateCategory(coupleId);
   const deleteMutation = useDeleteCategory(coupleId);
@@ -102,6 +73,8 @@ export default function CashbookCategoriesPage() {
           group={props.group}
           parentCategory={props.parentCategory}
           editingCategory={props.editingCategory}
+          payerOptions={payerOptions}
+          defaultPayerUid={user?.uid}
           onSubmit={async (data) => {
             if (props.editingCategory) {
               const editSubGroup = data.subGroup as CashbookCategory['subGroup'];
@@ -114,9 +87,11 @@ export default function CashbookCategoriesPage() {
                   subGroup: editSubGroup,
                   description: data.description,
                   examples: data.examples,
-                  ...(RECURRENCE_SUBGROUPS.includes(editSubGroup)
-                    ? { recurrence: buildRecurrencePayload(data.recurrence) }
-                    : {}),
+                  // 정기 발생은 고정 지출/정기 수입 전용. 변동/비정기로 구분을 바꾸면 함께 해제해
+                  // 폼에서 보이지도 않는 recurrence가 남아 캘린더·알림에 계속 잡히는 일을 막는다.
+                  recurrence: RECURRENCE_SUBGROUPS.includes(editSubGroup)
+                    ? buildRecurrencePayload(data.recurrence)
+                    : null,
                 },
               });
               return;
@@ -176,14 +151,12 @@ export default function CashbookCategoriesPage() {
     if (childCount > 0 || usedCount > 0) {
       const messageLines: string[] = [];
       if (childCount > 0) {
-        messageLines.push(`하위 카테고리 ${childCount}개도 함께 삭제됩니다.`);
+        messageLines.push(t('deleteChildren', { count: childCount }));
       }
       if (usedCount > 0) {
-        messageLines.push(
-          `이 카테고리를 사용 중인 항목이 ${usedCount}건 있습니다. 삭제해도 기존 항목의 카테고리 이름은 그대로 유지됩니다.`
-        );
+        messageLines.push(t('deleteUsed', { count: usedCount }));
       }
-      messageLines.push('삭제하시겠습니까?');
+      messageLines.push(t('deleteConfirm'));
 
       const confirmed = await overlay.openAsync<boolean>(({ isOpen, close, unmount }) => (
         <Dialog
@@ -197,7 +170,7 @@ export default function CashbookCategoriesPage() {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>카테고리 삭제</DialogTitle>
+              <DialogTitle>{t('deleteTitle')}</DialogTitle>
               <DialogDescription>{messageLines.join(' ')}</DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2">
@@ -208,7 +181,7 @@ export default function CashbookCategoriesPage() {
                   setTimeout(unmount, 300);
                 }}
               >
-                취소
+                {t('cancel')}
               </Button>
               <Button
                 variant="destructive"
@@ -217,7 +190,7 @@ export default function CashbookCategoriesPage() {
                   setTimeout(unmount, 300);
                 }}
               >
-                삭제
+                {t('delete')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -234,25 +207,15 @@ export default function CashbookCategoriesPage() {
     <div className="flex min-h-screen flex-col">
       <Header
         data-testid="categories-header"
-        title="카테고리 설정"
-        leftSlot={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            data-testid="header-left"
-            onClick={() => router.back()}
-          >
-            <ChevronLeft size={20} />
-          </Button>
-        }
+        title={t('title')}
+        leftSlot={<BackButton fallbackHref="/inner/cashbook/settings" data-testid="header-left" />}
         rightSlot={
           <Button
             variant="ghost"
             size="icon"
             className="h-8 w-8"
             data-testid="categories-orphans-link"
-            aria-label="미분류 내역 정리"
+            aria-label={t('orphansLink')}
             onClick={() => router.push('/inner/cashbook/categories/orphans')}
           >
             <Inbox size={20} />
@@ -265,7 +228,7 @@ export default function CashbookCategoriesPage() {
           <TabsList className="w-full">
             {TAB_ORDER.map((group) => (
               <TabsTrigger key={group} value={group} className="flex-1">
-                {GROUP_LABELS[group]}
+                {labels.group(group)}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -287,7 +250,7 @@ export default function CashbookCategoriesPage() {
         <div className="mt-4">
           <Button variant="outline" className="w-full" onClick={handleAdd}>
             <Plus size={16} className="mr-2" />
-            카테고리 추가
+            {t('add')}
           </Button>
         </div>
       </main>

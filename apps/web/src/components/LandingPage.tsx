@@ -2,14 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
-import { Button, Logo } from '@uandi/ui';
+import { Button } from '@uandi/ui';
 import { signInWithApple, signInWithGoogle } from '@/lib/firebase/auth';
+import { PENDING_INVITE_CODE_KEY, normalizeInviteCode } from '@/lib/invite-code';
+import { useSsrSafeLocalStorage } from '@/hooks/useSsrSafeLocalStorage';
+import { LandingHero } from '@/components/landing/LandingHero';
 
-const ERROR_MESSAGES: Record<string, string> = {
-  'auth/popup-blocked': '팝업이 차단되었어요. 브라우저 설정에서 팝업을 허용해 주세요.',
-  'auth/network-request-failed': '네트워크 오류가 발생했어요. 연결 상태를 확인해 주세요.',
-};
+/** Firebase auth 에러 코드 → landing.errors 메시지 키 */
+const ERROR_KEYS = {
+  'auth/popup-blocked': 'popupBlocked',
+  'auth/network-request-failed': 'network',
+} as const;
 
 type Provider = 'google' | 'apple';
 
@@ -22,9 +27,43 @@ function AppleIcon() {
   );
 }
 
+// Google "G" 로고 (공식 4색). 코랄 배경 위에서도 잘 보이도록 흰 원 안에 그린다.
+function GoogleIcon() {
+  return (
+    <span
+      data-testid="google-icon"
+      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 48 48" className="h-3.5 w-3.5">
+        <path
+          fill="#EA4335"
+          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+        />
+        <path
+          fill="#4285F4"
+          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+        />
+        <path
+          fill="#34A853"
+          d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+        />
+      </svg>
+    </span>
+  );
+}
+
 export function LandingPage() {
+  const t = useTranslations('landing');
   const [loadingProvider, setLoadingProvider] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 초대 링크(/invite/{code})로 들어온 경우 — 로그인 전엔 배너로만 알리고, 코드는 온보딩이 이어받는다
+  const [pendingRaw] = useSsrSafeLocalStorage<string | null>(PENDING_INVITE_CODE_KEY, null);
+  const pendingInviteCode = normalizeInviteCode(pendingRaw);
 
   // signInWithPopup은 팝업 닫힘을 감지 못해 Promise가 pending으로 남을 수 있음
   // window focus 시 로딩 상태를 리셋해 UX 보완
@@ -46,7 +85,8 @@ export function LandingPage() {
       if (code === 'auth/popup-closed-by-user') {
         // 정상 취소 — 에러 표시 없음
       } else {
-        setError(ERROR_MESSAGES[code] ?? '로그인 중 문제가 발생했어요. 다시 시도해 주세요.');
+        const key = ERROR_KEYS[code as keyof typeof ERROR_KEYS] ?? 'unknown';
+        setError(t(`errors.${key}`));
       }
     } finally {
       setLoadingProvider(null);
@@ -56,18 +96,8 @@ export function LandingPage() {
   return (
     <main className="flex min-h-screen flex-col items-center px-4">
       <div className="flex flex-1 flex-col items-center justify-center">
-        <Logo variant="icon" className="h-16 w-16" />
-        <p className="mt-6 text-center text-xl font-semibold leading-snug text-foreground">
-          둘이서 만드는
-          <br />
-          우리만의 일상
-        </p>
-        <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
-          함께 모으는 <span className="font-semibold text-foreground">우리집</span>,
-          <br />
-          각자 운영하는 <span className="font-semibold text-foreground">재테크</span>까지.
-        </p>
-        <div className="mt-10 w-full max-w-sm">
+        <LandingHero pendingInviteCode={pendingInviteCode} />
+        <div className="mt-8 w-full max-w-sm">
           <Button
             data-testid="google-login-btn"
             className="w-full"
@@ -78,10 +108,13 @@ export function LandingPage() {
             {loadingProvider === 'google' ? (
               <>
                 <Loader2 className="animate-spin" size={16} />
-                로그인 중...
+                {t('signingIn')}
               </>
             ) : (
-              '구글로 시작하기'
+              <>
+                <GoogleIcon />
+                {t('googleLogin')}
+              </>
             )}
           </Button>
           <Button
@@ -94,12 +127,12 @@ export function LandingPage() {
             {loadingProvider === 'apple' ? (
               <>
                 <Loader2 className="animate-spin" size={16} />
-                로그인 중...
+                {t('signingIn')}
               </>
             ) : (
               <>
                 <AppleIcon />
-                Apple로 계속하기
+                {t('appleLogin')}
               </>
             )}
           </Button>
@@ -113,23 +146,19 @@ export function LandingPage() {
             </p>
           )}
           <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
-            로그인 시{' '}
-            <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
-              개인정보처리방침
-            </Link>
-            에 동의하는 것으로 간주됩니다.
+            {t.rich('privacyConsent', {
+              link: (chunks) => (
+                <Link
+                  href="/privacy"
+                  className="underline underline-offset-2 hover:text-foreground"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         </div>
       </div>
-      <footer className="w-full pb-6 pt-4 text-center">
-        <Link
-          href="/privacy"
-          className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-          data-testid="footer-privacy-link"
-        >
-          개인정보처리방침
-        </Link>
-      </footer>
     </main>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import dayjs from 'dayjs';
+import { useRecurrenceLabels } from '@/i18n/cashbook-labels';
 import { useCashflowSettings } from './useCashflowSettings';
 import { useCashbookEntriesInRange } from './useCashbook';
 import { useActivePredictions } from './usePredictions';
@@ -19,7 +20,6 @@ import {
   mergeBoundariesByDate,
   recurrenceMonthKey,
   llmTransactions,
-  resolveInitialCashByUid,
   type CashflowCardData,
   type CashflowTransaction,
   type CashflowMember,
@@ -47,9 +47,7 @@ export type CashflowCalendarResult = {
   initialDate: Date | null;
   /** 최초 현금 + (기준일~오늘 실거래 누적) = 오늘 기준 예상 잔액(예측 출발점, 합계). */
   startingBalance: number;
-  /** 사람별 오늘 예상 잔액(uid→금액). 멤버 정보가 없으면 빈 객체. */
-  startingBalanceByUid: Record<string, number>;
-  /** 커플 멤버(사람별 잔액 표시용). uid→이름/사진. */
+  /** 커플 멤버(설정 시트의 멤버별 최초 현금 입력용). uid→이름/사진. */
   members: CashflowMember[];
 };
 
@@ -107,7 +105,6 @@ export function useCashflowCalendar(
       })),
     [memberDocs]
   );
-  const memberUids = useMemo(() => members.map((m) => m.uid), [members]);
 
   const startingBalance = useMemo(() => {
     let balance = settings?.initialCash ?? 0;
@@ -118,27 +115,17 @@ export function useCashflowCalendar(
     return balance;
   }, [settings, accumEntries]);
 
-  // 사람별 오늘 예상 잔액 = 사람별 최초 현금 + (기준일~오늘 직전 실거래 중 작성자 본인 것).
-  const startingBalanceByUid = useMemo(() => {
-    const byUid = resolveInitialCashByUid(memberUids, settings);
-    const memberSet = new Set(memberUids);
-    for (const e of accumEntries ?? []) {
-      if (!memberSet.has(e.createdBy)) continue; // 이탈 멤버 기록은 합계에만 반영(사람별 제외)
-      const signed = e.type === 'income' ? e.amount : -e.amount;
-      byUid[e.createdBy] = (byUid[e.createdBy] ?? 0) + signed;
-    }
-    return byUid;
-  }, [memberUids, settings, accumEntries]);
-
+  const recurrenceLabels = useRecurrenceLabels();
   const cards = useMemo<CashflowCardData[]>(() => {
     const paydays = settings?.paydays ?? [];
 
     // Phase 2: 카드 경계 = recurrence 발생일(체크포인트) + 레거시 결제일(있으면) 병합.
     // 둘 다 없으면 주 단위 폴백. (수동 결제일 입력 UI는 폐지됐고, 기존 데이터는 경계로만 잔존.)
-    const occurrences = buildRecurrenceOccurrences(categories ?? [], {
-      from,
-      months: CASHFLOW_HORIZON_MONTHS,
-    });
+    const occurrences = buildRecurrenceOccurrences(
+      categories ?? [],
+      { from, months: CASHFLOW_HORIZON_MONTHS },
+      recurrenceLabels
+    );
     const recurB = recurrenceBoundaries(occurrences);
     const paydayB =
       paydays.length > 0
@@ -206,10 +193,7 @@ export function useCashflowCalendar(
       txns.push(t);
     }
 
-    return buildCashflowCards(boundaries, txns, startingBalance, {
-      memberUids,
-      startingBalanceByUid,
-    });
+    return buildCashflowCards(boundaries, txns, startingBalance);
   }, [
     settings,
     entries,
@@ -219,8 +203,7 @@ export function useCashflowCalendar(
     from,
     llmPredictions,
     startingBalance,
-    memberUids,
-    startingBalanceByUid,
+    recurrenceLabels,
   ]);
 
   return {
@@ -233,7 +216,6 @@ export function useCashflowCalendar(
     initialCash: settings?.initialCash ?? 0,
     initialDate: settings?.initialDate ? settings.initialDate.toDate() : null,
     startingBalance,
-    startingBalanceByUid,
     members,
   };
 }

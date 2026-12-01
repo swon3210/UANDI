@@ -19,6 +19,8 @@ storybook-static
 
 # Firebase
 .firebase
+# 워크트리 전용 에뮬레이터 설정(scripts/e2e-emulators.mjs 가 생성)
+firebase.e2e-*.json
 *-debug.log
 
 # Testing

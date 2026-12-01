@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   Button,
   Dialog,
@@ -23,21 +24,21 @@ export function CommunityDeleteConfirmDialog({
   onCancel,
   isPending,
 }: CommunityDeleteConfirmDialogProps) {
+  const t = useTranslations('community.deleteDialog');
+  const tCommon = useTranslations('common');
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent data-testid="community-delete-dialog">
         <DialogHeader>
-          <DialogTitle>글을 삭제할까요?</DialogTitle>
-          <DialogDescription>
-            삭제한 글은 되돌릴 수 없어요. 첨부한 이미지도 함께 삭제됩니다.
-          </DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={isPending}>
-            취소
+            {tCommon('cancel')}
           </Button>
           <Button variant="destructive" onClick={onConfirm} disabled={isPending}>
-            {isPending ? '삭제 중...' : '삭제'}
+            {isPending ? t('deleting') : tCommon('delete')}
           </Button>
         </DialogFooter>
       </DialogContent>

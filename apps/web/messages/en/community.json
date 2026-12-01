@@ -1,0 +1,28 @@
+{
+  "feed": {
+    "title": "Community",
+    "write": "Write",
+    "emptyTitle": "No posts yet",
+    "emptyDescription": "Stories from newlywed couples will show up here soon."
+  },
+  "detail": {
+    "title": "Post"
+  },
+  "edited": "{time} · Edited",
+  "toast": {
+    "created": "Your post is up",
+    "createFailed": "Couldn't publish your post. Please try again in a moment.",
+    "updated": "Post updated",
+    "updateFailed": "Couldn't update your post. Please try again in a moment.",
+    "deleted": "Post deleted",
+    "deleteFailed": "Couldn't delete it. Please try again in a moment.",
+    "reported": "Report submitted",
+    "alreadyReported": "You've already reported this post",
+    "reportFailed": "Couldn't submit your report. Please try again in a moment."
+  },
+  "deleteDialog": {
+    "title": "Delete this post?",
+    "description": "Deleted posts can't be restored. Any attached image will be deleted too.",
+    "deleting": "Deleting..."
+  }
+}

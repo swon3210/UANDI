@@ -188,7 +188,7 @@ test.describe('대시보드', () => {
       await dashboard.periodPrevButton.click();
       await expect(dashboard.periodNavLabel).toHaveText(`${year}년`);
 
-      await authedPage.getByTestId('cashbook-tab-history').click();
+      await authedPage.getByTestId('dashboard-history-link').click();
       await expect(authedPage).toHaveURL(/\/inner\/cashbook\/history/, { timeout: 30000 });
       await authedPage.goBack();
 
@@ -242,7 +242,7 @@ test.describe('대시보드', () => {
         await dashboard.groupTabExpense.click();
         await expect(authedPage).toHaveURL(/group=expense/);
 
-        await authedPage.getByTestId('cashbook-tab-history').click();
+        await authedPage.getByTestId('dashboard-history-link').click();
         await expect(authedPage).toHaveURL(/\/inner\/cashbook\/history/, { timeout: 30000 });
         await authedPage.goBack();
 
@@ -408,7 +408,9 @@ test.describe('대시보드', () => {
       await expect(dashboard.meterStatus).toContainText('더 썼어요');
     });
 
-    test('수입이 없으면 수입이 없다고 알린다', async ({ authedContext }) => {
+    test('수입 없이 지출만 있으면 상태 줄 없이 수입 0원·지출 금액만 보여준다', async ({
+      authedContext,
+    }) => {
       const { page, uid, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
       await seedCashbookEntry(coupleId, uid, {
@@ -422,7 +424,46 @@ test.describe('대시보드', () => {
       await dashboard.goto();
 
       await expect(dashboard.meterPercent).toHaveText('—');
-      await expect(dashboard.meterStatus).toContainText('수입이 없어요');
+      await expect(page.getByTestId('meter-income')).toHaveText('0원');
+      await expect(page.getByTestId('meter-expense')).toHaveText('50,000원');
+      // 월급날 전이면 수입이 없는 게 당연하다 — "아직 수입을 안 적었어요"·🚨 모두 띄우지 않는다
+      await expect(dashboard.meterStatus).toHaveCount(0);
+      await expect(page.getByText('아직 수입을 안 적었어요')).toHaveCount(0);
+    });
+
+    test('전체 탭에 최근 내역 3건과 전체 보기 링크가 보인다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      // 모두 이번 달 안에(월초가 테스트 날짜여도 기간 밖으로 나가지 않게), 날짜 내림차순이 되도록 시드
+      const monthStart = dayjs().startOf('month');
+      const seeds = [
+        { category: '식비', amount: 9000, description: '김치찌개', date: dayjs() },
+        { category: '교통', amount: 3000, description: '버스', date: monthStart.add(3, 'hour') },
+        { category: '여행', amount: 120000, description: '숙소', date: monthStart.add(2, 'hour') },
+        { category: '소비', amount: 20000, description: '책', date: monthStart.add(1, 'hour') },
+      ];
+      for (const s of seeds) {
+        await seedCashbookEntry(coupleId, uid, {
+          type: 'expense',
+          amount: s.amount,
+          category: s.category,
+          description: s.description,
+          date: s.date.toISOString(),
+        });
+      }
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+
+      await expect(dashboard.recentEntries).toBeVisible();
+      const cards = dashboard.recentEntries.locator('[data-testid^="entry-card-"]');
+      await expect(cards).toHaveCount(3);
+      await expect(cards.nth(0)).toContainText('김치찌개');
+      await expect(cards.nth(2)).toContainText('숙소');
+      await expect(dashboard.recentEntries).not.toContainText('책');
+
+      await dashboard.recentEntriesAll.click();
+      await page.waitForURL(/\/inner\/cashbook\/history/);
     });
 
     test('지출 탭으로 전환 시 카테고리 도넛에 지출 카테고리만 표시된다', async ({
@@ -1110,6 +1151,8 @@ test.describe('대시보드', () => {
       await dashboard.subGroupTab('변동 지출').click();
       await dashboard.compareCategoryButton.click();
 
+      // 목록이 그려진 뒤에 읽는다(allInnerTexts는 자동 대기가 없다)
+      await expect(dashboard.compareCategoryOption('교통')).toBeVisible();
       // 금액순(생활비 50,000 > 교통 10,000)이 아니라 가나다 순
       const rows = await page
         .getByTestId('compare-category-list')
@@ -1271,6 +1314,174 @@ test.describe('대시보드', () => {
 
       await expect(dashboard.categoryDonutItem('교통')).toBeVisible();
       await expect(dashboard.categoryDonutItem('교통').getByRole('button')).toHaveCount(0);
+    });
+  });
+
+  test.describe('기간 비교 — 평소(중위값)와 비교', () => {
+    /** offset개월 전 달의 1일 정오로 내역을 시드한다 (0 = 이번 달) */
+    async function seedMonth(
+      coupleId: string,
+      uid: string,
+      offset: number,
+      rows: Array<[string, number]>,
+      type: 'expense' | 'income' = 'expense'
+    ) {
+      const date = dayjs().subtract(offset, 'month').startOf('month').add(12, 'hour').toISOString();
+      for (const [category, amount] of rows) {
+        await seedCashbookEntry(coupleId, uid, { type, amount, category, date });
+      }
+    }
+
+    async function openExpenseMonthly(page: DashboardPage['page']) {
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+      await dashboard.periodTabMonthly.click();
+      await dashboard.groupTabExpense.click();
+      return dashboard;
+    }
+
+    async function selectMedianTarget(dashboard: DashboardPage) {
+      await dashboard.comparePeriodButton.click();
+      await expect(dashboard.comparePickerSheet).toBeVisible();
+      await dashboard.compareTargetMedian.click();
+      await expect(dashboard.comparePickerSheet).toBeHidden();
+    }
+
+    test('비교 기간 시트에서 평소를 고르면 최근 6개월 중위값과 비교한다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      // 식비: 4개월 전부터 30k, 40k, 50k, 60k → 중위값 45,000
+      const previous = [60000, 50000, 40000, 30000];
+      for (const [i, amount] of previous.entries()) {
+        await seedMonth(coupleId, uid, i + 1, [['식비', amount]]);
+      }
+      await seedMonth(coupleId, uid, 0, [['식비', 100000]]);
+
+      const dashboard = await openExpenseMonthly(page);
+      await expect(dashboard.trendChart).toBeVisible({ timeout: 10000 });
+      // 평소 비교는 기간 비교 카드에 통합되어 따로 카드가 없다
+      await expect(dashboard.medianCompare).toHaveCount(0);
+
+      await selectMedianTarget(dashboard);
+      await expect(dashboard.comparePeriodLabel).toHaveText('평소');
+      await expect(dashboard.comparePeriodButton).toContainText('6개월 중위값');
+      await expect(dashboard.compareSummary).toContainText('100,000');
+      await expect(dashboard.compareSummary).toContainText('45,000');
+      await expect(dashboard.compareDelta).toContainText('평소 대비');
+      await expect(dashboard.compareDelta).toContainText('55,000');
+      await expect(dashboard.compareDelta).toContainText('122%');
+      await expect(dashboard.compareDeltaEmoji).toHaveText(/🚨/);
+    });
+
+    test('카테고리를 고르면 카테고리별 평소 금액과 비교한다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      for (const offset of [1, 2, 3]) {
+        await seedMonth(coupleId, uid, offset, [
+          ['식비', 30000],
+          ['교통', 50000],
+        ]);
+      }
+      await seedMonth(coupleId, uid, 0, [
+        ['식비', 90000],
+        ['교통', 10000],
+      ]);
+
+      const dashboard = await openExpenseMonthly(page);
+      await dashboard.subGroupTab('변동 지출').click();
+      await selectMedianTarget(dashboard);
+      // 선택이 없으면 전체 변동 지출: 100,000 vs 평소 80,000
+      await expect(dashboard.compareSummary).toContainText('100,000');
+      await expect(dashboard.compareSummary).toContainText('80,000');
+
+      await dashboard.compareCategoryButton.click();
+      await dashboard.compareCategoryOption('식비').click();
+      await dashboard.compareCategoryApply.click();
+      await expect(dashboard.compareSummaryCaption).toContainText('1개');
+      await expect(dashboard.compareSummary).toContainText('90,000');
+      await expect(dashboard.compareSummary).toContainText('30,000');
+      await expect(dashboard.compareDelta).toContainText('60,000');
+      // 비교 대상만 바꾸면 고른 카테고리는 유지된다
+      await expect(dashboard.comparePeriodLabel).toHaveText('평소');
+    });
+
+    test('평소를 고른 채 기준 달을 옮겨도 평소와 비교한다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      for (const offset of [2, 3, 4]) {
+        await seedMonth(coupleId, uid, offset, [['식비', 30000]]);
+      }
+      await seedMonth(coupleId, uid, 1, [['식비', 90000]]);
+      await seedMonth(coupleId, uid, 0, [['식비', 10000]]);
+
+      const dashboard = await openExpenseMonthly(page);
+      await selectMedianTarget(dashboard);
+      await dashboard.periodPrevButton.click();
+
+      await expect(dashboard.comparePeriodLabel).toHaveText('평소');
+      await expect(dashboard.compareSummary).toContainText('90,000');
+      await expect(dashboard.compareSummary).toContainText('30,000');
+
+      // 직접 달을 고르면 다시 기간 비교로
+      await dashboard.comparePeriodButton.click();
+      const target = dayjs().subtract(3, 'month');
+      if (target.year() !== dayjs().subtract(1, 'month').year()) {
+        await dashboard.periodPickerPrev.click();
+      }
+      await dashboard.periodPickerMonth(target.month() + 1).click();
+      await expect(dashboard.comparePeriodLabel).toHaveText(target.format('YYYY년 M월'));
+    });
+
+    test('지난달 기록이 2개월 미만이면 평소 비교 대신 안내를 보여준다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedMonth(coupleId, uid, 1, [['식비', 30000]]);
+      await seedMonth(coupleId, uid, 0, [['식비', 50000]]);
+
+      const dashboard = await openExpenseMonthly(page);
+      await selectMedianTarget(dashboard);
+      await expect(dashboard.compareUnavailable).toBeVisible({ timeout: 10000 });
+      await expect(dashboard.compareSummary).toHaveCount(0);
+    });
+
+    test('연간 탭의 비교 기간 시트에는 평소가 없다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedMonth(coupleId, uid, 0, [['식비', 50000]]);
+
+      const dashboard = await openExpenseMonthly(page);
+      await dashboard.comparePeriodButton.click();
+      await expect(dashboard.compareTargetMedian).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dashboard.comparePickerSheet).toBeHidden();
+
+      await dashboard.periodTabYearly.click();
+      await dashboard.comparePeriodButton.click();
+      await expect(dashboard.comparePickerSheet).toBeVisible();
+      await expect(dashboard.compareTargetMedian).toHaveCount(0);
+    });
+
+    test('수입 탭에서는 수입 기준 색·이모지로 평소와 비교한다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedMonth(coupleId, uid, 1, [['정기급여', 3000000]], 'income');
+      await seedMonth(coupleId, uid, 2, [['정기급여', 3000000]], 'income');
+      await seedMonth(coupleId, uid, 0, [['정기급여', 1000000]], 'income');
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+      await dashboard.periodTabMonthly.click();
+      await dashboard.groupTabIncome.click();
+      await selectMedianTarget(dashboard);
+
+      // 1,000,000 vs 중위값 3,000,000 → 2,000,000 적게 (67%)
+      await expect(dashboard.compareDelta).toContainText('2,000,000');
+      await expect(dashboard.compareDelta).toContainText('67%');
+      await expect(dashboard.compareDeltaEmoji).toHaveText(/🚨/);
     });
   });
 });

@@ -42,49 +42,6 @@ export async function uploadPhotoFile({
   });
 }
 
-// ── 월 결산 첨부 (영수증·스크린샷) ──
-
-type SettlementAttachmentUploadOptions = {
-  coupleId: string;
-  monthKey: string; // 'YYYY-MM'
-  attachmentId: string;
-  file: File;
-  onProgress?: (percent: number) => void;
-};
-
-export async function uploadSettlementAttachment({
-  coupleId,
-  monthKey,
-  attachmentId,
-  file,
-  onProgress,
-}: SettlementAttachmentUploadOptions): Promise<{ url: string; storagePath: string }> {
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
-  const storagePath = `couples/${coupleId}/cashbookSettlements/${monthKey}/${attachmentId}.${ext}`;
-  const storageRef = ref(getStorage(), storagePath);
-
-  return new Promise((resolve, reject) => {
-    const uploadTask = uploadBytesResumable(storageRef, file, { contentType: file.type });
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        const percent = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-        onProgress?.(percent);
-      },
-      reject,
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        resolve({ url, storagePath });
-      }
-    );
-  });
-}
-
-export async function deleteSettlementAttachment(storagePath: string) {
-  await deleteObject(ref(getStorage(), storagePath));
-}
-
 // ── 가계부 배경 이미지 ──
 
 type BackgroundUploadOptions = {
@@ -180,6 +137,24 @@ export async function deleteCommunityImage({
   const ext = match ? match[1] : 'jpg';
   const storagePath = `communityImages/${uid}/${postId}.${ext}`;
   await deleteObject(ref(getStorage(), storagePath));
+}
+
+// ── 의견 보내기 스크린샷 (docs/pages/07-feedback.md) ──
+
+/** 스크린샷을 올리고 Storage 경로를 돌려준다. 규칙상 읽기가 막혀 있어 다운로드 URL은 받지 않는다. */
+export async function uploadFeedbackScreenshot({
+  uid,
+  feedbackId,
+  file,
+}: {
+  uid: string;
+  feedbackId: string;
+  file: File;
+}): Promise<string> {
+  const ext = file.type.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg';
+  const storagePath = `feedback/${uid}/${feedbackId}.${ext}`;
+  await uploadBytes(ref(getStorage(), storagePath), file, { contentType: file.type });
+  return storagePath;
 }
 
 // ── 프로필 사진 (아바타) ──

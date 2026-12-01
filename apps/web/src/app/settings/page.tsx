@@ -2,48 +2,35 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { ArrowLeft, ChevronRight, User as UserIcon } from 'lucide-react';
-import { overlay } from 'overlay-kit';
-import { Header, Button, Avatar, AvatarImage, AvatarFallback, Separator } from '@uandi/ui';
+import { Header, Button, Avatar, AvatarImage, AvatarFallback } from '@uandi/ui';
 import { useAuth } from '@/hooks/useAuth';
-import { useDeleteAccount } from '@/hooks/useDeleteAccount';
-import { AccountDeleteConfirmDialog } from '@/components/settings/AccountDeleteConfirmDialog';
+import { useLocaleSetting } from '@/hooks/useLocaleSetting';
+import { LanguageSettingRow } from '@/components/settings/LanguageSettingRow';
 
+/** 설정 첫 화면. 로그아웃·회원탈퇴는 계정 관리(/settings/account)에 있다(docs/04-auth-flow.md). */
 export default function SettingsPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const deleteAccountMutation = useDeleteAccount();
+  const t = useTranslations('settings');
+  const tCommon = useTranslations('common');
+  const { locale, setLocale, isPending } = useLocaleSetting();
 
   if (!user) return null;
-
-  const handleDeleteAccount = async () => {
-    const confirmed = await overlay.openAsync<boolean>(({ isOpen, close, unmount }) => (
-      <AccountDeleteConfirmDialog
-        isOpen={isOpen}
-        isPending={deleteAccountMutation.isPending}
-        onConfirm={() => {
-          close(true);
-          setTimeout(unmount, 300);
-        }}
-        onCancel={() => {
-          close(false);
-          setTimeout(unmount, 300);
-        }}
-      />
-    ));
-
-    if (confirmed) {
-      deleteAccountMutation.mutate({ uid: user.uid, coupleId: user.coupleId });
-    }
-  };
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header
         data-testid="settings-header"
-        title="설정"
+        title={t('title')}
         leftSlot={
-          <Button variant="ghost" size="icon" onClick={() => router.back()} aria-label="뒤로가기">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => router.back()}
+            aria-label={tCommon('back')}
+          >
             <ArrowLeft size={20} />
           </Button>
         }
@@ -78,7 +65,7 @@ export default function SettingsPage() {
             data-testid="settings-cashbook"
             className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium"
           >
-            가계부 설정
+            {t('cashbook')}
             <ChevronRight size={18} className="text-muted-foreground" />
           </Link>
           <Link
@@ -86,23 +73,30 @@ export default function SettingsPage() {
             data-testid="settings-ai"
             className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium"
           >
-            AI 설정
+            {t('ai')}
+            <ChevronRight size={18} className="text-muted-foreground" />
+          </Link>
+          <LanguageSettingRow value={locale} onChange={setLocale} disabled={isPending} />
+          <Link
+            href="/settings/feedback"
+            data-testid="settings-feedback"
+            className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium"
+          >
+            {t('feedback')}
             <ChevronRight size={18} className="text-muted-foreground" />
           </Link>
         </div>
 
-        <Separator />
-
-        {/* 회원탈퇴 */}
-        <div>
-          <Button
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            onClick={handleDeleteAccount}
-            data-testid="delete-account-button"
+        {/* 계정 — 로그인 수단·로그아웃·회원탈퇴. 첫 화면엔 진입 행만 둔다. */}
+        <div className="space-y-2">
+          <Link
+            href="/settings/account"
+            data-testid="settings-account"
+            className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium"
           >
-            회원탈퇴
-          </Button>
+            {t('account')}
+            <ChevronRight size={18} className="text-muted-foreground" />
+          </Link>
         </div>
       </main>
     </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useMemo } from 'react';
+import { useLocale, useTranslations } from 'use-intl';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import {
   ChartContainer,
@@ -8,6 +10,7 @@ import {
   type ChartConfig,
 } from '../../components/chart';
 import { cn } from '../../lib/utils';
+import { formatCompactKrw, formatKrw } from '../../lib/krw-format';
 
 export type BudgetVsActualPoint = {
   category: string;
@@ -21,26 +24,29 @@ export type BudgetVsActualChartProps = {
 };
 
 // 색은 CSS 변수 대신 hex 리터럴로 고정 — PNG/PDF 캡처 시 색 누락 방지
-const CHART_CONFIG = {
-  budget: { label: '예산', color: '#94a3b8' },
-  actual: { label: '실적', color: '#e8837a' },
-} satisfies ChartConfig;
-
-function formatCompactKrw(n: number): string {
-  if (n >= 100_000_000) return `${(n / 100_000_000).toFixed(1)}억`;
-  if (n >= 10_000) return `${Math.round(n / 10_000)}만`;
-  return String(n);
-}
+const BUDGET_COLOR = '#94a3b8';
+const ACTUAL_COLOR = '#e8837a';
 
 // 카테고리당 최소 폭(px) — 좁은 화면에서 라벨이 겹치면 가로 스크롤되도록 보장
 const MIN_CATEGORY_WIDTH = 64;
 
 export function BudgetVsActualChart({ data, className }: BudgetVsActualChartProps) {
+  const t = useTranslations('ui.charts');
+  const locale = useLocale();
+  const chartConfig = useMemo(
+    () =>
+      ({
+        budget: { label: t('budget'), color: BUDGET_COLOR },
+        actual: { label: t('actual'), color: ACTUAL_COLOR },
+      }) satisfies ChartConfig,
+    [t]
+  );
+
   return (
     <div className={cn('w-full', className)}>
       {/* 범례는 스크롤 영역 밖에 고정 — 가로 스크롤 시에도 항상 보이도록 */}
       <div className="mb-2 flex items-center justify-center gap-4 text-xs text-muted-foreground">
-        {Object.values(CHART_CONFIG).map((item) => (
+        {Object.values(chartConfig).map((item) => (
           <span key={item.label} className="flex items-center gap-1.5">
             <span
               className="h-2 w-2 shrink-0 rounded-[2px]"
@@ -52,7 +58,7 @@ export function BudgetVsActualChart({ data, className }: BudgetVsActualChartProp
       </div>
       <div className="w-full overflow-x-auto">
         <ChartContainer
-          config={CHART_CONFIG}
+          config={chartConfig}
           data-testid="budget-vs-actual-chart"
           className="h-56 w-full"
           style={{ minWidth: data.length * MIN_CATEGORY_WIDTH }}
@@ -71,7 +77,7 @@ export function BudgetVsActualChart({ data, className }: BudgetVsActualChartProp
               axisLine={false}
               tickMargin={4}
               width={48}
-              tickFormatter={formatCompactKrw}
+              tickFormatter={(n: number) => formatCompactKrw(n, locale)}
             />
             <ChartTooltip
               cursor={false}
@@ -79,15 +85,15 @@ export function BudgetVsActualChart({ data, className }: BudgetVsActualChartProp
                 <ChartTooltipContent
                   formatter={(value, name) => (
                     <span className="font-mono tabular-nums">
-                      {CHART_CONFIG[name as keyof typeof CHART_CONFIG]?.label ?? String(name)}{' '}
-                      {typeof value === 'number' ? Math.round(value).toLocaleString() : value}원
+                      {chartConfig[name as keyof typeof chartConfig]?.label ?? String(name)}{' '}
+                      {typeof value === 'number' ? formatKrw(value, locale) : value}
                     </span>
                   )}
                 />
               }
             />
-            <Bar dataKey="budget" fill={CHART_CONFIG.budget.color} radius={[4, 4, 0, 0]} />
-            <Bar dataKey="actual" fill={CHART_CONFIG.actual.color} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="budget" fill={BUDGET_COLOR} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="actual" fill={ACTUAL_COLOR} radius={[4, 4, 0, 0]} />
           </BarChart>
         </ChartContainer>
       </div>

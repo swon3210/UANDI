@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Check, X, Pencil } from 'lucide-react';
 import { Button, cn } from '@uandi/ui';
 import { formatAmount } from '@/utils/currency';
@@ -19,34 +20,29 @@ export type PredictionPromptView = {
   recurrenceLabel?: string | null;
   /**
    * 'recurrence'이면 카테고리 정기 발생에서 읽기 시점 파생된 프롬프트(doc 없음).
-   * "기록하기"(예상값 원탭) + "수정 후 기록"(폼)만 노출하고 ✗(아니오)는 숨긴다.
+   * 예상 항목으로만 보여주고 액션 버튼(✓/✎/✗)은 노출하지 않는다.
    * 미지정(doc 기반)은 ✓/✎/✗ 모두 노출.
    */
   kind?: 'recurrence';
 };
 
-const SOURCE_LABEL: Record<PredictionSource, string> = {
-  calendar: '캘린더',
-  auto: '자동감지',
-  llm: 'AI 예측',
-};
-
 type PredictionPromptBoxProps = {
   prompt: PredictionPromptView;
-  onConfirm: () => void; // ✓ 추가 / 기록하기
+  onConfirm?: () => void; // ✓ 추가 (doc 기반만)
   onReject?: () => void; // ✗ 아니오 (doc 기반만)
   onEdit?: () => void; // ✎ 수정 후 추가 (doc 기반만)
 };
 
-/** 오늘 이후 날짜에 뜨는 예측 프롬프트(점선 박스). doc 기반은 추가/수정/아니오, recurrence는 기록하기/수정 후 기록. */
+/** 오늘 이후 날짜에 뜨는 예측 프롬프트(점선 박스). doc 기반은 추가/수정/아니오, recurrence는 표시만. */
 export function PredictionPromptBox({
   prompt,
   onConfirm,
   onReject,
   onEdit,
 }: PredictionPromptBoxProps) {
+  const t = useTranslations('cashbook.prediction');
   const isRecurrence = prompt.kind === 'recurrence';
-  const sourceLabel = isRecurrence ? '정기' : SOURCE_LABEL[prompt.source];
+  const sourceLabel = t(`source.${isRecurrence ? 'recurrence' : prompt.source}`);
 
   return (
     <div
@@ -85,11 +81,11 @@ export function PredictionPromptBox({
         </div>
       </div>
 
-      {isRecurrence ? (
+      {!isRecurrence && (
         <div className="flex gap-2">
           <Button size="sm" className="flex-1" onClick={onConfirm} data-testid="prediction-confirm">
             <Check size={14} className="mr-1" />
-            기록하기
+            {t('add')}
           </Button>
           <Button
             size="sm"
@@ -99,34 +95,17 @@ export function PredictionPromptBox({
             data-testid="prediction-edit"
           >
             <Pencil size={14} className="mr-1" />
-            수정 후 기록
-          </Button>
-        </div>
-      ) : (
-        <div className="flex gap-2">
-          <Button size="sm" className="flex-1" onClick={onConfirm} data-testid="prediction-confirm">
-            <Check size={14} className="mr-1" />
-            추가
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="flex-1"
-            onClick={onEdit}
-            data-testid="prediction-edit"
-          >
-            <Pencil size={14} className="mr-1" />
-            수정 후 추가
+            {t('editThenAdd')}
           </Button>
           <Button
             size="sm"
             variant="ghost"
             onClick={onReject}
             data-testid="prediction-reject"
-            aria-label="아니오"
+            aria-label={t('no')}
           >
             <X size={14} className="mr-1" />
-            아니오
+            {t('no')}
           </Button>
         </div>
       )}

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/button';
 import { Skeleton } from '../../components/skeleton';
@@ -51,7 +52,7 @@ export type CoupleStatusCardProps =
     };
 
 /** 커플 카드 행에 들어가는 마스코트 크기(px). 대시보드 상단 부피를 줄이려 작게 유지. */
-const MASCOT_SIZE = 44;
+const MASCOT_SIZE = 32;
 /** 짝꿍 초대(미연결) 상태에서만 쓰는 큰 마스코트 크기(px). */
 const INVITE_MASCOT_SIZE = 96;
 
@@ -69,7 +70,7 @@ function CardShell({
     <div
       data-testid={testId}
       className={cn(
-        'rounded-2xl border bg-gradient-to-br from-coral-50 to-sage-50 p-3 shadow-sm',
+        'rounded-2xl border bg-gradient-to-br from-coral-50 to-sage-50 px-3 py-2 shadow-sm',
         className
       )}
     >
@@ -94,10 +95,11 @@ function MessageBubble({
   onClick?: () => void;
   testId?: string;
 }) {
+  const t = useTranslations('ui.couple');
   const isEmpty = message == null || message.trim() === '';
   const content = <span className="line-clamp-1 break-all">{isEmpty ? placeholder : message}</span>;
   const base = cn(
-    'inline-block max-w-[9.5rem] rounded-2xl px-3 py-1.5 text-center text-sm leading-snug',
+    'inline-block max-w-[10rem] rounded-2xl px-2.5 py-1 text-center text-xs leading-snug',
     tone === 'coral' ? 'bg-coral-100 text-coral-900' : 'bg-sage-100 text-sage-700',
     isEmpty && 'border border-dashed bg-transparent italic text-muted-foreground'
   );
@@ -107,7 +109,7 @@ function MessageBubble({
       <button
         type="button"
         onClick={onClick}
-        aria-label="한마디 수정"
+        aria-label={t('editMessageAria')}
         data-testid={testId}
         className={cn(
           base,
@@ -136,10 +138,11 @@ function Mascot({
   dimmed?: boolean;
   size?: number;
 }) {
+  const t = useTranslations('ui.couple');
   return (
     <img
       src={src}
-      alt={`${name} 마스코트`}
+      alt={t('mascotAlt', { name })}
       width={size}
       height={size}
       draggable={false}
@@ -158,18 +161,19 @@ function Mascot({
  * 이 컴포넌트는 props 로 받은 값만 렌더한다.
  */
 export function CoupleStatusCard(props: CoupleStatusCardProps) {
+  const t = useTranslations('ui.couple');
   if (props.state === 'loading') {
     return (
       <CardShell className={props.className} testId="couple-status-loading">
         <div className="flex flex-col divide-y divide-border">
           {[0, 1].map((i) => (
-            <div key={i} className={cn('flex items-center gap-3', i === 0 ? 'pb-2.5' : 'pt-2.5')}>
-              <Skeleton className="size-11 shrink-0 rounded-full" />
-              <div className="flex flex-col gap-1.5">
-                <Skeleton className="h-3.5 w-16" />
-                <Skeleton className="h-3 w-12" />
+            <div key={i} className={cn('flex items-center gap-2.5', i === 0 ? 'pb-1.5' : 'pt-1.5')}>
+              <Skeleton className="size-8 shrink-0 rounded-full" />
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-3 w-14" />
+                <Skeleton className="h-2.5 w-10" />
               </div>
-              <Skeleton className="ml-auto h-8 w-28 rounded-2xl" />
+              <Skeleton className="ml-auto h-6 w-24 rounded-2xl" />
             </div>
           ))}
         </div>
@@ -181,13 +185,11 @@ export function CoupleStatusCard(props: CoupleStatusCardProps) {
     return (
       <CardShell className={props.className} testId="couple-status-invite">
         <div className="flex flex-col items-center gap-2 py-2 text-center">
-          <Mascot src={props.mascotSrc} name="우리 커플" size={INVITE_MASCOT_SIZE} />
-          <p className="text-base font-semibold text-foreground">짝꿍과 함께 시작해요</p>
-          <p className="text-sm text-muted-foreground">
-            초대하면 서로의 접속 상태와 한마디를 주고받을 수 있어요
-          </p>
+          <Mascot src={props.mascotSrc} name={t('ourCouple')} size={INVITE_MASCOT_SIZE} />
+          <p className="text-base font-semibold text-foreground">{t('inviteTitle')}</p>
+          <p className="text-sm text-muted-foreground">{t('inviteDescription')}</p>
           <Button className="mt-2" onClick={props.onInvite}>
-            짝꿍 초대하기
+            {t('inviteButton')}
           </Button>
         </div>
       </CardShell>
@@ -201,27 +203,29 @@ export function CoupleStatusCard(props: CoupleStatusCardProps) {
     <CardShell className={props.className} testId="couple-status-card">
       <div className="flex flex-col divide-y divide-border">
         {/* 짝꿍 (세이지) 행 — 접속 상태 + 한마디를 보는 자리 */}
-        <div className="flex items-center gap-3 pb-2.5">
+        <div className="flex items-center gap-2.5 pb-1.5">
           <div className="relative shrink-0">
             <Mascot src={partner.mascotSrc} name={partner.name} dimmed={!isOnline} />
             {/* 접속 점 */}
             <span
               className={cn(
-                'absolute -right-0.5 -top-0.5 size-3 rounded-full ring-2 ring-white',
+                'absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-white',
                 isOnline ? 'bg-sage-400' : 'bg-muted-foreground'
               )}
             >
-              <span className="sr-only">{isOnline ? '접속 중' : '오프라인'}</span>
+              <span className="sr-only">{isOnline ? t('online') : t('offline')}</span>
             </span>
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-foreground">{partner.name}</p>
-            <p className="text-xs">
+            <p className="truncate text-xs font-semibold text-foreground">{partner.name}</p>
+            <p className="text-[11px] leading-tight">
               {isOnline ? (
-                <span className="font-medium text-sage-600">접속 중</span>
+                <span className="font-medium text-sage-600">{t('online')}</span>
               ) : (
                 <span className="text-muted-foreground">
-                  {partnerLastSeenLabel ? `${partnerLastSeenLabel} 접속` : '오프라인'}
+                  {partnerLastSeenLabel
+                    ? t('lastSeen', { time: partnerLastSeenLabel })
+                    : t('offline')}
                 </span>
               )}
             </p>
@@ -229,31 +233,27 @@ export function CoupleStatusCard(props: CoupleStatusCardProps) {
           <div className="relative ml-auto shrink-0">
             {hasUnreadPartnerMessage ? (
               <span className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-coral-400 px-2 py-0.5 text-[10px] font-medium text-white shadow-sm">
-                새 한마디
+                {t('newMessage')}
               </span>
             ) : null}
-            <MessageBubble
-              tone="sage"
-              message={partner.message}
-              placeholder="아직 한마디가 없어요"
-            />
+            <MessageBubble tone="sage" message={partner.message} placeholder={t('partnerEmpty')} />
           </div>
         </div>
 
         {/* 나 (코랄) 행 — 한마디를 쓰는 자리 */}
-        <div className="flex items-center gap-3 pt-2.5">
+        <div className="flex items-center gap-2.5 pt-1.5">
           <div className="shrink-0">
             <Mascot src={me.mascotSrc} name={me.name} />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-foreground">{me.name}</p>
-            <p className="text-xs text-muted-foreground">탭해서 한마디 수정</p>
+            <p className="truncate text-xs font-semibold text-foreground">{me.name}</p>
+            <p className="text-[11px] leading-tight text-muted-foreground">{t('tapToEdit')}</p>
           </div>
           <div className="ml-auto shrink-0">
             <MessageBubble
               tone="coral"
               message={me.message}
-              placeholder="한마디 남기기"
+              placeholder={t('myEmpty')}
               as="button"
               onClick={props.onEditMyMessage}
               testId="couple-message-edit"

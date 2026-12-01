@@ -1,9 +1,13 @@
 'use client';
 
+import { useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import dayjs, { type Dayjs } from 'dayjs';
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { BookOpen, ChevronRight, Upload } from 'lucide-react';
 import { overlay } from 'overlay-kit';
+import { useDebounce } from '@uidotdev/usehooks';
 import { buildCategoryColorMap, getCategoryColor } from '@uandi/cashbook-core';
 import {
   Button,
@@ -20,11 +24,27 @@ import {
   type GroupFilter,
   type SubGroupFilter,
 } from '@/hooks/useDashboardData';
+import type { AiReportStatus } from '@/components/cashbook/AiReportCard';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
-import { useDashboardFilters } from '@/hooks/useDashboardFilters';
+import { useCoupleMemberMap } from '@/hooks/useCoupleMembers';
+import { useCategoryAnalysisData, useCategoryAnalysisReport } from '@/hooks/useCategoryAnalysis';
+import { MEDIAN_COMPARE, useDashboardFilters } from '@/hooks/useDashboardFilters';
+import { useMonthlyMedianComparison } from '@/hooks/useMonthlyMedianComparison';
 import type { CategoryGroup } from '@/types';
-import { formatCurrency } from '@/utils/currency';
 import {
+  analysisScopeName,
+  type AnalysisScopeLabels,
+  buildCategoryAnalysisHref,
+  composeOverallSummary,
+  extractReportSummary,
+  parseCategoryAnalysisParams,
+  parseSummaryReasons,
+  pickTopChanges,
+} from '@/utils/category-analysis';
+import { formatCurrency } from '@/utils/currency';
+import { MEDIAN_MIN_SAMPLE_MONTHS, MEDIAN_WINDOW_MONTHS } from '@/utils/median-comparison';
+import {
+  dateFormat,
   getPeriodLabel,
   getPeriodRange,
   isCurrentPeriod,
@@ -40,47 +60,23 @@ import { SubGroupTabs } from './SubGroupTabs';
 import { CategoryDonutChart } from './CategoryDonutChart';
 import { CategoryBreakdown } from './CategoryBreakdown';
 import { IncomeExpenseMeter } from './IncomeExpenseMeter';
+import { RecentEntriesCard } from './RecentEntriesCard';
 import { PeriodCompareChart } from './PeriodCompareChart';
-import { CompareCategorySheet, type CompareCategoryOption } from './CompareCategorySheet';
+import { CompareAiSummary } from './CompareAiSummary';
+import { CompareTargetPicker } from './CompareTargetPicker';
+import {
+  CompareCategorySheet,
+  makeCategoryOption,
+  type CompareCategoryOption,
+} from './CompareCategorySheet';
 
 type Props = {
   coupleId: string;
 };
 
-const TOTAL_LABEL: Record<CategoryGroup, string> = {
-  expense: '지출 합계',
-  income: '수입 합계',
-};
-
 const TOTAL_COLOR: Record<CategoryGroup, string> = {
   expense: 'text-expense',
   income: 'text-income',
-};
-
-const SUB_GROUP_PREFIX: Record<Exclude<SubGroupFilter, 'all'>, string> = {
-  fixed: '고정',
-  variable: '변동',
-};
-
-const GROUP_NAME: Record<'expense' | 'income', string> = {
-  expense: '지출',
-  income: '수입',
-};
-
-const PICKER_TITLE: Record<PeriodKind, string> = {
-  monthly: '월 선택',
-  yearly: '연도 선택',
-};
-
-const COMPARE_PICKER_TITLE: Record<PeriodKind, string> = {
-  monthly: '비교할 월 선택',
-  yearly: '비교할 연도 선택',
-};
-
-// 비교 기간 기본값(직전 기간)의 보조 라벨
-const PREV_PERIOD_HINT: Record<PeriodKind, string> = {
-  monthly: '전월',
-  yearly: '전년',
 };
 
 /**
@@ -102,16 +98,36 @@ function buildHistoryHref(period: PeriodKind, cursor: Dayjs, group: CategoryGrou
 }
 
 export function BudgetDashboard({ coupleId }: Props) {
+  const router = useRouter();
+  const t = useTranslations('dashboard');
+  // 표시 라벨 (지출/수입, 고정/변동, 기간 선택기 제목) — 전부 messages/{locale}/dashboard.json
+  const groupName = (g: 'expense' | 'income') => t(`group.${g}`);
+  const subGroupPrefix = (s: Exclude<SubGroupFilter, 'all'>) =>
+    t(s === 'fixed' ? 'subGroup.fixedShort' : 'subGroup.variableShort');
+  const usualLabel = t('compare.usual');
+  const scopeLabels: AnalysisScopeLabels = {
+    all: (g, sg) =>
+      sg === 'all'
+        ? t('total.allGroup', { group: groupName(g) })
+        : t('total.allSubGroup', { prefix: subGroupPrefix(sg), group: groupName(g) }),
+    selectedCount: (count) => t('aiSummary.selectedCategories', { count }),
+  };
   // 필터는 URL 쿼리에 저장해 다른 페이지에 다녀와도 유지한다
   const [filters, updateFilters] = useDashboardFilters();
   const { period, cursor, group, subGroup, compareSelection, categorySelection, donutSelection } =
     filters;
 
   const isDefaultCompare = compareSelection === null;
-  const compareCursor = compareSelection ?? shiftPeriod(period, cursor, -1);
+  // 평소(중위값) 비교는 월간 탭 전용. 연간 탭으로 바꾸면 비교 대상이 직전 기간으로 돌아간다.
+  const isMedianCompare = compareSelection === MEDIAN_COMPARE;
+  const compareCursor = dayjs.isDayjs(compareSelection)
+    ? compareSelection
+    : shiftPeriod(period, cursor, -1);
 
   // useDashboardData와 같은 쿼리 키라 추가 요청 없이 캐시를 공유한다.
   const { data: categories } = useCashbookCategories(coupleId);
+  // 최근 내역 카드의 작성자 아바타용(커플 카드와 같은 쿼리를 공유한다)
+  const memberMap = useCoupleMemberMap(coupleId);
 
   const {
     byCategory,
@@ -120,6 +136,7 @@ export function BudgetDashboard({ coupleId }: Props) {
     byFixedVariable,
     total,
     hasEntries,
+    recentEntries,
     comparison,
     isLoading,
     isCompareLoading,
@@ -132,10 +149,24 @@ export function BudgetDashboard({ coupleId }: Props) {
     compareCursor,
   });
 
+  // 비교 대상을 "평소"(직전 6개월 중위값)로 골랐을 때만 지난 달들을 조회한다.
+  const {
+    comparison: medianComparison,
+    medianOf,
+    isLoading: isMedianLoading,
+  } = useMonthlyMedianComparison({
+    coupleId,
+    cursor,
+    group,
+    subGroup,
+    enabled: isMedianCompare && group !== 'all',
+  });
+
   // 기간 단위/기준 기간이 바뀌면 비교 기간과 비교 대상 카테고리는 기본값으로 돌아간다.
   // (비교 기간만 바꿀 때는 고른 카테고리를 유지해 같은 카테고리를 여러 기간과 비교할 수 있게 한다)
+  // 평소는 기준 달을 따라 움직이는 비교 대상이라 기준 달을 옮겨도 유지한다.
   const RESET_SELECTION = {
-    compareSelection: null,
+    compareSelection: isMedianCompare ? MEDIAN_COMPARE : null,
     categorySelection: null,
     donutSelection: [],
   } satisfies Partial<typeof filters>;
@@ -149,6 +180,7 @@ export function BudgetDashboard({ coupleId }: Props) {
       cursor: filters.altCursor ?? normalizeCursor(next, cursor),
       altCursor: cursor,
       ...RESET_SELECTION,
+      compareSelection: null,
     });
   };
   const handleGroupChange = (next: GroupFilter) => {
@@ -180,7 +212,7 @@ export function BudgetDashboard({ coupleId }: Props) {
             data-testid="period-picker-sheet"
           >
             <SheetHeader>
-              <SheetTitle>{PICKER_TITLE[period]}</SheetTitle>
+              <SheetTitle>{t(`period.pickTitle.${period}`)}</SheetTitle>
             </SheetHeader>
             <div className="py-4">
               <PeriodPicker
@@ -212,13 +244,18 @@ export function BudgetDashboard({ coupleId }: Props) {
             data-testid="compare-picker-sheet"
           >
             <SheetHeader>
-              <SheetTitle>{COMPARE_PICKER_TITLE[period]}</SheetTitle>
+              <SheetTitle>{t(`period.comparePickTitle.${period}`)}</SheetTitle>
             </SheetHeader>
             <div className="py-4">
-              <PeriodPicker
+              <CompareTargetPicker
                 kind={period}
-                value={compareCursor}
-                onSelect={(next) => {
+                value={isMedianCompare ? MEDIAN_COMPARE : compareCursor}
+                defaultCursor={shiftPeriod(period, cursor, -1)}
+                onSelectMedian={() => {
+                  updateFilters({ compareSelection: MEDIAN_COMPARE });
+                  closeAndUnmount();
+                }}
+                onSelectPeriod={(next) => {
                   const normalized = normalizeCursor(period, next);
                   // 직전 기간을 다시 고르면 기본값으로 되돌려 기간 이동 시에도 "직전 기간"을 따라가게 한다.
                   const isPrev = normalized.isSame(shiftPeriod(period, cursor, -1), 'day');
@@ -242,26 +279,11 @@ export function BudgetDashboard({ coupleId }: Props) {
   const colorMap = buildCategoryColorMap(categories);
   const colorOf = (name: string) =>
     categoryColors[name] ?? getCategoryColor(colorMap, group === 'all' ? 'expense' : group, name);
-  // 카테고리 선택 시트의 상위/하위 묶음용: 현재 그룹 카테고리 이름 → 상위 카테고리 이름
-  const groupCategories = (categories ?? []).filter((c) => c.group === group);
-  const categoryById = new Map(groupCategories.map((c) => [c.id, c]));
-  const parentOf = (name: string) => {
-    const parentId = groupCategories.find((c) => c.name === name)?.parentCategoryId;
-    return parentId ? categoryById.get(parentId) : undefined;
-  };
-  const iconOf = (name: string) => groupCategories.find((c) => c.name === name)?.icon;
-  const toOption = (name: string, color: string): CompareCategoryOption => {
-    const parent = parentOf(name);
-    return {
-      name,
-      color,
-      icon: iconOf(name),
-      parent: parent?.name ?? null,
-      parentIcon: parent?.icon,
-      parentColor: parent?.color,
-    };
-  };
-  const categoryOptions: CompareCategoryOption[] = comparison.rows.map((r) =>
+  // 카테고리 선택 시트 항목 (아이콘·상위/하위 묶음)
+  const toOption = makeCategoryOption(categories, group === 'all' ? 'expense' : group);
+  // 기간 비교 차트에 넣을 비교: 평소면 카테고리별 중위값, 아니면 비교 기간 금액
+  const shownComparison = isMedianCompare ? (medianComparison ?? { rows: [] }) : comparison;
+  const categoryOptions: CompareCategoryOption[] = shownComparison.rows.map((r) =>
     toOption(r.category, colorOf(r.category))
   );
   // 지출·수입은 고정/변동 합계를 기본으로 비교하므로 기본 선택이 없다
@@ -285,7 +307,7 @@ export function BudgetDashboard({ coupleId }: Props) {
       return (
         <Sheet open={isOpen} onOpenChange={(open) => !open && closeAndUnmount()}>
           <CompareCategorySheet
-            title="표시할 카테고리 선택"
+            title={t('donut.sheetTitle')}
             options={donutOptions}
             initialSelected={donutSlices.map((c) => c.category)}
             onApply={(names) => updateFilters({ donutSelection: names })}
@@ -299,9 +321,81 @@ export function BudgetDashboard({ coupleId }: Props) {
   // 기간 비교: 지출·수입 '전체'는 총액만, 고정/변동은 선택이 없을 때 그 합계 1줄로 비교한다
   const compareTotalRowLabel = supportsSubGroup(group)
     ? subGroup === 'all'
-      ? `전체 ${GROUP_NAME[group]}`
-      : `전체 ${SUB_GROUP_PREFIX[subGroup]} ${GROUP_NAME[group]}`
+      ? t('total.allGroup', { group: groupName(group) })
+      : t('total.allSubGroup', { prefix: subGroupPrefix(subGroup), group: groupName(group) })
     : undefined;
+  // 지금 비교 중인 카테고리 (비교 데이터에 있는 것만). 비어 있으면 총액 비교 → 범위 전체
+  const comparedCategories = isGroupOverview
+    ? []
+    : selectedCategories.filter((name) => shownComparison.rows.some((r) => r.category === name));
+
+  // 평소 합계는 묶음 합계의 중위값이라 막대(카테고리별 중위값)의 합과 따로 구한다
+  const compareTotal = isMedianCompare
+    ? medianOf(comparedCategories.length > 0 ? comparedCategories : null)
+    : undefined;
+  const compareUnavailableMessage =
+    isMedianCompare && !isMedianLoading && !medianComparison
+      ? t('compare.medianUnavailable', { months: MEDIAN_MIN_SAMPLE_MONTHS })
+      : undefined;
+  // AI 종합 분석은 월간 탭 전용 (평소·월별 추이를 근거로 쓴다)
+  const analysisHref =
+    period === 'monthly' && supportsSubGroup(group)
+      ? buildCategoryAnalysisHref({
+          group,
+          subGroup,
+          cursor,
+          categories: comparedCategories,
+          compare: isMedianCompare ? 'median' : compareCursor,
+        })
+      : undefined;
+
+  // AI 요약: 비교 중인 범위(분석 페이지와 같은 조건)를 1초 동안 그대로 두면 리포트를 만들고
+  // 요약 섹션만 보여준다. 같은 쿼리 키라 "전체 리포트 보기"로 가면 다시 요청하지 않는다.
+  const showSummary =
+    analysisHref !== undefined &&
+    !isLoading &&
+    hasEntries &&
+    !compareUnavailableMessage &&
+    shownComparison.rows.length > 0;
+  const summaryQuery = showSummary ? (analysisHref.split('?')[1] ?? '') : null;
+  const debouncedSummaryQuery = useDebounce(summaryQuery, 1000);
+  // 조건이 1초 동안 그대로일 때만 요청 대상이 된다
+  const settledSummaryQuery =
+    summaryQuery !== null && debouncedSummaryQuery === summaryQuery ? summaryQuery : null;
+  const summaryParams = useMemo(
+    () =>
+      settledSummaryQuery === null
+        ? null
+        : parseCategoryAnalysisParams(new URLSearchParams(settledSummaryQuery)),
+    [settledSummaryQuery]
+  );
+  const summaryScope = summaryParams ? analysisScopeName(summaryParams, scopeLabels) : null;
+  const { data: summaryData } = useCategoryAnalysisData(coupleId, summaryParams);
+  const summaryReport = useCategoryAnalysisReport(
+    coupleId,
+    summaryParams,
+    summaryData && summaryData.rows.length > 0 ? summaryData : null,
+    summaryScope?.scope ?? ''
+  );
+  const summary = extractReportSummary(summaryReport.data ?? '');
+  // 막대는 지금 비교 중인 데이터로 바로 그리고, AI 요약 섹션의 한 줄 이유를 카테고리별로 붙인다
+  const summaryReasons = parseSummaryReasons(summary.text);
+  const summaryRows =
+    comparedCategories.length > 0
+      ? shownComparison.rows.filter((r) => comparedCategories.includes(r.category))
+      : shownComparison.rows;
+  const summaryItems = pickTopChanges(summaryRows).map((r) => ({
+    ...r,
+    color: colorOf(r.category),
+    reason: summaryReasons.get(r.category),
+  }));
+  const summaryStatus: AiReportStatus = summaryReport.isError
+    ? 'error'
+    : summaryReport.isPending
+      ? 'loading'
+      : summary.complete || !summaryReport.isFetching
+        ? 'success'
+        : 'streaming';
 
   const handleOpenCategorySheet = () => {
     overlay.open(({ isOpen, close, unmount }) => {
@@ -326,10 +420,10 @@ export function BudgetDashboard({ coupleId }: Props) {
     group === 'all'
       ? ''
       : supportsSubGroup(group) && subGroup !== 'all'
-        ? `${SUB_GROUP_PREFIX[subGroup]} ${TOTAL_LABEL[group]}`
-        : TOTAL_LABEL[group];
+        ? t('total.withSubGroup', { prefix: subGroupPrefix(subGroup), label: t(`total.${group}`) })
+        : t(`total.${group}`);
   const totalLabel = isDonutFiltered
-    ? `${baseTotalLabel} (카테고리 ${donutSlices.length}개)`
+    ? t('total.withCategories', { label: baseTotalLabel, count: donutSlices.length })
     : baseTotalLabel;
 
   return (
@@ -345,7 +439,7 @@ export function BudgetDashboard({ coupleId }: Props) {
       <GroupTabs value={group} onChange={handleGroupChange} />
       {supportsSubGroup(group) ? (
         <SubGroupTabs
-          groupLabel={group === 'expense' ? '지출' : '수입'}
+          groupLabel={groupName(group)}
           value={subGroup}
           onChange={handleSubGroupChange}
         />
@@ -361,7 +455,7 @@ export function BudgetDashboard({ coupleId }: Props) {
           <div className="flex items-center justify-between">
             <div className="text-xs text-muted-foreground">{totalLabel}</div>
             <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
-              내역 보기
+              {t('viewHistory')}
               <ChevronRight size={14} />
             </span>
           </div>
@@ -380,14 +474,31 @@ export function BudgetDashboard({ coupleId }: Props) {
         <div data-testid="dashboard-empty" className="rounded-xl border border-border bg-card p-6">
           <EmptyState
             icon={<BookOpen size={32} />}
-            title="이 기간엔 내역이 없어요"
-            description="다른 기간을 선택하거나 가계부에 내역을 추가해보세요"
+            title={t('empty.title')}
+            description={t('empty.description')}
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href="/inner/cashbook/import" data-testid="dashboard-import-link">
+                  <Upload size={14} aria-hidden />
+                  {t('empty.import')}
+                </Link>
+              </Button>
+            }
           />
         </div>
       ) : group === 'all' ? (
-        <div className="rounded-xl border border-border bg-card p-4">
-          <IncomeExpenseMeter income={typeTotals.income} expense={typeTotals.expense} />
-        </div>
+        <>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <IncomeExpenseMeter income={typeTotals.income} expense={typeTotals.expense} />
+          </div>
+          <RecentEntriesCard
+            entries={recentEntries}
+            categories={categories}
+            historyHref="/inner/cashbook/history"
+            authors={memberMap}
+            onSelect={() => router.push('/inner/cashbook/history')}
+          />
+        </>
       ) : (
         <>
           <div className="rounded-xl border border-border bg-card p-4">
@@ -396,8 +507,8 @@ export function BudgetDashboard({ coupleId }: Props) {
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground" data-testid="donut-caption">
                     {isDonutFiltered
-                      ? `선택한 카테고리 ${donutSlices.length}개`
-                      : `고정·변동 ${GROUP_NAME[group]}`}
+                      ? t('donut.selectedCategories', { count: donutSlices.length })
+                      : t('donut.fixedVariable', { group: groupName(group) })}
                   </span>
                   <Button
                     variant="ghost"
@@ -406,7 +517,7 @@ export function BudgetDashboard({ coupleId }: Props) {
                     data-testid="donut-category-button"
                     className="h-7 gap-0.5 px-2 text-xs"
                   >
-                    카테고리 선택
+                    {t('donut.selectCategories')}
                     <ChevronRight size={14} />
                   </Button>
                 </div>
@@ -422,18 +533,57 @@ export function BudgetDashboard({ coupleId }: Props) {
           </div>
           <div className="rounded-xl border border-border bg-card p-4">
             <PeriodCompareChart
-              comparison={comparison}
-              isLoading={isCompareLoading}
+              comparison={shownComparison}
+              isLoading={isMedianCompare ? isMedianLoading : isCompareLoading}
               group={group}
               currentLabel={label}
-              compareLabel={getPeriodLabel(period, compareCursor)}
-              compareHint={isDefaultCompare ? PREV_PERIOD_HINT[period] : undefined}
+              compareLabel={isMedianCompare ? usualLabel : getPeriodLabel(period, compareCursor)}
+              compareHint={
+                isMedianCompare
+                  ? t('compare.usualHint', { months: MEDIAN_WINDOW_MONTHS })
+                  : isDefaultCompare
+                    ? t(`period.prevHint.${period}`)
+                    : undefined
+              }
+              compareTotal={compareTotal}
+              unavailableMessage={compareUnavailableMessage}
               onCompareClick={handleOpenComparePicker}
               selectedCategories={isGroupOverview ? [] : selectedCategories}
               totalRowLabel={compareTotalRowLabel}
               onSelectCategoriesClick={isGroupOverview ? undefined : handleOpenCategorySheet}
             />
           </div>
+          {showSummary ? (
+            <div className="rounded-xl border border-border bg-card p-4">
+              <CompareAiSummary
+                scopeTitle={
+                  comparedCategories.length === 0
+                    ? (compareTotalRowLabel ?? '')
+                    : comparedCategories.length === 1
+                      ? comparedCategories[0]
+                      : t('aiSummary.selectedCategories', { count: comparedCategories.length })
+                }
+                compareLabel={
+                  isMedianCompare ? usualLabel : compareCursor.format(dateFormat('monthShort'))
+                }
+                currentLabel={cursor.format(dateFormat('monthShort'))}
+                group={group}
+                items={summaryItems}
+                overall={composeOverallSummary({
+                  compareLabel: isMedianCompare
+                    ? usualLabel
+                    : getPeriodLabel(period, compareCursor),
+                  currentTotal: summaryRows.reduce((sum, r) => sum + r.current, 0),
+                  compareTotal: compareTotal ?? summaryRows.reduce((sum, r) => sum + r.compare, 0),
+                  rows: summaryRows,
+                })}
+                status={summaryParams ? summaryStatus : 'loading'}
+                errorMessage={summaryReport.error?.message}
+                onRetry={() => summaryReport.refetch()}
+                href={analysisHref}
+              />
+            </div>
+          ) : null}
         </>
       )}
     </section>

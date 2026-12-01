@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
+import type { Locale } from '@/lib/locale';
 
 // ── 가계부 관련 타입: @uandi/cashbook-core에서 re-export ──
 export type {
@@ -23,11 +24,22 @@ export type User = {
   photoURL: string | null;
   coupleId: string | null;
   createdAt: Timestamp;
+  /** 앱을 연 플랫폼별 마지막 사용 시각(어드민 사용자 현황용, 기기·플랫폼별 하루 1회 갱신). 구버전 문서엔 없다 */
+  clientPlatforms?: Partial<Record<FcmTokenPlatform, Timestamp>>;
+  /**
+   * 설정에서 고른 표시 언어('ko' | 'en'). 서버(AI 라우트·Cloud Functions 푸시)가 읽는 단일 소스.
+   * 없으면 쿠키/Accept-Language 로 정한다(docs/10-i18n.md). 구버전 문서엔 없다
+   */
+  locale?: Locale;
+  /** 마지막으로 본 공지 id(docs/pages/09-announcements.md). 없으면 아직 본 적 없음 */
+  lastSeenAnnouncementId?: string;
 };
 
 export type Couple = {
   id: string;
   memberUids: string[]; // 생성 시 1명, 커플 연결 완료 후 2명
+  /** 현재 유효한 초대 코드(inviteCodes/{code}). 만료·재발급 시 갱신. 구버전 문서엔 없다 */
+  inviteCode?: string;
   createdAt: Timestamp;
 };
 
@@ -40,6 +52,8 @@ export type InviteCode = {
   code: string;
   coupleId: string;
   createdBy: string;
+  /** 생성자 표시 이름(비정규화). 합류 전 상대는 users/*를 읽을 수 없어 여기서 보여준다 */
+  createdByName?: string;
   expiresAt: Timestamp;
   consumedBy: string | null;
   createdAt: Timestamp;
@@ -80,6 +94,9 @@ export type AnnualPlan = {
   createdBy: string;
   updatedAt: Timestamp;
   createdAt: Timestamp;
+  /** 미완 위저드의 마지막 단계 쿼리(예: `?step=income&catIdx=1&phase=avg&mode=quick`). 완료 시 null */
+  wizardLastStep?: string | null;
+  wizardMode?: 'quick' | 'full' | null;
 };
 
 export type AnnualPlanItem = {
@@ -136,57 +153,6 @@ export type MonthlyBudgetItem = {
   ownerUid: string | null;
 };
 
-// ── 월 결산 (저장 경로: couples/{coupleId}/cashbookSettlements/{YYYY-MM}) ──
-// 월별 단일 문서. 결정적 ID(월 키)로 전체 스캔 없이 조회한다.
-// - draft: 라이브 내역으로 작업 중. attachments(영수증·스크린샷)는 완료 전까지 유지.
-// - completed: report 스냅샷이 박제되고 attachments는 비워진다.
-//   "다시 결산하기"로 draft로 되돌려 재작성하면 report를 덮어쓴다.
-
-export type SettlementStatus = 'draft' | 'completed';
-
-// 첨부 이미지 분류 (계좌 내역 / 카드 내역)
-export type SettlementImageKind = 'account' | 'card';
-
-// 결산 작업 중 첨부한 영수증·스크린샷 (완료 시 Storage에서 삭제)
-export type SettlementAttachment = {
-  id: string;
-  storagePath: string; // couples/{coupleId}/cashbookSettlements/{YYYY-MM}/{id}.{ext}
-  url: string; // downloadURL
-  name: string; // 원본 파일명
-  kind?: SettlementImageKind; // 첨부 분류 (구버전 데이터엔 없을 수 있어 optional — 없으면 계좌로 취급)
-  // 일괄 분석 후 채워지는, 이 이미지가 담고 있는 거래의 월 집합 (YYYY-MM, 정렬됨).
-  // 한 장에 6·7월이 섞여 있으면 ['2026-06','2026-07']. 갤러리 정렬·월 칩 표시에 사용.
-  detectedMonths?: string[];
-  createdAt: Timestamp;
-};
-
-// 결산 완료 시 박제되는 보고서 스냅샷 (차트 데이터 사전 계산 — 재조회 시 내역 쿼리 불필요)
-export type SettlementReportSnapshot = {
-  totals: { income: number; expense: number };
-  spending: number; // 지출 분석 기준값 (= expense)
-  budgetCeiling: number; // 완료 시점 지출 예산 합
-  spentPct: number | null;
-  barData: { category: string; budget: number; actual: number }[]; // 예산 대비 실적
-  pieData: { name: string; value: number }[]; // 수입/지출 슬라이스
-  dailyData: { day: number; cumulative: number | null }[]; // 일별 누적 (지출)
-  aiAnalysis: string; // 캡처한 AI 분석 마크다운 ('' 가능)
-  entryCount: number;
-  completedAt: Timestamp;
-};
-
-export type CashbookSettlement = {
-  id: string; // 'YYYY-MM' (== month key, month는 1-indexed)
-  coupleId: string;
-  year: number;
-  month: number; // 1~12 (id와 일치)
-  status: SettlementStatus;
-  attachments: SettlementAttachment[]; // draft에만 존재, 완료 시 []
-  report: SettlementReportSnapshot | null; // 완료 시에만 채워짐
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-  completedAt: Timestamp | null;
-};
-
 // FCM 푸시 토큰 (다중 디바이스 지원)
 export type FcmTokenPlatform = 'web' | 'android' | 'ios';
 
@@ -220,6 +186,10 @@ export type NotificationSettings = {
   };
   // 파트너의 가계부 입력 요청("콕 찌르기") 알림 on/off. 미지정 시 true 취급(기존 유저 호환).
   recordRequest?: {
+    enabled: boolean;
+  };
+  // 어드민 공지 푸시 수신 on/off. 미지정 시 true 취급(docs/pages/10-announcement-push.md).
+  announcement?: {
     enabled: boolean;
   };
   updatedAt: Timestamp;
@@ -386,4 +356,31 @@ export type CommunitySource = {
   createdAt: Timestamp;
   lastCrawledAt: Timestamp | null; // 마지막 수집 시각 (운영 가시성)
   lastError: string | null; // 마지막 크롤 에러 메시지 (운영 가시성)
+};
+
+// ── 의견 보내기 (전역 운영 데이터 — 클라이언트는 create만, 조회·상태 변경은 어드민 API) ──
+// 저장 경로: feedback/{feedbackId}  (docs/pages/07-feedback.md)
+export type FeedbackType = 'bug' | 'idea' | 'other';
+export type FeedbackStatus = 'new' | 'checked' | 'resolved';
+
+export type FeedbackContext = {
+  platform: 'web' | 'android' | 'ios';
+  userAgent: string;
+  appVersion: string | null;
+  previousPath: string | null;
+  viewport: string;
+};
+
+export type Feedback = {
+  id: string;
+  uid: string;
+  coupleId: string | null;
+  type: FeedbackType;
+  content: string; // 10~2000자
+  contactEmail: string | null;
+  screenshotPath: string | null; // Storage feedback/{uid}/{feedbackId}.{ext}
+  context: FeedbackContext;
+  status: FeedbackStatus; // 생성 시 항상 'new'
+  createdAt: Timestamp;
+  statusUpdatedAt: Timestamp | null;
 };

@@ -28,9 +28,7 @@ function Wrapper({ isPending }: { isPending?: boolean }) {
           다이얼로그 열기
         </button>
       ) : null}
-      {submitted ? (
-        <p className="text-xs text-muted-foreground">제출됨: {submitted}</p>
-      ) : null}
+      {submitted ? <p className="text-xs text-muted-foreground">제출됨: {submitted}</p> : null}
       <ReportDialog
         isOpen={isOpen}
         isPending={isPending}

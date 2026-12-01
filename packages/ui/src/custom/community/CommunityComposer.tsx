@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useTranslations } from 'use-intl';
 import { ImagePlus, X } from 'lucide-react';
 import { Button } from '../../components/button';
 import {
@@ -14,25 +15,13 @@ import {
   FormLabel,
   FormMessage,
 } from '../../components/form';
-import {
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '../../components/sheet';
+import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/sheet';
 import { Textarea } from '../../components/textarea';
 
 export const COMMUNITY_COMPOSER_MAX_BODY = 1000;
 export const COMMUNITY_COMPOSER_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-const formSchema = z.object({
-  body: z
-    .string()
-    .min(1, '본문을 입력해주세요')
-    .max(COMMUNITY_COMPOSER_MAX_BODY, `본문은 ${COMMUNITY_COMPOSER_MAX_BODY}자까지 가능해요`),
-});
-
-type FormValues = z.infer<typeof formSchema>;
+type FormValues = { body: string };
 
 export type CommunityComposerSubmit = {
   body: string;
@@ -60,6 +49,18 @@ export function CommunityComposer({
   initialImageUrl = null,
 }: CommunityComposerProps) {
   const isEdit = mode === 'edit';
+  const t = useTranslations('ui.community.composer');
+
+  const formSchema = useMemo(
+    () =>
+      z.object({
+        body: z
+          .string()
+          .min(1, t('bodyRequired'))
+          .max(COMMUNITY_COMPOSER_MAX_BODY, t('bodyTooLong', { max: COMMUNITY_COMPOSER_MAX_BODY })),
+      }),
+    [t]
+  );
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -95,12 +96,12 @@ export function CommunityComposer({
       return;
     }
     if (!file.type.startsWith('image/')) {
-      setImageError('이미지 파일만 첨부할 수 있어요');
+      setImageError(t('imageOnly'));
       e.target.value = '';
       return;
     }
     if (file.size > COMMUNITY_COMPOSER_MAX_IMAGE_BYTES) {
-      setImageError('이미지는 5MB 이하만 가능해요');
+      setImageError(t('imageTooLarge'));
       e.target.value = '';
       return;
     }
@@ -130,9 +131,9 @@ export function CommunityComposer({
       className="rounded-t-[20px] max-h-[90vh]"
     >
       <SheetHeader>
-        <SheetTitle>{isEdit ? '글 수정' : '글쓰기'}</SheetTitle>
+        <SheetTitle>{isEdit ? t('editTitle') : t('createTitle')}</SheetTitle>
         <SheetDescription className="sr-only">
-          {isEdit ? '커뮤니티에 올린 글을 수정합니다' : '신혼부부 커뮤니티에 글을 올립니다'}
+          {isEdit ? t('editDescription') : t('createDescription')}
         </SheetDescription>
       </SheetHeader>
 
@@ -143,12 +144,12 @@ export function CommunityComposer({
             name="body"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="sr-only">본문</FormLabel>
+                <FormLabel className="sr-only">{t('bodyLabel')}</FormLabel>
                 <FormControl>
                   <Textarea
                     {...field}
                     data-testid="composer-body"
-                    placeholder="무슨 일이 있었나요?"
+                    placeholder={t('placeholder')}
                     rows={6}
                     maxLength={COMMUNITY_COMPOSER_MAX_BODY}
                     className="resize-none"
@@ -169,14 +170,10 @@ export function CommunityComposer({
               data-testid="composer-image-preview"
               className="relative inline-block rounded-lg border border-border"
             >
-              <img
-                src={previewUrl}
-                alt=""
-                className="h-24 w-24 rounded-lg object-cover"
-              />
+              <img src={previewUrl} alt="" className="h-24 w-24 rounded-lg object-cover" />
               <button
                 type="button"
-                aria-label="이미지 제거"
+                aria-label={t('removeImage')}
                 onClick={handleRemoveImage}
                 className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background shadow-md"
               >
@@ -189,7 +186,7 @@ export function CommunityComposer({
               className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-border bg-secondary px-3 py-2 text-sm text-foreground hover:bg-accent"
             >
               <ImagePlus size={16} />
-              이미지 추가
+              {t('addImage')}
             </label>
           )}
           <input
@@ -205,17 +202,15 @@ export function CommunityComposer({
           <Button
             type="submit"
             className="w-full"
-            disabled={
-              !form.formState.isValid || form.formState.isSubmitting || !!isPending
-            }
+            disabled={!form.formState.isValid || form.formState.isSubmitting || !!isPending}
           >
             {form.formState.isSubmitting || isPending
               ? isEdit
-                ? '수정하는 중...'
-                : '올리는 중...'
+                ? t('updating')
+                : t('submitting')
               : isEdit
-                ? '수정하기'
-                : '올리기'}
+                ? t('update')
+                : t('submit')}
           </Button>
         </form>
       </Form>

@@ -1,22 +1,15 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { Button } from '../../components/button';
 import { Label } from '../../components/label';
 import { RadioGroup, RadioGroupItem } from '../../components/radio-group';
-import {
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '../../components/sheet';
+import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/sheet';
 import { Textarea } from '../../components/textarea';
 
-export const NUDGE_PRESETS = [
-  '오늘 쓴 거 입력해줘',
-  '이번 주 가계부 정리하자',
-  '카드값 기록 부탁해',
-];
+/** 기본 프리셋 문구 키 (ui.nudge.presets) */
+const PRESET_KEYS = ['today', 'week', 'card'] as const;
 
 export const NUDGE_MAX_MESSAGE = 100;
 
@@ -25,7 +18,7 @@ const CUSTOM_VALUE = '__custom__';
 export type NudgeComposerProps = {
   /** 받는 파트너 이름 (헤더 표시용). */
   partnerName: string;
-  /** 프리셋 문구. 미지정 시 기본 프리셋. */
+  /** 프리셋 문구. 미지정 시 로케일별 기본 프리셋. */
   presets?: string[];
   /** 발송 콜백. 최종 문구(프리셋 또는 커스텀)를 전달한다. */
   onSubmit: (message: string) => void | Promise<void>;
@@ -42,12 +35,14 @@ export type NudgeComposerProps = {
  */
 export function NudgeComposer({
   partnerName,
-  presets = NUDGE_PRESETS,
+  presets: presetsProp,
   onSubmit,
   isPending,
   disabled,
   disabledReason,
 }: NudgeComposerProps) {
+  const t = useTranslations('ui.nudge');
+  const presets = presetsProp ?? PRESET_KEYS.map((key) => t(`presets.${key}`));
   const groupId = useId();
   const [selected, setSelected] = useState<string>(presets[0] ?? CUSTOM_VALUE);
   const [custom, setCustom] = useState('');
@@ -68,10 +63,8 @@ export function NudgeComposer({
       className="rounded-t-[20px] max-h-[90vh]"
     >
       <SheetHeader>
-        <SheetTitle>{partnerName}님에게 입력 요청 보내기 🐹</SheetTitle>
-        <SheetDescription className="sr-only">
-          파트너에게 가계부 입력을 콕 찔러 요청합니다
-        </SheetDescription>
+        <SheetTitle>{t('title', { name: partnerName })}</SheetTitle>
+        <SheetDescription className="sr-only">{t('description')}</SheetDescription>
       </SheetHeader>
 
       <div className="mt-4 space-y-4">
@@ -100,21 +93,21 @@ export function NudgeComposer({
             className="flex cursor-pointer items-center gap-3 rounded-[10px] border border-border px-3 py-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5"
           >
             <RadioGroupItem value={CUSTOM_VALUE} id={`${groupId}-custom`} />
-            <span>직접 입력</span>
+            <span>{t('custom')}</span>
           </label>
         </RadioGroup>
 
         {isCustom ? (
           <div className="space-y-1">
             <Label htmlFor={`${groupId}-textarea`} className="sr-only">
-              직접 입력
+              {t('custom')}
             </Label>
             <Textarea
               id={`${groupId}-textarea`}
               data-testid="nudge-custom-input"
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
-              placeholder="예: 어제 데이트 비용 기록해줘"
+              placeholder={t('placeholder')}
               rows={2}
               maxLength={NUDGE_MAX_MESSAGE}
               disabled={disabled}
@@ -139,7 +132,7 @@ export function NudgeComposer({
           disabled={!canSubmit}
           onClick={handleSubmit}
         >
-          {isPending ? '보내는 중...' : '콕 찌르기'}
+          {isPending ? t('submitting') : t('submit')}
         </Button>
       </div>
     </SheetContent>

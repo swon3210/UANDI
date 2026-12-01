@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
 import {
   getMonthlyEntries,
@@ -13,6 +15,7 @@ import {
 } from '@/services/cashbook';
 import type { CashbookCategory, CashbookEntry, CashbookEntryType } from '@/types';
 import { buildCategoryHints, type CategoryHint } from '@/utils/category-hints';
+import { trackEvent, type EntriesAddedSource } from '@/lib/analytics';
 
 /** 필터 시트의 기간 프리셋 버튼 값 (UI 표현). */
 export type PeriodPreset = 'thisMonth' | 'lastMonth' | 'last3Months' | 'thisYear' | 'custom';
@@ -77,12 +80,17 @@ export function useMonthlyEntries(coupleId: string | null) {
   return useCashbookEntries(coupleId, now.year(), now.month());
 }
 
-export function useCashbookEntriesInRange(coupleId: string | null, start: Date, end: Date) {
-  return useQuery({
+/** 범위 조회 쿼리 옵션. 같은 범위를 여러 곳(대시보드·중위값 비교)에서 쓰면 캐시를 공유한다. */
+export function cashbookEntriesInRangeOptions(coupleId: string | null, start: Date, end: Date) {
+  return queryOptions({
     queryKey: [QUERY_KEY, coupleId, 'range', start.toISOString(), end.toISOString()],
     queryFn: () => getEntriesInRange(coupleId!, start, end),
     enabled: !!coupleId,
   });
+}
+
+export function useCashbookEntriesInRange(coupleId: string | null, start: Date, end: Date) {
+  return useQuery(cashbookEntriesInRangeOptions(coupleId, start, end));
 }
 
 /**
@@ -295,32 +303,59 @@ export function useGroupedEntries(
   }, [entries, sort]);
 }
 
-export function useAddEntry(coupleId: string | null) {
+const HISTORY_PATH = '/inner/cashbook/history';
+
+/**
+ * 추가 완료 토스트. 내역 화면이 아닌 곳(대시보드 등)에서 적었으면 "내역 보기" 액션을 붙여
+ * 방금 적은 내역이 어디 갔는지 바로 찾아가게 한다(2026-11 첫 주 걷기).
+ */
+function toastEntriesAdded(message: string, actionLabel: string, goToHistory: () => void) {
+  const onHistory =
+    typeof window !== 'undefined' && window.location.pathname.startsWith(HISTORY_PATH);
+  toast.success(
+    message,
+    onHistory ? undefined : { action: { label: actionLabel, onClick: goToHistory } }
+  );
+}
+
+export function useAddEntry(coupleId: string | null, source: EntriesAddedSource) {
+  const t = useTranslations('cashbook.toasts');
   const qc = useQueryClient();
+  const router = useRouter();
   return useMutation({
     mutationFn: (
       data: Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>
     ) => addEntry(coupleId!, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
-    onError: () => toast.error('내역 추가에 실패했어요. 다시 시도해주세요.'),
+    onSuccess: () => {
+      trackEvent('entries_added', { source, count: 1 });
+      qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
+      toastEntriesAdded(t('entryAdded'), t('viewHistory'), () => router.push(HISTORY_PATH));
+    },
+    onError: () => toast.error(t('addFailed')),
   });
 }
 
-export function useAddEntries(coupleId: string | null) {
+export function useAddEntries(coupleId: string | null, source: EntriesAddedSource) {
+  const t = useTranslations('cashbook.toasts');
   const qc = useQueryClient();
+  const router = useRouter();
   return useMutation({
     mutationFn: (
       entries: Array<Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>>
     ) => addEntries(coupleId!, entries),
     onSuccess: (count) => {
+      trackEvent('entries_added', { source, count });
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
-      toast.success(`${count}건 추가됐어요`);
+      toastEntriesAdded(t('entriesAdded', { count }), t('viewHistory'), () =>
+        router.push(HISTORY_PATH)
+      );
     },
-    onError: () => toast.error('내역 추가에 실패했어요. 다시 시도해주세요.'),
+    onError: () => toast.error(t('addFailed')),
   });
 }
 
 export function useUpdateEntry(coupleId: string | null) {
+  const t = useTranslations('cashbook.toasts');
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -331,15 +366,16 @@ export function useUpdateEntry(coupleId: string | null) {
       data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>;
     }) => updateEntry(coupleId!, entryId, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
-    onError: () => toast.error('내역 수정에 실패했어요. 다시 시도해주세요.'),
+    onError: () => toast.error(t('updateFailed')),
   });
 }
 
 export function useDeleteEntry(coupleId: string | null) {
+  const t = useTranslations('cashbook.toasts');
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (entryId: string) => deleteEntry(coupleId!, entryId),
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
-    onError: () => toast.error('내역 삭제에 실패했어요. 다시 시도해주세요.'),
+    onError: () => toast.error(t('deleteFailed')),
   });
 }

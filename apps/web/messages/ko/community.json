@@ -1,0 +1,28 @@
+{
+  "feed": {
+    "title": "커뮤니티",
+    "write": "글쓰기",
+    "emptyTitle": "아직 글이 없어요",
+    "emptyDescription": "신혼부부들의 이야기가 곧 채워질 거예요."
+  },
+  "detail": {
+    "title": "글"
+  },
+  "edited": "{time} · 수정됨",
+  "toast": {
+    "created": "글이 올라갔어요",
+    "createFailed": "글을 올리지 못했어요. 잠시 후 다시 시도해주세요.",
+    "updated": "글을 수정했어요",
+    "updateFailed": "글을 수정하지 못했어요. 잠시 후 다시 시도해주세요.",
+    "deleted": "글을 삭제했어요",
+    "deleteFailed": "삭제하지 못했어요. 잠시 후 다시 시도해주세요.",
+    "reported": "신고가 접수됐어요",
+    "alreadyReported": "이미 신고한 글이에요",
+    "reportFailed": "신고를 접수하지 못했어요. 잠시 후 다시 시도해주세요."
+  },
+  "deleteDialog": {
+    "title": "글을 삭제할까요?",
+    "description": "삭제한 글은 되돌릴 수 없어요. 첨부한 이미지도 함께 삭제됩니다.",
+    "deleting": "삭제 중..."
+  }
+}

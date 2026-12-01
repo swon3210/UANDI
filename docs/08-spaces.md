@@ -38,12 +38,12 @@ UANDI는 두 개의 공간으로 나뉜다. 새 페이지·기능·도메인 모
 
 ## 2. 데이터 소유 모델
 
-| 측면          | 우리집                                     | 재테크                                                            |
-| ------------- | ------------------------------------------ | --------------------------------------------------------------- |
-| 저장 위치     | `couples/{coupleId}/<영역>`                | `couples/{coupleId}/sideHustles/{uid}/<영역>`                   |
-| 읽기 권한     | 커플 두 멤버                               | 본인만 (원본 거래/포지션)                                       |
-| 쓰기 권한     | 커플 두 멤버                               | 본인만                                                          |
-| 파트너 가시성 | 동등 — 모든 데이터 그대로 공유             | 합산·요약만 — `couples/{coupleId}/meta/outerSummary` 경유       |
+| 측면          | 우리집                         | 재테크                                                    |
+| ------------- | ------------------------------ | --------------------------------------------------------- |
+| 저장 위치     | `couples/{coupleId}/<영역>`    | `couples/{coupleId}/sideHustles/{uid}/<영역>`             |
+| 읽기 권한     | 커플 두 멤버                   | 본인만 (원본 거래/포지션)                                 |
+| 쓰기 권한     | 커플 두 멤버                   | 본인만                                                    |
+| 파트너 가시성 | 동등 — 모든 데이터 그대로 공유 | 합산·요약만 — `couples/{coupleId}/meta/outerSummary` 경유 |
 
 ### 위치 컨벤션
 
@@ -137,19 +137,19 @@ couples/{coupleId}/
 
 ### 사이드바 항목 구성
 
-| 섹션     | 항목   | 진입 경로          | active 매칭        | 톤     |
-| -------- | ------ | ------------------ | ------------------ | ------ |
-| 우리집   | 가계부 | `/inner/cashbook`  | `/inner/cashbook`  | coral  |
-| 우리집   | 갤러리 | `/inner/photos`    | `/inner/photos`    | coral  |
-| 재테크   | 홈     | `/outer`           | `/outer`           | indigo |
-| 재테크   | 환테크 | `/outer/forex`     | `/outer/forex`     | indigo |
-| 재테크   | 투자   | `/outer/investment`| `/outer/investment`| indigo |
-| 재테크   | 적금   | `/outer/savings`   | `/outer/savings`   | indigo |
-| 커뮤니티 | 피드   | `/community`       | `/community`       | violet |
+| 섹션     | 항목   | 진입 경로           | active 매칭         | 톤     |
+| -------- | ------ | ------------------- | ------------------- | ------ |
+| 우리집   | 가계부 | `/inner/cashbook`   | `/inner/cashbook`   | coral  |
+| 우리집   | 갤러리 | `/inner/photos`     | `/inner/photos`     | coral  |
+| 재테크   | 홈     | `/outer`            | `/outer`            | indigo |
+| 재테크   | 환테크 | `/outer/forex`      | `/outer/forex`      | indigo |
+| 재테크   | 투자   | `/outer/investment` | `/outer/investment` | indigo |
+| 재테크   | 적금   | `/outer/savings`    | `/outer/savings`    | indigo |
+| 커뮤니티 | 피드   | `/community`        | `/community`        | violet |
 
 - **가계부 루트(`/inner/cashbook`)는 대시보드(예산 요약)** 를 렌더한다. `/inner`로 진입하면 `/inner/cashbook`으로 리다이렉트하고, 로그인 후 랜딩도 `/inner/cashbook`이다.
 - 설정·프로필·로그아웃은 **헤더 우측 프로필 아바타 메뉴**에 둔다(사이드바와 분리).
-- 가계부 진입(랜딩)=요약(대시보드), 상단탭 4개=내역/캘린더/결산/계획(요약 화면에선 무활성, `CashbookTabs`). 헤더 ⚙ → 단일 설정 페이지(가계부 설정 + 카테고리·알림 링크 통합).
+- 가계부 진입(랜딩)=요약(대시보드). 상단 분류 탭은 두지 않는다. 대시보드 헤더 "내역" → 내역, 내역의 "예상금액 조회하기" → 현금흐름, 가계부 설정 → "경제 목표" → 목표. 사이드바 토글은 대시보드에만 두고, 하위 페이지는 헤더 좌측 뒤로가기(`BackButton`, 기록 없으면 부모 경로로)로 대시보드까지 거슬러 올라간다(상세: `.claude/rules/cashbook-navigation.md`). 올해 목표가 없으면 대시보드 첫 진입(투어 이후) 시 목표 위저드로 연 1회 자동 이동한다.
 - 갤러리 내부는 기존 탭(전체/폴더/태그) + 헤더 업로드/새 폴더 버튼을 유지한다.
 - 재테크 항목 중 투자·적금은 v1에서 placeholder 페이지로 연결.
 

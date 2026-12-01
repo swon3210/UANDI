@@ -27,7 +27,7 @@
 | `≥ 100% & < 120%` | over100 | `--expense` | 🔴 | 초과 — 예산을 넘음 |
 | `≥ 120%` | over120 | `--expense` (강조) | 🚨 | 위험 — 예산을 크게 초과 |
 
-> 기존 월간 대시보드(`04c-cashbook-monthly.md`)의 안정/경고/긴급 색상 체계와 일치시키되, 알림용으로 120% 단계를 추가한다.
+> 예산 안정/경고/긴급 색상 체계(`useMonthlyBudget.getBudgetStatus`)와 일치시키되, 알림용으로 120% 단계를 추가한다.
 
 ### 체크 대상
 
@@ -67,9 +67,9 @@
 
 ### 2. 가계부 페이지 상단 배너 (지속 노출, 양쪽 모두 표시)
 
-가계부 메인 / 월간 / 주간 페이지 모두 상단에 활성 경고 배너를 마운트한다.
+가계부 내역 페이지 상단에 활성 경고 배너를 마운트한다.
 
-마운트 위치: `apps/web/src/app/inner/cashbook/(main)/history/layout.tsx` — 3개 페이지(`/inner/cashbook/history`, `/inner/cashbook/history/monthly`, `/inner/cashbook/history/weekly`) 공통 레이아웃이므로 한 곳에서 처리.
+마운트 위치: `apps/web/src/app/inner/cashbook/(main)/history/layout.tsx` — 내역 페이지(`/inner/cashbook/history`) 레이아웃. (주간/월간 탭 페이지는 제거됨)
 
 ```
 ┌──────────────────────────────┐
@@ -98,6 +98,7 @@
 - 경로: `/inner/cashbook/history/weekly/notifications`
 - `budgetWarning.enabled = false`이면 토스트와 배너 모두 표시하지 않음
 - 푸시 알림도 발송하지 않음
+- 맨 아래 「공지 알림」(`announcement.enabled`, 기본 켜짐): 끄면 어드민 공지 푸시를 받지 않는다(`docs/pages/10-announcement-push.md`)
 
 ---
 
@@ -146,16 +147,16 @@ value: boolean
 
 | 단계 | 푸시 제목 | 푸시 본문 |
 |------|----------|----------|
-| warn80 (카테고리) | UANDI 가계부 | 이번 달 {카테고리}가 예산의 80%를 넘었어요 🟡 |
-| over100 (카테고리) | UANDI 가계부 | 이번 달 {카테고리}가 예산을 넘었어요 🔴 |
-| over120 (카테고리) | UANDI 가계부 | {카테고리}가 예산보다 20% 이상 초과됐어요 🚨 |
-| warn80 (월 전체) | UANDI 가계부 | 이번 달 전체 지출이 예산의 80%를 넘었어요 🟡 |
-| over100 (월 전체) | UANDI 가계부 | 이번 달 전체 지출이 예산을 넘었어요 🔴 |
-| over120 (월 전체) | UANDI 가계부 | 이번 달 전체 지출이 예산보다 20% 이상 초과됐어요 🚨 |
+| warn80 (카테고리) | 말랑 가계부 | 이번 달 {카테고리}가 예산의 80%를 넘었어요 🟡 |
+| over100 (카테고리) | 말랑 가계부 | 이번 달 {카테고리}가 예산을 넘었어요 🔴 |
+| over120 (카테고리) | 말랑 가계부 | {카테고리}가 예산보다 20% 이상 초과됐어요 🚨 |
+| warn80 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산의 80%를 넘었어요 🟡 |
+| over100 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산을 넘었어요 🔴 |
+| over120 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산보다 20% 이상 초과됐어요 🚨 |
 
 ### 푸시 클릭 시 동작
 
-- 월간 가계부 페이지(`/inner/cashbook/history/monthly`)로 이동
+- 가계부 대시보드(`/inner/cashbook`)로 이동
 
 ---
 
@@ -171,6 +172,8 @@ type NotificationSettings = {
   userId: string;
   recordReminder: { enabled: boolean; time: string; days: number[] };
   budgetWarning: { enabled: boolean };
+  // 어드민 공지 푸시 수신 여부. 미지정 시 true(docs/pages/10-announcement-push.md)
+  announcement?: { enabled: boolean };
   updatedAt: Timestamp;
 };
 ```
@@ -218,8 +221,7 @@ type FcmToken = {
 
 ## 관련 문서
 
-- 월간 대시보드: `04c-cashbook-monthly.md` (예산 색상 체계의 원본)
-- 주간 대시보드: `04d-cashbook-weekly.md` (기록 알림 — 별도 사이클)
+- 가계부 대시보드: `02-dashboard.md`
 - 카테고리 체계: `04a-cashbook-categories.md`
 - 연간 예산 계획: `04b-cashbook-annual-plan.md`
 

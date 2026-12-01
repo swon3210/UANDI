@@ -1,18 +1,17 @@
 'use client';
 
+import { dateFormat } from '@/utils/date';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import { ChevronDown, CalendarRange } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from '@uandi/ui';
 import { formatCurrency } from '@/utils/currency';
 import { CashflowTransactionRow } from './CashflowTransactionRow';
-import { CashflowMemberBalances } from './CashflowMemberBalances';
-import type { CashflowCardData, CashflowMember, CashflowTransaction } from '@/utils/cashflow';
+import type { CashflowCardData, CashflowTransaction } from '@/utils/cashflow';
 
 type CashflowCardProps = {
   card: CashflowCardData;
-  /** 커플 멤버(각자 예상 잔액 표기용). 2명 미만이면 사람별 표기는 생략된다. */
-  members?: CashflowMember[];
   defaultOpen?: boolean;
   /**
    * 있으면 예측 거래 행에 삭제 버튼을 노출(레거시 calendar 예측 doc 정리용).
@@ -44,12 +43,8 @@ function groupByDate(
  * 지출 예정일 카드(§4-3): 그 '날짜까지'의 남는 돈을 강조하는 현금 체크포인트.
  * 날짜를 큰 블록으로 끌어올려 어느 날 기준인지 한눈에 보이게 한다.
  */
-export function CashflowCard({
-  card,
-  members,
-  defaultOpen = false,
-  onDeletePrediction,
-}: CashflowCardProps) {
+export function CashflowCard({ card, defaultOpen = false, onDeletePrediction }: CashflowCardProps) {
+  const t = useTranslations('cashbook.cashflow.card');
   const [open, setOpen] = useState(defaultOpen);
   // 결제일 카드는 subLabel(단일 날짜)을 갖고, 주 단위 폴백은 갖지 않는다.
   // (paydayType은 리프레이밍으로 UI에서 제거돼 비어 있을 수 있으므로 기준으로 쓰지 않는다.)
@@ -76,7 +71,7 @@ export function CashflowCard({
               aria-hidden
             >
               <span className="text-[10px] font-medium text-stone-500">
-                {dayjs(card.endDate).format('M')}월
+                {dayjs(card.endDate).format(dateFormat('monthShort'))}
               </span>
               <span className="text-xl font-bold leading-tight text-stone-800">
                 {dayjs(card.endDate).format('D')}
@@ -106,7 +101,7 @@ export function CashflowCard({
 
           <div className="flex items-center gap-1">
             <div className="text-right">
-              <p className="text-[11px] leading-none text-muted-foreground">남는 돈</p>
+              <p className="text-[11px] leading-none text-muted-foreground">{t('remaining')}</p>
               <p
                 data-testid="cashflow-card-balance"
                 className={cn(
@@ -131,14 +126,14 @@ export function CashflowCard({
         {/* 들어올 / 나갈 돈 — 2열 */}
         <div className="grid grid-cols-2 border-t border-border/60 text-sm">
           <div className="flex items-center justify-center gap-1.5 border-r border-border/60 py-2.5">
-            <span className="text-xs text-muted-foreground">들어올</span>
+            <span className="text-xs text-muted-foreground">{t('inflow')}</span>
             <span className="font-semibold tabular-nums text-income">
               {card.inflow > 0 ? '+' : ''}
               {formatCurrency(card.inflow)}
             </span>
           </div>
           <div className="flex items-center justify-center gap-1.5 py-2.5">
-            <span className="text-xs text-muted-foreground">나갈</span>
+            <span className="text-xs text-muted-foreground">{t('outflow')}</span>
             <span className="font-semibold tabular-nums text-expense">
               {card.outflow > 0 ? '-' : ''}
               {formatCurrency(card.outflow)}
@@ -146,23 +141,15 @@ export function CashflowCard({
           </div>
         </div>
 
-        {/* 각자 예상 잔액 — 합계(위 "남는 돈")를 사람별로 나눠 보여준다. */}
-        {members && members.length >= 2 && (
-          <div className="border-t border-border/60 px-4 py-2.5">
-            <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">각자 남는 돈</p>
-            <CashflowMemberBalances members={members} balanceByUid={card.balanceByUid} dense />
-          </div>
-        )}
-
         <CollapsibleContent>
           <div className="space-y-3 border-t border-border bg-muted/20 px-4 py-3">
             {card.transactions.length === 0 ? (
-              <p className="py-1 text-sm text-muted-foreground">이 날짜까지 잡힌 거래가 없어요</p>
+              <p className="py-1 text-sm text-muted-foreground">{t('noTransactions')}</p>
             ) : (
               groupByDate(card.transactions).map((g) => (
                 <div key={g.key} data-testid="cashflow-day-group">
                   <p className="mb-1 border-b border-border/50 pb-1 text-xs font-semibold text-foreground/80">
-                    {dayjs(g.date).format('M월 D일 (dd)')}
+                    {dayjs(g.date).format(dateFormat('monthDayWeekdayShort'))}
                   </p>
                   <div className="space-y-0.5">
                     {g.items.map((t) => (

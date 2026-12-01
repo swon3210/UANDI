@@ -12,7 +12,12 @@ import { NativeFcmBridge } from '@/components/NativeFcmBridge';
 import { NativeSafeAreaFix } from '@/components/NativeSafeAreaFix';
 import { KeyboardInsetSync } from '@/components/KeyboardInsetSync';
 import { QuickAddBridge } from '@/components/QuickAddBridge';
+import { CashbookLiveSync } from '@/components/CashbookLiveSync';
 import { OverlayBackButtonHandler } from '@/components/OverlayBackButtonHandler';
+import { NavigationTracker } from '@/components/NavigationTracker';
+import { AnalyticsTracker } from '@/components/AnalyticsTracker';
+import { ClientPlatformTracker } from '@/components/ClientPlatformTracker';
+import { AppClientCookieSync } from '@/components/AppClientCookieSync';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => createQueryClient());
@@ -28,7 +33,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <NativeSafeAreaFix />
             <KeyboardInsetSync />
             <QuickAddBridge />
+            <CashbookLiveSync />
             <OverlayBackButtonHandler />
+            <NavigationTracker />
+            <AnalyticsTracker />
+            <ClientPlatformTracker />
+            <AppClientCookieSync />
             {children}
             <Toaster />
           </OverlayProvider>

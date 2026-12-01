@@ -1,3 +1,5 @@
+import type { FcmTokenPlatform } from '@/types';
+
 /**
  * 모바일 네이티브(WebView) 래퍼가 주입하는 브리지(window.__UANDI_NATIVE__)를 읽는 유틸.
  *
@@ -17,4 +19,30 @@
 export function isIosNative(): boolean {
   if (typeof window === 'undefined') return false;
   return window.__UANDI_NATIVE__?.platform === 'ios';
+}
+
+/**
+ * 현재 웹이 네이티브 앱(RN WebView) 안에서 렌더링되는지 여부.
+ * iOS 는 UA 가 일반 Safari 와 같아 브리지 존재로만 판단할 수 있다.
+ */
+export function isNativeApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.__UANDI_NATIVE__ != null || window.ReactNativeWebView != null;
+}
+
+/**
+ * 현재 웹이 어느 클라이언트에서 렌더링되는지(사용 분석의 client_platform 속성용).
+ * 안드로이드는 FCM 토큰이 없으면 platform 이 주입되지 않을 수 있어 RN WebView 존재 + UA 로 보완한다.
+ * 플로팅 버블(/overlay/quick-add)은 브리지 없는 순수 Android WebView라 UA 의 `wv` 토큰으로 판별한다.
+ */
+export function getClientPlatform(): FcmTokenPlatform {
+  if (typeof window === 'undefined') return 'web';
+  const injected = window.__UANDI_NATIVE__?.platform;
+  if (injected) return injected;
+  const ua = navigator.userAgent;
+  if (window.ReactNativeWebView != null) {
+    return /Android/i.test(ua) ? 'android' : 'ios';
+  }
+  if (/Android/i.test(ua) && /; wv\)/.test(ua)) return 'android';
+  return 'web';
 }

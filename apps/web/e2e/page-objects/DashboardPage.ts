@@ -67,6 +67,23 @@ export class DashboardPage {
   readonly meterIncome: Locator;
   readonly meterExpense: Locator;
   readonly meterStatus: Locator;
+  readonly recentEntries: Locator;
+  readonly recentEntriesAll: Locator;
+
+  /** AI 요약의 큰 변화 카테고리 행 */
+  compareAiSummaryItem(name: string): Locator {
+    return this.page.getByTestId(`compare-ai-summary-item-${name}`);
+  }
+
+  /** AI 요약 행의 막대 (비교 대상 / 이번 달) */
+  compareAiSummaryBar(name: string, which: 'compare' | 'current'): Locator {
+    return this.page.getByTestId(`compare-ai-summary-bar-${which}-${name}`);
+  }
+
+  /** AI 요약 행의 AI 한 줄 이유 */
+  compareAiSummaryReason(name: string): Locator {
+    return this.page.getByTestId(`compare-ai-summary-reason-${name}`);
+  }
 
   /** 카테고리 선택 시트의 상위 카테고리 묶음(헤더 + 하위 목록) */
   compareCategoryGroup(name: string): Locator {
@@ -83,7 +100,16 @@ export class DashboardPage {
     return this.page.getByTestId(`compare-category-option-${name}`);
   }
 
+  // 기간 비교 — 평소(중위값) 비교 대상·AI 분석 진입
+  readonly compareTargetMedian: Locator;
+  readonly compareUnavailable: Locator;
+  readonly compareAiAnalysis: Locator;
+  readonly compareAiSummary: Locator;
+  readonly compareAiSummaryRetry: Locator;
+  readonly compareAiSummaryOverall: Locator;
+
   // 제거된 영역 검증용
+  readonly medianCompare: Locator;
   readonly recentPhotosSection: Locator;
   readonly monthlySummarySection: Locator;
 
@@ -136,6 +162,17 @@ export class DashboardPage {
     this.meterIncome = page.getByTestId('meter-income');
     this.meterExpense = page.getByTestId('meter-expense');
     this.meterStatus = page.getByTestId('meter-status');
+    this.recentEntries = page.getByTestId('recent-entries');
+    this.recentEntriesAll = page.getByTestId('recent-entries-all');
+
+    this.compareTargetMedian = page.getByTestId('compare-target-median');
+    this.compareUnavailable = page.getByTestId('compare-unavailable');
+    this.compareAiAnalysis = page.getByTestId('compare-ai-analysis');
+    this.compareAiSummary = page.getByTestId('compare-ai-summary');
+    this.compareAiSummaryRetry = page.getByTestId('compare-ai-summary-retry');
+    this.compareAiSummaryOverall = page.getByTestId('compare-ai-summary-overall');
+
+    this.medianCompare = page.getByTestId('median-compare');
 
     this.recentPhotosSection = page.getByTestId('recent-photos');
     this.monthlySummarySection = page.getByTestId('monthly-summary');

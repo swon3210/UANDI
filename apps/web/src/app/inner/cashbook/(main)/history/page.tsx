@@ -1,13 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams, type ReadonlyURLSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useSearchParams, type ReadonlyURLSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
-import { Timestamp } from 'firebase/firestore';
 import dayjs from 'dayjs';
-import { BookOpen, FileBarChart, ChevronRight } from 'lucide-react';
+import { toast } from 'sonner';
+import { BookOpen, CalendarRange } from 'lucide-react';
 import { Button, Sheet, EmptyState, Skeleton } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import {
@@ -35,6 +36,7 @@ import {
 } from '@/hooks/usePredictions';
 import { useRecurrencePrompts } from '@/hooks/useRecurrencePrompts';
 import { resolvePeriod, formatDay } from '@/utils/date';
+import { getEntry } from '@/services/cashbook';
 import { CashbookFilterBar } from '@/components/cashbook/CashbookFilterBar';
 import { CashbookFilterSheet } from '@/components/cashbook/CashbookFilterSheet';
 import { MonthlySummary } from '@/components/cashbook/MonthlySummary';
@@ -124,6 +126,9 @@ function filterFromParams(params: ReadonlyURLSearchParams): CashbookFilterState 
 }
 
 export default function CashbookPage() {
+  const t = useTranslations('cashbook');
+  const tRec = useTranslations('cashbook.recurrence');
+  const monthlyDay = (day: number) => tRec('monthlyDay', { day });
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? '';
@@ -213,7 +218,7 @@ export default function CashbookPage() {
     setFilter(createDefaultFilterState());
   };
 
-  const addMutation = useAddEntry(coupleId);
+  const addMutation = useAddEntry(coupleId, 'history');
   const updateMutation = useUpdateEntry(coupleId);
   const deleteMutation = useDeleteEntry(coupleId);
 
@@ -258,7 +263,11 @@ export default function CashbookPage() {
       if (existing) existing.promptViews.push(...views);
       else map.set(key, { date: dayjs(key).toDate(), entries: [], promptViews: views });
     };
-    for (const [key, preds] of promptsByDate) pushViews(key, preds.map(toPromptView));
+    for (const [key, preds] of promptsByDate)
+      pushViews(
+        key,
+        preds.map((p) => toPromptView(p, monthlyDay))
+      );
     for (const [key, views] of recurrencePromptsByDate) pushViews(key, views);
     const dir = filter.sort === 'latest' ? -1 : 1;
     return [...map.values()].sort((a, b) => (a.date.getTime() - b.date.getTime()) * dir);
@@ -355,57 +364,47 @@ export default function CashbookPage() {
     ));
   };
 
-  // ✓ 추가: doc 예측은 정식 거래로 확정(SYNC-03). 정기 발생 파생은 "기록하기"=예상값 그대로 원탭 기록.
+  // 기록 완료 푸시 딥링크(entryId)로 진입하면 해당 내역의 편집 시트를 1회 연다.
+  // 현재 조회 범위 밖(지난달 catch-up)일 수 있어 문서를 직접 읽는다 — quickAdd와 같은 일회성 URL 트리거 패턴.
+  // docs/pages/inner/cashbook-recurring-auto-record.md 「UI 구성 5」
+  const entryLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (entryLinkHandledRef.current) return;
+    const entryId = searchParams.get('entryId');
+    if (!entryId || !coupleId || !categories) return;
+    entryLinkHandledRef.current = true;
+
+    // 새로고침/뒤로가기 시 시트가 다시 열리지 않도록 쿼리 제거
+    window.history.replaceState(null, '', '/inner/cashbook/history');
+    getEntry(coupleId, entryId)
+      .then((entry) => {
+        if (entry) handleEntryClick(entry);
+        else toast.error(t('entryLink.notFound'));
+      })
+      .catch(() => toast.error(t('entryLink.loadFailed')));
+    // handleEntryClick은 매 렌더 새로 생성되어 deps에서 제외(일회성 가드로 충분)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, coupleId, categories]);
+
+  // 정기 발생 파생(kind === 'recurrence') 프롬프트는 표시만 하고 액션 버튼이 없으므로
+  // 아래 핸들러들은 doc 기반 예측에서만 호출된다.
+
+  // ✓ 추가: doc 예측을 정식 거래로 확정(SYNC-03).
   const handlePromptConfirm = (view: PredictionPromptView) => {
-    if (view.kind === 'recurrence') {
-      const date = Timestamp.fromDate(view.date);
-      addMutation.mutate(
-        {
-          createdBy: uid,
-          type: view.type,
-          amount: view.amount,
-          category: view.category,
-          description: '',
-          date,
-        },
-        {
-          onSuccess: () =>
-            notifyTransition({
-              type: view.type,
-              amount: view.amount,
-              category: view.category,
-              date,
-            }),
-        }
-      );
-      return;
-    }
     const p = predictionById.get(view.id);
     if (p) confirmPredictionMutation.mutate({ prediction: p });
   };
 
   // ✗ 아니오: calendar 출처는 프롬프트만 닫고(캘린더 잔존, SYNC-04), auto 출처는 거절(양쪽 제거).
-  // 정기 발생 파생엔 ✗ 버튼이 없으므로 호출되지 않는다.
   const handlePromptReject = (view: PredictionPromptView) => {
-    if (view.kind === 'recurrence') return;
     const p = predictionById.get(view.id);
     if (!p) return;
     if (p.source === 'calendar') dismissPromptMutation.mutate(p.id);
     else rejectPredictionMutation.mutate(p.id);
   };
 
-  // ✎ 수정 후 추가/기록: EntryForm을 prefill로 열어 수정값으로 저장.
-  // - doc 예측: 수정값으로 확정(시나리오 E). - 정기 발생 파생: prefill 추가 시트로 금액 등 조정 후 기록.
+  // ✎ 수정 후 추가: EntryForm을 prefill로 열어 수정값으로 확정(시나리오 E).
   const handlePromptEdit = (view: PredictionPromptView) => {
-    if (view.kind === 'recurrence') {
-      handleAdd({
-        type: view.type,
-        amount: view.amount,
-        category: view.category,
-        date: dayjs(view.date).format('YYYY-MM-DD'),
-      });
-      return;
-    }
     const p = predictionById.get(view.id);
     if (!p) return;
     overlay.open(({ isOpen, close, unmount }) => (
@@ -414,7 +413,7 @@ export default function CashbookPage() {
           categories={categories ?? []}
           coupleId={coupleId}
           createdBy={uid}
-          title="수정 후 추가"
+          title={t('history.editThenAdd')}
           prefill={{
             type: p.type,
             amount: p.amount,
@@ -446,22 +445,22 @@ export default function CashbookPage() {
   const listEmptyState = isFilterActive ? (
     <EmptyState
       icon={<BookOpen size={48} className="text-muted-foreground" />}
-      title="조건에 맞는 내역이 없어요"
-      description="다른 필터를 시도해보세요"
+      title={t('history.noMatchTitle')}
+      description={t('history.noMatchDescription')}
       action={
         <Button variant="outline" onClick={handleAllFiltersReset}>
-          필터 초기화
+          {t('history.resetFilters')}
         </Button>
       }
     />
   ) : (
     <EmptyState
       icon={<BookOpen size={48} className="text-muted-foreground" />}
-      title="아직 내역이 없어요"
-      description="가계부를 시작해보세요"
+      title={t('history.emptyTitle')}
+      description={t('history.emptyDescription')}
       action={
         <Button onClick={() => handleAdd()} data-testid="empty-add-entry-button">
-          추가하기
+          {t('history.add')}
         </Button>
       }
     />
@@ -469,27 +468,16 @@ export default function CashbookPage() {
 
   return (
     <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4 pb-20">
-      <Button
-        asChild
-        variant="outline"
-        className="h-auto w-full justify-start gap-3 py-3"
-        data-testid="history-review-link"
-      >
-        <Link href="/inner/cashbook/review">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <FileBarChart size={18} aria-hidden />
-          </span>
-          <span className="flex min-w-0 flex-col items-start">
-            <span className="text-sm font-medium text-foreground">내역 점검</span>
-            <span className="whitespace-normal text-left text-xs leading-snug text-muted-foreground">
-              누락·중복된 내역이 없는지 확인하고 채우기
-            </span>
-          </span>
-          <ChevronRight size={18} aria-hidden className="ml-auto shrink-0 text-muted-foreground" />
-        </Link>
-      </Button>
-
-      <div className="mt-4">
+      {/* 현금흐름(앞으로의 잔액 예측) 진입점 — 상단 탭 대신 내역 안에서 들어간다 */}
+      <div className="mb-3 flex justify-end">
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Link href="/inner/cashbook/cashflow" data-testid="history-cashflow-link">
+            <CalendarRange size={15} aria-hidden />
+            {t('history.cashflowLink')}
+          </Link>
+        </Button>
+      </div>
+      <div>
         <CashbookFilterBar
           period={filter.period}
           periodLabel={range.label}
@@ -524,7 +512,9 @@ export default function CashbookPage() {
                 data-testid="filter-result-summary"
                 className="mt-1.5 flex items-center justify-between rounded-md bg-muted/60 px-3 py-1.5 text-xs"
               >
-                <span className="text-muted-foreground">필터 결과 {filteredEntries.length}건</span>
+                <span className="text-muted-foreground">
+                  {t('history.filterResult', { count: filteredEntries.length })}
+                </span>
                 <span className="flex items-center gap-2 tabular-nums">
                   {filterSummary.income > 0 && (
                     <span className="text-income">
