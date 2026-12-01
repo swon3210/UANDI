@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@uandi/cashbook-core';
 import type OpenAI from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
 import {
@@ -22,8 +23,10 @@ export async function parseEntriesWithModel(options: {
   text: string;
   /** 에러 로그 식별자 */
   tag: string;
+  /** 커플 가계부 통화 — 응답 금액을 이 통화의 최소 단위로 바꾼다 */
+  currency: CurrencyCode;
 }): Promise<ParseResponse> {
-  const { client, systemPrompt, imageUrl, text, tag } = options;
+  const { client, systemPrompt, imageUrl, text, tag, currency } = options;
 
   const content: OpenAI.Responses.ResponseInputContent[] = [];
   if (imageUrl) {
@@ -54,5 +57,5 @@ export async function parseEntriesWithModel(options: {
     throw new Error(`빈 응답 (status=${response.status})`);
   }
 
-  return fromParseOutput(response.output_parsed);
+  return fromParseOutput(response.output_parsed, currency);
 }

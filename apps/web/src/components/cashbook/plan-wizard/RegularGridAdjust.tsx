@@ -5,7 +5,7 @@ import { Button, cn } from '@uandi/ui';
 import { RotateCcw } from 'lucide-react';
 import { CategoryHeader } from './RegularAvgInput';
 import { MonthlyGrid } from '../MonthlyGrid';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort } from '@/utils/currency';
 import type { CashbookCategory } from '@/types';
 
 type RegularGridAdjustProps = {
@@ -24,8 +24,6 @@ export function RegularGridAdjust({
   onChange,
 }: RegularGridAdjustProps) {
   const t = useTranslations('cashbook.wizard.adjust');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const annual = monthlyAmounts.reduce((s, v) => s + v, 0);
   const baseAnnual = baseAmount * 12;
   const diff = annual - baseAnnual;
@@ -43,7 +41,7 @@ export function RegularGridAdjust({
           <div>
             <div className="text-[12px] text-stone-500">{t('monthlyAvg')}</div>
             <div className="text-[15px] font-semibold tabular-nums text-stone-800">
-              {won(formatCurrencyMan(baseAmount))}
+              {formatMoneyShort(baseAmount)}
             </div>
           </div>
           <Button
@@ -76,7 +74,7 @@ export function RegularGridAdjust({
             className="text-[18px] font-bold tabular-nums text-coral-700"
             data-testid="regular-grid-annual"
           >
-            {won(formatCurrencyMan(annual))}
+            {formatMoneyShort(annual)}
           </span>
         </div>
         {diff !== 0 && (
@@ -86,7 +84,7 @@ export function RegularGridAdjust({
               diff > 0 ? 'text-sage-500' : 'text-coral-500'
             )}
           >
-            {t('vsAvg', { sign: diff > 0 ? '+' : '', amount: won(formatCurrencyMan(diff)) })}
+            {t('vsAvg', { sign: diff > 0 ? '+' : '', amount: formatMoneyShort(diff) })}
           </div>
         )}
       </section>

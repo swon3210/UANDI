@@ -29,9 +29,9 @@ export async function seedUserDocument(
   uid: string,
   email: string,
   coupleId: string | null = null,
-  options: { displayName?: string; photoURL?: string | null } = {}
+  options: { displayName?: string; photoURL?: string | null; locale?: 'ko' | 'en' } = {}
 ) {
-  const { displayName = 'Test User', photoURL = null } = options;
+  const { displayName = 'Test User', photoURL = null, locale } = options;
   await fetch(
     `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`,
     {
@@ -43,6 +43,7 @@ export async function seedUserDocument(
           email: { stringValue: email },
           displayName: { stringValue: displayName },
           photoURL: photoURL ? { stringValue: photoURL } : { nullValue: null },
+          ...(locale ? { locale: { stringValue: locale } } : {}),
           coupleId: coupleId ? { stringValue: coupleId } : { nullValue: null },
           createdAt: { timestampValue: new Date().toISOString() },
         },
@@ -1296,6 +1297,30 @@ export async function getUserCoupleId(uid: string): Promise<string | null> {
   if (res.status !== 200) return null;
   const doc = (await res.json()) as RestDoc;
   const v = restValue(doc.fields?.coupleId);
+  return typeof v === 'string' ? v : null;
+}
+
+/** couples/{coupleId}.currency 를 owner 권한으로 심는다 (docs/11-multi-currency.md) */
+export async function setCoupleCurrency(coupleId: string, currency: string): Promise<void> {
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}?updateMask.fieldPaths=currency`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: { currency: { stringValue: currency } } }),
+    }
+  );
+}
+
+/** couples/{coupleId}.currency 를 owner 권한으로 읽는다. 문서나 필드가 없으면 null. */
+export async function getCoupleCurrency(coupleId: string): Promise<string | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return null;
+  const doc = (await res.json()) as RestDoc;
+  const v = restValue(doc.fields?.currency);
   return typeof v === 'string' ? v : null;
 }
 

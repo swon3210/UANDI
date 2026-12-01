@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, CheckCircle2, RotateCcw } from 'lucide-react';
 import { Button, cn } from '@uandi/ui';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatCurrencyMan, formatMoneyShort } from '@/utils/currency';
 import type { AnnualPlanValidation } from '@/services/annual-plan';
 
 export type BulkEditTotals = {
@@ -32,8 +32,6 @@ export function BulkEditSummaryBar({
   onResetAll,
 }: BulkEditSummaryBarProps) {
   const t = useTranslations('cashbook.bulkEdit');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const hasChanges = changedCount > 0;
   const canSave = hasChanges && validation.ok && !saving;
 
@@ -99,8 +97,6 @@ function ValidationLine({
   hasChanges: boolean;
 }) {
   const t = useTranslations('cashbook.bulkEdit');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const { ok, deficit, totals, deficitMonths } = validation;
   const surplus = totals.income - totals.expense;
   const monthlyOnlyIssue = deficit <= 0 && deficitMonths.length > 0;
@@ -131,10 +127,10 @@ function ValidationLine({
       )}
       <span>
         {ok
-          ? t('ok', { amount: won(formatCurrencyMan(surplus)) })
+          ? t('ok', { amount: formatMoneyShort(surplus) })
           : monthlyOnlyIssue
             ? t('monthlyIssue', { count: deficitMonths.length })
-            : t('short', { amount: won(formatCurrencyMan(deficit)) })}
+            : t('short', { amount: formatMoneyShort(deficit) })}
       </span>
     </div>
   );

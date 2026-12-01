@@ -20,6 +20,27 @@ if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
 const messaging = admin.messaging();
 
+/**
+ * 푸시 문구의 금액 표기. 금액은 커플 통화의 최소 단위 정수다(docs/11-multi-currency.md).
+ * 원화는 "12,000원", 그 외는 "$12.50" 같은 통화 기호 표기.
+ */
+function formatPushAmount(minor: number, currency: string): string {
+  if (currency === 'KRW') return `${Math.round(minor).toLocaleString('ko-KR')}원`;
+  const format = new Intl.NumberFormat('ko-KR', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+  });
+  const exponent = format.resolvedOptions().maximumFractionDigits ?? 0;
+  return format.format(Math.round(minor) / 10 ** exponent);
+}
+
+/** couples/{id}.currency — 없으면 원화 */
+function coupleCurrency(data: admin.firestore.DocumentData | undefined): string {
+  const currency = data?.currency;
+  return typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? currency : 'KRW';
+}
+
 /** 자동 기록 catch-up 창(일). cron이 며칠 빠져도 이 안의 발생분은 채운다(명세 D5). */
 const AUTO_RECORD_WINDOW_DAYS = 7;
 
@@ -29,13 +50,17 @@ type CategoryDoc = {
   recurrence?: RecurringSchedule | null;
 };
 
-function buildPushBody(category: CategoryDoc, schedule: RecurringSchedule): string {
+function buildPushBody(
+  category: CategoryDoc,
+  schedule: RecurringSchedule,
+  currency: string
+): string {
   const name = category.name ?? '정기 항목';
   const isIncome = category.group === 'income';
   const leadDays = schedule.leadDays ?? 0;
   const amount = schedule.expectedAmount;
   const amountStr =
-    amount != null && amount > 0 ? ` · 약 ${Math.round(amount).toLocaleString('ko-KR')}원` : '';
+    amount != null && amount > 0 ? ` · 약 ${formatPushAmount(amount, currency)}` : '';
   const emoji = isIncome ? '💰' : '💸';
 
   if (leadDays === 0) {
@@ -62,9 +87,9 @@ function buildQuickAddLink(category: CategoryDoc, schedule: RecurringSchedule): 
 }
 
 /** 자동 기록 완료 알림 본문(명세 「푸시 메시지」) */
-function buildAutoRecordBody(category: CategoryDoc, amount: number): string {
+function buildAutoRecordBody(category: CategoryDoc, amount: number, currency: string): string {
   const name = category.name ?? '정기 항목';
-  const amountStr = `${Math.round(amount).toLocaleString('ko-KR')}원`;
+  const amountStr = formatPushAmount(amount, currency);
   return category.group === 'income'
     ? `${name} ${amountStr}이 들어온 것으로 기록했어요 ✅`
     : `${name} ${amountStr}을 자동으로 기록했어요 ✅`;
@@ -282,6 +307,7 @@ export const recurringTransactionReminder = onSchedule(
       try {
         const coupleSnap = await db.doc(`couples/${coupleId}`).get();
         const memberUids: string[] = (coupleSnap.data()?.memberUids as string[] | undefined) ?? [];
+        const currency = coupleCurrency(coupleSnap.data());
         if (memberUids.length === 0) {
           logger.warn('recurringReminder: couple has no members', { coupleId });
           continue;
@@ -314,7 +340,7 @@ export const recurringTransactionReminder = onSchedule(
               const res = await sendAndPrune(messaging, tokens, {
                 notification: {
                   title: '말랑 가계부',
-                  body: buildPushBody(t.category, t.schedule),
+                  body: buildPushBody(t.category, t.schedule, currency),
                 },
                 data: {
                   click_action: buildQuickAddLink(t.category, t.schedule),
@@ -339,7 +365,7 @@ export const recurringTransactionReminder = onSchedule(
               const res = await sendAndPrune(messaging, tokens, {
                 notification: {
                   title: '말랑 가계부',
-                  body: buildAutoRecordBody(p.category, p.amount),
+                  body: buildAutoRecordBody(p.category, p.amount, currency),
                 },
                 data: {
                   click_action: `/inner/cashbook/history?entryId=${encodeURIComponent(p.entryId)}`,

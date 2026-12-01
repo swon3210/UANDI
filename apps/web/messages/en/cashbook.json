@@ -169,7 +169,6 @@
     "leadSuffix": "days before (0 = same day)",
     "expected": "Expected amount (optional)",
     "expectedPlaceholder": "e.g. 800000",
-    "won": "KRW",
     "autoRecord": "Record automatically on the date",
     "autoRecordHint": "Only turn this on for items with the same amount every month. The entry is created on the morning of the date and you'll get a notification.",
     "autoRecordDisabledHint": "Enter an expected amount to turn this on.",
@@ -336,7 +335,11 @@
     "goals": "Financial goals",
     "categories": "Categories",
     "notifications": "Notifications",
-    "background": "Background image"
+    "background": "Background image",
+    "currency": "Currency",
+    "currencyLocked": "You can't change the currency after adding entries",
+    "currencyChanged": "Currency changed to {currency}",
+    "currencyFailed": "Couldn't change the currency. Please try again in a moment."
   },
   "wizard": {
     "intro": {
@@ -445,7 +448,6 @@
       "caption": "Regular item · step 1",
       "annualNote": "In the next step you can adjust specific months in the 12-month grid.",
       "monthlyAvg": "Monthly average",
-      "won": "KRW",
       "annualTotal": "Annual total (× 12)"
     },
     "adjust": {
@@ -598,7 +600,6 @@
       "date": "Starting date",
       "dateHint": "We take the cash each of you had on this date and add each person's entries since then to get today's balance.",
       "perPerson": "Starting cash per person (on the starting date)",
-      "won": "KRW",
       "total": "Total",
       "hint": "Enter each person's cash on the starting date <strong>once</strong>, and we'll add the income and spending you log afterwards to forecast each person's balance and upcoming cash flow.",
       "tip": "<strong>Fixed spending and income</strong> such as rent, utilities and salary show up here automatically when you set a date and expected amount under a category's <strong>recurring</strong> settings.",

@@ -12,7 +12,13 @@ import {
 } from '@uandi/cashbook-core';
 import { cn } from '@uandi/ui';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
-import { formatCurrencyMan } from '@/utils/currency';
+import {
+  formatCurrencyMan,
+  amountInputDraft,
+  amountInputMode,
+  formatAmountInput,
+  parseAmountInput,
+} from '@/utils/currency';
 
 export type BulkEditRow = {
   itemId: string;
@@ -267,7 +273,7 @@ type BulkEditCellProps = {
 function BulkEditCell({ value, changed, testId, onChange }: BulkEditCellProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const focused = draft !== null;
-  const display = focused ? draft! : formatNumber(value);
+  const display = focused ? draft! : formatAmountInput(value);
 
   return (
     <td className="border-b border-stone-100 p-1 align-middle">
@@ -281,16 +287,15 @@ function BulkEditCell({ value, changed, testId, onChange }: BulkEditCellProps) {
       >
         <input
           type="text"
-          inputMode="numeric"
+          inputMode={amountInputMode()}
           value={display}
           data-testid={testId}
-          onFocus={() => setDraft(value === 0 ? '' : String(value))}
+          onFocus={() => setDraft(amountInputDraft(value))}
           onBlur={() => setDraft(null)}
           onChange={(e) => {
-            const raw = e.target.value.replace(/[^\d]/g, '');
-            setDraft(raw);
-            const num = raw === '' ? 0 : Number(raw);
-            if (Number.isFinite(num)) onChange(num);
+            const { draft: next, minor } = parseAmountInput(e.target.value);
+            setDraft(next);
+            onChange(minor);
           }}
           className="w-full bg-transparent text-right text-[13px] font-semibold tabular-nums text-stone-900 outline-none placeholder:text-stone-300"
           placeholder="0"
@@ -327,9 +332,4 @@ function buildSections(rows: BulkEditRow[]): Section[] {
 
 function sum(arr: number[]): number {
   return arr.reduce((s, v) => s + v, 0);
-}
-
-function formatNumber(n: number): string {
-  if (!Number.isFinite(n) || n === 0) return '';
-  return Math.round(n).toLocaleString('ko-KR');
 }

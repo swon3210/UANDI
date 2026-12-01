@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
+import type { CurrencyCode } from '@uandi/cashbook-core';
 import type { Locale } from '@/lib/locale';
 
 // ── 가계부 관련 타입: @uandi/cashbook-core에서 re-export ──
@@ -40,6 +41,8 @@ export type Couple = {
   memberUids: string[]; // 생성 시 1명, 커플 연결 완료 후 2명
   /** 현재 유효한 초대 코드(inviteCodes/{code}). 만료·재발급 시 갱신. 구버전 문서엔 없다 */
   inviteCode?: string;
+  /** 가계부 통화(docs/11-multi-currency.md). 없으면 KRW. 금액은 이 통화의 최소 단위 정수로 저장한다 */
+  currency?: CurrencyCode;
   createdAt: Timestamp;
 };
 

@@ -1,61 +1,106 @@
 import {
   formatAmount as coreFormatAmount,
   formatCurrency as coreFormatCurrency,
+  formatMoneyCompact,
+  currencyExponent,
+  fromMinorUnits,
+  toMinorUnits,
   toWonAmount,
   type CashbookEntryType,
 } from '@uandi/cashbook-core';
+import { getActiveCurrency } from '@/lib/currency';
 import { getActiveLocale, INTL_LOCALE_TAGS } from '@/lib/locale';
 
 export { toWonAmount };
 
 /**
- * 현재 표시 언어에 맞춘 원화 표기. 금액은 원화 고정(범위 A), 표기만 바뀐다.
- *   ko: "12,000원" / en: "₩12,000"
- * 로케일은 `<html lang>`(서버가 요청마다 확정)에서 읽는다 — lib/locale.ts getActiveLocale 참고.
+ * 가계부 금액 표기 — 커플 통화(`getActiveCurrency`)와 표시 언어(`getActiveLocale`)를 따른다.
+ *   ko+KRW "12,000원" / en+KRW "₩12,000" / USD "$12.50" (금액은 통화의 최소 단위 정수)
+ * docs/11-multi-currency.md
  */
 export function formatCurrency(amount: number): string {
-  return coreFormatCurrency(amount, getActiveLocale());
+  return coreFormatCurrency(amount, getActiveLocale(), getActiveCurrency());
 }
 
 export function formatAmount(amount: number, type: CashbookEntryType): string {
-  return coreFormatAmount(amount, type, getActiveLocale());
+  return coreFormatAmount(amount, type, getActiveLocale(), getActiveCurrency());
 }
 
 /**
  * 큰 금액을 축약한다.
- *   ko: 만/억 단위 — 12,345,000 → "1,235만", 120,000,000 → "1.2억" (1만 미만은 그대로)
- *   en: compact 표기 — 12,345,000 → "₩12.3M", 120,000,000 → "₩120M" (1천 미만은 그대로)
- * `manDecimals` 옵션은 ko 의 만 단위 소수 자릿수(예: 1 → "324.4만"). en 은 최대 1자리로 고정.
+ *   ko+KRW: 만/억 단위 — 12,345,000 → "1,235만", 120,000,000 → "1.2억" (1만 미만은 숫자만)
+ *   그 외: compact 표기 — en+KRW "₩12.3M", USD "$1.2K"
+ * `manDecimals` 옵션은 ko+KRW 의 만 단위 소수 자릿수(예: 1 → "324.4만").
  */
 export function formatCurrencyMan(n: number, options: { manDecimals?: number } = {}): string {
-  const won = toWonAmount(n);
-  if (won === 0) return '0';
-  const sign = won < 0 ? '-' : '';
-  const abs = Math.abs(won);
+  return formatMoneyCompact(n, {
+    locale: getActiveLocale(),
+    currency: getActiveCurrency(),
+    manDecimals: options.manDecimals,
+  });
+}
 
-  if (getActiveLocale() === 'en') {
-    const compact = abs.toLocaleString(INTL_LOCALE_TAGS.en, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    });
-    return `${sign}₩${compact}`;
-  }
+/**
+ * 축약 금액에 통화 단위까지 붙인 표기(요약 카드·위저드 합계).
+ *   ko+KRW "1,235만원" / en+KRW "₩12.3M" / USD "$1.2K" — Intl 표기는 이미 기호가 있어 그대로 쓴다.
+ */
+export function formatMoneyShort(n: number, options: { manDecimals?: number } = {}): string {
+  const compact = formatCurrencyMan(n, options);
+  return isKoreanWon() ? `${compact}원` : compact;
+}
 
-  if (abs >= 100000000) {
-    const eok = abs / 100000000;
-    const rounded = Math.round(eok * 10) / 10;
-    return `${sign}${rounded.toString().replace(/\.0$/, '')}억`;
+/** 금액 입력칸 옆 단위. ko+KRW "원", 그 외 통화 코드("KRW", "USD") */
+export function formatCurrencyUnit(): string {
+  return isKoreanWon() ? '원' : getActiveCurrency();
+}
+
+/*
+ * 직접 그리는 금액 입력칸(예산 그리드·평균 입력)용. 값은 최소 단위 정수, 화면은 주 단위다.
+ * 단일 금액 폼 필드는 `@uandi/ui` 의 MoneyInput 을 쓴다.
+ */
+
+/** 포커스가 없을 때 보여 줄 값 — KRW "45,000", USD "1,234.5". 0 이면 빈 칸 */
+export function formatAmountInput(minor: number): string {
+  if (!Number.isFinite(minor) || minor === 0) return '';
+  const currency = getActiveCurrency();
+  return fromMinorUnits(minor, currency).toLocaleString(INTL_LOCALE_TAGS[getActiveLocale()], {
+    maximumFractionDigits: currencyExponent(currency),
+  });
+}
+
+/** 포커스를 받았을 때 편집할 값 — 쉼표 없는 주 단위. 0 이면 빈 칸 */
+export function amountInputDraft(minor: number): string {
+  return !Number.isFinite(minor) || minor === 0
+    ? ''
+    : String(fromMinorUnits(minor, getActiveCurrency()));
+}
+
+/**
+ * 입력 문자열을 다듬어 최소 단위로 읽는다. 숫자와(소수 통화면) 소수점 하나만 남기고,
+ * 통화 소수 자릿수를 넘는 자리는 버린다. 빈 칸은 0.
+ */
+export function parseAmountInput(raw: string): { draft: string; minor: number } {
+  const currency = getActiveCurrency();
+  const exponent = currencyExponent(currency);
+  let draft = raw.replace(exponent > 0 ? /[^\d.]/g : /[^\d]/g, '');
+  const dot = draft.indexOf('.');
+  if (dot !== -1) {
+    draft = `${draft.slice(0, dot)}.${draft
+      .slice(dot + 1)
+      .replace(/\./g, '')
+      .slice(0, exponent)}`;
   }
-  if (abs >= 10000) {
-    const decimals = options.manDecimals ?? 0;
-    const factor = 10 ** decimals;
-    const value = Math.round((abs / 10000) * factor) / factor;
-    return `${sign}${value.toLocaleString('ko-KR', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: decimals,
-    })}만`;
-  }
-  return `${sign}${abs.toLocaleString('ko-KR')}`;
+  const major = draft === '' || draft === '.' ? 0 : Number(draft);
+  return { draft, minor: toMinorUnits(major, currency) };
+}
+
+/** 금액 입력칸의 모바일 키패드 — 소수 통화면 소수점 키패드 */
+export function amountInputMode(): 'decimal' | 'numeric' {
+  return currencyExponent(getActiveCurrency()) > 0 ? 'decimal' : 'numeric';
+}
+
+function isKoreanWon(): boolean {
+  return getActiveLocale() === 'ko' && getActiveCurrency() === 'KRW';
 }
 
 /**

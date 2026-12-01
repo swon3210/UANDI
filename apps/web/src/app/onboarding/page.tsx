@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Loader2, ChevronLeft, Home, Mail } from 'lucide-react';
 import { MascotLoader } from '@/components/MascotLoader';
 import { DeleteAccountButton } from '@/components/settings/DeleteAccountButton';
 import { useCopyToClipboard } from '@uidotdev/usehooks';
+import { overlay } from 'overlay-kit';
+import type { CurrencyCode } from '@uandi/cashbook-core';
 import {
   Button,
   InputOTP,
@@ -18,6 +20,8 @@ import {
   InviteCodePanel,
   InviteCodeHint,
   CoupleConnectedState,
+  CurrencyPickerSheet,
+  Sheet,
 } from '@uandi/ui';
 import type { InviteCodeHintStatus } from '@uandi/ui';
 import coralMascot from '@uandi/ui/assets/mascot-couple-coral.png';
@@ -52,6 +56,7 @@ const isJoinErrorCode = (code: string): code is JoinErrorCode =>
 export default function OnboardingPage() {
   const router = useRouter();
   const t = useTranslations('onboarding');
+  const locale = useLocale();
   const PARTNER_FALLBACK_NAME = t('partnerFallback');
   const shareLabels = {
     title: t('share.title'),
@@ -182,18 +187,43 @@ export default function OnboardingPage() {
             description={t('create.description')}
             ariaLabel={t('create.ariaLabel')}
             testId="choice-create"
-            onClick={async () => {
+            onClick={() => {
               if (!user || isLoading) return;
-              setIsLoading(true);
-              try {
-                const result = await createCouple(user.uid, user.displayName);
-                trackEvent('couple_created');
-                setInviteCode(result.inviteCode);
-                setCoupleId(result.coupleId);
-                setStep('create_pending');
-              } finally {
-                setIsLoading(false);
+              const create = async (currency: CurrencyCode) => {
+                setIsLoading(true);
+                try {
+                  const result = await createCouple(user.uid, user.displayName, currency);
+                  trackEvent('couple_created');
+                  setInviteCode(result.inviteCode);
+                  setCoupleId(result.coupleId);
+                  setStep('create_pending');
+                } finally {
+                  setIsLoading(false);
+                }
+              };
+              // 한국어 화면은 원화로 바로 만든다(다른 통화는 내역을 넣기 전 가계부 설정에서 바꾼다).
+              // 그 외 언어는 가계부 통화를 먼저 고른다 — docs/11-multi-currency.md
+              if (locale === 'ko') {
+                void create('KRW');
+                return;
               }
+              overlay.open(({ isOpen, close, unmount }) => {
+                const dismiss = () => {
+                  close();
+                  setTimeout(unmount, 300);
+                };
+                return (
+                  <Sheet open={isOpen} onOpenChange={(open) => !open && dismiss()}>
+                    <CurrencyPickerSheet
+                      initialCurrency="USD"
+                      onConfirm={(currency) => {
+                        dismiss();
+                        void create(currency);
+                      }}
+                    />
+                  </Sheet>
+                );
+              });
             }}
           />
           <OnboardingChoiceCard

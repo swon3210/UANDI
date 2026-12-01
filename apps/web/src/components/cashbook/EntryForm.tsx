@@ -27,10 +27,12 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  MoneyInput,
 } from '@uandi/ui';
 import type { CashbookEntry, CashbookEntryType, CashbookCategory, CategoryGroup } from '@/types';
 import { useAddCategory } from '@/hooks/useCashbookCategories';
 import { useCoupleMembers } from '@/hooks/useCoupleMembers';
+import { useCurrency } from '@/hooks/useCurrency';
 import { CategoryChips } from './CategoryChips';
 import { CategoryForm } from './CategoryForm';
 import { AuthorAvatar } from './AuthorAvatar';
@@ -94,6 +96,7 @@ export function EntryForm({
   title,
 }: EntryFormProps) {
   const t = useTranslations('cashbook.entryForm');
+  const currency = useCurrency();
   const labels = useCategoryLabels();
   const schema = buildSchema({
     amountRequired: t('amountRequired'),
@@ -115,7 +118,7 @@ export function EntryForm({
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      amount: editingEntry?.amount ?? prefill?.amount ?? ('' as unknown as number),
+      amount: editingEntry?.amount ?? prefill?.amount ?? (undefined as unknown as number),
       category: editingEntry?.category ?? prefill?.category ?? '',
       date: editingEntry
         ? dayjs(editingEntry.date.toDate()).format('YYYY-MM-DD')
@@ -190,17 +193,17 @@ export function EntryForm({
             <FormField
               control={form.control}
               name="amount"
-              render={({ field }) => (
+              render={({ field: { value, onChange, ...field } }) => (
                 <FormItem>
                   <FormLabel>{t('amount')}</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
-                      inputMode="numeric"
+                    <MoneyInput
+                      currency={currency}
                       placeholder="0"
                       className="text-right text-lg font-semibold"
                       {...field}
-                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                      value={value}
+                      onValueChange={onChange}
                     />
                   </FormControl>
                   <FormMessage />

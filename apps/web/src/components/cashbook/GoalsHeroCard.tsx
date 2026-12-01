@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatCurrencyMan, formatMoneyShort } from '@/utils/currency';
 
 type GoalsHeroCardProps = {
   totalIncome: number;
@@ -10,8 +10,6 @@ type GoalsHeroCardProps = {
 
 export function GoalsHeroCard({ totalIncome, totalExpense }: GoalsHeroCardProps) {
   const t = useTranslations('cashbook.goals');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const net = totalIncome - totalExpense;
 
   return (
@@ -25,7 +23,7 @@ export function GoalsHeroCard({ totalIncome, totalExpense }: GoalsHeroCardProps)
         data-testid="hero-net-amount"
       >
         {net >= 0 ? '+' : ''}
-        {won(formatCurrencyMan(net))}
+        {formatMoneyShort(net)}
       </div>
 
       <div className="my-3.5 h-px bg-white/20" />

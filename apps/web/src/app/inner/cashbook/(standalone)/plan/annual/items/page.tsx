@@ -41,7 +41,7 @@ import { spreadAnnualEvenly } from '@/services/annual-plan';
 import { GOAL_CATEGORY_BY_KEY, type GoalCategoryKey } from '@/constants/goal-categories';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
 import { AnnualPlanItemForm } from '@/components/cashbook/AnnualPlanItemForm';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort } from '@/utils/currency';
 import { MascotLoader } from '@/components/MascotLoader';
 import type { AnnualPlanItem, CashbookCategory, CategorySubGroup } from '@/types';
 
@@ -60,8 +60,6 @@ export default function AnnualPlanItemsPage() {
 function ItemsPageInner() {
   const t = useTranslations('cashbook.goals.items');
   const tGoals = useTranslations('cashbook.goals');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const labels = useCategoryLabels();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -280,7 +278,7 @@ function ItemsPageInner() {
             className={cn('mt-1 text-2xl font-bold tabular-nums', theme.accentClass)}
             data-testid="annual-plan-items-total"
           >
-            {won(formatCurrencyMan(total))}
+            {formatMoneyShort(total)}
           </div>
           <div className="mt-0.5 text-xs text-stone-400">
             {tGoals('itemCount', { count: groupItems.length })}
@@ -326,7 +324,7 @@ function ItemsPageInner() {
                         className={cn('text-[14px] font-semibold tabular-nums', theme.accentClass)}
                         data-testid={`plan-item-row-${category.name}-amount`}
                       >
-                        {won(formatCurrencyMan(item.annualAmount))}
+                        {formatMoneyShort(item.annualAmount)}
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

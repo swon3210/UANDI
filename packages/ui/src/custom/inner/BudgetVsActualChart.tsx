@@ -10,7 +10,8 @@ import {
   type ChartConfig,
 } from '../../components/chart';
 import { cn } from '../../lib/utils';
-import { formatCompactKrw, formatKrw } from '../../lib/krw-format';
+import { formatChartMoneyCompact, formatChartMoney } from '../../lib/money-format';
+import type { CurrencyCode } from '@uandi/cashbook-core/utils/money';
 
 export type BudgetVsActualPoint = {
   category: string;
@@ -20,6 +21,8 @@ export type BudgetVsActualPoint = {
 
 export type BudgetVsActualChartProps = {
   data: BudgetVsActualPoint[];
+  /** 커플 가계부 통화. 금액은 이 통화의 최소 단위 정수 (기본 KRW) */
+  currency?: CurrencyCode;
   className?: string;
 };
 
@@ -30,7 +33,7 @@ const ACTUAL_COLOR = '#e8837a';
 // 카테고리당 최소 폭(px) — 좁은 화면에서 라벨이 겹치면 가로 스크롤되도록 보장
 const MIN_CATEGORY_WIDTH = 64;
 
-export function BudgetVsActualChart({ data, className }: BudgetVsActualChartProps) {
+export function BudgetVsActualChart({ data, currency, className }: BudgetVsActualChartProps) {
   const t = useTranslations('ui.charts');
   const locale = useLocale();
   const chartConfig = useMemo(
@@ -77,7 +80,7 @@ export function BudgetVsActualChart({ data, className }: BudgetVsActualChartProp
               axisLine={false}
               tickMargin={4}
               width={48}
-              tickFormatter={(n: number) => formatCompactKrw(n, locale)}
+              tickFormatter={(n: number) => formatChartMoneyCompact(n, locale, currency)}
             />
             <ChartTooltip
               cursor={false}
@@ -86,7 +89,9 @@ export function BudgetVsActualChart({ data, className }: BudgetVsActualChartProp
                   formatter={(value, name) => (
                     <span className="font-mono tabular-nums">
                       {chartConfig[name as keyof typeof chartConfig]?.label ?? String(name)}{' '}
-                      {typeof value === 'number' ? formatKrw(value, locale) : value}
+                      {typeof value === 'number'
+                        ? formatChartMoney(value, locale, currency)
+                        : value}
                     </span>
                   )}
                 />

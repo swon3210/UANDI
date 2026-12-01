@@ -6,6 +6,7 @@ import { parseEntriesWithModel } from '@/lib/ai/parse-entries-llm';
 import { verifyAuth } from '@/lib/ai/verify-auth';
 import { checkAndIncrementUsage } from '@/lib/ai/rate-limit';
 import { getAiPreferences } from '@/lib/ai/preferences-store';
+import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
 import { buildParseRulesSection } from '@/lib/ai/preferences';
 import {
   imageDataUrlRegex,
@@ -96,7 +97,10 @@ export async function POST(req: NextRequest) {
   // PDF 페이지는 이미 이미지라 이미지 목록 뒤에 그대로 이어 붙인다.
   const pdfPageImages = (pdfs ?? []).flatMap((pdf) => pdf.pages);
 
-  const preferences = await getAiPreferences(authResult.coupleId);
+  const [preferences, currency] = await Promise.all([
+    getAiPreferences(authResult.coupleId),
+    getCoupleCurrencyAdmin(authResult.coupleId),
+  ]);
   const customRulesSection = buildParseRulesSection(preferences.parseEntries);
 
   const todayDayjs = dayjs().startOf('day');
@@ -110,6 +114,7 @@ export async function POST(req: NextRequest) {
     customRulesSection,
     categoryHints,
     allowNewCategories,
+    currency,
   });
 
   try {
@@ -128,9 +133,18 @@ export async function POST(req: NextRequest) {
             imageUrl,
             text: index === 0 && userText ? userText : '첨부된 내역을 파싱해줘.',
             tag: 'parse-entries',
+            currency,
           })
         )
-      : [parseEntriesWithModel({ client, systemPrompt, text: userText, tag: 'parse-entries' })];
+      : [
+          parseEntriesWithModel({
+            client,
+            systemPrompt,
+            text: userText,
+            tag: 'parse-entries',
+            currency,
+          }),
+        ];
 
     const results = await Promise.all(jobs);
 

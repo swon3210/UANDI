@@ -5,6 +5,8 @@ import { verifyAuth } from '@/lib/ai/verify-auth';
 import { checkAndIncrementUsage } from '@/lib/ai/rate-limit';
 import { getAiPreferences } from '@/lib/ai/preferences-store';
 import { analyzeSpendingMaxTokens, buildAnalyzeSpendingGuidance } from '@/lib/ai/preferences';
+import { formatMoney } from '@uandi/cashbook-core';
+import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
 
 const ANALYZE_MODEL = 'gpt-5.6-luna';
 
@@ -49,6 +51,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: '일일 사용 한도를 초과했습니다' }, { status: 429 });
   }
 
+  // 프롬프트의 금액은 커플 통화로 적는다(원화 "12,000원", 달러 "$12.50") — docs/11-multi-currency.md
+  const currency = await getCoupleCurrencyAdmin(authResult.coupleId);
+  const won = (n: number) => formatMoney(n, { locale: 'ko', currency });
+
   if (process.env.USE_AI_MOCK === 'true') {
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
@@ -79,16 +85,14 @@ export async function POST(req: NextRequest) {
   const totalIncome = incomeEntries.reduce((sum, e) => sum + e.amount, 0);
 
   const budgetInfo = budget
-    ? budget
-        .map((b) => `  - ${b.category}: 예산 ${Math.round(b.budgetAmount).toLocaleString()}원`)
-        .join('\n')
+    ? budget.map((b) => `  - ${b.category}: 예산 ${won(b.budgetAmount)}`).join('\n')
     : '설정된 예산 없음';
 
   const categoryBreakdown = Object.entries(categoryTotals)
     .sort(([, a], [, b]) => b - a)
     .map(
       ([cat, amount]) =>
-        `  - ${cat}: ${Math.round(amount).toLocaleString()}원 (${Math.round((amount / totalExpense) * 100)}%)`
+        `  - ${cat}: ${won(amount)} (${Math.round((amount / totalExpense) * 100)}%)`
     )
     .join('\n');
 
@@ -137,9 +141,9 @@ export async function POST(req: NextRequest) {
 
 현재 날짜: ${year}년 ${month}월 (연말까지 ${12 - month}개월 남음)
 
-총 수입: ${Math.round(totalIncome).toLocaleString()}원
-총 지출: ${Math.round(totalExpense).toLocaleString()}원
-남은 금액: ${Math.round(totalIncome - totalExpense).toLocaleString()}원
+총 수입: ${won(totalIncome)}
+총 지출: ${won(totalExpense)}
+남은 금액: ${won(totalIncome - totalExpense)}
 
 카테고리별 지출:
 ${categoryBreakdown || '  (지출 내역 없음)'}

@@ -18,6 +18,7 @@ import { NavigationTracker } from '@/components/NavigationTracker';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
 import { ClientPlatformTracker } from '@/components/ClientPlatformTracker';
 import { AppClientCookieSync } from '@/components/AppClientCookieSync';
+import { CurrencyScope } from '@/components/CurrencyScope';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => createQueryClient());
@@ -39,7 +40,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <AnalyticsTracker />
             <ClientPlatformTracker />
             <AppClientCookieSync />
-            {children}
+            <CurrencyScope>{children}</CurrencyScope>
             <Toaster />
           </OverlayProvider>
         </TooltipProvider>

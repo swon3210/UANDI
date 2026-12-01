@@ -11,7 +11,7 @@ import {
   type ChartConfig,
 } from '@uandi/ui';
 import type { CategorySlice } from '@/hooks/useDashboardData';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort } from '@/utils/currency';
 
 type Props = {
   data: CategorySlice[];
@@ -96,7 +96,7 @@ export function CategoryDonutChart({ data, expandable, onSelect }: Props) {
               />
               <span className="truncate text-muted-foreground">{slice.category}</span>
               <span className="ml-auto font-mono tabular-nums">
-                {t('won', { amount: formatCurrencyMan(slice.amount, { manDecimals: 1 }) })}
+                {formatMoneyShort(slice.amount, { manDecimals: 1 })}
               </span>
             </>
           );
