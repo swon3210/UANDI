@@ -2,6 +2,7 @@ import * as admin from 'firebase-admin';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions/v2';
 import { loadUserTokenDocs, sendAndPrune } from './fcmTokens';
+import { APP_NAME, loadUserLocale } from './push-i18n';
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -86,18 +87,23 @@ export const onNudgeCreated = onDocumentCreated(
 
     // 보낸 사람 이름 (본문에 사용)
     const fromDoc = await db.doc(`users/${fromUid}`).get();
-    const fromName = (fromDoc.data()?.displayName as string | undefined)?.trim() || '파트너';
+    const locale = await loadUserLocale(db, toUid);
+    const fromName =
+      (fromDoc.data()?.displayName as string | undefined)?.trim() ||
+      (locale === 'en' ? 'Your partner' : '파트너');
 
     const message = data.message?.trim();
     const body = message
       ? `${fromName}: ${message}`
-      : `${fromName}님이 가계부 입력을 요청했어요 🐹`;
+      : locale === 'en'
+        ? `${fromName} asked you to log entries 🐹`
+        : `${fromName}님이 가계부 입력을 요청했어요 🐹`;
 
     try {
       // 발송 후 무효 토큰은 자동 정리된다(sendAndPrune).
       const res = await sendAndPrune(messaging, tokenDocs, {
         notification: {
-          title: '말랑 가계부',
+          title: APP_NAME[locale],
           body,
         },
         data: {

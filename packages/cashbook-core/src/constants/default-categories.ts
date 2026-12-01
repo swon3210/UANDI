@@ -1,5 +1,6 @@
 import type { CategoryGroup, CategorySubGroup } from '../types';
 import { CATEGORY_COLOR_PALETTE } from './category-colors';
+import { DEFAULT_CATEGORY_TEXT_EN } from './default-categories.en';
 
 export type DefaultCategory = {
   group: CategoryGroup;
@@ -84,6 +85,19 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { group: 'expense', subGroup: 'variable_personal', name: '소비', icon: 'shopping_bag', color: '#E8837A', sortOrder: 7, description: '개인 자유 소비', examples: ['쇼핑', '취미용품'] },
   { group: 'expense', subGroup: 'variable_personal', name: '여가', icon: 'game_controller', color: '#F0A05E', sortOrder: 8, description: '개인 취미·게임·구독', examples: ['게임', '취미', '구독'] },
 ];
+
+/**
+ * 커플을 만들 때 깔 기본 카테고리. 한국어가 원본(DEFAULT_CATEGORIES)이고, 영어는 이름·설명·예시만
+ * default-categories.en.ts 의 같은 subGroup·순서 문구로 바꾼다(아이콘·색·순서는 원본 그대로).
+ * 이미 만들어진 커플의 카테고리는 바꾸지 않는다 — 내역이 이름으로 연결돼 있다.
+ */
+export function getDefaultCategories(locale: 'ko' | 'en' = 'ko'): DefaultCategory[] {
+  if (locale !== 'en') return DEFAULT_CATEGORIES;
+  return DEFAULT_CATEGORIES.map((cat) => {
+    const text = DEFAULT_CATEGORY_TEXT_EN[cat.subGroup]?.[cat.sortOrder];
+    return text ? { ...cat, ...text } : cat;
+  });
+}
 
 /**
  * ColorPicker 선택지. 카테고리 색의 단일 기준인 `CATEGORY_COLOR_PALETTE`와 같다.

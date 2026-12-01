@@ -107,7 +107,8 @@ export function analysisScopeName(
  */
 export function extractReportSummary(markdown: string): { text: string; complete: boolean } {
   const sections = markdown.split(/^##\s+/m).slice(1);
-  const index = sections.findIndex((s) => s.split('\n', 1)[0].includes('요약'));
+  // 제목 글자는 언어마다 달라(요약/Summary) 이모지로 찾는다
+  const index = sections.findIndex((s) => s.split('\n', 1)[0].includes('📊'));
   const at = index === -1 ? 0 : index;
   const section = sections[at];
   if (!section) return { text: '', complete: false };
@@ -172,10 +173,13 @@ export function composeOverallSummary(args: {
   /** 비교 대상 합계. null이면 총 증감 문장 대신 안내 */
   compareTotal: number | null;
   rows: readonly { category: string; current: number; compare: number | null }[];
-  /** 증감 금액 표기(절댓값). 기본은 "56만원" — 원화가 아닌 커플은 서버가 통화 표기를 넘긴다 */
+  /** 증감 금액 표기(절댓값). 기본은 "56만원" — 원화가 아닌 커플·영어는 서버가 통화 표기를 넘긴다 */
   formatChange?: (amount: number) => string;
+  /** 총평 문장 언어(기본 ko) */
+  locale?: 'ko' | 'en';
 }): string {
   const { compareLabel, currentTotal, compareTotal, rows, formatChange = formatMan } = args;
+  if (args.locale === 'en') return composeOverallSummaryEn({ ...args, formatChange });
   const delta = (r: { current: number; compare: number | null }) => r.current - (r.compare ?? 0);
 
   let first: string;
@@ -210,6 +214,52 @@ export function composeOverallSummary(args: {
         : downs.length > 0
           ? `${list(downs)} 줄었어요.`
           : '카테고리별로 큰 변화는 없었어요.';
+
+  return `${first} ${second}`;
+}
+
+/** composeOverallSummary 의 영어판 — 같은 계산, 문장만 영어 */
+function composeOverallSummaryEn(args: {
+  compareLabel: string;
+  currentTotal: number;
+  compareTotal: number | null;
+  rows: readonly { category: string; current: number; compare: number | null }[];
+  formatChange: (amount: number) => string;
+}): string {
+  const { compareLabel, currentTotal, compareTotal, rows, formatChange } = args;
+  const delta = (r: { current: number; compare: number | null }) => r.current - (r.compare ?? 0);
+
+  let first: string;
+  if (compareTotal === null) {
+    first = "There isn't enough past data to tell the total change yet.";
+  } else {
+    const total = currentTotal - compareTotal;
+    if (total === 0) {
+      first = `The total is the same as ${compareLabel}.`;
+    } else {
+      const drivers = rows
+        .filter((r) => (total > 0 ? delta(r) > 0 : delta(r) < 0))
+        .sort((a, b) => Math.abs(delta(b)) - Math.abs(delta(a)))
+        .slice(0, 2)
+        .map(
+          (r) => `${r.category} (${delta(r) > 0 ? '▲' : '▼'}${formatChange(Math.abs(delta(r)))})`
+        );
+      const cause = drivers.length > 0 ? `Driven by ${drivers.join(', ')}, the` : 'The';
+      first = `${cause} total was ${formatChange(Math.abs(total))} ${total > 0 ? 'higher' : 'lower'} than ${compareLabel}.`;
+    }
+  }
+
+  const top = pickTopChanges(rows);
+  const ups = top.filter((r) => delta(r) > 0).map((r) => r.category);
+  const downs = top.filter((r) => delta(r) < 0).map((r) => r.category);
+  const second =
+    ups.length > 0 && downs.length > 0
+      ? `${ups.join(', ')} went up and ${downs.join(', ')} went down.`
+      : ups.length > 0
+        ? `${ups.join(', ')} went up.`
+        : downs.length > 0
+          ? `${downs.join(', ')} went down.`
+          : 'No big changes by category.';
 
   return `${first} ${second}`;
 }

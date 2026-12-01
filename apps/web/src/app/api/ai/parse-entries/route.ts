@@ -17,6 +17,7 @@ import {
   sanitizeSuggestedCategories,
   type ParsedEntry,
 } from '@/lib/ai/parse-entries-core';
+import { getRequestLocale } from '@/lib/ai/request-locale';
 
 const requestSchema = z
   .object({
@@ -64,6 +65,8 @@ const requestSchema = z
 export async function POST(req: NextRequest) {
   const authResult = await verifyAuth(req);
   if (authResult instanceof NextResponse) return authResult;
+  // 응답은 사용자가 보고 있는 언어로(docs/10-i18n.md 「AI 응답 언어」)
+  const locale = getRequestLocale(req);
 
   const body = await req.json();
   const parsed = requestSchema.safeParse(body);
@@ -115,6 +118,7 @@ export async function POST(req: NextRequest) {
     categoryHints,
     allowNewCategories,
     currency,
+    locale,
   });
 
   try {

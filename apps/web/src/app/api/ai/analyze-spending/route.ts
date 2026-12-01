@@ -7,6 +7,7 @@ import { getAiPreferences } from '@/lib/ai/preferences-store';
 import { analyzeSpendingMaxTokens, buildAnalyzeSpendingGuidance } from '@/lib/ai/preferences';
 import { formatMoney } from '@uandi/cashbook-core';
 import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
+import { getRequestLocale, responseLanguageRule } from '@/lib/ai/request-locale';
 
 const ANALYZE_MODEL = 'gpt-5.6-luna';
 
@@ -36,6 +37,8 @@ const requestSchema = z.object({
 export async function POST(req: NextRequest) {
   const authResult = await verifyAuth(req);
   if (authResult instanceof NextResponse) return authResult;
+  // 응답은 사용자가 보고 있는 언어로(docs/10-i18n.md 「AI 응답 언어」)
+  const locale = getRequestLocale(req);
 
   const body = await req.json();
   const parsed = requestSchema.safeParse(body);
@@ -131,12 +134,13 @@ export async function POST(req: NextRequest) {
 현재 추세가 연말까지 계속된다면 예상되는 연말 잔액 예측
 
 규칙:
-- 한국어로 작성
+- ${responseLanguageRule(locale)}
 - 마크다운 포맷 사용 (##, -, **강조**)
 - 각 섹션은 1~2문장으로 간결하게
 - 비판적이지 않고 격려하는 톤
 - 커플 맥락 반영 (공동 지출 vs 개인 지출 언급 시)
-- 예산 데이터가 없으면 예산 분석 섹션은 "예산을 설정하면 더 정확한 분석이 가능해요!" 로 대체${guidance}`,
+- 예산 데이터가 없으면 예산 분석 섹션은 "예산을 설정하면 더 정확한 분석이 가능해요!"(영어면 같은 뜻의 영어 문장)로 대체
+- 섹션 제목은 영어로 쓸 때도 이모지는 그대로 둔다${guidance}`,
       input: `${year}년 ${month}월 가계부 데이터를 분석해줘.
 
 현재 날짜: ${year}년 ${month}월 (연말까지 ${12 - month}개월 남음)

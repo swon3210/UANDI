@@ -263,6 +263,8 @@ export function buildSystemPrompt(options: {
   allowNewCategories?: boolean;
   /** 커플 가계부 통화. 금액 규칙이 달라진다(기본 KRW) */
   currency?: CurrencyCode;
+  /** 사용자 표시 언어 — 새 카테고리 이름을 이 언어로 짓는다(기본 ko) */
+  locale?: 'ko' | 'en';
 }): string {
   const {
     categories,
@@ -274,11 +276,12 @@ export function buildSystemPrompt(options: {
     categoryHints,
     allowNewCategories = false,
     currency = DEFAULT_CURRENCY,
+    locale = 'ko',
   } = options;
   const imageKindSection = buildImageKindSection(imageKind, hasImages);
   const categoryHintsSection = buildCategoryHintsSection(categoryHints);
   const categoryRule = allowNewCategories
-    ? `- category는 제공된 목록에서 선택하는 것이 원칙. **목록에 분명히 맞는 게 없을 때만** 2~6자의 간결한 새 카테고리 이름을 category에 쓰고, 그 카테고리를 "suggestedCategories"에 한 번만 넣어라 (같은 새 카테고리를 여러 entry가 공유하면 이름을 정확히 같게)
+    ? `- category는 제공된 목록에서 선택하는 것이 원칙. **목록에 분명히 맞는 게 없을 때만** ${locale === 'en' ? '1~3 단어의 간결한 영어' : '2~6자의 간결한'} 새 카테고리 이름을 category에 쓰고, 그 카테고리를 "suggestedCategories"에 한 번만 넣어라 (같은 새 카테고리를 여러 entry가 공유하면 이름을 정확히 같게)
 - suggestedCategories 각 항목: name(새 이름), group(수입이면 "income", 지출이면 "expense"), subGroup(수입: "regular_income"|"irregular_income" / 지출: "fixed_expense"=매달 고정, "variable_common"=부부 공동 변동, "variable_personal"=개인 변동), icon(아래 아이콘 키 중 하나)
 - 사용 가능한 아이콘 키: ${CATEGORY_ICON_KEYS.join(', ')}
 - 새 카테고리는 최대 ${MAX_SUGGESTED_CATEGORIES}개. 제안이 없으면 suggestedCategories는 null`

@@ -42,10 +42,13 @@ async function sendMulticast(message: MulticastMessage): Promise<BatchResponse> 
   return adminMessaging().sendEachForMulticast(message);
 }
 
-function buildMessage(announcement: Announcement): Omit<MulticastMessage, 'tokens'> {
+function buildMessage(
+  announcement: Announcement,
+  locale: 'ko' | 'en'
+): Omit<MulticastMessage, 'tokens'> {
   return {
-    // 제목은 종류별 고정 문구, 본문은 공지 제목
-    notification: buildAnnouncementPushText(announcement),
+    // 제목은 종류별 고정 문구, 본문은 공지 제목 — 받는 사람 언어(users.locale)로
+    notification: buildAnnouncementPushText(announcement, locale),
     data: {
       click_action: ANNOUNCEMENT_PUSH_CLICK_ACTION,
       type: 'announcement',
@@ -65,6 +68,14 @@ async function loadAlreadySentUids(announcementId: string): Promise<Set<string>>
     for (const uid of (doc.data().sentUids as string[] | undefined) ?? []) sent.add(uid);
   }
   return sent;
+}
+
+/** 받는 사람 표시 언어(users/{uid}.locale). 없으면 한국어 */
+async function loadLocales(uids: string[]): Promise<Map<string, 'ko' | 'en'>> {
+  const db = adminDb();
+  if (uids.length === 0) return new Map();
+  const snaps = await db.getAll(...uids.map((uid) => db.doc(`users/${uid}`)));
+  return new Map(snaps.map((snap) => [snap.id, snap.get('locale') === 'en' ? 'en' : 'ko']));
 }
 
 /** 알림 설정에서 「공지 알림」을 끈 사용자. 설정 문서가 없거나 필드가 없으면 켜짐. */
@@ -126,23 +137,28 @@ export async function runAnnouncementPush({
   };
   if (dryRun || eligible.length === 0) return counts;
 
-  const tokenDocs = eligible.flatMap((uid) => tokensByUid.get(uid) ?? []);
-  const message = buildMessage(announcement);
+  const localeByUid = await loadLocales(eligible);
   const delivered = new Set<string>();
   const stale: DocumentReference[] = [];
   let successCount = 0;
   let failureCount = 0;
 
-  for (let i = 0; i < tokenDocs.length; i += FCM_BATCH) {
-    const batch = tokenDocs.slice(i, i + FCM_BATCH);
-    const res = await sendMulticast({ ...message, tokens: batch.map((t) => t.token) });
-    successCount += res.successCount;
-    failureCount += res.failureCount;
-    res.responses.forEach((r, j) => {
-      const doc = batch[j]!;
-      if (r.success) delivered.add(doc.uid);
-      else if (r.error?.code && INVALID_TOKEN_CODES.has(r.error.code)) stale.push(doc.ref);
-    });
+  for (const locale of ['ko', 'en'] as const) {
+    const tokenDocs = eligible
+      .filter((uid) => (localeByUid.get(uid) ?? 'ko') === locale)
+      .flatMap((uid) => tokensByUid.get(uid) ?? []);
+    const message = buildMessage(announcement, locale);
+    for (let i = 0; i < tokenDocs.length; i += FCM_BATCH) {
+      const batch = tokenDocs.slice(i, i + FCM_BATCH);
+      const res = await sendMulticast({ ...message, tokens: batch.map((t) => t.token) });
+      successCount += res.successCount;
+      failureCount += res.failureCount;
+      res.responses.forEach((r, j) => {
+        const doc = batch[j]!;
+        if (r.success) delivered.add(doc.uid);
+        else if (r.error?.code && INVALID_TOKEN_CODES.has(r.error.code)) stale.push(doc.ref);
+      });
+    }
   }
 
   if (stale.length > 0) {

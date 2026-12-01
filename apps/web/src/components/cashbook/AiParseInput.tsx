@@ -12,6 +12,7 @@ import { renderPdfToImages, PdfPasswordError, PdfTooManyPagesError } from '@/uti
 import { MAX_PDF_PAGES_PER_REQUEST } from '@/lib/ai/parse-entries-core';
 import { AttachmentThumbnail } from './AttachmentThumbnail';
 import { PdfPasswordSheet } from './PdfPasswordSheet';
+import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 
 type ParseResult = {
   type: string;
@@ -97,6 +98,7 @@ export function AiParseInput({
   textareaClassName,
 }: AiParseInputProps) {
   const t = useTranslations('cashbook.aiParse');
+  const aiErrorMessage = useAiErrorMessage();
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [isProcessingFiles, setIsProcessingFiles] = useState(false);
@@ -369,7 +371,7 @@ export function AiParseInput({
         </div>
       </div>
       {mutation.error && (
-        <p className="text-xs text-destructive">{mutation.error.message || t('failed')}</p>
+        <p className="text-xs text-destructive">{aiErrorMessage(mutation.error, t('failed'))}</p>
       )}
     </div>
   );
