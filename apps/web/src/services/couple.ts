@@ -10,6 +10,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
+import { DEFAULT_CURRENCY, isCurrencyCode, type CurrencyCode } from '@uandi/cashbook-core';
 import { getDb } from '@/lib/firebase/config';
 import type { Couple, InviteCode } from '@/types';
 import { updateUserDocument } from './user';
@@ -67,7 +68,8 @@ async function issueInviteCode(
 
 export async function createCouple(
   uid: string,
-  displayName: string
+  displayName: string,
+  currency: CurrencyCode = DEFAULT_CURRENCY
 ): Promise<{ coupleId: string; inviteCode: string }> {
   const coupleRef = doc(collection(getDb(), 'couples'));
   const coupleId = coupleRef.id;
@@ -75,6 +77,7 @@ export async function createCouple(
   await setDoc(coupleRef, {
     id: coupleId,
     memberUids: [uid],
+    currency,
     createdAt: serverTimestamp(),
   });
 
@@ -168,6 +171,18 @@ export async function joinCoupleByInviteCode(
   await updateUserDocument(uid, { coupleId: inviteCode.coupleId });
 
   return { coupleId: inviteCode.coupleId, partnerUid: inviteCode.createdBy };
+}
+
+/** 커플 가계부 통화. 필드가 없는 기존 커플은 KRW */
+export async function getCoupleCurrency(coupleId: string): Promise<CurrencyCode> {
+  const snap = await getDoc(doc(getDb(), 'couples', coupleId));
+  const currency = snap.data()?.currency;
+  return isCurrencyCode(currency) ? currency : DEFAULT_CURRENCY;
+}
+
+/** 커플 가계부 통화를 바꾼다. 내역이 없을 때만 호출한다(설정 화면이 확인) */
+export async function updateCoupleCurrency(coupleId: string, currency: CurrencyCode) {
+  await updateDoc(doc(getDb(), 'couples', coupleId), { currency });
 }
 
 export function subscribeToCouple(

@@ -1,6 +1,8 @@
 'use client';
 
 import { dateFormat } from '@/utils/date';
+import { formatCurrencyUnit } from '@/utils/currency';
+import { useCurrency } from '@/hooks/useCurrency';
 import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
 import {
@@ -14,6 +16,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  MoneyInput,
 } from '@uandi/ui';
 
 export type RecurringScheduleValue = {
@@ -99,6 +102,7 @@ export function RecurringScheduleFields({
   const patch = (partial: Partial<RecurringScheduleValue>) => onChange({ ...value, ...partial });
 
   const t = useTranslations('cashbook.recurrenceFields');
+  const currency = useCurrency();
   const tRec = useTranslations('cashbook.recurrence');
   const FREQUENCY_OPTIONS = FREQUENCY_VALUES.map((value) => ({
     value,
@@ -116,8 +120,8 @@ export function RecurringScheduleFields({
   const autoRecordOn = value.autoRecord === true;
 
   /** 예상 금액 변경: 양수가 아니게 되면 자동 기록도 함께 끈다(D2 — 이벤트 핸들러에서 처리). */
-  const handleAmountChange = (raw: string) => {
-    const expectedAmount = parseIntOrUndefined(raw) ?? null;
+  const handleAmountChange = (minor: number | undefined) => {
+    const expectedAmount = minor ?? null;
     const stillAllowed = expectedAmount != null && expectedAmount > 0;
     patch({ expectedAmount, ...(stillAllowed ? {} : { autoRecord: false }) });
   };
@@ -349,17 +353,17 @@ export function RecurringScheduleFields({
               {t('expected')}
             </Label>
             <div className="flex items-center gap-2">
-              <Input
+              <MoneyInput
                 id="recurrence-amount-input"
                 data-testid="recurrence-amount-input"
-                type="number"
-                min={0}
-                inputMode="numeric"
+                currency={currency}
                 placeholder={t('expectedPlaceholder')}
-                value={value.expectedAmount ?? ''}
-                onChange={(e) => handleAmountChange(e.target.value)}
+                value={value.expectedAmount}
+                onValueChange={handleAmountChange}
               />
-              <span className="text-sm text-muted-foreground">{t('won')}</span>
+              {currency === 'KRW' ? (
+                <span className="text-sm text-muted-foreground">{formatCurrencyUnit()}</span>
+              ) : null}
             </div>
           </div>
 

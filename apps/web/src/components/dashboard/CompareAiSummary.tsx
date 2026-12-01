@@ -9,7 +9,7 @@ import { ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
 import { Button, Skeleton, cn } from '@uandi/ui';
 import type { AiReportStatus } from '@/components/cashbook/AiReportCard';
 import type { CategoryGroup } from '@/types';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort } from '@/utils/currency';
 
 export type CompareAiSummaryItem = {
   category: string;
@@ -124,7 +124,7 @@ export function CompareAiSummary({
                 >
                   {delta === 0
                     ? t('aiSummary.noChange')
-                    : `${delta > 0 ? '▲' : '▼'} ${t('won', { amount: formatCurrencyMan(Math.abs(delta)) })}`}
+                    : `${delta > 0 ? '▲' : '▼'} ${formatMoneyShort(Math.abs(delta))}`}
                 </span>
               </div>
               <div className="space-y-0.5">
@@ -154,7 +154,7 @@ export function CompareAiSummary({
                         which === 'current' && 'text-foreground'
                       )}
                     >
-                      {t('won', { amount: formatCurrencyMan(amount) })}
+                      {formatMoneyShort(amount)}
                     </span>
                   </div>
                 ))}

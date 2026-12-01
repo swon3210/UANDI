@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, toMinorUnits, type CurrencyCode } from '@uandi/cashbook-core';
 import dayjs from 'dayjs';
 import { z } from 'zod';
 
@@ -202,12 +203,15 @@ export const parseOutputSchema = z.object({
 export type ParseOutput = z.infer<typeof parseOutputSchema>;
 
 /** strict 출력(null 포함)을 앱 내부 응답 형태로 변환하고 날짜를 보정한다. */
-export function fromParseOutput(output: ParseOutput): ParseResponse {
+export function fromParseOutput(
+  output: ParseOutput,
+  currency: CurrencyCode = DEFAULT_CURRENCY
+): ParseResponse {
   const entries = output.entries.map(({ isTransfer, ...rest }) =>
     isTransfer == null ? rest : { ...rest, isTransfer }
   );
   return {
-    entries: normalizeEntries(entries),
+    entries: normalizeEntries(entries, currency),
     imageKindMismatch: output.imageKindMismatch ?? false,
     suggestedCategories: output.suggestedCategories ?? [],
   };
@@ -257,6 +261,8 @@ export function buildSystemPrompt(options: {
   categoryHints?: CategoryHint[];
   /** true면 목록에 맞는 게 없을 때 새 카테고리를 제안해도 된다(지난 내역 가져오기). */
   allowNewCategories?: boolean;
+  /** 커플 가계부 통화. 금액 규칙이 달라진다(기본 KRW) */
+  currency?: CurrencyCode;
 }): string {
   const {
     categories,
@@ -267,6 +273,7 @@ export function buildSystemPrompt(options: {
     customRulesSection = '',
     categoryHints,
     allowNewCategories = false,
+    currency = DEFAULT_CURRENCY,
   } = options;
   const imageKindSection = buildImageKindSection(imageKind, hasImages);
   const categoryHintsSection = buildCategoryHintsSection(categoryHints);
@@ -319,23 +326,40 @@ ${categories.join(', ')}
 
 규칙:
 - 최소 1개, 최대 ${MAX_ENTRIES}개의 entry를 생성 (거래 내역 목록 화면이면 보이는 거래를 빠짐없이 추출하되 ${MAX_ENTRIES}건은 넘지 않도록)
-- amount는 반드시 양의 정수 (원 단위)
-- "만원"은 10000, "천원"은 1000으로 변환
+${buildAmountRules(currency)}
 - date가 명시되지 않으면 반드시 오늘 날짜(${today})를 사용
 ${categoryRule}
 - confidence는 파싱 확실도 (영수증이 흐리거나 정보가 불명확할수록 낮게)
 - 영수증 이미지가 가계부 영수증이 아니거나 금액을 전혀 읽을 수 없으면 confidence 0.3 이하로 설정${imageKindSection}${categoryHintsSection}${customRulesSection}`;
 }
 
-/** AI가 돌려준 entries의 비정상 날짜를 오늘로 보정한다(2년 이전/미래). */
-export function normalizeEntries(entries: ParsedEntry[]): ParsedEntry[] {
+/**
+ * 금액 규칙. 모델은 주 단위로 답하고(원·달러), 앱은 normalizeEntries 에서 최소 단위 정수로 바꾼다.
+ * docs/11-multi-currency.md
+ */
+function buildAmountRules(currency: CurrencyCode): string {
+  if (currency === 'KRW') {
+    return `- amount는 반드시 양의 정수 (원 단위)
+- "만원"은 10000, "천원"은 1000으로 변환`;
+  }
+  return `- 이 가계부의 통화는 ${currency}다. amount는 ${currency} 금액을 양수로 쓴다 (센트 등 소수 자리는 그대로, 예: 12.50)
+- 입력에 다른 통화 금액이 있어도 환산하지 말고 적힌 숫자를 그대로 쓰되 confidence를 0.5 이하로 낮춘다`;
+}
+
+/**
+ * AI가 돌려준 entries를 앱 형태로 다듬는다 — 금액을 통화의 최소 단위 정수로 바꾸고(원화는 반올림만),
+ * 비정상 날짜(2년 이전/미래)를 오늘로 보정한다.
+ */
+export function normalizeEntries(
+  entries: ParsedEntry[],
+  currency: CurrencyCode = DEFAULT_CURRENCY
+): ParsedEntry[] {
   const todayDayjs = dayjs().startOf('day');
   const today = todayDayjs.format('YYYY-MM-DD');
   const minAllowed = todayDayjs.subtract(2, 'year');
   const maxAllowed = todayDayjs.add(1, 'day');
   return entries.map((raw) => {
-    // 원화는 소수점이 없으므로 AI가 소수 금액을 내도 정수로 보정한다.
-    const entry = { ...raw, amount: Math.round(raw.amount) };
+    const entry = { ...raw, amount: toMinorUnits(raw.amount, currency) };
     const d = dayjs(entry.date);
     if (!d.isValid() || d.isBefore(minAllowed) || d.isAfter(maxAllowed)) {
       return { ...entry, date: today, confidence: Math.min(entry.confidence, 0.5) };

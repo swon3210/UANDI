@@ -11,7 +11,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '../../components/chart';
-import { formatCompactKrw, formatKrw } from '../../lib/krw-format';
+import { formatChartMoney, formatChartMoneyCompact } from '../../lib/money-format';
 
 export type AssetGrowthPoint = {
   year: number;
@@ -71,7 +71,7 @@ export function AssetGrowthChart({ data, className }: AssetGrowthChartProps) {
           axisLine={false}
           tickMargin={4}
           width={60}
-          tickFormatter={(n: number) => formatCompactKrw(n, locale)}
+          tickFormatter={(n: number) => formatChartMoneyCompact(n, locale)}
         />
         <ChartTooltip
           cursor={false}
@@ -81,7 +81,7 @@ export function AssetGrowthChart({ data, className }: AssetGrowthChartProps) {
               formatter={(value, name) => (
                 <span className="font-mono tabular-nums">
                   {chartConfig[name as BucketKey]?.label ?? String(name)}{' '}
-                  {typeof value === 'number' ? formatKrw(value, locale) : value}
+                  {typeof value === 'number' ? formatChartMoney(value, locale) : value}
                 </span>
               )}
             />

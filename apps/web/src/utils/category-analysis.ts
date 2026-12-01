@@ -172,8 +172,10 @@ export function composeOverallSummary(args: {
   /** 비교 대상 합계. null이면 총 증감 문장 대신 안내 */
   compareTotal: number | null;
   rows: readonly { category: string; current: number; compare: number | null }[];
+  /** 증감 금액 표기(절댓값). 기본은 "56만원" — 원화가 아닌 커플은 서버가 통화 표기를 넘긴다 */
+  formatChange?: (amount: number) => string;
 }): string {
-  const { compareLabel, currentTotal, compareTotal, rows } = args;
+  const { compareLabel, currentTotal, compareTotal, rows, formatChange = formatMan } = args;
   const delta = (r: { current: number; compare: number | null }) => r.current - (r.compare ?? 0);
 
   let first: string;
@@ -188,9 +190,11 @@ export function composeOverallSummary(args: {
         .filter((r) => (total > 0 ? delta(r) > 0 : delta(r) < 0))
         .sort((a, b) => Math.abs(delta(b)) - Math.abs(delta(a)))
         .slice(0, 2)
-        .map((r) => `${r.category}(${delta(r) > 0 ? '▲' : '▼'}${formatMan(delta(r))})`);
+        .map(
+          (r) => `${r.category}(${delta(r) > 0 ? '▲' : '▼'}${formatChange(Math.abs(delta(r)))})`
+        );
       const cause = drivers.length > 0 ? `${drivers.join('·')} 영향으로 ` : '';
-      first = `${cause}${compareLabel}보다 총 ${formatMan(total)} ${total > 0 ? '늘었어요' : '줄었어요'}.`;
+      first = `${cause}${compareLabel}보다 총 ${formatChange(Math.abs(total))} ${total > 0 ? '늘었어요' : '줄었어요'}.`;
     }
   }
 

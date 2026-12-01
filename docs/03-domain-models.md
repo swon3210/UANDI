@@ -74,9 +74,13 @@ type Couple = {
   id: string;
   memberUids: string[]; // 생성 시 1명, 커플 연결 완료 후 2명
   inviteCode?: string; // 현재 유효한 초대 코드(inviteCodes/{code}). 만료·재발급 시 갱신. 구버전 문서엔 없음
+  currency?: CurrencyCode; // 가계부 통화('KRW'|'USD'|'EUR'|'JPY'|'GBP'|'CAD'|'AUD'). 없으면 KRW (docs/11-multi-currency.md)
   createdAt: Timestamp;
 };
 ```
+
+> **금액 단위**: 가계부의 모든 금액 필드(내역 `amount`, 연간 플랜 `monthlyAmounts`, 정기 일정 `expectedAmount`,
+> 현금흐름 최초 현금 등)는 **커플 통화의 최소 단위 정수**다. KRW·JPY 는 원·엔 그대로, USD 등은 센트($12.50 → 1250).
 
 > **memberUids 상태 변화**: `createCouple()` 직후에는 `[uid]` (1명), 상대방이 합류하면 `[uid1, uid2]` (2명)이 됩니다. 커플 연결 완료 여부는 `memberUids.length === 2`로 판단합니다.
 
@@ -166,7 +170,7 @@ type CashbookEntry = {
   coupleId: string;
   createdBy: string; // userId
   type: 'income' | 'expense';
-  amount: number; // 원화 정수 (소수점 없음)
+  amount: number; // 커플 통화의 최소 단위 정수 (원화면 원 그대로, 달러면 센트)
   category: string; // 카테고리 레이블 (자유 입력 or 프리셋)
   description: string; // 메모 (빈 문자열 허용)
   date: Timestamp; // 거래 발생일 (사용자가 지정)

@@ -6,6 +6,8 @@ import { checkAndIncrementUsage } from '@/lib/ai/rate-limit';
 import { getAiPreferences } from '@/lib/ai/preferences-store';
 import { analyzeSpendingMaxTokens, buildAnalyzeSpendingGuidance } from '@/lib/ai/preferences';
 import { composeOverallSummary, pickTopChanges } from '@/utils/category-analysis';
+import { formatMoney, formatMoneyCompact } from '@uandi/cashbook-core';
+import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
 
 const ANALYZE_MODEL = 'gpt-5.6-luna';
 const MAX_ENTRIES = 100;
@@ -71,8 +73,6 @@ function sanitize(raw: string, maxLen: number): string {
     .slice(0, maxLen);
 }
 
-const won = (n: number) => `${Math.round(n).toLocaleString()}원`;
-
 function sseResponse(start: (push: (text: string) => void) => Promise<void> | void): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -116,6 +116,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: '일일 사용 한도를 초과했습니다' }, { status: 429 });
   }
 
+  // 프롬프트의 금액은 커플 통화로 적는다(원화 "12,000원", 달러 "$12.50") — docs/11-multi-currency.md
+  const currency = await getCoupleCurrencyAdmin(authResult.coupleId);
+  const won = (n: number) => formatMoney(n, { locale: 'ko', currency });
+
   const { group, year, month, current, history, median } = parsed.data;
   const scope = sanitize(parsed.data.scope, 200);
   const compareLabel = sanitize(parsed.data.compare.label, 40);
@@ -129,6 +133,8 @@ export async function POST(req: NextRequest) {
   const topChanges = pickTopChanges(categories);
   // 요약 첫 줄 총평: 총 증감·원인 카테고리·늘고 준 카테고리는 계산값으로 만들어 그대로 쓰게 한다
   const overall = composeOverallSummary({
+    formatChange:
+      currency === 'KRW' ? undefined : (n) => formatMoneyCompact(n, { locale: 'ko', currency }),
     compareLabel: compareLabel.startsWith('평소') ? '평소' : compareLabel,
     currentTotal: current.amount,
     compareTotal: compareAmount,

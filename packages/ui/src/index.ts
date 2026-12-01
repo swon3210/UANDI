@@ -70,6 +70,10 @@ export { CoupleStatusCard, COUPLE_MESSAGE_MAX } from './custom/inner/CoupleStatu
 export type { CoupleStatusCardProps, CoupleStatusPerson } from './custom/inner/CoupleStatusCard';
 export { CoupleMessageComposer } from './custom/inner/CoupleMessageComposer';
 export type { CoupleMessageComposerProps } from './custom/inner/CoupleMessageComposer';
+export { MoneyInput } from './custom/inner/MoneyInput';
+export type { MoneyInputProps } from './custom/inner/MoneyInput';
+export { CurrencyPickerSheet } from './custom/inner/CurrencyPickerSheet';
+export type { CurrencyPickerSheetProps } from './custom/inner/CurrencyPickerSheet';
 
 // AI 설정 — 가계부 프롬프트 맞춤화 (프레젠테이션 전용 — 도메인 디커플)
 // A. 지출 분석 / B. 현금흐름 예측 / C. 거래 파싱 — 세 기능 섹션

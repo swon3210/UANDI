@@ -4,7 +4,7 @@ import { useMonthLabels } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { cn } from '@uandi/ui';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort } from '@/utils/currency';
 import type { AnnualPlanValidation } from '@/services/annual-plan';
 
 type PlanWizardValidateProps = {
@@ -13,8 +13,6 @@ type PlanWizardValidateProps = {
 
 export function PlanWizardValidate({ validation }: PlanWizardValidateProps) {
   const t = useTranslations('cashbook.wizard.validate');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const monthLabels = useMonthLabels();
   const { ok, deficit, totals, monthly, deficitMonths } = validation;
   const surplus = totals.income - totals.expense;
@@ -56,34 +54,21 @@ export function PlanWizardValidate({ validation }: PlanWizardValidateProps) {
               )}
             >
               {ok
-                ? t('okDetail', { amount: won(formatCurrencyMan(surplus)) })
+                ? t('okDetail', { amount: formatMoneyShort(surplus) })
                 : monthlyOnlyIssue
                   ? t('monthlyDetail', { count: deficitMonths.length })
-                  : t('shortDetail', { amount: won(formatCurrencyMan(deficit)) })}
+                  : t('shortDetail', { amount: formatMoneyShort(deficit) })}
             </div>
           </div>
         </div>
       </section>
 
       <section className="space-y-2">
-        <TotalRow
-          label={t('annualIncome')}
-          amount={totals.income}
-          sign="+"
-          tone="income"
-          won={won}
-        />
-        <TotalRow
-          label={t('annualExpense')}
-          amount={totals.expense}
-          sign="-"
-          tone="expense"
-          won={won}
-        />
+        <TotalRow label={t('annualIncome')} amount={totals.income} sign="+" tone="income" />
+        <TotalRow label={t('annualExpense')} amount={totals.expense} sign="-" tone="expense" />
         <div className="my-1.5 h-px bg-stone-200" />
         <TotalRow
           label={ok ? t('surplus') : t('deficit')}
-          won={won}
           amount={ok ? surplus : deficit}
           sign={ok ? '+' : '-'}
           tone={ok ? 'surplus' : 'deficit'}
@@ -106,7 +91,7 @@ export function PlanWizardValidate({ validation }: PlanWizardValidateProps) {
               >
                 <span className="text-stone-700">{monthLabels[m]}</span>
                 <span className="tabular-nums font-semibold text-coral-700">
-                  -{won(formatCurrencyMan(-monthly[m].surplus))}
+                  -{formatMoneyShort(-monthly[m].surplus)}
                 </span>
               </div>
             ))}
@@ -131,14 +116,12 @@ function TotalRow({
   sign,
   tone,
   emphasized,
-  won,
 }: {
   label: string;
   amount: number;
   sign: '+' | '-';
   tone: Tone;
   emphasized?: boolean;
-  won: (amount: string) => string;
 }) {
   const colorClass = {
     income: 'text-sage-600',
@@ -168,7 +151,7 @@ function TotalRow({
         )}
       >
         {sign}
-        {won(formatCurrencyMan(amount))}
+        {formatMoneyShort(amount)}
       </span>
     </div>
   );

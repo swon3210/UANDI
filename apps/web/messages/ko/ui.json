@@ -260,5 +260,11 @@
     "budgetLine": "예산 {amount}",
     "budget": "예산",
     "actual": "실적"
+  },
+  "currency": {
+    "title": "가계부 통화",
+    "description": "금액을 기록할 통화를 골라 주세요. 내역을 기록한 뒤에는 바꿀 수 없어요.",
+    "confirm": "확인",
+    "saving": "저장 중..."
   }
 }

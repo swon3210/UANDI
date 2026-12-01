@@ -5,7 +5,7 @@ import { ChevronRight, ClipboardCheck, Flag } from 'lucide-react';
 import { Button, cn, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@uandi/ui';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
 import { useCategoryLabels, type CategoryLabels } from '@/i18n/cashbook-labels';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort } from '@/utils/currency';
 import type { AnnualPlanItem, CashbookCategory } from '@/types';
 import { avgValueOf } from './PlanWizardCategoryStep';
 
@@ -37,7 +37,7 @@ type PlanWizardStepSheetProps = {
   onSelect: (target: WizardJumpTarget) => void;
 };
 
-/** 금액 문구 — ko "월 1,235만원" / en "₩12.3M/mo" (messages cashbook.wizard.stepSheet) */
+/** 금액 문구 — ko "월 1,235만원" / en "₩12.3M/mo", USD "$1.2K/mo" (messages cashbook.wizard.stepSheet) */
 export type StepRowAmountFormat = {
   monthly: (amount: string) => string;
   annual: (amount: string) => string;
@@ -52,8 +52,8 @@ export function stepRowAmountLabel(
   const annual = months.reduce((s, v) => s + v, 0);
   if (annual === 0) return null;
   const flat = months.length > 0 && months.every((v) => v === months[0]);
-  if (row.usesAvg || flat) return format.monthly(formatCurrencyMan(avgValueOf(row.item)));
-  return format.annual(formatCurrencyMan(annual));
+  if (row.usesAvg || flat) return format.monthly(formatMoneyShort(avgValueOf(row.item)));
+  return format.annual(formatMoneyShort(annual));
 }
 
 type Section = { key: string; label: string; rows: WizardStepSheetRow[] };

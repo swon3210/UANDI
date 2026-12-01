@@ -10,7 +10,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '../../components/chart';
-import { formatKrw } from '../../lib/krw-format';
+import { formatChartMoney } from '../../lib/money-format';
+import type { CurrencyCode } from '@uandi/cashbook-core/utils/money';
 
 export type PieSlice = {
   name: string;
@@ -19,6 +20,8 @@ export type PieSlice = {
 
 export type IncomeExpensePieChartProps = {
   data: PieSlice[];
+  /** 커플 가계부 통화. 금액은 이 통화의 최소 단위 정수 (기본 KRW) */
+  currency?: CurrencyCode;
   className?: string;
 };
 
@@ -34,7 +37,7 @@ const SLICE_COLORS = [
   '#f43f5e',
 ];
 
-export function IncomeExpensePieChart({ data, className }: IncomeExpensePieChartProps) {
+export function IncomeExpensePieChart({ data, currency, className }: IncomeExpensePieChartProps) {
   const locale = useLocale();
   const config: ChartConfig = Object.fromEntries(
     data.map((d, i) => [d.name, { label: d.name, color: SLICE_COLORS[i % SLICE_COLORS.length] }])
@@ -52,7 +55,8 @@ export function IncomeExpensePieChart({ data, className }: IncomeExpensePieChart
             <ChartTooltipContent
               formatter={(value, name) => (
                 <span className="font-mono tabular-nums">
-                  {String(name)} {typeof value === 'number' ? formatKrw(value, locale) : value}
+                  {String(name)}{' '}
+                  {typeof value === 'number' ? formatChartMoney(value, locale, currency) : value}
                 </span>
               )}
             />

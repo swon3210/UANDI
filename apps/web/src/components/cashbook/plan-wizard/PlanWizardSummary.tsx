@@ -4,7 +4,7 @@ import { useMonthLabels } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
 import { Sparkles } from 'lucide-react';
 import { cn } from '@uandi/ui';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatCurrencyMan, formatMoneyShort } from '@/utils/currency';
 import type { AnnualPlanItem } from '@/types';
 
 type PlanWizardSummaryProps = {
@@ -16,8 +16,6 @@ type PlanWizardSummaryProps = {
 
 export function PlanWizardSummary({ year, items, saving }: PlanWizardSummaryProps) {
   const t = useTranslations('cashbook.wizard.summary');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const monthLabels = useMonthLabels();
   const monthlyByGroup = computeMonthlyByGroup(items);
   const totals = {
@@ -39,7 +37,7 @@ export function PlanWizardSummary({ year, items, saving }: PlanWizardSummaryProp
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-stone-500">
           {t.rich('surplusIntro', {
-            amount: won(formatCurrencyMan(surplus)),
+            amount: formatMoneyShort(surplus),
             strong: (chunks) => <strong className="font-semibold text-stone-700">{chunks}</strong>,
           })}
         </p>

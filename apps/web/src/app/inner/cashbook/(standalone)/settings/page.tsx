@@ -14,6 +14,7 @@ import {
 import { BackgroundImageUploader } from '@/components/cashbook/BackgroundImageUploader';
 import { OpacitySlider } from '@/components/cashbook/OpacitySlider';
 import { FloatingBubbleToggle } from '@/components/cashbook/FloatingBubbleToggle';
+import { CurrencySettingRow } from '@/components/cashbook/CurrencySettingRow';
 import { BackButton } from '@/components/shell/BackButton';
 
 export default function CashbookSettingsPage() {
@@ -56,6 +57,7 @@ export default function CashbookSettingsPage() {
             {t('notifications')}
             <ChevronRight size={18} className="text-muted-foreground" />
           </Link>
+          <CurrencySettingRow coupleId={user?.coupleId ?? null} />
           {/* 모바일 네이티브(안드로이드)에서만 보인다 — 그 외엔 null. */}
           <FloatingBubbleToggle />
         </section>
