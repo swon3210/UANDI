@@ -14,7 +14,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import type { CashbookCategory } from '../types';
-import { DEFAULT_CATEGORIES } from '../constants/default-categories';
+import { getDefaultCategories } from '../constants/default-categories';
 
 function categoriesCol(db: Firestore, coupleId: string) {
   return collection(db, `couples/${coupleId}/cashbookCategories`);
@@ -176,10 +176,15 @@ export async function deleteCategory(
   await batch.commit();
 }
 
-export async function initDefaultCategories(db: Firestore, coupleId: string): Promise<void> {
+/** 기본 카테고리를 깐다. locale 은 커플을 만드는 사람의 표시 언어(영어면 영어 이름) */
+export async function initDefaultCategories(
+  db: Firestore,
+  coupleId: string,
+  locale: 'ko' | 'en' = 'ko'
+): Promise<void> {
   const batch = writeBatch(db);
 
-  for (const cat of DEFAULT_CATEGORIES) {
+  for (const cat of getDefaultCategories(locale)) {
     const ref = doc(categoriesCol(db, coupleId));
     batch.set(ref, {
       ...cat,

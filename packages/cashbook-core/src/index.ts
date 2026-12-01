@@ -53,6 +53,7 @@ export {
 } from './constants/category-colors';
 export {
   DEFAULT_CATEGORIES,
+  getDefaultCategories,
   SUB_GROUP_LABELS,
   SUB_GROUP_SHORT_LABELS,
   GROUP_LABELS,

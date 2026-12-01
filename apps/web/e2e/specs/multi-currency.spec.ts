@@ -5,6 +5,7 @@ import {
   createTestUser,
   getCoupleCurrency,
   getUserCoupleId,
+  listCategories,
   listEntries,
   seedCashbookEntry,
   seedDefaultCategories,
@@ -126,6 +127,8 @@ test.describe('다통화 — 온보딩', () => {
     await expect(page.getByTestId('currency-picker-sheet')).toHaveCount(0);
     const coupleId = await getUserCoupleId(uid);
     expect(await getCoupleCurrency(coupleId!)).toBe('KRW');
+    const names = (await listCategories(coupleId!)).map((c) => c.name);
+    expect(names).toEqual(expect.arrayContaining(['정기급여', '식비']));
   });
 
   test('영어로 새 커플을 만들면 통화를 고른 뒤 그 통화로 만든다', async ({ page }) => {
@@ -147,5 +150,10 @@ test.describe('다통화 — 온보딩', () => {
 
     await expect(page.getByTestId('invite-code')).toBeVisible();
     await expect.poll(async () => getCoupleCurrency((await getUserCoupleId(uid))!)).toBe('EUR');
+
+    // 기본 카테고리도 영어 세트로 깔린다 (docs/10-i18n.md 「기본 카테고리」)
+    const names = (await listCategories((await getUserCoupleId(uid))!)).map((c) => c.name);
+    expect(names).toEqual(expect.arrayContaining(['Salary', 'Rent', 'Food', 'Transport']));
+    expect(names).not.toContain('식비');
   });
 });

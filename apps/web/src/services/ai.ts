@@ -18,6 +18,17 @@ async function getAuthHeaders(): Promise<HeadersInit> {
 
 // ── 자연어 가계부 다건 파싱 ──
 
+/**
+ * AI API 오류 코드. 서버가 보낸 문구(한국어)는 화면에 쓰지 않고, 화면은 코드를 보고 표시 언어 문구를 고른다
+ * (`useAiErrorMessage`, docs/10-i18n.md 「서버 오류」).
+ */
+export const AI_RATE_LIMITED = 'AI_RATE_LIMITED';
+export const AI_REQUEST_FAILED = 'AI_REQUEST_FAILED';
+
+function aiRequestError(res: Response): Error {
+  return new Error(res.status === 429 ? AI_RATE_LIMITED : AI_REQUEST_FAILED);
+}
+
 export type ParsedEntry = {
   type: CashbookEntryType;
   amount: number;
@@ -78,10 +89,7 @@ export async function parseEntriesWithSuggestions(
     }),
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error ?? 'AI 파싱에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   const { entries, imageKindMismatch, suggestedCategories } = (await res.json()) as {
     entries: ParsedEntry[];
@@ -119,10 +127,7 @@ export async function suggestPhotoTags(
     body: JSON.stringify({ imageBase64, existingTags }),
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error ?? '태그 제안에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   return res.json();
 }
@@ -171,10 +176,7 @@ export async function predictCashflow(params: PredictCashflowParams): Promise<Ll
     body: JSON.stringify(params),
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error ?? 'AI 예측에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   const { predictions } = (await res.json()) as { predictions: LlmPrediction[] };
   return predictions;
@@ -183,7 +185,7 @@ export async function predictCashflow(params: PredictCashflowParams): Promise<Ll
 /** `data: {"text"}` SSE 응답을 텍스트 청크로 풀어낸다. `[DONE]`에서 끝난다. */
 async function* readSseText(res: Response): AsyncGenerator<string> {
   const reader = res.body?.getReader();
-  if (!reader) throw new Error('스트리밍을 시작할 수 없습니다');
+  if (!reader) throw new Error(AI_REQUEST_FAILED);
 
   const decoder = new TextDecoder();
   let buffer = '';
@@ -221,10 +223,7 @@ export async function analyzeSpending(
     body: JSON.stringify(params),
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error ?? '지출 분석에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   for await (const text of readSseText(res)) onChunk(text);
 }
@@ -263,10 +262,7 @@ export async function* streamCategoryAnalysis(
     body: JSON.stringify(params),
   });
 
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.error ?? '카테고리 분석에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   yield* readSseText(res);
 }

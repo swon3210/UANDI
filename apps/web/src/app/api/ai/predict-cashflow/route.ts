@@ -9,6 +9,7 @@ import { getAiPreferences } from '@/lib/ai/preferences-store';
 import { buildPredictionGuidance } from '@/lib/ai/preferences';
 import { formatMoney, toMinorUnits } from '@uandi/cashbook-core';
 import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
+import { getRequestLocale } from '@/lib/ai/request-locale';
 
 // 과거 소비/수입 패턴을 LLM으로 분석해 호라이즌(향후 N개월) 내 "예상되는" 비정기 지출·수입을
 // 추정한다. 결과는 잔액에 반영하지 않고 캘린더에 "AI 예상 내역"으로만 표시한다(읽기 시점 파생).
@@ -51,6 +52,8 @@ const outputSchema = z.object({ predictions: z.array(predictionSchema) });
 export async function POST(req: NextRequest) {
   const authResult = await verifyAuth(req);
   if (authResult instanceof NextResponse) return authResult;
+  // 응답은 사용자가 보고 있는 언어로(docs/10-i18n.md 「AI 응답 언어」)
+  const locale = getRequestLocale(req);
 
   const body = await req.json();
   const parsed = requestSchema.safeParse(body);
@@ -154,7 +157,7 @@ export async function POST(req: NextRequest) {
 - date: 호라이즌(${horizonStart} ~ ${horizonEnd}) 안의 YYYY-MM-DD. 과거에 그 카테고리가 주로 발생한 일자 근처로,
   **주기(매달/격월/분기 등)에 맞는 달에만** 날짜를 배치
 - confidence: 0~1, 반복이 뚜렷할수록 높게(규칙적 반복≈0.8, 들쭉날쭉≈0.4~0.6)
-- reason: 왜 이렇게 예측했는지 **주기를 명시**한 한국어 한 줄
+- reason: 왜 이렇게 예측했는지 **주기를 명시**한 한 줄 (${locale === 'en' ? '영어로' : '한국어로'})
   (예: "최근 5개월 매월 평균 32만원 지출", "3·5·7월 격월로 들어온 상여 → 9월 예상")
 - **이미 정기 발생으로 선언된 카테고리는 제외**(중복 표시 방지): ${allExcluded.join(', ') || '(없음)'}${predictionGuidance}`,
       input: `오늘: ${dayjs().format('YYYY-MM-DD')}

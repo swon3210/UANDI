@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Suspense, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -13,7 +13,7 @@ import { Button, Header, Sheet } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useAddEntries } from '@/hooks/useCashbook';
-import { DEFAULT_CATEGORIES, COLOR_PRESETS } from '@/constants/default-categories';
+import { getDefaultCategories, COLOR_PRESETS } from '@/constants/default-categories';
 import { addCategory, initDefaultCategories } from '@/services/cashbook-categories';
 import { parseEntriesWithSuggestions, type SuggestedCategory } from '@/services/ai';
 import { normalizeCategoryName } from '@/lib/ai/parse-entries-core';
@@ -71,6 +71,8 @@ function dashboardPathForEntries(entries: ConfirmedEntry[]): string {
 
 function ImportPageContent() {
   const t = useTranslations('cashbook.import');
+  // 새 커플 기본 카테고리와 같은 언어판(가져오기 후보·이름 중복 검사)
+  const defaultCategories = getDefaultCategories(useLocale() === 'en' ? 'en' : 'ko');
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromOnboarding = searchParams.get('onboarding') === '1';
@@ -97,7 +99,7 @@ function ImportPageContent() {
   const existing = categories ?? [];
   // 파싱 후보 = 기본 카테고리 + 이미 있는 커플 카테고리 (이름 기준 합집합)
   const candidateNames = Array.from(
-    new Set([...DEFAULT_CATEGORIES.map((c) => c.name), ...existing.map((c) => c.name)])
+    new Set([...defaultCategories.map((c) => c.name), ...existing.map((c) => c.name)])
   );
   const stepNumber = step === 'upload' ? 1 : step === 'categories' ? 2 : 3;
 
@@ -136,8 +138,7 @@ function ImportPageContent() {
   const validateDrafts = (): boolean => {
     const next: Record<number, string> = {};
     const taken = new Set(existing.map((c) => normalizeCategoryName(c.name)));
-    for (const name of DEFAULT_CATEGORIES.map((c) => c.name))
-      taken.add(normalizeCategoryName(name));
+    for (const name of defaultCategories.map((c) => c.name)) taken.add(normalizeCategoryName(name));
     const seen = new Set<string>();
     drafts.forEach((d, i) => {
       if (!d.included) return;
@@ -316,7 +317,7 @@ function ImportPageContent() {
                 {t('categoriesDescription', {
                   entries: rows.length,
                   categories: usedCategories.length + drafts.length,
-                  defaults: DEFAULT_CATEGORIES.length,
+                  defaults: defaultCategories.length,
                 })}
               </p>
             </div>

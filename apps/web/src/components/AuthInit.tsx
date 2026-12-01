@@ -8,10 +8,14 @@ import { WifiOff } from 'lucide-react';
 import { Button, EmptyState } from '@uandi/ui';
 import { onAuthStateChanged, getRedirectSignInResult } from '@/lib/firebase/auth';
 import { setAuthCookie } from '@/lib/auth-cookie';
-import { getLocaleCookie, setLocaleCookie } from '@/lib/locale';
+import { getActiveLocale, getLocaleCookie, setLocaleCookie } from '@/lib/locale';
 import { signUpMethod, trackEvent } from '@/lib/analytics';
 import { userAtom } from '@/stores/auth.store';
-import { createUserDocumentIfAbsent, getOwnUserDocumentWithRetry } from '@/services/user';
+import {
+  createUserDocumentIfAbsent,
+  getOwnUserDocumentWithRetry,
+  updateUserDocument,
+} from '@/services/user';
 import type { User } from '@/types';
 
 // Firebase onAuthStateChanged를 구독하고 userAtom을 업데이트하는 초기화 컴포넌트.
@@ -79,6 +83,12 @@ export function AuthInit() {
       if (userDoc.locale && userDoc.locale !== getLocaleCookie()) {
         setLocaleCookie(userDoc.locale);
         router.refresh();
+      } else if (!userDoc.locale) {
+        // 언어를 고른 적 없는 계정은 지금 보고 있는 언어(기기 언어 자동 감지 포함)를 남겨
+        // 푸시 알림(Cloud Functions)이 같은 언어로 가게 한다. 화면은 이미 이 언어라 다시 그리지 않는다.
+        void updateUserDocument(firebaseUser.uid, { locale: getActiveLocale() }).catch((e) =>
+          console.warn('[AuthInit] users.locale backfill failed:', e)
+        );
       }
     });
 

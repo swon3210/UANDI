@@ -5,5 +5,6 @@ export {
   RECURRENCE_SUBGROUPS,
   recurrenceSubGroupFor,
   DEFAULT_CATEGORIES,
+  getDefaultCategories,
   COLOR_PRESETS,
 } from '@uandi/cashbook-core';

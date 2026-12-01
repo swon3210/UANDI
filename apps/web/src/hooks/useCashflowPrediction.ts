@@ -11,6 +11,7 @@ import { useCashbookCategories } from './useCashbookCategories';
 import { useSsrSafeLocalStorage } from './useSsrSafeLocalStorage';
 import { CASHFLOW_HORIZON_MONTHS } from './useCashflowCalendar';
 import type { LlmPrediction } from '@/utils/cashflow';
+import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 
 /** LLM 예측 입력으로 볼 과거 내역 기간(개월). */
 export const LLM_PREDICTION_LOOKBACK_MONTHS = 6;
@@ -43,6 +44,7 @@ export type CashflowPredictionResult = {
  */
 export function useCashflowPrediction(coupleId: string | null): CashflowPredictionResult {
   const t = useTranslations('cashbook.cashflow');
+  const aiErrorMessage = useAiErrorMessage();
   const from = useMemo(() => dayjs().startOf('day'), []);
   const horizonEnd = useMemo(() => from.add(CASHFLOW_HORIZON_MONTHS, 'month').endOf('day'), [from]);
   const pastFrom = useMemo(
@@ -82,7 +84,7 @@ export function useCashflowPrediction(coupleId: string | null): CashflowPredicti
       setStored({ predictions, ranAt: new Date().toISOString() });
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : t('predictFailed'));
+      toast.error(aiErrorMessage(err, t('predictFailed')));
     },
   });
 
