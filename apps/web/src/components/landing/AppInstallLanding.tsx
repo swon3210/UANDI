@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { AppleLogo, GooglePlayLogo } from '@phosphor-icons/react';
 import { Mail } from 'lucide-react';
 import { Button, cn } from '@uandi/ui';
@@ -25,6 +26,8 @@ export function AppInstallLanding({
   fromInvite = false,
   className,
 }: AppInstallLandingProps) {
+  const t = useTranslations('landing');
+  const br = { br: () => <br /> };
   return (
     <div
       data-testid="app-install-landing"
@@ -39,9 +42,9 @@ export function AppInstallLanding({
             <Mail size={18} aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">초대 링크로 들어왔어요</p>
+            <p className="text-sm font-semibold text-foreground">{t('getApp.inviteTitle')}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              앱을 설치한 뒤 받은 초대 링크를 다시 누르면 짝꿍과 연결돼요
+              {t('getApp.inviteDescription')}
             </p>
           </div>
         </div>
@@ -49,7 +52,7 @@ export function AppInstallLanding({
 
       <Image
         src={mascotSplash}
-        alt="둘이 함께 가계부를 쓰는 말랑 마스코트"
+        alt={t('mascotAlt')}
         priority
         sizes="200px"
         draggable={false}
@@ -57,13 +60,10 @@ export function AppInstallLanding({
       />
 
       <h1 className="mt-5 text-center text-2xl font-bold leading-tight text-foreground">
-        말랑 가계부는
-        <br />
-        앱에서 만나요
+        {t.rich('getApp.headline', br)}
       </h1>
       <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
-        둘의 가계부를 안전하게 지키기 위해
-        <br />웹 브라우저에서는 로그인할 수 없어요
+        {t.rich('getApp.description', br)}
       </p>
 
       <div className="mt-8 flex w-full flex-col gap-3">
@@ -75,7 +75,7 @@ export function AppInstallLanding({
             rel="noopener noreferrer"
           >
             <GooglePlayLogo weight="fill" aria-hidden />
-            Google Play에서 받기
+            {t('getApp.playStore')}
           </a>
         </Button>
         <Button asChild size="lg" className="w-full bg-black text-white hover:bg-black/90">
@@ -86,18 +86,18 @@ export function AppInstallLanding({
             rel="noopener noreferrer"
           >
             <AppleLogo weight="fill" aria-hidden />
-            App Store에서 받기
+            {t('getApp.appStore')}
           </a>
         </Button>
       </div>
 
       <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground">
         <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
-          개인정보처리방침
+          {t('privacyPolicy')}
         </Link>
         {' · '}
         <Link href="/support" className="underline underline-offset-2 hover:text-foreground">
-          고객 지원
+          {t('getApp.support')}
         </Link>
       </p>
     </div>

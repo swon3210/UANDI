@@ -90,11 +90,7 @@ export function SourceForm({
   });
 
   return (
-    <SheetContent
-      side="bottom"
-      data-testid="source-form"
-      className="rounded-t-[20px] max-h-[90vh]"
-    >
+    <SheetContent side="bottom" data-testid="source-form" className="rounded-t-[20px] max-h-[90vh]">
       <SheetHeader>
         <SheetTitle>{isEdit ? '소스 수정' : '소스 추가'}</SheetTitle>
         <SheetDescription className="sr-only">

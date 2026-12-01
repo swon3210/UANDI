@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { useAtomValue } from 'jotai';
 import { toast } from 'sonner';
@@ -14,13 +15,14 @@ import { NotificationSettingsForm } from '@/components/cashbook/NotificationSett
 import { MascotLoader } from '@/components/MascotLoader';
 import { BackButton } from '@/components/shell/BackButton';
 
-function reportFcmResult(result: FcmEnableState) {
+type NotiT = ReturnType<typeof useTranslations<'cashbook.notifications'>>;
+function reportFcmResult(result: FcmEnableState, t: NotiT) {
   if (result === 'denied') {
-    toast.error('브라우저 알림 권한이 거부되어 푸시 알림을 받을 수 없어요.');
+    toast.error(t('denied'));
   } else if (result === 'unsupported') {
-    toast.error('이 브라우저에서는 푸시 알림을 지원하지 않아요.');
+    toast.error(t('unsupported'));
   } else if (result === 'error') {
-    toast.error('푸시 알림 등록에 실패했어요. 잠시 후 다시 시도해주세요.');
+    toast.error(t('registerFailed'));
   }
 }
 
@@ -46,6 +48,7 @@ const DEFAULT_VALUES = {
 };
 
 export default function NotificationSettingsPage() {
+  const t = useTranslations('cashbook.notifications');
   const user = useAtomValue(userAtom);
   const uid = user?.uid ?? null;
   const coupleId = user?.coupleId ?? '';
@@ -102,7 +105,7 @@ export default function NotificationSettingsPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header
-        title="알림 설정"
+        title={t('title')}
         data-testid="notification-settings-header"
         leftSlot={<BackButton fallbackHref="/inner/cashbook/settings" />}
       />
@@ -124,7 +127,7 @@ export default function NotificationSettingsPage() {
                 onSuccess: async () => {
                   if (data.budgetWarning.enabled || data.recordReminder.enabled) {
                     const result = await enableFcm();
-                    reportFcmResult(result);
+                    reportFcmResult(result, t);
                   }
                 },
               }

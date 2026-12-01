@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useSetAtom } from 'jotai';
 import { WifiOff } from 'lucide-react';
 import { Button, EmptyState } from '@uandi/ui';
 import { onAuthStateChanged, getRedirectSignInResult } from '@/lib/firebase/auth';
 import { setAuthCookie } from '@/lib/auth-cookie';
+import { getLocaleCookie, setLocaleCookie } from '@/lib/locale';
 import { signUpMethod, trackEvent } from '@/lib/analytics';
 import { userAtom } from '@/stores/auth.store';
 import { createUserDocumentIfAbsent, getOwnUserDocumentWithRetry } from '@/services/user';
@@ -15,6 +18,8 @@ import type { User } from '@/types';
 // layout.tsx > Providers > AuthInit 순서로 마운트됩니다.
 export function AuthInit() {
   const setUser = useSetAtom(userAtom);
+  const router = useRouter();
+  const t = useTranslations('common.loadFailed');
   // 내 users 문서를 끝내 못 읽었을 때 — 신규 가입으로 착각해 문서를 만들지 않고 재시도 화면을 띄운다
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -68,10 +73,17 @@ export function AuthInit() {
       setLoadFailed(false);
       setAuthCookie(userDoc.coupleId !== null ? 'with_couple' : 'no_couple');
       setUser(userDoc);
+
+      // 설정에서 고른 언어(users.locale)가 이 기기의 쿠키와 다르면(새 기기·쿠키 삭제) 쿠키를 맞추고
+      // 서버 컴포넌트를 다시 렌더해 메시지·<html lang> 을 갱신한다. 쿠키 값이 우선이 아니라 문서 값이 우선.
+      if (userDoc.locale && userDoc.locale !== getLocaleCookie()) {
+        setLocaleCookie(userDoc.locale);
+        router.refresh();
+      }
     });
 
     return () => unsubscribe();
-  }, [setUser]);
+  }, [setUser, router]);
 
   if (!loadFailed) return null;
 
@@ -82,11 +94,11 @@ export function AuthInit() {
     >
       <EmptyState
         icon={<WifiOff />}
-        title="계정 정보를 불러오지 못했어요"
-        description="네트워크 연결을 확인한 뒤 다시 시도해 주세요"
+        title={t('title')}
+        description={t('description')}
         action={
           <Button data-testid="auth-load-error-retry" onClick={() => window.location.reload()}>
-            다시 시도
+            {t('retry')}
           </Button>
         }
       />

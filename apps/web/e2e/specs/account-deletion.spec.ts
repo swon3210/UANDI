@@ -8,6 +8,7 @@ import {
   userDocumentExists,
   getCoupleMemberUids,
 } from '../helpers/emulator';
+import { FIRESTORE_DOCUMENTS } from '../helpers/emulator-hosts';
 
 // 회원탈퇴는 서버 API(/api/account/delete, Admin SDK)가 처리한다 — docs/04-auth-flow.md 「회원탈퇴 처리」.
 // 클라이언트에서 deleteUser()를 부르면 로그인이 오래된 계정은 재인증(팝업)이 필요한데,
@@ -109,10 +110,9 @@ test.describe('회원탈퇴', () => {
 
     // Firestore에서 사진 데이터가 여전히 존재하는지 확인 (에뮬레이터 REST API)
     // 규칙이 적용된 에뮬레이터라 owner 토큰이 있어야 읽힌다(다른 헬퍼와 동일)
-    const res = await fetch(
-      `http://localhost:8080/v1/projects/uandi-test/databases/(default)/documents/couples/${coupleId}/photos`,
-      { headers: { Authorization: 'Bearer owner' } }
-    );
+    const res = await fetch(`${FIRESTORE_DOCUMENTS}/couples/${coupleId}/photos`, {
+      headers: { Authorization: 'Bearer owner' },
+    });
     const data = (await res.json()) as { documents?: unknown[] };
     expect(data.documents).toBeDefined();
     expect(data.documents!.length).toBeGreaterThan(0);

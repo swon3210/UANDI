@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from 'use-intl';
 import { Cell, Pie, PieChart } from 'recharts';
 import {
   ChartContainer,
@@ -9,6 +10,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '../../components/chart';
+import { formatKrw } from '../../lib/krw-format';
 
 export type PieSlice = {
   name: string;
@@ -33,6 +35,7 @@ const SLICE_COLORS = [
 ];
 
 export function IncomeExpensePieChart({ data, className }: IncomeExpensePieChartProps) {
+  const locale = useLocale();
   const config: ChartConfig = Object.fromEntries(
     data.map((d, i) => [d.name, { label: d.name, color: SLICE_COLORS[i % SLICE_COLORS.length] }])
   );
@@ -49,8 +52,7 @@ export function IncomeExpensePieChart({ data, className }: IncomeExpensePieChart
             <ChartTooltipContent
               formatter={(value, name) => (
                 <span className="font-mono tabular-nums">
-                  {String(name)}{' '}
-                  {typeof value === 'number' ? Math.round(value).toLocaleString() : value}원
+                  {String(name)} {typeof value === 'number' ? formatKrw(value, locale) : value}
                 </span>
               )}
             />

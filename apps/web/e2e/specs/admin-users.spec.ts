@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import { createTestUser, seedCashbookEntry, seedUserDocument } from '../helpers/emulator';
+import { FIRESTORE_DOCUMENTS } from '../helpers/emulator-hosts';
 
 // .env.test 의 ADMIN_EMAILS 에 등록된 계정
 const ADMIN_EMAIL = 'admin@test.com';
@@ -46,10 +47,9 @@ test.describe('어드민 사용자 현황 (/admin)', () => {
     // 앱을 연 플랫폼 기록(ClientPlatformTracker)이 저장된 뒤에 어드민 데이터를 읽는다
     await expect
       .poll(async () => {
-        const res = await fetch(
-          `http://localhost:8080/v1/projects/uandi-test/databases/(default)/documents/users/${adminUid}`,
-          { headers: { Authorization: 'Bearer owner' } }
-        );
+        const res = await fetch(`${FIRESTORE_DOCUMENTS}/users/${adminUid}`, {
+          headers: { Authorization: 'Bearer owner' },
+        });
         const json = await res.json();
         return Object.keys(json.fields?.clientPlatforms?.mapValue?.fields ?? {});
       })

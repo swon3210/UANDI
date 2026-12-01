@@ -1,4 +1,7 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { ExternalLink } from 'lucide-react';
 import { Badge } from '../../components/badge';
 
@@ -23,6 +26,7 @@ export function LinkPostCard({
   timeLabel,
   actionSlot,
 }: LinkPostCardProps) {
+  const t = useTranslations('ui.community');
   return (
     <article
       data-testid="community-post-card"
@@ -52,7 +56,7 @@ export function LinkPostCard({
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
         >
-          원문 보기 <ExternalLink size={12} />
+          {t('viewOriginal')} <ExternalLink size={12} />
         </a>
       </div>
     </article>

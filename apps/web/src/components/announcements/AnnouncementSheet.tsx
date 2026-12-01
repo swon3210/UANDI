@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   Button,
   Separator,
@@ -29,6 +30,7 @@ export function AnnouncementSheet({
   onLinkClick,
   onSeeAll,
 }: AnnouncementSheetProps) {
+  const t = useTranslations('announcements.sheet');
   const confirmRef = useRef<HTMLButtonElement>(null);
   const visible = announcements.slice(0, ANNOUNCEMENT_SHEET_MAX);
   const hasMore = announcements.length > ANNOUNCEMENT_SHEET_MAX;
@@ -45,10 +47,8 @@ export function AnnouncementSheet({
       }}
     >
       <SheetHeader>
-        <SheetTitle>새 소식</SheetTitle>
-        <SheetDescription className="sr-only">
-          말랑 가계부에 새로 바뀐 점을 알려 드려요
-        </SheetDescription>
+        <SheetTitle>{t('title')}</SheetTitle>
+        <SheetDescription className="sr-only">{t('description')}</SheetDescription>
       </SheetHeader>
 
       <div className="-mx-6 flex-1 overflow-y-auto px-6 py-2">
@@ -66,7 +66,7 @@ export function AnnouncementSheet({
             data-testid="announcement-see-all"
             onClick={onSeeAll}
           >
-            지난 공지 모두 보기
+            {t('seeAll')}
           </Button>
         ) : null}
       </div>
@@ -78,7 +78,7 @@ export function AnnouncementSheet({
           data-testid="announcement-confirm"
           onClick={onConfirm}
         >
-          확인
+          {t('confirm')}
         </Button>
       </SheetFooter>
     </SheetContent>

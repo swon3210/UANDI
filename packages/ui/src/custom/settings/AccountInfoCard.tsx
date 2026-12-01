@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslations } from 'use-intl';
 import { Mail, KeyRound } from 'lucide-react';
 import { Badge } from '../../components/badge';
 
@@ -19,6 +22,7 @@ const PROVIDER_LABEL: Record<AccountSignInProvider, string> = {
  * 프레젠테이션 전용. 로그아웃·회원탈퇴 같은 동작은 페이지가 붙인다.
  */
 export function AccountInfoCard({ email, provider }: AccountInfoCardProps) {
+  const t = useTranslations('ui.account');
   return (
     <dl
       className="divide-y divide-border rounded-xl border border-border bg-card"
@@ -26,7 +30,7 @@ export function AccountInfoCard({ email, provider }: AccountInfoCardProps) {
     >
       <div className="flex items-center gap-3 p-4">
         <Mail size={18} className="shrink-0 text-muted-foreground" aria-hidden />
-        <dt className="w-20 shrink-0 text-sm text-muted-foreground">이메일</dt>
+        <dt className="w-20 shrink-0 text-sm text-muted-foreground">{t('email')}</dt>
         <dd
           className="min-w-0 flex-1 truncate text-right text-sm font-medium"
           data-testid="account-email"
@@ -37,10 +41,10 @@ export function AccountInfoCard({ email, provider }: AccountInfoCardProps) {
       {provider ? (
         <div className="flex items-center gap-3 p-4">
           <KeyRound size={18} className="shrink-0 text-muted-foreground" aria-hidden />
-          <dt className="w-20 shrink-0 text-sm text-muted-foreground">로그인 수단</dt>
+          <dt className="w-20 shrink-0 text-sm text-muted-foreground">{t('provider')}</dt>
           <dd className="flex flex-1 justify-end">
             <Badge variant="secondary" data-testid="account-provider">
-              {PROVIDER_LABEL[provider]} 계정
+              {t('providerAccount', { provider: PROVIDER_LABEL[provider] })}
             </Badge>
           </dd>
         </div>

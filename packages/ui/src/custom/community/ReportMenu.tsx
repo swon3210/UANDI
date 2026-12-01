@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslations } from 'use-intl';
 import { MoreHorizontal } from 'lucide-react';
 import { Button } from '../../components/button';
 import {
@@ -23,25 +26,22 @@ export type ReportMenuProps = {
  * 콜백이 모두 비어 있으면 트리거는 렌더되지 않는다.
  */
 export function ReportMenu({ onEdit, onDelete, onReport }: ReportMenuProps) {
+  const t = useTranslations('ui.community.menu');
   if (!onEdit && !onDelete && !onReport) return null;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="액션 메뉴" className="h-8 w-8">
+        <Button variant="ghost" size="icon" aria-label={t('label')} className="h-8 w-8">
           <MoreHorizontal size={18} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {onReport ? (
-          <DropdownMenuItem onSelect={onReport}>신고하기</DropdownMenuItem>
-        ) : null}
-        {onEdit ? (
-          <DropdownMenuItem onSelect={onEdit}>수정하기</DropdownMenuItem>
-        ) : null}
+        {onReport ? <DropdownMenuItem onSelect={onReport}>{t('report')}</DropdownMenuItem> : null}
+        {onEdit ? <DropdownMenuItem onSelect={onEdit}>{t('edit')}</DropdownMenuItem> : null}
         {onDelete ? (
           <DropdownMenuItem onSelect={onDelete} className="text-destructive">
-            삭제하기
+            {t('delete')}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

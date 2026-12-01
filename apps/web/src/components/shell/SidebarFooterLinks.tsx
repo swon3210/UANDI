@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Megaphone, MessageSquareText } from 'lucide-react';
 
 const LINK_CLASS =
@@ -15,6 +16,7 @@ type SidebarFooterLinksProps = {
  * (docs/pages/09-announcements.md, docs/pages/07-feedback.md)
  */
 export function SidebarFooterLinks({ onNavigate }: SidebarFooterLinksProps) {
+  const t = useTranslations('shell.footer');
   return (
     <div className="space-y-1">
       <Link
@@ -24,7 +26,7 @@ export function SidebarFooterLinks({ onNavigate }: SidebarFooterLinksProps) {
         className={LINK_CLASS}
       >
         <Megaphone size={16} aria-hidden />
-        공지사항
+        {t('announcements')}
       </Link>
       <Link
         href="/settings/feedback"
@@ -33,7 +35,7 @@ export function SidebarFooterLinks({ onNavigate }: SidebarFooterLinksProps) {
         className={LINK_CLASS}
       >
         <MessageSquareText size={16} aria-hidden />
-        의견 보내기
+        {t('feedback')}
       </Link>
     </div>
   );

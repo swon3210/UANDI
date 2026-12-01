@@ -1,0 +1,264 @@
+{
+  "close": "Close",
+  "loading": "Loading",
+  "sidebar": {
+    "title": "Menu",
+    "description": "Navigate between spaces and pages",
+    "nav": "Main menu"
+  },
+  "onboarding": {
+    "connectedTitle": "You're connected with {name}!",
+    "connectedDescription": "Now you can fill in the budget together",
+    "start": "Get started",
+    "checkingCode": "Checking the invite code…",
+    "inviteFrom": "Invitation from {name}",
+    "codeConfirmed": "Invite code confirmed",
+    "copied": "Copied",
+    "copyCode": "Copy code",
+    "shareLink": "Share link",
+    "expires": "The code expires in 48 hours",
+    "waiting": "We'll let you know here as soon as your partner joins",
+    "startAlone": "Start on my own",
+    "startHint": "Your partner can join later"
+  },
+  "avatar": {
+    "change": "Change photo",
+    "add": "Add photo",
+    "remove": "Remove",
+    "uploading": "Uploading... {progress}%"
+  },
+  "aiPrefs": {
+    "tone": {
+      "legend": "Tone",
+      "friendly": {
+        "label": "Friendly",
+        "description": "Warm and encouraging"
+      },
+      "concise": {
+        "label": "Concise",
+        "description": "Just the essentials, short and plain"
+      },
+      "strict": {
+        "label": "Strict",
+        "description": "Cool-headed, focused on problems"
+      }
+    },
+    "focus": {
+      "legend": "Analysis focus",
+      "saving": {
+        "label": "Saving first",
+        "description": "Spending you could cut comes first"
+      },
+      "investment": {
+        "label": "Building assets",
+        "description": "Room to save and invest comes first"
+      },
+      "balanced": {
+        "label": "Balanced",
+        "description": "Income and spending evenly"
+      }
+    },
+    "length": {
+      "legend": "Length",
+      "short": {
+        "label": "Short",
+        "description": "Key points in 3–4 lines"
+      },
+      "normal": {
+        "label": "Normal",
+        "description": "Default length"
+      },
+      "detailed": {
+        "label": "Detailed",
+        "description": "Reasoning for every item"
+      }
+    },
+    "stance": {
+      "legend": "Forecast stance",
+      "conservative": {
+        "label": "Conservative",
+        "description": "Fewer predictions, lower confidence"
+      },
+      "standard": {
+        "label": "Standard",
+        "description": "Follow your usual pattern"
+      },
+      "aggressive": {
+        "label": "Aggressive",
+        "description": "More predictions, higher confidence"
+      }
+    },
+    "analyze": {
+      "title": "Spending analysis",
+      "description": "Adjust the tone and direction of the monthly spending report to suit you two."
+    },
+    "predict": {
+      "title": "Cash flow forecast",
+      "description": "Tune how the calendar's 'AI expected entries' are estimated.",
+      "excludeLegend": "Categories to leave out of forecasts",
+      "noCategories": "No categories yet.",
+      "excludeHint": "Selected categories won't appear in the forecast list."
+    },
+    "parse": {
+      "title": "Transaction parsing",
+      "description": "Apply your own rules first when receipts and statements are auto-categorized.",
+      "rulesLegend": "Merchant/keyword → category",
+      "needCategories": "Create budget categories first to add rules.",
+      "matchPlaceholder": "e.g. Starbucks",
+      "categoryPlaceholder": "Category",
+      "removeRule": "Remove rule",
+      "addRule": "Add rule",
+      "maxRules": "You can add up to {max} rules.",
+      "transferLegend": "Keywords that mean a transfer",
+      "transferHint": "Account transactions containing these keywords are marked as transfers, not spending, and flagged for review.",
+      "transferPlaceholder": "e.g. John Doe, Venmo",
+      "add": "Add",
+      "removeKeyword": "Remove {keyword}"
+    }
+  },
+  "assets": {
+    "buckets": {
+      "savings": "Savings",
+      "stocks": "Stocks",
+      "realEstate": "Real estate",
+      "crypto": "Crypto",
+      "forex": "Foreign currency"
+    },
+    "ratioAria": "{label} ratio",
+    "total": "Total",
+    "totalWarning": "You can save once everything adds up to 100%.",
+    "save": "Save",
+    "saving": "Saving…",
+    "yearTick": "Y{year}",
+    "yearsLater": "In {year, plural, one {# year} other {# years}}"
+  },
+  "community": {
+    "composer": {
+      "createTitle": "New post",
+      "editTitle": "Edit post",
+      "createDescription": "Share a post with the newlywed community",
+      "editDescription": "Edit the post you shared with the community",
+      "bodyLabel": "Body",
+      "placeholder": "What's been happening?",
+      "bodyRequired": "Please write something",
+      "bodyTooLong": "Posts can be up to {max} characters",
+      "imageOnly": "Only image files can be attached",
+      "imageTooLarge": "Images must be 5MB or smaller",
+      "removeImage": "Remove image",
+      "addImage": "Add image",
+      "submit": "Post",
+      "submitting": "Posting...",
+      "update": "Save changes",
+      "updating": "Saving..."
+    },
+    "report": {
+      "title": "Report this post?",
+      "description": "An admin will review it and hide it if it is inappropriate. Reports are anonymous.",
+      "reasons": {
+        "spam": "Spam",
+        "inappropriate": "Inappropriate",
+        "copyright": "Copyright",
+        "other": "Other"
+      },
+      "submit": "Report",
+      "submitting": "Submitting...",
+      "cancel": "Cancel"
+    },
+    "menu": {
+      "label": "Actions",
+      "report": "Report",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "viewOriginal": "View original"
+  },
+  "feedback": {
+    "typeLabel": "What is it about?",
+    "types": {
+      "bug": "Bug",
+      "idea": "Idea",
+      "other": "Other"
+    },
+    "typeRequired": "Please choose a type",
+    "contentLabel": "Details",
+    "contentTooShort": "Please write at least {min} characters",
+    "contentTooLong": "You can write up to {max} characters",
+    "emailInvalid": "Please check the email address",
+    "bugPlaceholder": "Tell us which screen you were on, what you did, and what happened",
+    "placeholder": "Write anything you like",
+    "emailLabel": "Email for our reply (optional)",
+    "emailPlaceholder": "Leave it empty if you don't need a reply",
+    "screenshotLabel": "Screenshot (optional)",
+    "screenshotAlt": "Attached screenshot",
+    "screenshotRemove": "Remove screenshot",
+    "screenshotAdd": "Add screenshot",
+    "imageOnly": "Only image files can be attached",
+    "imageTooLarge": "Images must be {max}MB or smaller",
+    "deviceInfo": "The app version, device info and the screen you were just on are sent along. Your budget data isn't sent.",
+    "submit": "Send",
+    "submitting": "Sending…",
+    "notice": {
+      "aria": "When to expect a reply",
+      "imageAlt": "Malang thinking",
+      "title": "We reply on weekends",
+      "description": "We usually answer questions and handle suggestions and bugs on weekends. It may take a little while, but we read and reply to every message."
+    }
+  },
+  "account": {
+    "email": "Email",
+    "provider": "Sign-in method",
+    "providerAccount": "{provider} account"
+  },
+  "couple": {
+    "editMessageAria": "Edit your message",
+    "mascotAlt": "{name} mascot",
+    "ourCouple": "Our couple",
+    "inviteTitle": "Get started with your partner",
+    "inviteDescription": "Invite your partner to see each other's status and share messages",
+    "inviteButton": "Invite your partner",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Seen {time}",
+    "newMessage": "New message",
+    "partnerEmpty": "No message yet",
+    "tapToEdit": "Tap to edit your message",
+    "myEmpty": "Leave a message",
+    "composer": {
+      "title": "A message for {name} 🐹",
+      "description": "Leave a message that shows on your partner's screen",
+      "label": "Message",
+      "placeholder": "e.g. Thanks for today ❤️",
+      "submit": "Leave message",
+      "submitting": "Saving...",
+      "presets": {
+        "thanks": "Thanks for today ❤️",
+        "love": "Love you",
+        "sleep": "Heading to bed~",
+        "miss": "Miss you",
+        "cheer": "You've got this!"
+      }
+    }
+  },
+  "nudge": {
+    "title": "Ask {name} to log entries 🐹",
+    "description": "Nudge your partner to log entries in the budget",
+    "custom": "Write your own",
+    "placeholder": "e.g. Please log yesterday's date",
+    "submit": "Nudge",
+    "submitting": "Sending...",
+    "presets": {
+      "today": "Please log what you spent today",
+      "week": "Let's tidy up this week's budget",
+      "card": "Please log the card payments"
+    }
+  },
+  "charts": {
+    "cumulative": "Cumulative spending",
+    "cumulativeValue": "Cumulative spending {amount}",
+    "dayTick": "{day}",
+    "dayLabel": "Day {day}",
+    "budgetLine": "Budget {amount}",
+    "budget": "Budget",
+    "actual": "Actual"
+  }
+}

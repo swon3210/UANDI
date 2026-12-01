@@ -1,0 +1,19 @@
+{
+  "kinds": {
+    "new": "New",
+    "changed": "Changed",
+    "fixed": "Fixed",
+    "ended": "Ended"
+  },
+  "sheet": {
+    "title": "What's new",
+    "description": "Here's what changed in Malang Budget",
+    "seeAll": "See all past announcements",
+    "confirm": "OK"
+  },
+  "page": {
+    "title": "Announcements",
+    "emptyTitle": "No announcements yet",
+    "emptyDescription": "We'll post here when there's something you need to know."
+  }
+}

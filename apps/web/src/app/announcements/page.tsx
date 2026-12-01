@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Megaphone } from 'lucide-react';
 import { EmptyState, Header } from '@uandi/ui';
 import { AnnouncementItem } from '@/components/announcements/AnnouncementItem';
@@ -21,6 +22,7 @@ export default function AnnouncementsPage() {
 }
 
 function AnnouncementsContent() {
+  const t = useTranslations('announcements.page');
   const router = useRouter();
   // 공지 푸시로 들어왔으면 ←는 보던 화면이 아니라 항상 대시보드(docs/pages/10-announcement-push.md)
   const fromPush = useSearchParams().get('from') === 'push';
@@ -42,7 +44,7 @@ function AnnouncementsContent() {
   return (
     <div className="flex min-h-screen flex-col" data-testid="announcements-page">
       <Header
-        title="공지사항"
+        title={t('title')}
         data-testid="announcements-header"
         leftSlot={<BackButton alwaysFallback={fromPush} />}
       />
@@ -50,8 +52,8 @@ function AnnouncementsContent() {
         {ANNOUNCEMENTS.length === 0 ? (
           <EmptyState
             icon={<Megaphone size={40} />}
-            title="아직 공지가 없어요"
-            description="꼭 알려 드릴 소식이 생기면 여기에 남길게요."
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
           />
         ) : (
           <div className="space-y-3">

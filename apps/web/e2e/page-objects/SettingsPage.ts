@@ -8,6 +8,8 @@ export class SettingsPage {
   readonly profileEmail: Locator;
   readonly accountLink: Locator;
   readonly deleteAccountButton: Locator;
+  readonly languageRow: Locator;
+  readonly languageSelect: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -17,6 +19,8 @@ export class SettingsPage {
     this.profileEmail = page.getByTestId('settings-profile-email');
     this.accountLink = page.getByTestId('settings-account');
     this.deleteAccountButton = page.getByTestId('delete-account-button');
+    this.languageRow = page.getByTestId('settings-language');
+    this.languageSelect = page.getByTestId('settings-language-select');
   }
 
   async goto() {
@@ -26,6 +30,12 @@ export class SettingsPage {
   /** 프로필 편집 페이지(이름·사진) */
   async gotoProfile() {
     await this.page.goto('/settings/profile');
+  }
+
+  /** 언어 셀렉트를 열고 로케일 옵션을 고른다 */
+  async selectLanguage(locale: 'ko' | 'en') {
+    await this.languageSelect.click();
+    await this.page.getByTestId(`settings-language-option-${locale}`).click();
   }
 
   /** 계정 관리 페이지(로그아웃·회원탈퇴) */
