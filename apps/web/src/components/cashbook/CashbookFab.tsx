@@ -9,7 +9,7 @@ import { isChromelessRoute } from '@/components/shell/chromeless-routes';
 /**
  * 가계부 전역 플로팅 추가 버튼.
  * 누르면 전역 QuickAddBridge가 듣는 `uandi:quick-add` 이벤트를 보내
- * "빠른 추가"(AI 파싱 + 수동 입력) 시트를 연다. 추가 진입점을 한 곳으로 통일한다.
+ * 말랑이 대화 페이지(대화로 추가 + 수동 입력)로 간다. 추가 진입점을 한 곳으로 통일한다.
  *
  * 네이티브 앱의 플로팅 버블은 앱이 백그라운드일 때만(다른 앱 위에) 뜨고,
  * 포그라운드(웹뷰 화면)에서는 추가 버튼이 없다. 따라서 웹 FAB는 네이티브에서도

@@ -65,7 +65,7 @@ test.describe('푸시 딥링크 빠른 입력 (quickAdd)', () => {
 });
 
 test.describe('가계부 전역 FAB', () => {
-  test('내역 페이지에서 FAB를 누르면 빠른 추가 시트가 열린다', async ({ authedContext }) => {
+  test('내역 페이지에서 FAB를 누르면 말랑이 대화 페이지로 간다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
 
@@ -76,7 +76,10 @@ test.describe('가계부 전역 FAB', () => {
     await expect(fab).toBeVisible();
     await fab.click();
 
-    await expect(page.getByTestId('quick-add-sheet')).toBeVisible();
+    await page.waitForURL(/\/inner\/cashbook\/assistant/);
+    await expect(page.getByTestId('assistant-page')).toBeVisible();
+    // 대화 페이지는 풀스크린이라 FAB가 없다
+    await expect(page.getByTestId('cashbook-fab')).toHaveCount(0);
   });
 
   test('대시보드 등 다른 가계부 화면에서도 FAB가 보인다', async ({ authedContext }) => {

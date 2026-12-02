@@ -19,7 +19,7 @@ import { getClientPlatform } from '@/lib/native';
  *   파라미터는 아래 타입에 정의한 enum·개수만 허용한다.
  */
 
-export type EntriesAddedSource = 'history' | 'quick_add' | 'bubble' | 'import';
+export type EntriesAddedSource = 'history' | 'bubble' | 'import' | 'assistant';
 
 type AnalyticsEvents = {
   sign_up: { method: 'google' | 'apple' | 'other' };

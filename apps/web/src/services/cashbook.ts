@@ -4,6 +4,7 @@ import {
   getLatestEntryDate as _getLatestEntryDate,
   addEntry as _addEntry,
   addEntries as _addEntries,
+  addEntriesReturningIds as _addEntriesReturningIds,
   updateEntry as _updateEntry,
   deleteEntry as _deleteEntry,
   countEntriesByCategory as _countEntriesByCategory,
@@ -96,15 +97,15 @@ export async function addEntries(coupleId: string, entries: NewCashbookEntry[]):
 /**
  * 내역 초안을 검증한 뒤 한 번에 저장한다. 하나라도 형식이 틀리면 아무것도 저장하지 않고 던진다.
  * 사람이 폼으로 확인하지 않은 값(모델이 만든 내역)을 저장할 때 쓴다.
- * @returns 저장한 건수
+ * @returns 저장한 내역의 id (drafts와 같은 순서) — 되돌리기·수정에 쓴다
  */
 export async function addEntryDrafts(
   coupleId: string,
   createdBy: string,
   drafts: EntryDraft[]
-): Promise<number> {
+): Promise<string[]> {
   const entries = drafts.map((draft) => toNewEntry(entryDraftSchema.parse(draft), createdBy));
-  return _addEntries(getDb(), coupleId, entries);
+  return _addEntriesReturningIds(getDb(), coupleId, entries);
 }
 
 /**

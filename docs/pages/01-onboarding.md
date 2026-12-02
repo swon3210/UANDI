@@ -158,7 +158,7 @@
 
 ### 마지막 장 버튼
 
-- **첫 내역 적기** (`data-testid="tour-first-entry"`, primary): 투어를 닫고 `uandi:quick-add` 이벤트를 보내 빠른 추가 시트를 연다.
+- **첫 내역 적기** (`data-testid="tour-first-entry"`, primary): 투어를 닫고 `uandi:quick-add` 이벤트를 보내 말랑이 대화(`/inner/cashbook/assistant`)를 연다.
   - 내역이 이미 있으면(`hasEntries`) 대신 **내역 보기** (`data-testid="tour-view-entries"`) → `/inner/cashbook/history`.
 - **둘러볼게요** (`data-testid="tour-start"`, ghost): 투어만 닫는다.
 - 대시보드는 `getLatestEntryDate`(1건 조회)로 내역 유무를 알아내 투어 컨텍스트(`hasEntries`)로 넘긴다.
@@ -171,7 +171,7 @@
 | 첫 진입             | 대시보드 헤더가 먼저 보이고, 그 뒤 투어가 열린다 (1/3)               |
 | 내역이 있는 첫 진입 | 2장이 "내역이 들어왔어요"로 바뀌고 마지막 장 "내역 보기" → 내역 화면 |
 | 끝까지 넘기기       | 3/3에서 "첫 내역 적기"·"둘러볼게요" 노출, 건너뛰기 숨김              |
-| 첫 내역 적기        | 투어가 닫히고 빠른 추가 시트(`quick-add-sheet`)가 열린다             |
+| 첫 내역 적기        | 투어가 닫히고 말랑이 대화 페이지(`assistant-page`)로 이동한다        |
 | 둘러볼게요          | 투어만 닫히고 재방문 시 자동 노출 안 됨                              |
 | 건너뛰기            | 즉시 닫힘                                                            |
 | 다시 보기           | 프로필 메뉴에서 1/3로 다시 열림                                      |

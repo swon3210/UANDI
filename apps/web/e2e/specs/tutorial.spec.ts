@@ -46,10 +46,11 @@ test.describe('말랑 가계부 온보딩 투어', () => {
       await expect(authedPage.getByTestId('tour-start')).toBeVisible();
       await expect(authedPage.getByTestId('tour-skip')).toHaveCount(0);
 
-      // 첫 내역 적기 → 투어 닫힘 + 빠른 추가 시트
+      // 첫 내역 적기 → 투어 닫힘 + 말랑이 대화 페이지
       await authedPage.getByTestId('tour-first-entry').click();
       await expect(overlay).toBeHidden();
-      await expect(authedPage.getByTestId('quick-add-sheet')).toBeVisible();
+      await authedPage.waitForURL(/\/inner\/cashbook\/assistant/);
+      await expect(authedPage.getByTestId('assistant-page')).toBeVisible();
     });
 
     test('짝꿍이 아직 없으면(먼저 시작하기) 1장이 초대 안내 문구로 바뀐다', async ({

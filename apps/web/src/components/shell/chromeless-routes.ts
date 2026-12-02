@@ -5,6 +5,8 @@ import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 // 자체 하단 CTA와 겹치므로 숨긴다.
 // (standalone)에 편집 플로우 페이지를 추가/삭제하면 이 목록도 함께 갱신할 것.
 const CHROMELESS_PREFIXES: string[] = [
+  // 말랑이 대화: 하단 입력창이 FAB와 겹치고, FAB의 도착지가 이 화면이다
+  CASHBOOK_ROUTES.assistant,
   CASHBOOK_ROUTES.import,
   CASHBOOK_ROUTES.categories,
   CASHBOOK_ROUTES.settings,

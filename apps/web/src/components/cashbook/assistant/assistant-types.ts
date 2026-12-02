@@ -1,6 +1,7 @@
 import type { CashbookCategoryErrorCode } from '@uandi/cashbook-core';
 import type { CashbookDestination } from '@/lib/cashbook-routes';
 import type { CashbookEntryType, CategoryGroup, CategorySubGroup } from '@/types';
+import type { CategoryDraft } from '@/utils/cashbook-category-draft';
 import type { ParsedEntryCardData } from '../ParsedEntryCard';
 
 /**
@@ -77,12 +78,24 @@ export type CategoryFieldChange = {
   after: string;
 };
 
+/** 카테고리 수정으로 바꾸는 값 (바뀌는 것만) */
+export type CategoryProposalUpdate = {
+  name?: string;
+  description?: string;
+  icon?: string;
+  examples?: string[];
+};
+
 export type CategoryProposalCardData = {
   kind: 'categoryProposal';
   id: string;
   mode: 'add' | 'update';
   /** 수정할 카테고리 id (mode가 update일 때) */
   categoryId?: string;
+  /** 추가할 카테고리의 초안 (mode가 add일 때). 확정하면 이 값으로 만든다 */
+  draft?: CategoryDraft;
+  /** 수정할 값 (mode가 update일 때) */
+  update?: CategoryProposalUpdate;
   /** 추가할 이름, 또는 수정 대상의 지금 이름 */
   name: string;
   icon: string;

@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getComputedMonthlyBudget } from '@/services/monthly-budget';
 import type { CashbookEntry, CashbookCategory, CategoryGroup, MonthlyBudgetItem } from '@/types';
 
-const QUERY_KEY = 'monthlyBudget';
+export const MONTHLY_BUDGET_QUERY_KEY = 'monthlyBudget';
+const QUERY_KEY = MONTHLY_BUDGET_QUERY_KEY;
 
 export function useMonthlyBudget(
   coupleId: string | null,

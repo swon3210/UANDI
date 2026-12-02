@@ -122,7 +122,9 @@ test.describe('받은 콕 찌르기 카드', () => {
     await expect(card).toContainText('카드값 기록 부탁해');
 
     await page.getByTestId('nudge-received-add').click();
-    await expect(page.getByTestId('quick-add-sheet')).toBeVisible();
+    // 기록하러 말랑이 대화 페이지로 간다
+    await page.waitForURL(/\/inner\/cashbook\/assistant/);
+    await expect(page.getByTestId('assistant-page')).toBeVisible();
 
     // 상태가 seen으로 바뀌고 카드는 사라진다
     await expect

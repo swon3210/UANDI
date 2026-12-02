@@ -1718,10 +1718,18 @@ export async function getCoupleMemberUids(coupleId: string): Promise<string[]> {
     .filter((v): v is string => typeof v === 'string');
 }
 
-/** couples/{coupleId}/meta/aiUsage 를 심는다(AI 일일 한도 테스트용). date는 서버와 같은 UTC 날짜. */
-export async function seedAiUsage(coupleId: string, count: number): Promise<void> {
+/**
+ * AI 일일 사용량 문서를 심는다(한도 테스트용). date는 서버와 같은 UTC 날짜.
+ * bucket: 'ai' = meta/aiUsage(기존 AI 기능 + 사진·PDF를 읽는 대화 턴), 'chat' = meta/aiChatUsage(말랑이 대화 턴).
+ */
+export async function seedAiUsage(
+  coupleId: string,
+  count: number,
+  bucket: 'ai' | 'chat' = 'ai'
+): Promise<void> {
+  const docName = bucket === 'chat' ? 'aiChatUsage' : 'aiUsage';
   await fetch(
-    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/aiUsage`,
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/${docName}`,
     {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },

@@ -408,10 +408,10 @@ test.describe('말랑이 대화', () => {
       await expect(page).toHaveURL(/\/inner\/cashbook\/assistant/);
     });
 
-    test('AI 한도를 넘으면 안내와 직접 입력 버튼을 보여 준다', async ({ authedContext }) => {
+    test('대화 한도를 넘으면 안내와 직접 입력 버튼을 보여 준다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
-      await seedAiUsage(coupleId, 9999);
+      await seedAiUsage(coupleId, 9999, 'chat');
       const assistant = new AssistantPage(page);
       await assistant.goto();
 

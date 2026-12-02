@@ -9,6 +9,7 @@ import {
   buildCategoryListSection,
   buildMockParseResponse,
   buildSystemPrompt,
+  mergeSourceKinds,
   normalizeEntryDates,
   parseCategoriesSchema,
   parseOutputSchema,
@@ -72,9 +73,27 @@ describe('parseOutputSchema', () => {
     const parsed = parseOutputSchema.safeParse({
       entries: [],
       imageKindMismatch: null,
+      sourceKind: null,
       suggestedCategories: null,
     });
     assert.equal(parsed.success, true);
+  });
+});
+
+describe('mergeSourceKinds', () => {
+  it('첨부가 없었으면(전부 null) null', () => {
+    assert.equal(mergeSourceKinds([]), null);
+    assert.equal(mergeSourceKinds([null, null]), null);
+  });
+
+  it('한 종류로만 판별됐으면 그 종류, 판별 못 한 첨부는 무시한다', () => {
+    assert.equal(mergeSourceKinds(['card', 'card']), 'card');
+    assert.equal(mergeSourceKinds(['account', null, 'unknown']), 'account');
+  });
+
+  it('카드와 계좌가 섞였거나 아무것도 판별하지 못했으면 unknown', () => {
+    assert.equal(mergeSourceKinds(['card', 'account']), 'unknown');
+    assert.equal(mergeSourceKinds(['unknown']), 'unknown');
   });
 });
 

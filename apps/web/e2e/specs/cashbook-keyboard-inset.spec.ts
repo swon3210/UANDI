@@ -1,27 +1,49 @@
 import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import { seedDefaultCategories } from '../helpers/emulator';
+import { AssistantPage } from '../page-objects/AssistantPage';
 
-test.describe('가상 키보드와 하단 시트', () => {
+const setKeyboardInset = (px: number) =>
+  document.documentElement.style.setProperty('--keyboard-inset', `${px}px`);
+
+test.describe('가상 키보드와 하단 고정 요소', () => {
   test('--keyboard-inset가 커지면 하단 시트가 그만큼 위로 올라온다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
+    const assistant = new AssistantPage(page);
+    await assistant.goto();
+    await assistant.manualEntryButton.click();
 
-    await page.goto('/inner/cashbook/history');
-    await page.waitForSelector('[data-testid="cashbook-header"]');
-    await page.getByTestId('cashbook-fab').click();
-
-    const sheet = page.getByTestId('quick-add-sheet');
+    const sheet = page.getByTestId('entry-form-sheet');
     await expect(sheet).toBeVisible();
 
     // 키보드가 없으면 하단(0px)에 붙어 있다.
-    await page.evaluate(() => document.documentElement.style.setProperty('--keyboard-inset', '0px'));
+    await page.evaluate(setKeyboardInset, 0);
     await expect(sheet).toHaveCSS('bottom', '0px');
 
     // 키보드가 250px 떴다고 가정하면 시트가 그만큼 위로 올라가 입력칸이 가려지지 않는다.
-    await page.evaluate(() =>
-      document.documentElement.style.setProperty('--keyboard-inset', '250px')
-    );
+    await page.evaluate(setKeyboardInset, 250);
     await expect(sheet).toHaveCSS('bottom', '250px');
+  });
+
+  test('--keyboard-inset가 커지면 말랑이 대화의 입력창이 그만큼 위로 올라온다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    const assistant = new AssistantPage(page);
+    await assistant.goto();
+
+    await page.evaluate(setKeyboardInset, 0);
+    const viewportHeight = page.viewportSize()!.height;
+    const bottomOf = async () => {
+      const box = await page.getByTestId('assistant-composer').boundingBox();
+      return box!.y + box!.height;
+    };
+    await expect.poll(bottomOf).toBeLessThanOrEqual(viewportHeight);
+    const before = await bottomOf();
+
+    await page.evaluate(setKeyboardInset, 250);
+    await expect.poll(bottomOf).toBeLessThanOrEqual(before - 249);
   });
 });

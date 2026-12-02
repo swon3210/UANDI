@@ -11,7 +11,8 @@ import {
 } from '@/services/cashbook-categories';
 import type { CashbookCategory, CategoryGroup } from '@/types';
 
-const QUERY_KEY = 'cashbookCategories';
+export const CASHBOOK_CATEGORIES_QUERY_KEY = 'cashbookCategories';
+const QUERY_KEY = CASHBOOK_CATEGORIES_QUERY_KEY;
 
 export function useCashbookCategories(coupleId: string | null) {
   return useQuery({

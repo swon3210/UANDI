@@ -325,6 +325,24 @@ export function sanitizeSuggestedCategories(
 
 export type ImageKind = 'account' | 'card';
 
+/** 모델이 판별한 첨부의 종류. 영수증·그 밖의 사진이거나 판단이 어려우면 unknown. */
+export const SOURCE_KINDS = ['card', 'account', 'unknown'] as const;
+export type SourceKind = (typeof SOURCE_KINDS)[number];
+
+/**
+ * 첨부별 판별 결과를 하나로 합친다. 카드와 계좌가 섞였거나 판별된 것이 없으면 unknown,
+ * 첨부가 없었으면(결과가 전부 null) null.
+ */
+export function mergeSourceKinds(kinds: (SourceKind | null)[]): SourceKind | null {
+  const known = kinds.filter((k): k is SourceKind => k !== null);
+  if (known.length === 0) return null;
+  const hasCard = known.includes('card');
+  const hasAccount = known.includes('account');
+  if (hasCard && !hasAccount) return 'card';
+  if (hasAccount && !hasCard) return 'account';
+  return 'unknown';
+}
+
 // 단일 파싱 entry 스키마. isTransfer는 계좌 내역의 단순 송금 여부(확인 필요 그룹용).
 export const parsedEntrySchema = z.object({
   type: z.enum(['income', 'expense']),
@@ -351,6 +369,8 @@ export type ParseResponse = {
   imageKindMismatch: boolean;
   // allowNewCategories일 때 모델이 제안한 새 카테고리(정리 전). 라우트가 합치고 정리한다.
   suggestedCategories: SuggestedCategory[];
+  // 첨부가 카드 내역인지 계좌 내역인지에 대한 모델의 판별. 첨부가 없으면 null.
+  sourceKind: SourceKind | null;
 };
 
 /**
@@ -368,6 +388,8 @@ export const parseOutputSchema = z.object({
   imageKindMismatch: z.boolean().nullable(),
   // allowNewCategories가 아니면 null. strict 모드라 필드 자체는 항상 존재한다.
   suggestedCategories: z.array(suggestedCategorySchema).nullable(),
+  // 첨부 이미지의 종류. 첨부가 없으면 null.
+  sourceKind: z.enum(SOURCE_KINDS).nullable(),
 });
 
 export type ParseOutput = z.infer<typeof parseOutputSchema>;
@@ -385,6 +407,7 @@ export function fromParseOutput(
     entries: normalizeEntries(entries, currency, today),
     imageKindMismatch: output.imageKindMismatch ?? false,
     suggestedCategories: output.suggestedCategories ?? [],
+    sourceKind: output.sourceKind ?? null,
   };
 }
 
@@ -507,7 +530,8 @@ ${buildCategoryListSection(categories)}
     }
   ],
   "imageKindMismatch": true | false | null,
-  "suggestedCategories": [{ "name": string, "group": "income" | "expense", "subGroup": string, "icon": string }] | null
+  "suggestedCategories": [{ "name": string, "group": "income" | "expense", "subGroup": string, "icon": string }] | null,
+  "sourceKind": "card" | "account" | "unknown" | null
 }
 
 규칙:
@@ -518,7 +542,12 @@ ${buildAmountRules(currency)}
 ${categoryRule}
 - 카테고리를 정하는 우선순위: ① 사용자 지정 분류 규칙(있을 때) ② 과거 내역 기반 분류 힌트(있을 때) ③ 카테고리 설명·예시와 일반적인 판단. 위 순서에서 먼저 맞는 것을 따른다
 - confidence는 파싱 확실도 (영수증이 흐리거나 정보가 불명확할수록 낮게)
-- 영수증 이미지가 가계부 영수증이 아니거나 금액을 전혀 읽을 수 없으면 confidence 0.3 이하로 설정${imageKindSection}${categoryHintsSection}${customRulesSection}`;
+- 영수증 이미지가 가계부 영수증이 아니거나 금액을 전혀 읽을 수 없으면 confidence 0.3 이하로 설정
+- sourceKind: ${
+    hasImages
+      ? '첨부 이미지가 신용/체크카드 사용(승인) 내역이면 "card", 은행 계좌·통장의 입출금 내역이면 "account", 영수증이나 그 밖의 이미지이거나 판단이 어려우면 "unknown"'
+      : '첨부가 없으므로 항상 null'
+  }${imageKindSection}${categoryHintsSection}${customRulesSection}`;
 }
 
 /**
@@ -655,6 +684,7 @@ export function buildMockParseResponse(
 ): {
   entries: ParsedEntry[];
   imageKindMismatch: boolean;
+  sourceKind: SourceKind | null;
   suggestedCategories: SuggestedCategory[] | undefined;
   failedCount: number;
   totalCount: number;
@@ -720,6 +750,8 @@ export function buildMockParseResponse(
     entries,
     // 테스트용 결정적 신호: 카드 분류인데 입력 텍스트에 'mismatch'가 있으면 불일치로 간주.
     imageKindMismatch: imageKind === 'card' && fullText.includes('mismatch'),
+    // 테스트용 결정적 신호: 첨부가 있을 때 텍스트에 '계좌'가 있으면 계좌 내역, 아니면 카드 내역.
+    sourceKind: attachmentsCount === 0 ? null : fullText.includes('계좌') ? 'account' : 'card',
     suggestedCategories: allowNewCategories ? suggested : undefined,
     failedCount,
     totalCount: attachmentsCount,

@@ -1,184 +1,41 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
-import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
-import { PencilLine, Sparkles } from 'lucide-react';
-import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@uandi/ui';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 import { userAtom } from '@/stores/auth.store';
-import { useCashbookCategories } from '@/hooks/useCashbookCategories';
-import { useAddEntry, useAddEntries, useResolveCategoryHints } from '@/hooks/useCashbook';
-import { AiParseInput } from '@/components/cashbook/AiParseInput';
-import { AiBulkPreviewSheet } from '@/components/cashbook/AiBulkPreviewSheet';
-import { EntryForm } from '@/components/cashbook/EntryForm';
-import { parseEntriesWithSuggestions, toParseCategories } from '@/services/ai';
 
 /**
- * 빠른 추가 시트 내용. overlay-kit으로 매번 새로 마운트되므로 훅을 직접 구독해
- * 카테고리/뮤테이션을 최신 상태로 사용한다(이벤트 핸들러의 stale closure 회피).
- * history 페이지의 AI 추가 흐름(AiParseInput → AiBulkPreviewSheet)을 그대로 재사용한다.
- */
-function QuickAddSheetContent({
-  onClose,
-  onDismiss,
-}: {
-  onClose: () => void;
-  onDismiss: () => void;
-}) {
-  // 백버튼/백드롭/직접 닫기 등 어떤 경로로 닫히든, 시트가 언마운트될 때 재-오픈 가드를 해제한다.
-  // Radix는 controlled open prop이 외부에서 바뀔 때 onOpenChange를 호출하지 않아,
-  // 안드로이드 백버튼 닫기(overlay.close) 경로에서는 onOpenChange 기반 리셋이 동작하지 않는다.
-  useEffect(() => onDismiss, [onDismiss]);
-
-  const t = useTranslations('cashbook.quickAdd');
-  const user = useAtomValue(userAtom);
-  const coupleId = user?.coupleId ?? null;
-  const uid = user?.uid ?? '';
-
-  const { data: categories } = useCashbookCategories(coupleId);
-  const resolveCategoryHints = useResolveCategoryHints(coupleId);
-  const addMutation = useAddEntry(coupleId, 'quick_add');
-  const addManyMutation = useAddEntries(coupleId, 'quick_add');
-
-  // 빈 입력으로 제출하면 직접 입력 폼을 연다(history 페이지와 동일한 UX).
-  // 저장하면 폼과 함께 빠른 추가 시트도 닫는다(남겨 두면 한 번 더 닫아야 했다 — 2026-11 걷기 6구간).
-  const openManualForm = () => {
-    overlay.open(({ isOpen, close, unmount }) => (
-      <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
-        <EntryForm
-          categories={categories ?? []}
-          coupleId={coupleId}
-          createdBy={uid}
-          onSubmit={(data) => {
-            addMutation.mutate(data);
-            onClose();
-          }}
-          onClose={() => {
-            close();
-            setTimeout(unmount, 300);
-          }}
-        />
-      </Sheet>
-    ));
-  };
-
-  return (
-    <SheetContent
-      side="bottom"
-      className="rounded-t-[20px] max-h-[90vh] flex flex-col"
-      data-testid="quick-add-sheet"
-    >
-      <SheetHeader>
-        <SheetTitle className="flex items-center gap-2">
-          <Sparkles size={16} className="text-primary" />
-          {t('title')}
-        </SheetTitle>
-      </SheetHeader>
-
-      <div className="py-4">
-        <AiParseInput
-          categories={toParseCategories(categories ?? [])}
-          parseFn={async (text, parseCategories, images, pdfs) =>
-            parseEntriesWithSuggestions(text, parseCategories, images, {
-              categoryHints: await resolveCategoryHints(),
-              pdfs,
-            })
-          }
-          textareaClassName="focus-visible:ring-inset focus-visible:ring-offset-0"
-          onEmptySubmit={openManualForm}
-          onParsed={(results) => {
-            // 파싱이 끝나면 입력 시트를 닫고 결과 확인 시트를 연다.
-            onClose();
-            overlay.open(({ isOpen, close, unmount }) => (
-              <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
-                <AiBulkPreviewSheet
-                  initialEntries={results}
-                  categories={categories ?? []}
-                  coupleId={coupleId}
-                  createdBy={uid}
-                  onConfirm={(confirmed) => addManyMutation.mutate(confirmed)}
-                  onClose={() => {
-                    close();
-                    setTimeout(unmount, 300);
-                  }}
-                />
-              </Sheet>
-            ));
-          }}
-        />
-        {/* 화살표 아이콘만으로는 수동 폼 경로를 못 찾는다(2026-11 걷기) → 텍스트 버튼을 따로 둔다 */}
-        <div className="mt-2 flex justify-center">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 text-muted-foreground"
-            onClick={openManualForm}
-            data-testid="quick-add-manual"
-          >
-            <PencilLine size={14} aria-hidden />
-            {t('manualEntry')}
-          </Button>
-        </div>
-      </div>
-    </SheetContent>
-  );
-}
-
-/**
- * WebView를 감싼 모바일 native FAB이 window.dispatchEvent(new Event('uandi:quick-add'))를
- * 주입하면, 현재 어느 페이지에 있든 가계부 빠른 추가 시트를 오버레이로 띄운다.
- * native bridge(__UANDI_NATIVE__)와 동일하게 인증된 웹 컨텍스트에서 기존 로직을 재사용한다.
+ * 가계부 "추가" 신호(`uandi:quick-add`)를 받아 말랑이 대화 페이지로 보낸다.
+ *
+ * 신호는 가계부 + 버튼(CashbookFab), 온보딩 투어의 "첫 내역 적기", 콕 찌르기 카드의 "기록하기",
+ * 그리고 WebView를 감싼 모바일 앱이 주입하는 `window.dispatchEvent(new Event('uandi:quick-add'))`가 보낸다.
+ * 예전에는 여기서 빠른 추가 시트를 열었다 — 지금은 대화가 그 자리를 대신한다
+ * (docs/pages/inner/cashbook-assistant.md 「교체 범위」).
  */
 export function QuickAddBridge(): null {
   const t = useTranslations('cashbook.quickAdd');
+  const router = useRouter();
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
-  const openRef = useRef(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
     const handler = () => {
       if (!coupleId) {
         toast.info(t('signInFirst'));
         return;
       }
-      if (openRef.current) return;
-      openRef.current = true;
-
-      // 시트가 언마운트되면(닫힘 경로 무관) 가드를 해제한다. handler 1회 호출당 한 번만
-      // 생성되므로 오버레이 재렌더에도 참조가 안정적이라 cleanup effect가 언마운트 시 1회만 탄다.
-      const releaseGuard = () => {
-        openRef.current = false;
-      };
-
-      overlay.open(({ isOpen, close, unmount }) => (
-        <Sheet
-          open={isOpen}
-          onOpenChange={(open) => {
-            if (!open) {
-              close();
-              setTimeout(unmount, 300);
-            }
-          }}
-        >
-          <QuickAddSheetContent
-            onDismiss={releaseGuard}
-            onClose={() => {
-              close();
-              setTimeout(unmount, 300);
-            }}
-          />
-        </Sheet>
-      ));
+      // 이미 대화 화면이면 그대로 둔다(기록을 한 번 더 쌓지 않는다)
+      if (window.location.pathname === CASHBOOK_ROUTES.assistant) return;
+      router.push(CASHBOOK_ROUTES.assistant);
     };
 
     window.addEventListener('uandi:quick-add', handler);
     return () => window.removeEventListener('uandi:quick-add', handler);
-  }, [coupleId, t]);
+  }, [coupleId, router, t]);
 
   return null;
 }

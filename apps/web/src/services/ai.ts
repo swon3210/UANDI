@@ -5,7 +5,7 @@ import type { CategoryHint } from '@/utils/category-hints';
 import type { SuggestedCategory } from '@/lib/ai/parse-entries-core';
 import type { LlmPrediction } from '@/utils/cashflow';
 
-async function getAuthHeaders(): Promise<HeadersInit> {
+export async function getAuthHeaders(): Promise<HeadersInit> {
   const auth = getAuth();
   await auth.authStateReady();
   const user = auth.currentUser;

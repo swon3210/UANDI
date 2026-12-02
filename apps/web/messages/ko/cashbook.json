@@ -227,7 +227,6 @@
     "title": "빠른 추가",
     "hint": "자연어로 입력하거나 영수증 사진·이용내역서 PDF를 첨부하면 AI가 내역을 정리해드려요.",
     "openApp": "앱에서 내역 보기",
-    "manualEntry": "금액·카테고리 직접 입력",
     "signInFirst": "로그인 후 이용할 수 있어요"
   },
   "toasts": {
@@ -994,6 +993,25 @@
       },
       "manualEntry": "직접 입력",
       "retry": "다시 시도"
+    },
+    "replies": {
+      "refusal": "그 요청은 도와드릴 수 없어요. 가계부에 적을 내용이나 보고 싶은 화면을 말해 주세요.",
+      "navigate": "바로 열어 드릴게요.",
+      "saved": "적어 뒀어요.",
+      "review": "{count}건을 찾았어요. 확인하고 저장해 주세요.",
+      "reviewDuplicate": "이미 적힌 내역일 수 있어요. 확인해 주세요.",
+      "noEntries": "적을 내역을 찾지 못했어요. 금액과 함께 다시 말해 주세요.",
+      "noEntriesInFile": "파일에서 내역을 찾지 못했어요. 거래 내역이 보이는 사진이나 PDF로 다시 올려 주세요.",
+      "categoryAdd": "이렇게 만들까요?",
+      "categoryUpdate": "이렇게 바꿀까요?",
+      "categoryNotFound": "‘{name}’ 카테고리를 찾지 못했어요. 이름을 다시 알려 주세요.",
+      "alreadySo": "이미 그렇게 되어 있어요.",
+      "aiSettings": "AI 설정을 이렇게 바꿀까요?",
+      "budget": "이렇게 정할까요?",
+      "budgetAsk": "‘{category}’ 예산부터 정해요. 한 달에 얼마로 할까요?",
+      "budgetNext": "정했어요. 다음은 ‘{category}’ 예산이에요. 한 달에 얼마로 할까요?",
+      "budgetAllDone": "지출 예산을 모두 정했어요!",
+      "budgetNoCategories": "예산을 정할 지출 카테고리가 아직 없어요. 카테고리를 먼저 만들어 주세요."
     }
   }
 }

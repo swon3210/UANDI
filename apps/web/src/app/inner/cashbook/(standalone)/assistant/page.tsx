@@ -1,0 +1,193 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useAtomValue } from 'jotai';
+import { overlay } from 'overlay-kit';
+import { toast } from 'sonner';
+import { Header, Sheet } from '@uandi/ui';
+import { EntryForm } from '@/components/cashbook/EntryForm';
+import { AssistantThread } from '@/components/cashbook/assistant/AssistantThread';
+import {
+  ChatComposer,
+  type ChatComposerHandle,
+} from '@/components/cashbook/assistant/ChatComposer';
+import type {
+  AssistantCardAction,
+  SuggestionKey,
+} from '@/components/cashbook/assistant/assistant-types';
+import { BackButton } from '@/components/shell/BackButton';
+import { useAssistant } from '@/hooks/useAssistant';
+import { useAddEntry } from '@/hooks/useCashbook';
+import { useCashbookCategories } from '@/hooks/useCashbookCategories';
+import { MAX_PAYLOAD_CHARS, useParseAttachments } from '@/hooks/useParseAttachments';
+import { ASSISTANT_MESSAGE_MAX } from '@/lib/assistant/protocol';
+import { findCard, assistantStateAtom } from '@/stores/assistant.store';
+import { userAtom } from '@/stores/auth.store';
+import type { NewCashbookEntry } from '@/types';
+
+type EntryPrefill = {
+  type: NewCashbookEntry['type'];
+  amount: number;
+  category: string;
+  description: string;
+  date: string;
+};
+
+/**
+ * 말랑이 대화 — 가계부 + 버튼의 도착지 (docs/pages/inner/cashbook-assistant.md).
+ * 화면 조립만 한다: 대화의 동작은 `useAssistant`, 첨부 처리는 `useParseAttachments`가 맡는다.
+ */
+export default function CashbookAssistantPage() {
+  const t = useTranslations('cashbook.assistant');
+  const tParse = useTranslations('cashbook.aiParse');
+  const user = useAtomValue(userAtom);
+  const uid = user?.uid ?? null;
+  const coupleId = user?.coupleId ?? null;
+  const assistantState = useAtomValue(assistantStateAtom);
+
+  const { data: categories } = useCashbookCategories(coupleId);
+  const addEntry = useAddEntry(coupleId, 'assistant');
+  const assistant = useAssistant({ uid, coupleId });
+  const files = useParseAttachments();
+
+  const [text, setText] = useState('');
+  const composerRef = useRef<ChatComposerHandle>(null);
+
+  /** 수동 입력 폼(기존 EntryForm). 새 내역이면 prefill 없이, 카드의 내역 수정이면 그 값으로 연다. */
+  const openEntryForm = (options: {
+    prefill?: EntryPrefill;
+    onSubmit: (data: NewCashbookEntry) => void;
+  }) => {
+    overlay.open(({ isOpen, close, unmount }) => (
+      <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
+        <EntryForm
+          categories={categories ?? []}
+          coupleId={coupleId}
+          createdBy={uid ?? ''}
+          prefill={options.prefill}
+          onSubmit={options.onSubmit}
+          onClose={() => {
+            close();
+            setTimeout(unmount, 300);
+          }}
+        />
+      </Sheet>
+    ));
+  };
+
+  const openManualEntry = () => openEntryForm({ onSubmit: (data) => addEntry.mutate(data) });
+
+  const handleSubmit = () => {
+    if (assistant.responding || files.isProcessing) return;
+    const message = text.trim();
+    if (!message && files.attachments.length === 0) return;
+    if (message.length > ASSISTANT_MESSAGE_MAX) {
+      toast.error(tParse('textTooLong', { max: ASSISTANT_MESSAGE_MAX }));
+      return;
+    }
+    if (files.payloadChars > MAX_PAYLOAD_CHARS) {
+      toast.error(tParse('payloadTooLarge'));
+      return;
+    }
+    // 원본(이미지·PDF 쪽)은 전송에만 쓰고, 대화에는 이름·종류만 남긴다
+    void assistant.send(message, {
+      images: files.images.map((image) => image.dataUrl),
+      pdfs: files.pdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
+      records: files.attachments.map((a) =>
+        a.kind === 'pdf'
+          ? { id: a.id, kind: 'pdf', name: a.name, pageCount: a.pages.length }
+          : { id: a.id, kind: 'image', name: a.name }
+      ),
+    });
+    setText('');
+    files.clear();
+  };
+
+  const handleSuggestion = (key: SuggestionKey) => {
+    switch (key) {
+      case 'addEntry':
+        composerRef.current?.focus();
+        return;
+      case 'attachFile':
+        composerRef.current?.openFilePicker();
+        return;
+      case 'viewThisMonth':
+        void assistant.send(t('prompts.viewThisMonth'));
+        return;
+      case 'setBudget':
+        void assistant.send(t('prompts.setBudget'));
+        return;
+    }
+  };
+
+  const handleCardAction = (messageId: string, cardId: string, action: AssistantCardAction) => {
+    if (action.type !== 'editEntry') {
+      void assistant.handleCardAction(messageId, cardId, action);
+      return;
+    }
+    // 내역 줄을 누르면 수동 입력 폼으로 고친다(저장 카드는 저장된 내역까지, 확인 카드는 카드의 값만)
+    const card = uid ? findCard(assistantState, uid, messageId, cardId) : null;
+    if (card?.kind !== 'savedEntries' && card?.kind !== 'entryProposal') return;
+    const entry = card.entries[action.index];
+    if (!entry) return;
+    openEntryForm({
+      prefill: {
+        type: entry.type,
+        amount: entry.amount,
+        category: entry.category,
+        description: entry.description,
+        date: entry.date,
+      },
+      onSubmit: (data) => void assistant.applyEntryEdit(messageId, cardId, action.index, data),
+    });
+  };
+
+  return (
+    <div
+      data-testid="assistant-page"
+      className="flex h-dvh flex-col"
+      // 가상 키보드가 뜨면 입력창이 가려지지 않게 그만큼 올린다(KeyboardInsetSync)
+      style={{ paddingBottom: 'var(--keyboard-inset, 0px)' }}
+    >
+      <Header data-testid="assistant-header" title={t('title')} leftSlot={<BackButton />} />
+
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-md px-4 py-4">
+          <AssistantThread
+            messages={assistant.messages}
+            categories={categories ?? []}
+            onCardAction={handleCardAction}
+            onSelectSuggestion={handleSuggestion}
+            onManualEntry={openManualEntry}
+            onRetry={(messageId) => void assistant.retry(messageId)}
+            responding={assistant.responding}
+          />
+        </div>
+      </main>
+
+      <div className="border-t border-border bg-background">
+        <div className="mx-auto w-full max-w-md px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+          <ChatComposer
+            ref={composerRef}
+            value={text}
+            onChange={setText}
+            onSubmit={handleSubmit}
+            attachments={files.attachments.map((a) =>
+              a.kind === 'pdf'
+                ? { id: a.id, kind: 'pdf', name: a.name, pageCount: a.pages.length }
+                : { id: a.id, kind: 'image', name: a.name, dataUrl: a.dataUrl }
+            )}
+            onAttachFiles={(selected) => void files.addFiles(selected)}
+            onRemoveAttachment={files.remove}
+            onManualEntry={openManualEntry}
+            processingFiles={files.isProcessing}
+            responding={assistant.responding}
+            attachDisabled={files.isFull}
+            maxLength={ASSISTANT_MESSAGE_MAX}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

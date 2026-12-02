@@ -21,8 +21,10 @@ import {
 import { trackEvent } from '@/lib/analytics';
 import type { AnnualPlanItem, AnnualPlanRevision, CategoryGroup } from '@/types';
 
-const PLAN_KEY = 'annualPlan';
-const ITEMS_KEY = 'annualPlanItems';
+export const ANNUAL_PLAN_QUERY_KEY = 'annualPlan';
+export const ANNUAL_PLAN_ITEMS_QUERY_KEY = 'annualPlanItems';
+const PLAN_KEY = ANNUAL_PLAN_QUERY_KEY;
+const ITEMS_KEY = ANNUAL_PLAN_ITEMS_QUERY_KEY;
 const REVISIONS_KEY = 'annualPlanRevisions';
 const PREV_YEAR_KEY = 'previousYearPlan';
 

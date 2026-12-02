@@ -67,7 +67,9 @@ export function createDefaultFilterState(): CashbookFilterState {
   };
 }
 
-const QUERY_KEY = 'cashbookEntries';
+/** 내역 쿼리 키의 첫 조각. 훅 밖에서 내역을 쓴 뒤 무효화할 때 쓴다 */
+export const CASHBOOK_ENTRIES_QUERY_KEY = 'cashbookEntries';
+const QUERY_KEY = CASHBOOK_ENTRIES_QUERY_KEY;
 
 export function useCashbookEntries(coupleId: string | null, year: number, month: number) {
   return useQuery({

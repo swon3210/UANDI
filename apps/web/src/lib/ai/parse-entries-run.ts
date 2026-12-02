@@ -18,8 +18,10 @@ import {
   AllParseCallsFailedError,
   sanitizeSuggestedCategories,
   validateEntryCategories,
+  mergeSourceKinds,
   type ParsedEntry,
   type ParseResponse,
+  type SourceKind,
 } from './parse-entries-core';
 
 /**
@@ -84,6 +86,8 @@ export type ParseEntriesOutput = {
   failedCount: number;
   /** 첨부 전체 수 (텍스트만 보냈으면 0) */
   totalCount: number;
+  /** 첨부가 카드 내역인지 계좌 내역인지(모델의 판별). 첨부가 없으면 null */
+  sourceKind: SourceKind | null;
 };
 
 export type ParseEntriesContext = {
@@ -116,6 +120,7 @@ export async function runParseEntries(
     suggested: ParseResponse['suggestedCategories'];
     failedCount: number;
     totalCount: number;
+    sourceKind: SourceKind | null;
   }): ParseEntriesOutput => {
     // 호출별 제안을 이름 기준으로 합치고 정리한다(기존 카테고리와 겹치면 버림)
     const suggestedCategories = allowNewCategories
@@ -132,6 +137,7 @@ export async function runParseEntries(
       suggestedCategories,
       failedCount: merged.failedCount,
       totalCount: merged.totalCount,
+      sourceKind: merged.sourceKind,
     };
   };
 
@@ -149,6 +155,7 @@ export async function runParseEntries(
       suggested: mock.suggestedCategories ?? [],
       failedCount: mock.failedCount,
       totalCount: mock.totalCount,
+      sourceKind: mock.sourceKind,
     });
   }
 
@@ -219,5 +226,6 @@ export async function runParseEntries(
     suggested: results.flatMap((r) => r.suggestedCategories),
     failedCount: failures.length,
     totalCount: hasImages ? attachments.length : 0,
+    sourceKind: hasImages ? mergeSourceKinds(results.map((r) => r.sourceKind)) : null,
   });
 }

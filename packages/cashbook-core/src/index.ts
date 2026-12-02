@@ -20,6 +20,7 @@ export {
   getLatestEntryDate,
   addEntry,
   addEntries,
+  addEntriesReturningIds,
   updateEntry,
   deleteEntry,
   countEntriesByCategory,

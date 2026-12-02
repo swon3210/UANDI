@@ -11,6 +11,8 @@ import type { CashbookEntryType } from '@/types';
  */
 export const CASHBOOK_ROUTES = {
   dashboard: '/inner/cashbook',
+  /** 말랑이 대화 — 가계부 + 버튼의 도착지 */
+  assistant: '/inner/cashbook/assistant',
   history: '/inner/cashbook/history',
   cashflow: '/inner/cashbook/cashflow',
   analysis: '/inner/cashbook/analysis',

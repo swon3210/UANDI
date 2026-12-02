@@ -227,7 +227,6 @@
     "title": "Quick Add",
     "hint": "Type naturally or attach a receipt photo or statement PDF and the AI will organize the entries.",
     "openApp": "View entries in the app",
-    "manualEntry": "Enter amount and category",
     "signInFirst": "Sign in to use this"
   },
   "toasts": {
@@ -994,6 +993,25 @@
       },
       "manualEntry": "Enter manually",
       "retry": "Try again"
+    },
+    "replies": {
+      "refusal": "I can't help with that. Tell me what to log or which screen you'd like to see.",
+      "navigate": "Opening it now.",
+      "saved": "Logged it.",
+      "review": "I found {count, plural, one {# entry} other {# entries}}. Check and save.",
+      "reviewDuplicate": "This may already be logged. Please check.",
+      "noEntries": "I couldn't find anything to log. Tell me again with the amount.",
+      "noEntriesInFile": "I couldn't find any transactions in the file. Try a photo or PDF that shows them.",
+      "categoryAdd": "Create it like this?",
+      "categoryUpdate": "Change it like this?",
+      "categoryNotFound": "I couldn't find the category “{name}”. Tell me the name again.",
+      "alreadySo": "It's already set that way.",
+      "aiSettings": "Change the AI settings like this?",
+      "budget": "Set it like this?",
+      "budgetAsk": "Let's start with the “{category}” budget. How much per month?",
+      "budgetNext": "Done. Next is the “{category}” budget. How much per month?",
+      "budgetAllDone": "All your spending budgets are set!",
+      "budgetNoCategories": "There are no spending categories to budget yet. Create one first."
     }
   }
 }
