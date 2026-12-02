@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "next lint",
+    "test": "node --import tsx --test \"src/**/__tests__/*.test.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:visible": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",

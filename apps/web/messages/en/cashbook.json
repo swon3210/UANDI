@@ -190,7 +190,11 @@
     "manualInput": "Enter manually",
     "parse": "Parse with AI",
     "failed": "AI parsing failed",
-    "remove": "Remove {name}"
+    "remove": "Remove {name}",
+    "noEntries": "We couldn't find any entries. Enter or upload it again with the amounts visible",
+    "partialFailure": "{failed} of {total} attachments couldn't be read. Please upload the missing ones again",
+    "kindMismatch": "These images don't look like the statement type you picked. Please check the results",
+    "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts"
   },
   "parsed": {
     "duplicate": "Possible duplicate · {date}",
@@ -202,7 +206,11 @@
     "duplicateNotice": "{count} entries that look like duplicates were excluded. Turn on the switch on the right to add them anyway.",
     "hint": "Tap an item to edit it in detail, and use the switch on the right to choose whether to add it.",
     "cancel": "Cancel",
-    "addCount": "Add {count}"
+    "addCount": "Add {count}",
+    "similar": "Similar entry · {date}",
+    "batchDuplicate": "Captured twice",
+    "transfer": "Transfer",
+    "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out."
   },
   "pdf": {
     "passwordRequired": "Please enter the password",

@@ -190,7 +190,11 @@
     "manualInput": "직접 입력",
     "parse": "AI 파싱",
     "failed": "AI 파싱에 실패했습니다",
-    "remove": "{name} 제거"
+    "remove": "{name} 제거",
+    "noEntries": "내역을 찾지 못했어요. 금액이 보이도록 다시 입력하거나 올려 주세요",
+    "partialFailure": "첨부 {total}장 중 {failed}장은 읽지 못했어요. 빠진 부분은 다시 올려 주세요",
+    "kindMismatch": "선택한 내역 종류와 다른 이미지 같아요. 결과를 확인해 주세요",
+    "textTooLong": "한 번에 {max}자까지 입력할 수 있어요. 나눠서 보내 주세요"
   },
   "parsed": {
     "duplicate": "중복 의심 · {date}",
@@ -199,10 +203,14 @@
     "exclude": "추가에서 제외",
     "include": "추가에 포함",
     "title": "AI 파싱 결과 확인",
-    "duplicateNotice": "기존 내역과 중복으로 보이는 {count}건은 추가에서 제외했어요. 필요하면 우측 스위치를 켜서 추가할 수 있어요.",
+    "duplicateNotice": "중복으로 보이는 {count}건은 추가에서 제외했어요. 필요하면 우측 스위치를 켜서 추가할 수 있어요.",
     "hint": "항목을 탭하면 상세 편집이 가능하고, 우측 스위치로 추가 여부를 정할 수 있어요.",
     "cancel": "취소",
-    "addCount": "{count}건 추가"
+    "addCount": "{count}건 추가",
+    "similar": "비슷한 내역 · {date}",
+    "batchDuplicate": "겹쳐 찍힘",
+    "transfer": "송금",
+    "reviewNotice": "확인이 필요한 {count}건이 있어요. 송금이거나, 하루 차이로 같은 금액의 내역이 이미 있어요. 넣지 않으려면 우측 스위치를 꺼 주세요."
   },
   "pdf": {
     "passwordRequired": "비밀번호를 입력해주세요",

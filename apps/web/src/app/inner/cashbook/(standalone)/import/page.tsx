@@ -15,7 +15,12 @@ import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useAddEntries } from '@/hooks/useCashbook';
 import { getDefaultCategories, COLOR_PRESETS } from '@/constants/default-categories';
 import { addCategory, initDefaultCategories } from '@/services/cashbook-categories';
-import { parseEntriesWithSuggestions, type SuggestedCategory } from '@/services/ai';
+import {
+  parseEntriesWithSuggestions,
+  toParseCategories,
+  type ParsedEntry,
+  type SuggestedCategory,
+} from '@/services/ai';
 import { normalizeCategoryName } from '@/lib/ai/parse-entries-core';
 import { MascotLoader } from '@/components/MascotLoader';
 import { BackButton } from '@/components/shell/BackButton';
@@ -32,18 +37,11 @@ import type {
   SuggestedCategoryDraft,
   UsedCategoryCount,
 } from '@/components/cashbook/import-types';
-import type { CashbookCategory, CashbookEntryType } from '@/types';
+import type { CashbookCategory } from '@/types';
 
 type ImportStep = 'upload' | 'categories' | 'entries';
 
-type ParsedRow = {
-  type: CashbookEntryType;
-  amount: number;
-  category: string;
-  description: string;
-  date: string;
-  confidence: number;
-};
+type ParsedRow = ParsedEntry;
 
 /** 제안을 뺐을 때 내역이 가는 곳. 기본 목록에 없으므로 필요할 때 만든다. */
 const FALLBACK_CATEGORY = {
@@ -91,16 +89,14 @@ function ImportPageContent() {
   const [usedCategories, setUsedCategories] = useState<UsedCategoryCount[]>([]);
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [isSaving, setIsSaving] = useState(false);
-  // AiParseInput의 parseFn은 entries 배열만 돌려주므로 제안은 ref로 받아 둔다
+  // AiParseInput의 onParsed는 entries만 넘겨주므로 제안은 ref로 받아 둔다
   const suggestionsRef = useRef<SuggestedCategory[]>([]);
 
   if (!coupleId || categoriesPending) return <MascotLoader fullScreen />;
 
   const existing = categories ?? [];
-  // 파싱 후보 = 기본 카테고리 + 이미 있는 커플 카테고리 (이름 기준 합집합)
-  const candidateNames = Array.from(
-    new Set([...defaultCategories.map((c) => c.name), ...existing.map((c) => c.name)])
-  );
+  // 파싱 후보 = 기본 카테고리 + 이미 있는 커플 카테고리. 같은 이름은 서버가 하나로 합친다.
+  const parseCandidates = toParseCategories([...defaultCategories, ...existing]);
   const stepNumber = step === 'upload' ? 1 : step === 'categories' ? 2 : 3;
 
   const goDashboard = () => router.replace(DASHBOARD);
@@ -284,28 +280,17 @@ function ImportPageContent() {
             </div>
             <ImportSourcePicker value={source} onChange={setSource} />
             <AiParseInput
-              categories={candidateNames}
-              parseFn={async (text, names, images, pdfs) => {
-                const result = await parseEntriesWithSuggestions(text, names, images, {
+              categories={parseCandidates}
+              parseFn={async (text, parseCategories, images, pdfs) => {
+                const result = await parseEntriesWithSuggestions(text, parseCategories, images, {
                   imageKind: source,
                   pdfs,
                   allowNewCategories: true,
                 });
                 suggestionsRef.current = result.suggestedCategories;
-                return result.entries;
+                return result;
               }}
-              onParsed={(results) =>
-                handleParsed(
-                  results.map((r) => ({
-                    type: r.type as CashbookEntryType,
-                    amount: r.amount,
-                    category: r.category,
-                    description: r.description,
-                    date: r.date,
-                    confidence: r.confidence,
-                  }))
-                )
-              }
+              onParsed={handleParsed}
             />
             <p className="text-xs leading-relaxed text-muted-foreground">{t('uploadHint')}</p>
           </div>
