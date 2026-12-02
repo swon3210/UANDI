@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import { getAuth } from '@/lib/firebase/config';
 import type { CashbookEntryType } from '@/types';
 import type { CategoryHint } from '@/utils/category-hints';
@@ -86,6 +87,8 @@ export async function parseEntriesWithSuggestions(
       categoryHints: options?.categoryHints,
       pdfs: options?.pdfs,
       allowNewCategories: options?.allowNewCategories,
+      // 기기 로컬 날짜. 서버(UTC)의 오늘은 한국 시간 0~9시에 하루 늦다
+      today: dayjs().format('YYYY-MM-DD'),
     }),
   });
 

@@ -14,6 +14,24 @@ export const MAX_ENTRIES = 100;
 
 export const imageDataUrlRegex = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
 
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * 파싱의 기준이 되는 "오늘"(YYYY-MM-DD). 클라이언트가 보낸 기기 로컬 날짜를 우선한다.
+ * 서버(Vercel)는 UTC라서 서버 날짜만 쓰면 한국 시간 0~9시에는 "오늘"이 사용자의 어제가 된다.
+ * 어느 시간대든 로컬 날짜는 서버 날짜와 하루 넘게 차이 날 수 없으므로, 그 밖의 값은 버리고 서버 날짜를 쓴다.
+ */
+export function resolveToday(clientToday: string | undefined, now: dayjs.Dayjs = dayjs()): string {
+  const serverToday = now.startOf('day');
+  if (clientToday && ISO_DATE_REGEX.test(clientToday)) {
+    const client = dayjs(clientToday).startOf('day');
+    if (client.isValid() && Math.abs(client.diff(serverToday, 'day')) <= 1) {
+      return client.format('YYYY-MM-DD');
+    }
+  }
+  return serverToday.format('YYYY-MM-DD');
+}
+
 /** 한 요청에서 받는 PDF 페이지(렌더링 이미지) 총량 상한. 비용·요청 크기 보호. */
 export const MAX_PDF_PAGES_PER_REQUEST = 20;
 
@@ -205,13 +223,14 @@ export type ParseOutput = z.infer<typeof parseOutputSchema>;
 /** strict 출력(null 포함)을 앱 내부 응답 형태로 변환하고 날짜를 보정한다. */
 export function fromParseOutput(
   output: ParseOutput,
-  currency: CurrencyCode = DEFAULT_CURRENCY
+  currency: CurrencyCode = DEFAULT_CURRENCY,
+  today?: string
 ): ParseResponse {
   const entries = output.entries.map(({ isTransfer, ...rest }) =>
     isTransfer == null ? rest : { ...rest, isTransfer }
   );
   return {
-    entries: normalizeEntries(entries, currency),
+    entries: normalizeEntries(entries, currency, today),
     imageKindMismatch: output.imageKindMismatch ?? false,
     suggestedCategories: output.suggestedCategories ?? [],
   };
@@ -291,7 +310,8 @@ export function buildSystemPrompt(options: {
 
 [절대 규칙 — 날짜]
 오늘 날짜는 반드시 ${today} 다. 이것은 절대적 사실이며, 네가 학습한 어떤 날짜보다 우선한다.
-사용자 입력에 연도가 명시되지 않았다면 무조건 ${todayYear}년을 사용해.
+연도가 명시되지 않은 날짜는 ${todayYear}년으로 본다. 단 그렇게 했을 때 오늘(${today})보다 미래가 되면 ${todayYear - 1}년으로 한다
+(예: 오늘이 1월인데 내역에 "12.28"만 적혀 있으면 작년 12월 28일). 이미 일어난 거래를 기록하는 것이므로 date는 오늘보다 미래일 수 없다.
 상대 표현("오늘", "어제", "그제", "이번주")은 반드시 ${today}를 기준으로 계산해.
 이유 없이 과거 연도(특히 2023, 2024)를 date에 넣지 마.
 
@@ -350,25 +370,50 @@ function buildAmountRules(currency: CurrencyCode): string {
 }
 
 /**
+ * 연도 없는 날짜로 볼 미래 날짜의 기준(일). 오늘보다 이만큼 넘게 미래면 "12.28"처럼 연도 없이 적힌 날짜에
+ * 올해를 붙인 것으로 보고 작년으로 옮긴다. 그보다 가까운 미래는 연도 문제로 보기 어려워 오늘로 둔다.
+ */
+const YEARLESS_FUTURE_DAYS = 31;
+
+/**
+ * 허용 범위(2년 전 ~ 내일) 밖의 날짜를 보정하고 confidence를 0.5 이하로 낮춘다.
+ * - 한 달 넘게 미래: 작년 같은 날이 허용 범위 안이면 그 날짜로 (연초에 올린 지난해 말 내역)
+ * - 그 외(2년 이전·가까운 미래·해석 불가): 오늘
+ * @param today 기준 날짜(YYYY-MM-DD). resolveToday() 결과를 넘긴다. 생략하면 서버 날짜.
+ */
+export function normalizeEntryDates<T extends { date: string; confidence: number }>(
+  entries: T[],
+  today: string = dayjs().format('YYYY-MM-DD')
+): T[] {
+  const todayDayjs = dayjs(today).startOf('day');
+  const minAllowed = todayDayjs.subtract(2, 'year');
+  const maxAllowed = todayDayjs.add(1, 'day');
+  const inRange = (d: dayjs.Dayjs) => !d.isBefore(minAllowed) && !d.isAfter(maxAllowed);
+  return entries.map((entry) => {
+    const d = dayjs(entry.date);
+    if (d.isValid() && inRange(d)) return entry;
+    const confidence = Math.min(entry.confidence, 0.5);
+    if (d.isValid() && d.diff(todayDayjs, 'day') > YEARLESS_FUTURE_DAYS) {
+      const lastYear = d.subtract(1, 'year');
+      if (inRange(lastYear)) return { ...entry, date: lastYear.format('YYYY-MM-DD'), confidence };
+    }
+    return { ...entry, date: today, confidence };
+  });
+}
+
+/**
  * AI가 돌려준 entries를 앱 형태로 다듬는다 — 금액을 통화의 최소 단위 정수로 바꾸고(원화는 반올림만),
- * 비정상 날짜(2년 이전/미래)를 오늘로 보정한다.
+ * 허용 범위 밖의 날짜를 보정한다(normalizeEntryDates).
  */
 export function normalizeEntries(
   entries: ParsedEntry[],
-  currency: CurrencyCode = DEFAULT_CURRENCY
+  currency: CurrencyCode = DEFAULT_CURRENCY,
+  today?: string
 ): ParsedEntry[] {
-  const todayDayjs = dayjs().startOf('day');
-  const today = todayDayjs.format('YYYY-MM-DD');
-  const minAllowed = todayDayjs.subtract(2, 'year');
-  const maxAllowed = todayDayjs.add(1, 'day');
-  return entries.map((raw) => {
-    const entry = { ...raw, amount: toMinorUnits(raw.amount, currency) };
-    const d = dayjs(entry.date);
-    if (!d.isValid() || d.isBefore(minAllowed) || d.isAfter(maxAllowed)) {
-      return { ...entry, date: today, confidence: Math.min(entry.confidence, 0.5) };
-    }
-    return entry;
-  });
+  return normalizeEntryDates(
+    entries.map((raw) => ({ ...raw, amount: toMinorUnits(raw.amount, currency) })),
+    today
+  );
 }
 
 // ── Mock (USE_AI_MOCK) ──
@@ -408,10 +453,11 @@ export function buildMockParseResponse(
   text: string | undefined,
   attachmentsCount: number,
   imageKind?: ImageKind,
-  allowNewCategories = false
+  allowNewCategories = false,
+  today: string = dayjs().format('YYYY-MM-DD')
 ) {
-  const today = dayjs().format('YYYY-MM-DD');
-  const yesterday = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
+  const todayDayjs = dayjs(today);
+  const yesterday = todayDayjs.subtract(1, 'day').format('YYYY-MM-DD');
   const dates = [today, yesterday, today];
   const segments = (text ?? '')
     .split(/[\n,]/)
@@ -427,10 +473,14 @@ export function buildMockParseResponse(
     icon: 'paw_print',
   };
   // 테스트용 결정적 신호: 줄에 '지난달'이 있으면 지난달 1일 날짜(가져오기 도착 달 검증)
-  const lastMonthFirst = dayjs().subtract(1, 'month').startOf('month').format('YYYY-MM-DD');
-  const entries = Array.from({ length: count }, (_, i) => {
+  const lastMonthFirst = todayDayjs.subtract(1, 'month').startOf('month').format('YYYY-MM-DD');
+  // 테스트용 결정적 신호: 줄에 YYYY-MM-DD가 있으면 모델이 그 날짜를 읽은 것으로 본다(날짜 보정 검증)
+  const explicitDate = (segment: string | undefined) => segment?.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  const rawEntries = Array.from({ length: count }, (_, i) => {
     const segment = segments[i];
-    const date = segment?.includes('지난달') ? lastMonthFirst : dates[i % dates.length];
+    const date =
+      explicitDate(segment) ??
+      (segment?.includes('지난달') ? lastMonthFirst : dates[i % dates.length]);
     const base = { ...MOCK_TEMPLATES[i % MOCK_TEMPLATES.length], date };
     if (allowNewCategories && segment && segment.includes(MOCK_SUGGESTION.name)) {
       return {
@@ -443,6 +493,8 @@ export function buildMockParseResponse(
     }
     return { ...base, isTransfer: false };
   });
+  // 실제 경로와 같은 날짜 보정을 거친다(금액은 mock 값 그대로)
+  const entries = normalizeEntryDates(rawEntries, today);
   const suggested = entries.some((e) => e.category === MOCK_SUGGESTION.name)
     ? [MOCK_SUGGESTION]
     : [];

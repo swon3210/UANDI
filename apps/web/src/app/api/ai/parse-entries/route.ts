@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import dayjs from 'dayjs';
 import { z } from 'zod';
 import { getOpenAIClient } from '@/lib/ai/openai';
 import { parseEntriesWithModel } from '@/lib/ai/parse-entries-llm';
@@ -12,6 +11,7 @@ import {
   imageDataUrlRegex,
   MAX_PDF_PAGES_PER_REQUEST,
   buildSystemPrompt,
+  resolveToday,
   categoryHintsSchema,
   buildMockParseResponse,
   sanitizeSuggestedCategories,
@@ -47,6 +47,8 @@ const requestSchema = z
     categoryHints: categoryHintsSchema.optional(),
     // true면 목록에 맞는 게 없을 때 새 카테고리를 제안해도 된다(지난 내역 가져오기 전용).
     allowNewCategories: z.boolean().optional(),
+    // 사용자 기기의 오늘 날짜(YYYY-MM-DD). 서버는 UTC라 이 값을 기준 날짜로 쓴다(resolveToday가 검증).
+    today: z.string().max(10).optional(),
   })
   .refine(
     (data) =>
@@ -84,6 +86,7 @@ export async function POST(req: NextRequest) {
 
   const { text, categories, images, pdfs, imageKind, categoryHints, allowNewCategories } =
     parsed.data;
+  const today = resolveToday(parsed.data.today);
   const hasImages = (images?.length ?? 0) > 0 || (pdfs?.length ?? 0) > 0;
 
   if (process.env.USE_AI_MOCK === 'true') {
@@ -92,7 +95,8 @@ export async function POST(req: NextRequest) {
         text,
         (images?.length ?? 0) + (pdfs?.length ?? 0),
         imageKind,
-        allowNewCategories
+        allowNewCategories,
+        today
       )
     );
   }
@@ -106,14 +110,12 @@ export async function POST(req: NextRequest) {
   ]);
   const customRulesSection = buildParseRulesSection(preferences.parseEntries);
 
-  const todayDayjs = dayjs().startOf('day');
-  const today = todayDayjs.format('YYYY-MM-DD');
   const systemPrompt = buildSystemPrompt({
     categories,
     imageKind,
     hasImages,
     today,
-    todayYear: todayDayjs.year(),
+    todayYear: Number(today.slice(0, 4)),
     customRulesSection,
     categoryHints,
     allowNewCategories,
@@ -138,6 +140,7 @@ export async function POST(req: NextRequest) {
             text: index === 0 && userText ? userText : '첨부된 내역을 파싱해줘.',
             tag: 'parse-entries',
             currency,
+            today,
           })
         )
       : [
@@ -147,6 +150,7 @@ export async function POST(req: NextRequest) {
             text: userText,
             tag: 'parse-entries',
             currency,
+            today,
           }),
         ];
 

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
 import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
@@ -9,6 +10,60 @@ const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 function tinyPng(name: string) {
   return { name, mimeType: 'image/png', buffer: Buffer.from(TINY_PNG_BASE64, 'base64') };
+}
+
+// 지정한 크기의 단색(회색조) PNG. 긴 스크롤 캡처처럼 큰 이미지가 어떤 크기로 전송되는지 검증할 때 쓴다.
+function solidPng(name: string, width: number, height: number) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc32 = (buf: Buffer) => {
+    let c = 0xffffffff;
+    for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bit depth
+  header[9] = 0; // 회색조
+  // 행마다 필터 바이트(0) + 픽셀(밝은 회색)
+  const row = Buffer.alloc(1 + width, 0xee);
+  row[0] = 0;
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  const buffer = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', zlib.deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+  return { name, mimeType: 'image/png', buffer };
+}
+
+/** 로그인한 페이지의 토큰으로 파싱 API를 직접 호출한다(요청 필드의 서버 처리를 검증할 때). */
+async function callParseApi(page: Page, body: Record<string, unknown>) {
+  return page.evaluate(async (payload) => {
+    const w = window as unknown as {
+      __auth: { currentUser: { getIdToken: () => Promise<string> } };
+    };
+    const token = await w.__auth.currentUser.getIdToken();
+    const res = await fetch('/api/ai/parse-entries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+    return (await res.json()) as { entries: { date: string; confidence: number }[] };
+  }, body);
 }
 
 // AI 입력은 이제 가계부 전역 FAB → "빠른 추가" 시트 안에서만 노출된다.
@@ -403,5 +458,123 @@ test.describe('이용내역서 PDF 첨부', () => {
     await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveCount(0);
     // 첨부가 없으니 제출 버튼은 "직접 입력" 모드
     await expect(page.getByTestId('ai-parse-submit')).toHaveAttribute('aria-label', '직접 입력');
+  });
+});
+
+test.describe('기준 날짜(오늘)와 날짜 보정', () => {
+  const iso = (d: dayjs.Dayjs) => d.format('YYYY-MM-DD');
+
+  test('사용자 기기의 오늘 날짜가 파싱 요청에 함께 전송된다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+    await page.getByTestId('ai-parse-input').fill('점심 9000원');
+
+    const requestPromise = page.waitForRequest(
+      (req) => req.url().includes('/api/ai/parse-entries') && req.method() === 'POST'
+    );
+    await page.getByTestId('ai-parse-submit').click();
+    const body = (await requestPromise).postDataJSON() as { today?: string };
+
+    // 브라우저(사용자 기기)의 로컬 날짜
+    const browserToday = await page.evaluate(() => {
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    });
+    expect(body.today).toBe(browserToday);
+  });
+
+  test('서버는 요청의 today를 기준 날짜로 쓰고, 서버 날짜와 하루 넘게 다르면 무시한다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // 시간대 차이로 사용자의 오늘이 서버의 내일일 수 있다 → 그대로 기준 날짜가 된다
+    const tomorrow = iso(dayjs().add(1, 'day'));
+    const shifted = await callParseApi(page, {
+      text: '점심 9000원',
+      categories: ['식비'],
+      today: tomorrow,
+    });
+    expect(shifted.entries[0].date).toBe(tomorrow);
+
+    // 하루 넘게 어긋난 값은 실제 시간대로는 나올 수 없다 → 서버 날짜로 대체
+    const bogus = await callParseApi(page, {
+      text: '점심 9000원',
+      categories: ['식비'],
+      today: iso(dayjs().add(5, 'day')),
+    });
+    expect(bogus.entries[0].date).toBe(iso(dayjs()));
+  });
+
+  test('연도 없이 읽혀 한 달 넘게 미래가 된 날짜는 작년 같은 날로, 가까운 미래는 오늘로 보정된다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // mock은 줄에 적힌 YYYY-MM-DD를 모델이 읽은 날짜로 돌려준다.
+    // 90일 뒤: 1월에 올린 "12.28"에 올해를 붙인 것과 같은 상황 → 작년으로
+    const farFuture = dayjs().add(90, 'day');
+    // 10일 뒤: 연도 문제로 보기 어렵다 → 오늘로
+    const nearFuture = dayjs().add(10, 'day');
+    await page
+      .getByTestId('ai-parse-input')
+      .fill(`${iso(farFuture)} 스타벅스 5000원\n${iso(nearFuture)} 점심 9000원`);
+    await page.getByTestId('ai-parse-submit').click();
+
+    const cards = page.getByTestId('parsed-entry-card');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0)).toContainText(iso(farFuture.subtract(1, 'year')));
+    await expect(cards.nth(1)).toContainText(iso(dayjs()));
+  });
+});
+
+test.describe('긴 스크린샷 첨부', () => {
+  test('세로로 긴 스크롤 캡처는 폭을 유지한 채 전송되고, 일반 사진은 기존처럼 줄어든다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    await page.getByTestId('ai-parse-file-input').setInputFiles([
+      solidPng('scroll-capture.png', 1080, 6000), // 폭 1080 유지
+      solidPng('very-long-capture.png', 1080, 9000), // 긴 변 6000 상한
+      solidPng('receipt-photo.png', 3000, 4000), // 일반 사진: 긴 변 1920
+    ]);
+    await expect(page.getByTestId('ai-parse-thumbnail-2')).toBeVisible({ timeout: 30000 });
+
+    const requestPromise = page.waitForRequest(
+      (req) => req.url().includes('/api/ai/parse-entries') && req.method() === 'POST'
+    );
+    await page.getByTestId('ai-parse-submit').click();
+    const body = (await requestPromise).postDataJSON() as { images: string[] };
+
+    const sizes = await page.evaluate(
+      (urls) =>
+        Promise.all(
+          urls.map(
+            (url) =>
+              new Promise<{ width: number; height: number }>((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+                img.onerror = () => reject(new Error('이미지를 읽지 못했습니다'));
+                img.src = url;
+              })
+          )
+        ),
+      body.images
+    );
+
+    expect(sizes).toEqual([
+      { width: 1080, height: 6000 },
+      { width: 720, height: 6000 },
+      { width: 1440, height: 1920 },
+    ]);
   });
 });
