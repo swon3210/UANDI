@@ -20,6 +20,7 @@ import {
   AllParseCallsFailedError,
   sanitizeSuggestedCategories,
   validateEntryCategories,
+  annotateCategorySource,
   type ParsedEntry,
   type ParseResponse,
 } from '@/lib/ai/parse-entries-core';
@@ -113,11 +114,13 @@ export async function POST(req: NextRequest) {
     const suggestedCategories = allowNewCategories
       ? sanitizeSuggestedCategories(merged.suggested, categoryNames)
       : undefined;
-    const entries = validateEntryCategories(
+    const validated = validateEntryCategories(
       merged.entries,
       categories,
       (suggestedCategories ?? []).map((s) => s.name)
     );
+    // 카테고리 출처를 붙인다 — 클라이언트가 저장해 두고 다음 힌트에서 'ai' 내역을 뺀다.
+    const entries = annotateCategorySource(validated, categoryHints);
     return NextResponse.json({
       entries,
       imageKindMismatch: merged.imageKindMismatch,

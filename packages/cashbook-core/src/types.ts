@@ -17,7 +17,18 @@ export type CashbookEntry = {
    * 문서 id는 `recurrence-{categoryId}-{YYYY-MM}` (docs/pages/inner/cashbook-recurring-auto-record.md).
    */
   autoRecord?: { categoryId: string; month: string };
+  /**
+   * AI 입력으로 추가됐고 사용자가 카테고리를 바꾸지 않은 내역의 카테고리 출처. 없으면 사용자가 정한 것이다.
+   * 과거 내역 힌트가 AI의 분류를 스스로 다시 배우지 않게 하려고 남긴다(docs/pages/05-ai-features.md).
+   */
+  categorySource?: EntryCategorySource;
 };
+
+/**
+ * - ai:   AI가 스스로 고른 카테고리 → 힌트로 배우지 않는다
+ * - hint: AI가 과거 내역 힌트와 같은 카테고리를 고름(사용자 결정 계승) → 사용자가 정한 내역이 없을 때만 힌트가 된다
+ */
+export type EntryCategorySource = 'ai' | 'hint';
 
 export type CategoryGroup = 'income' | 'expense';
 

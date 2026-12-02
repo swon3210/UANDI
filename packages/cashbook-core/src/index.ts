@@ -2,6 +2,7 @@
 export type {
   CashbookEntry,
   CashbookEntryType,
+  EntryCategorySource,
   CashbookCategory,
   CategoryGroup,
   CategorySubGroup,

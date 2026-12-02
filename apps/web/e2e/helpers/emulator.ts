@@ -529,6 +529,8 @@ export async function seedCashbookEntry(
     id?: string;
     /** 정기 발생 자동 기록 표식(docs/pages/inner/cashbook-recurring-auto-record.md) */
     autoRecord?: { categoryId: string; month: string };
+    /** AI 입력으로 추가됐고 카테고리를 바꾸지 않은 내역의 출처(docs/pages/05-ai-features.md) */
+    categorySource?: 'ai' | 'hint';
   }
 ): Promise<string> {
   const entryId =
@@ -546,6 +548,9 @@ export async function seedCashbookEntry(
     date: { timestampValue: date },
     createdAt: { timestampValue: new Date().toISOString() },
   };
+  if (options.categorySource) {
+    fields.categorySource = { stringValue: options.categorySource };
+  }
   if (options.autoRecord) {
     fields.autoRecord = {
       mapValue: {
@@ -1295,9 +1300,17 @@ export async function listCategories(
   }));
 }
 
-export async function listEntries(
-  coupleId: string
-): Promise<{ id: string; category: string; amount: number; type: string; description: string }[]> {
+export async function listEntries(coupleId: string): Promise<
+  {
+    id: string;
+    category: string;
+    amount: number;
+    type: string;
+    description: string;
+    /** 없으면 undefined(사용자가 정한 카테고리) */
+    categorySource?: string;
+  }[]
+> {
   const docs = await listCoupleSubcollection(coupleId, 'cashbookEntries');
   return docs.map((d) => ({
     id: String(d.id),
@@ -1305,6 +1318,7 @@ export async function listEntries(
     amount: Number(d.amount),
     type: String(d.type),
     description: String(d.description),
+    ...(d.categorySource === undefined ? {} : { categorySource: String(d.categorySource) }),
   }));
 }
 

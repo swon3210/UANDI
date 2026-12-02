@@ -7,7 +7,7 @@ import dayjs from 'dayjs';
 import { Timestamp } from 'firebase/firestore';
 import { Sparkles, AlertCircle } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, Skeleton } from '@uandi/ui';
-import type { CashbookCategory, CashbookEntryType } from '@/types';
+import type { CashbookCategory, CashbookEntryType, EntryCategorySource } from '@/types';
 import { useDuplicateScopeEntries } from '@/hooks/useCashbook';
 import { annotateDuplicates, isExcludedByDefault } from '@/utils/cashbook-duplicate';
 import { EntryForm } from './EntryForm';
@@ -20,6 +20,8 @@ export type ConfirmedEntry = {
   description: string;
   date: Timestamp;
   createdBy: string;
+  /** AI가 고른 카테고리를 그대로 추가할 때만 있다. 사용자가 카테고리를 바꿨으면 없다. */
+  categorySource?: EntryCategorySource;
 };
 
 /** 외부에서 받는 entry 타입 (selected/duplicate는 내부에서 계산) */
@@ -178,6 +180,10 @@ export function AiBulkPreviewSheetBody({
                       confidence: 1,
                       duplicate: null,
                       selected: true,
+                      // 카테고리를 바꿨으면 사용자가 정한 것이다. 금액·날짜·메모만 고쳤으면 출처를 유지한다
+                      ...(data.category === e.category && e.categorySource
+                        ? { categorySource: e.categorySource }
+                        : {}),
                     }
                   : e
               )
@@ -202,6 +208,7 @@ export function AiBulkPreviewSheetBody({
         description: e.description,
         date: Timestamp.fromDate(dayjs(e.date).toDate()),
         createdBy,
+        ...(e.categorySource ? { categorySource: e.categorySource } : {}),
       }));
     onConfirm(confirmed);
     onClose();
