@@ -27,6 +27,18 @@ export type DuplicateMatch = {
   existingDate: string;
 };
 
+/**
+ * 중복 검사에 필요한 기존 내역의 조회 범위: (가장 이른 날짜 − 1일) ~ (가장 늦은 날짜 + 1일).
+ * 하루 차이(승인일·매입일)까지 보기 때문에 앞뒤로 하루씩 넓힌다. 날짜가 없으면 null.
+ */
+export function duplicateScopeRange(dates: string[]): { start: Date; end: Date } | null {
+  if (dates.length === 0) return null;
+  const parsed = dates.map((d) => dayjs(d));
+  const min = parsed.reduce((a, b) => (a.isBefore(b) ? a : b)).subtract(1, 'day');
+  const max = parsed.reduce((a, b) => (a.isAfter(b) ? a : b)).add(1, 'day');
+  return { start: min.startOf('day').toDate(), end: max.endOf('day').toDate() };
+}
+
 /** 기본으로 추가에서 제외하는 판정인지. similar는 사용자가 확인만 하면 되므로 제외하지 않는다. */
 export function isExcludedByDefault(match: DuplicateMatch | null | undefined): boolean {
   return match?.kind === 'existing' || match?.kind === 'batch';

@@ -4,23 +4,16 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
-import { Timestamp } from 'firebase/firestore';
 import { Sparkles, AlertCircle } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, Skeleton } from '@uandi/ui';
-import type { CashbookCategory, CashbookEntryType } from '@/types';
+import type { CashbookCategory, NewCashbookEntry } from '@/types';
 import { useDuplicateScopeEntries } from '@/hooks/useCashbook';
 import { annotateDuplicates, isExcludedByDefault } from '@/utils/cashbook-duplicate';
+import { toNewEntry } from '@/utils/cashbook-entry-draft';
 import { EntryForm } from './EntryForm';
 import { ParsedEntryCard, type ParsedEntryCardData } from './ParsedEntryCard';
 
-export type ConfirmedEntry = {
-  type: CashbookEntryType;
-  amount: number;
-  category: string;
-  description: string;
-  date: Timestamp;
-  createdBy: string;
-};
+export type ConfirmedEntry = NewCashbookEntry;
 
 /** 외부에서 받는 entry 타입 (selected/duplicate는 내부에서 계산) */
 export type InitialParsedEntry = Omit<ParsedEntryCardData, 'selected' | 'duplicate'>;
@@ -195,14 +188,7 @@ export function AiBulkPreviewSheetBody({
   const handleConfirm = () => {
     const confirmed = entries
       .filter((e) => e.selected)
-      .map<ConfirmedEntry>((e) => ({
-        type: e.type,
-        amount: e.amount,
-        category: e.category,
-        description: e.description,
-        date: Timestamp.fromDate(dayjs(e.date).toDate()),
-        createdBy,
-      }));
+      .map<ConfirmedEntry>((e) => toNewEntry(e, createdBy));
     onConfirm(confirmed);
     onClose();
   };

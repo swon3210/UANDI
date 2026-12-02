@@ -37,7 +37,8 @@ import {
   useDeletePlanItem,
   filterItemsByGroup,
 } from '@/hooks/useAnnualPlan';
-import { spreadAnnualEvenly } from '@/services/annual-plan';
+import { planItemId, spreadAnnualEvenly } from '@/services/annual-plan';
+import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
 import { GOAL_CATEGORY_BY_KEY, type GoalCategoryKey } from '@/constants/goal-categories';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
 import { AnnualPlanItemForm } from '@/components/cashbook/AnnualPlanItemForm';
@@ -46,8 +47,8 @@ import { MascotLoader } from '@/components/MascotLoader';
 import type { AnnualPlanItem, CashbookCategory, CategorySubGroup } from '@/types';
 
 const VALID_GROUPS: GoalCategoryKey[] = ['income', 'expense'];
-const ANNUAL_MAIN = '/inner/cashbook/plan/annual';
-const WIZARD_INTRO = `${ANNUAL_MAIN}/wizard?step=intro`;
+const ANNUAL_MAIN = CASHBOOK_ROUTES.annualPlan;
+const WIZARD_INTRO = buildPlanWizardHref();
 
 export default function AnnualPlanItemsPage() {
   return (
@@ -167,7 +168,7 @@ function ItemsPageInner() {
             if (!data.categoryId) return;
             const category = groupCategories.find((c) => c.id === data.categoryId);
             if (!category) return;
-            const itemId = `item-${plan.id}-${category.id}`;
+            const itemId = planItemId(plan.id, category.id);
             await upsertMutation.mutateAsync({
               itemId,
               data: {

@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Timestamp } from 'firebase/firestore';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
 import { ChevronLeft } from 'lucide-react';
@@ -29,7 +28,14 @@ import {
   TabsTrigger,
   MoneyInput,
 } from '@uandi/ui';
-import type { CashbookEntry, CashbookEntryType, CashbookCategory, CategoryGroup } from '@/types';
+import type {
+  CashbookEntry,
+  CashbookEntryType,
+  CashbookCategory,
+  CategoryGroup,
+  NewCashbookEntry,
+} from '@/types';
+import { toNewEntry } from '@/utils/cashbook-entry-draft';
 import { useAddCategory } from '@/hooks/useCashbookCategories';
 import { useCoupleMembers } from '@/hooks/useCoupleMembers';
 import { useCurrency } from '@/hooks/useCurrency';
@@ -69,14 +75,7 @@ type EntryFormProps = {
     description?: string;
     date?: string;
   };
-  onSubmit: (data: {
-    type: CashbookEntryType;
-    amount: number;
-    category: string;
-    date: Timestamp;
-    description: string;
-    createdBy: string;
-  }) => void;
+  onSubmit: (data: NewCashbookEntry) => void;
   onDelete?: () => void;
   onClose: () => void;
   createdBy: string;
@@ -132,14 +131,7 @@ export function EntryForm({
   const typeCategories = categories.filter((c) => c.group === (activeType as CategoryGroup));
 
   const handleSubmit = (data: FormValues) => {
-    onSubmit({
-      type: activeType,
-      amount: data.amount,
-      category: data.category,
-      date: Timestamp.fromDate(dayjs(data.date).toDate()),
-      description: data.description,
-      createdBy,
-    });
+    onSubmit(toNewEntry({ ...data, type: activeType }, createdBy));
     onClose();
   };
 

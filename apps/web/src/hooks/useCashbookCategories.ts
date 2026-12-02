@@ -7,6 +7,7 @@ import {
   updateCategory,
   deleteCategory,
   initDefaultCategories,
+  type CategoryUpdate,
 } from '@/services/cashbook-categories';
 import type { CashbookCategory, CategoryGroup } from '@/types';
 
@@ -43,26 +44,8 @@ export function useUpdateCategory(coupleId: string | null) {
   const t = useTranslations('cashbook.toasts');
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      categoryId,
-      data,
-    }: {
-      categoryId: string;
-      data: Partial<
-        Pick<
-          CashbookCategory,
-          | 'name'
-          | 'icon'
-          | 'color'
-          | 'subGroup'
-          | 'sortOrder'
-          | 'description'
-          | 'examples'
-          | 'recurrence'
-          | 'recurrenceSuggestionDismissed'
-        >
-      >;
-    }) => updateCategory(coupleId!, categoryId, data),
+    mutationFn: ({ categoryId, data }: { categoryId: string; data: CategoryUpdate }) =>
+      updateCategory(coupleId!, categoryId, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
     onError: () => toast.error(t('categoryUpdateFailed')),
   });

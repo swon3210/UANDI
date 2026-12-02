@@ -16,6 +16,27 @@ import {
 import type { CashbookCategory } from '../types';
 import { getDefaultCategories } from '../constants/default-categories';
 
+export type CashbookCategoryErrorCode =
+  | 'CATEGORY_NOT_FOUND'
+  | 'PARENT_NOT_FOUND'
+  | 'PARENT_IS_CHILD'
+  | 'PARENT_GROUP_MISMATCH'
+  | 'DUPLICATE_NAME';
+
+/**
+ * 카테고리 규칙 위반. 화면·말랑이는 `code`로 사유를 구분해 표시 언어 문구를 고른다
+ * (message는 로그용 한국어 설명).
+ */
+export class CashbookCategoryError extends Error {
+  readonly code: CashbookCategoryErrorCode;
+
+  constructor(code: CashbookCategoryErrorCode, message: string) {
+    super(message);
+    this.name = 'CashbookCategoryError';
+    this.code = code;
+  }
+}
+
 function categoriesCol(db: Firestore, coupleId: string) {
   return collection(db, `couples/${coupleId}/cashbookCategories`);
 }
@@ -80,13 +101,19 @@ export async function addCategory(
   if (parentCategoryId !== null) {
     const parent = await getCategoryById(db, coupleId, parentCategoryId);
     if (!parent) {
-      throw new Error('부모 카테고리를 찾을 수 없습니다');
+      throw new CashbookCategoryError('PARENT_NOT_FOUND', '부모 카테고리를 찾을 수 없습니다');
     }
     if (parent.parentCategoryId !== null) {
-      throw new Error('자식 카테고리 아래에는 카테고리를 추가할 수 없습니다');
+      throw new CashbookCategoryError(
+        'PARENT_IS_CHILD',
+        '자식 카테고리 아래에는 카테고리를 추가할 수 없습니다'
+      );
     }
     if (parent.group !== data.group || parent.subGroup !== data.subGroup) {
-      throw new Error('자식 카테고리는 부모와 동일한 group/subGroup이어야 합니다');
+      throw new CashbookCategoryError(
+        'PARENT_GROUP_MISMATCH',
+        '자식 카테고리는 부모와 동일한 group/subGroup이어야 합니다'
+      );
     }
   }
 
@@ -99,7 +126,10 @@ export async function addCategory(
     data.subGroup
   );
   if (sibling) {
-    throw new Error('같은 위치에 이미 동일한 이름의 카테고리가 있습니다');
+    throw new CashbookCategoryError(
+      'DUPLICATE_NAME',
+      '같은 위치에 이미 동일한 이름의 카테고리가 있습니다'
+    );
   }
 
   const docRef = await addDoc(categoriesCol(db, coupleId), {
@@ -134,7 +164,9 @@ export async function updateCategory(
 ): Promise<void> {
   if (data.name !== undefined || data.subGroup !== undefined) {
     const current = await getCategoryById(db, coupleId, categoryId);
-    if (!current) throw new Error('카테고리를 찾을 수 없습니다');
+    if (!current) {
+      throw new CashbookCategoryError('CATEGORY_NOT_FOUND', '카테고리를 찾을 수 없습니다');
+    }
 
     const nextName = data.name ?? current.name;
     const nextSubGroup = data.subGroup ?? current.subGroup;
@@ -147,7 +179,10 @@ export async function updateCategory(
       nextSubGroup
     );
     if (sibling && sibling.id !== categoryId) {
-      throw new Error('같은 위치에 이미 동일한 이름의 카테고리가 있습니다');
+      throw new CashbookCategoryError(
+        'DUPLICATE_NAME',
+        '같은 위치에 이미 동일한 이름의 카테고리가 있습니다'
+      );
     }
   }
 

@@ -16,10 +16,10 @@ import { type GoalCategoryKey } from '@/constants/goal-categories';
 import { BackButton } from '@/components/shell/BackButton';
 import { HomeButton } from '@/components/shell/HomeButton';
 import { WIZARD_ENTRY_PARAM, parseWizardEntry } from '@/lib/plan-wizard-entry';
+import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
 import { AnnualPlanPromptCard } from '@/components/dashboard/AnnualPlanPromptCard';
 
-const WIZARD_PATH = '/inner/cashbook/plan/annual/wizard';
-const WIZARD_INTRO = `${WIZARD_PATH}?step=intro`;
+const WIZARD_INTRO = buildPlanWizardHref();
 
 export default function AnnualPlanPage() {
   return (
@@ -76,7 +76,7 @@ function AnnualPlanContent() {
 
   const goToCategory = useCallback(
     (key: GoalCategoryKey) => {
-      router.push(`/inner/cashbook/plan/annual/items?group=${key}`);
+      router.push(`${CASHBOOK_ROUTES.planItems}?group=${key}`);
     },
     [router]
   );
@@ -86,7 +86,7 @@ function AnnualPlanContent() {
   }, [router]);
 
   const handleBulkEdit = useCallback(() => {
-    router.push('/inner/cashbook/plan/annual/bulk-edit');
+    router.push(CASHBOOK_ROUTES.planBulkEdit);
   }, [router]);
 
   if (isLoading) return <MascotLoader fullScreen />;
@@ -130,7 +130,7 @@ function AnnualPlanContent() {
             year={year}
             variant="resume"
             progress={progress}
-            href={`${WIZARD_PATH}${plan.wizardLastStep ?? '?step=intro'}`}
+            href={buildPlanWizardHref(plan.wizardLastStep)}
             data-testid="annual-plan-resume"
           />
         ) : null}

@@ -35,6 +35,10 @@ import { IconPicker } from './IconPicker';
 import { ColorPicker } from './ColorPicker';
 import { CategoryIcon } from './CategoryIcon';
 import { ExampleTagInput, ExampleChipList, EXAMPLES_MAX } from './ExampleTagInput';
+import {
+  CATEGORY_DESCRIPTION_MAX,
+  CATEGORY_EXAMPLE_MAX_LENGTH,
+} from '@/utils/cashbook-category-draft';
 import { RecurringScheduleFields, type PayerOption } from './RecurringScheduleFields';
 
 /** 로케일별 폼 에러 문구 (cashbook.categoryForm) */
@@ -119,8 +123,10 @@ const buildSchema = (msg: CategoryFormMessages) =>
     icon: z.string().min(1, msg.iconRequired),
     color: z.string().min(1),
     subGroup: z.string().min(1, msg.subGroupRequired),
-    description: z.string().max(140, msg.descriptionTooLong),
-    examples: z.array(z.string().min(1).max(20)).max(EXAMPLES_MAX, msg.tooManyExamples),
+    description: z.string().max(CATEGORY_DESCRIPTION_MAX, msg.descriptionTooLong),
+    examples: z
+      .array(z.string().min(1).max(CATEGORY_EXAMPLE_MAX_LENGTH))
+      .max(EXAMPLES_MAX, msg.tooManyExamples),
     recurrence: buildRecurrenceSchema(msg),
   });
 

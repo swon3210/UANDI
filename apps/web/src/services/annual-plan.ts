@@ -107,6 +107,29 @@ export function spreadAnnualEvenly(annual: number): {
   return { monthlyAmounts: monthly, baseMonthlyAmount: base, annualAmount: safe };
 }
 
+/** 월 금액 하나로 12개월을 채운다(정기 항목의 "월 평균" 입력). */
+export function spreadMonthlyEvenly(monthly: number): {
+  monthlyAmounts: number[];
+  baseMonthlyAmount: number;
+  annualAmount: number;
+} {
+  const safe = Math.max(0, Math.round(monthly));
+  return { monthlyAmounts: Array(12).fill(safe), baseMonthlyAmount: safe, annualAmount: safe * 12 };
+}
+
+/** 플랜 항목 문서 id. 카테고리 하나에 항목 하나라 id가 정해져 있다. */
+export function planItemId(planId: string, categoryId: string): string {
+  return `item-${planId}-${categoryId}`;
+}
+
+/** 카테고리 하나의 예산 금액. 월 평균 또는 연간 총액 중 하나로 정한다. */
+export type CategoryBudgetAmount =
+  | { kind: 'monthly'; value: number }
+  | { kind: 'annual'; value: number };
+
+/** 예산 한 건의 상한 (AnnualPlanItemForm과 같다) */
+export const BUDGET_AMOUNT_MAX = 1_000_000_000;
+
 // ── AnnualPlanItem CRUD ──
 
 export async function getPlanItems(coupleId: string, planId: string): Promise<AnnualPlanItem[]> {
@@ -194,7 +217,7 @@ export async function ensurePlanItems(
 
   await Promise.all([
     ...missing.map((cat) =>
-      upsertPlanItem(coupleId, planId, `item-${planId}-${cat.id}`, {
+      upsertPlanItem(coupleId, planId, planItemId(planId, cat.id), {
         planId,
         coupleId,
         categoryId: cat.id,
@@ -226,6 +249,66 @@ export async function ensurePlanItems(
     }),
   ]);
   return true;
+}
+
+/**
+ * 카테고리 하나의 예산을 정한다. 그 해의 플랜이나 항목이 아직 없으면 만든다.
+ *
+ * 예산 항목 페이지의 "항목 추가·수정"과 말랑이의 "대화로 예산 하나씩 정하기"가 함께 쓴다.
+ * 월 평균이면 12개월을 같은 금액으로, 연간 총액이면 12로 나눠(나머지는 12월) 채운다.
+ * 리비전은 만들지 않는다 — 위저드 완료·일괄 수정처럼 "한 번의 편집 묶음"을 기록할 때만 호출 측이 만든다.
+ */
+export async function setCategoryBudget(
+  coupleId: string,
+  params: {
+    year: number;
+    /** 플랜을 새로 만들 때 기록할 작성자 */
+    createdBy: string;
+    category: Pick<CashbookCategory, 'id' | 'group' | 'subGroup'>;
+    amount: CategoryBudgetAmount;
+  }
+): Promise<{ planId: string; itemId: string; monthlyAmounts: number[]; annualAmount: number }> {
+  const { year, createdBy, category, amount } = params;
+  if (!Number.isInteger(amount.value) || amount.value < 0 || amount.value > BUDGET_AMOUNT_MAX) {
+    throw new Error('INVALID_BUDGET_AMOUNT');
+  }
+  const spread =
+    amount.kind === 'monthly'
+      ? spreadMonthlyEvenly(amount.value)
+      : spreadAnnualEvenly(amount.value);
+  if (spread.annualAmount > BUDGET_AMOUNT_MAX) throw new Error('INVALID_BUDGET_AMOUNT');
+
+  const plan = await getAnnualPlan(coupleId, year);
+  const planId = plan?.id ?? (await createAnnualPlan(coupleId, year, createdBy));
+  const itemId = planItemId(planId, category.id);
+  const existing = plan
+    ? (await getPlanItems(coupleId, planId)).find((i) => i.id === itemId)
+    : null;
+
+  if (existing) {
+    // 입력 방식(inputMode)은 그대로 둔다 — 위저드가 그 항목을 어떤 화면으로 보여 줄지에 쓰는 값이다
+    await updatePlanItemAmount(coupleId, planId, itemId, spread);
+  } else {
+    await upsertPlanItem(coupleId, planId, itemId, {
+      planId,
+      coupleId,
+      categoryId: category.id,
+      group: category.group,
+      subGroup: category.subGroup,
+      monthlyAmounts: spread.monthlyAmounts,
+      inputMode: 'regular',
+      baseMonthlyAmount: spread.baseMonthlyAmount,
+      annualAmount: spread.annualAmount,
+      ownerUid: null,
+      updatedAt: Timestamp.now(),
+    });
+  }
+  return {
+    planId,
+    itemId,
+    monthlyAmounts: spread.monthlyAmounts,
+    annualAmount: spread.annualAmount,
+  };
 }
 
 // ── AnnualPlanRevision CRUD ──

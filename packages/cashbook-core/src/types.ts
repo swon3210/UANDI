@@ -19,6 +19,9 @@ export type CashbookEntry = {
   autoRecord?: { categoryId: string; month: string };
 };
 
+/** 새로 저장할 내역. id·coupleId·createdAt은 서비스가 채운다. */
+export type NewCashbookEntry = Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'>;
+
 export type CategoryGroup = 'income' | 'expense';
 
 export type CategorySubGroup =

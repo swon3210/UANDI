@@ -13,9 +13,11 @@ import {
   updateEntry,
   deleteEntry,
 } from '@/services/cashbook';
-import type { CashbookCategory, CashbookEntry, CashbookEntryType } from '@/types';
+import type { CashbookCategory, CashbookEntry, CashbookEntryType, NewCashbookEntry } from '@/types';
 import { buildCategoryHints, type CategoryHint } from '@/utils/category-hints';
+import { duplicateScopeRange } from '@/utils/cashbook-duplicate';
 import { trackEvent, type EntriesAddedSource } from '@/lib/analytics';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 /** 필터 시트의 기간 프리셋 버튼 값 (UI 표현). */
 export type PeriodPreset = 'thisMonth' | 'lastMonth' | 'last3Months' | 'thisYear' | 'custom';
@@ -105,13 +107,7 @@ export function useDuplicateScopeEntries(
   coupleId: string | null,
   parsedDates: string[]
 ): { entries: CashbookEntry[]; isLoading: boolean } {
-  const range = useMemo(() => {
-    if (parsedDates.length === 0) return null;
-    const dates = parsedDates.map((d) => dayjs(d));
-    const min = dates.reduce((a, b) => (a.isBefore(b) ? a : b)).subtract(1, 'day');
-    const max = dates.reduce((a, b) => (a.isAfter(b) ? a : b)).add(1, 'day');
-    return { start: min.startOf('day').toDate(), end: max.endOf('day').toDate() };
-  }, [parsedDates]);
+  const range = useMemo(() => duplicateScopeRange(parsedDates), [parsedDates]);
 
   const query = useQuery({
     queryKey: [
@@ -310,7 +306,7 @@ export function useGroupedEntries(
   }, [entries, sort]);
 }
 
-const HISTORY_PATH = '/inner/cashbook/history';
+const HISTORY_PATH = CASHBOOK_ROUTES.history;
 
 /**
  * 추가 완료 토스트. 내역 화면이 아닌 곳(대시보드 등)에서 적었으면 "내역 보기" 액션을 붙여
@@ -330,9 +326,7 @@ export function useAddEntry(coupleId: string | null, source: EntriesAddedSource)
   const qc = useQueryClient();
   const router = useRouter();
   return useMutation({
-    mutationFn: (
-      data: Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>
-    ) => addEntry(coupleId!, data),
+    mutationFn: (data: NewCashbookEntry) => addEntry(coupleId!, data),
     onSuccess: () => {
       trackEvent('entries_added', { source, count: 1 });
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
@@ -347,9 +341,7 @@ export function useAddEntries(coupleId: string | null, source: EntriesAddedSourc
   const qc = useQueryClient();
   const router = useRouter();
   return useMutation({
-    mutationFn: (
-      entries: Array<Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>>
-    ) => addEntries(coupleId!, entries),
+    mutationFn: (entries: NewCashbookEntry[]) => addEntries(coupleId!, entries),
     onSuccess: (count) => {
       trackEvent('entries_added', { source, count });
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });

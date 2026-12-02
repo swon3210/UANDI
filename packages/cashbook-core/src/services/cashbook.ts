@@ -15,7 +15,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import dayjs from 'dayjs';
-import type { CashbookEntry } from '../types';
+import type { CashbookEntry, NewCashbookEntry } from '../types';
 import { toWonAmount } from '../utils/currency';
 
 const MAX_BATCH_WRITES = 500;
@@ -69,14 +69,30 @@ export async function getLatestEntryDate(db: Firestore, coupleId: string): Promi
   return (first.data() as CashbookEntry).date.toDate();
 }
 
+/**
+ * 새 내역으로 저장할 필드만 골라 낸다.
+ * 보안 규칙이 필드를 검사하지 않으므로, 호출 측(폼·AI 파싱·말랑이)이 넘긴 객체에 다른 키가
+ * 섞여 있어도 문서에 쓰이지 않게 여기서 막는다.
+ */
+function toEntryDocFields(data: NewCashbookEntry) {
+  return {
+    createdBy: data.createdBy,
+    type: data.type,
+    amount: toWonAmount(data.amount),
+    category: data.category,
+    description: data.description,
+    date: data.date,
+    ...(data.autoRecord ? { autoRecord: data.autoRecord } : {}),
+  };
+}
+
 export async function addEntry(
   db: Firestore,
   coupleId: string,
-  data: Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>
+  data: NewCashbookEntry
 ): Promise<string> {
   const docRef = await addDoc(entriesCol(db, coupleId), {
-    ...data,
-    amount: toWonAmount(data.amount),
+    ...toEntryDocFields(data),
     coupleId,
     createdAt: Timestamp.now(),
   });
@@ -86,7 +102,7 @@ export async function addEntry(
 export async function addEntries(
   db: Firestore,
   coupleId: string,
-  entries: Array<Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>>
+  entries: NewCashbookEntry[]
 ): Promise<number> {
   if (entries.length === 0) return 0;
   const createdAt = Timestamp.now();
@@ -95,7 +111,7 @@ export async function addEntries(
     const batch = writeBatch(db);
     for (const data of entries.slice(i, i + MAX_BATCH_WRITES)) {
       const ref = doc(entriesCol(db, coupleId));
-      batch.set(ref, { ...data, amount: toWonAmount(data.amount), coupleId, createdAt });
+      batch.set(ref, { ...toEntryDocFields(data), coupleId, createdAt });
     }
     await batch.commit();
   }

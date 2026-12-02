@@ -138,6 +138,7 @@
 | `pages/inner/cashbook-categories.md`    | `/inner/cashbook/categories`                   |
 | `pages/inner/cashbook-annual-plan.md`   | `/inner/cashbook/plan/annual`                  |
 | `pages/inner/cashbook-notifications.md` | 가계부 알림                                    |
+| `pages/inner/cashbook-assistant.md`     | 말랑이 대화 (가계부 어시스턴트, 초안)          |
 
 **💼 재테크 (`pages/outer/*`)**
 

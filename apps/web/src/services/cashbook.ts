@@ -19,8 +19,15 @@ import {
   query,
   type Unsubscribe,
 } from 'firebase/firestore';
-import type { CashbookEntry } from '@/types';
+import type { CashbookEntry, NewCashbookEntry } from '@/types';
 import { getDb } from '@/lib/firebase/config';
+import {
+  annotateDuplicates,
+  duplicateScopeRange,
+  type DuplicateCandidate,
+  type DuplicateMatch,
+} from '@/utils/cashbook-duplicate';
+import { entryDraftSchema, toNewEntry, type EntryDraft } from '@/utils/cashbook-entry-draft';
 
 /** @param month 0-indexed (0 = 1월). dayjs().month() 값을 그대로 전달. */
 export async function getMonthlyEntries(
@@ -78,18 +85,41 @@ export async function getEntry(coupleId: string, entryId: string): Promise<Cashb
   return { ...(snap.data() as Omit<CashbookEntry, 'id'>), id: snap.id };
 }
 
-export async function addEntry(
-  coupleId: string,
-  data: Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>
-): Promise<string> {
+export async function addEntry(coupleId: string, data: NewCashbookEntry): Promise<string> {
   return _addEntry(getDb(), coupleId, data);
 }
 
-export async function addEntries(
-  coupleId: string,
-  entries: Array<Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>>
-): Promise<number> {
+export async function addEntries(coupleId: string, entries: NewCashbookEntry[]): Promise<number> {
   return _addEntries(getDb(), coupleId, entries);
+}
+
+/**
+ * 내역 초안을 검증한 뒤 한 번에 저장한다. 하나라도 형식이 틀리면 아무것도 저장하지 않고 던진다.
+ * 사람이 폼으로 확인하지 않은 값(모델이 만든 내역)을 저장할 때 쓴다.
+ * @returns 저장한 건수
+ */
+export async function addEntryDrafts(
+  coupleId: string,
+  createdBy: string,
+  drafts: EntryDraft[]
+): Promise<number> {
+  const entries = drafts.map((draft) => toNewEntry(entryDraftSchema.parse(draft), createdBy));
+  return _addEntries(getDb(), coupleId, entries);
+}
+
+/**
+ * 새로 넣으려는 내역이 이미 기록된 내역과 겹치는지 판정한다.
+ * 후보 날짜 앞뒤 하루까지의 기존 내역을 읽어 `annotateDuplicates`로 짝짓는다.
+ * @returns candidates와 같은 순서의 판정(겹치지 않으면 null)
+ */
+export async function findEntryDuplicates(
+  coupleId: string,
+  candidates: DuplicateCandidate[]
+): Promise<(DuplicateMatch | null)[]> {
+  const range = duplicateScopeRange(candidates.map((c) => c.date));
+  if (!range) return [];
+  const existing = await _getEntriesInRange(getDb(), coupleId, range.start, range.end);
+  return annotateDuplicates(candidates, existing);
 }
 
 export async function updateEntry(
