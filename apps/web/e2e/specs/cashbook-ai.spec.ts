@@ -117,9 +117,9 @@ test.describe('자연어 가계부 다건 입력', () => {
     await aiInput.fill('점심 김치찌개 9000원');
     await page.getByTestId('ai-parse-submit').click();
 
-    // 미리보기 Sheet가 열리고 카드 1개 표시
+    // 미리보기 Sheet가 열리고 카드 1개 표시 (파일의 첫 테스트라 API 라우트 첫 컴파일을 감안한다)
     const previewSheet = page.getByTestId('ai-bulk-preview-sheet');
-    await expect(previewSheet).toBeVisible();
+    await expect(previewSheet).toBeVisible({ timeout: 20000 });
     const cards = page.getByTestId('parsed-entry-card');
     await expect(cards).toHaveCount(1);
 
