@@ -28,15 +28,20 @@ function PrivacyPolicyBody() {
       <h3 className="mt-4 font-semibold">A. When you sign up and sign in</h3>
       <ul className="list-disc pl-5 space-y-1">
         <li>
-          <strong>Google account information</strong>: email address, name, profile photo URL, and
-          your Google account&rsquo;s unique identifier (uid)
+          <strong>If you sign in with a Google account</strong>: email address, name, profile photo
+          URL, and a unique account identifier (uid)
+        </li>
+        <li>
+          <strong>If you sign in with an Apple account</strong>: email address, name, and a unique
+          account identifier (uid). If you choose &lsquo;Hide My Email&rsquo; on the Apple sign-in
+          screen, the relay email address issued by Apple is collected instead of your real one.
         </li>
         <li>
           <strong>How it is collected</strong>: automatically, within the scope you agree to when
-          signing in with Google OAuth
+          signing in with Google or Apple
         </li>
         <li>
-          The Service does not use any sign-in method other than Google OAuth (such as
+          The Service does not use any sign-in method other than Google and Apple sign-in (such as
           email/password or phone number) and does not store passwords or other credentials itself.
         </li>
       </ul>
@@ -341,7 +346,9 @@ function PrivacyPolicyBody() {
           Firestore security rules isolate data access by couple, so that only you or members of the
           same couple can access it.
         </li>
-        <li>Authentication is delegated to Google OAuth, and no passwords are stored.</li>
+        <li>
+          Authentication is delegated to Google and Apple sign-in, and no passwords are stored.
+        </li>
       </ul>
 
       <h3 className="mt-3 font-semibold">B. Administrative measures</h3>

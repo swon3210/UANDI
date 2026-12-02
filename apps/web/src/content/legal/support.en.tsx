@@ -17,13 +17,13 @@ const FAQS: { question: string; answer: ReactNode }[] = [
     ),
   },
   {
-    question: "I can't sign in with Google.",
+    question: "I can't sign in.",
     answer: (
       <>
-        Malang Budget only supports signing in with a <strong>Google account</strong>. If sign-in
-        keeps failing, update the app to the latest version and try again. If that doesn&rsquo;t
-        help, tell us the device you&rsquo;re using and your Google account email, and we&rsquo;ll
-        help you as soon as possible.
+        Malang Budget supports signing in with a <strong>Google or Apple account</strong>. If
+        sign-in keeps failing, update the app to the latest version and try again. If that
+        doesn&rsquo;t help, tell us the device you&rsquo;re using and the email of the account you
+        signed up with, and we&rsquo;ll help you as soon as possible.
       </>
     ),
   },
@@ -91,7 +91,7 @@ function SupportBody() {
       </p>
       <p className="text-sm text-muted-foreground">
         We can help you faster if you include the device you&rsquo;re using (e.g. iPhone 15, iOS
-        18), the Google account email you signed up with, and what happened.
+        18), the email of the account you signed up with, and what happened.
       </p>
 
       <p className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">
