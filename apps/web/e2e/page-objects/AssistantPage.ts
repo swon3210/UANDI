@@ -1,0 +1,114 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/**
+ * 말랑이 대화 페이지(/inner/cashbook/assistant) Page Object.
+ * 명세: docs/pages/inner/cashbook-assistant.md
+ */
+export class AssistantPage {
+  readonly page: Page;
+  readonly root: Locator;
+  readonly welcome: Locator;
+  readonly input: Locator;
+  readonly sendButton: Locator;
+  readonly fileInput: Locator;
+  readonly manualEntryButton: Locator;
+  readonly backButton: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.root = page.getByTestId('assistant-page');
+    this.welcome = page.getByTestId('assistant-welcome');
+    this.input = page.getByTestId('assistant-input');
+    this.sendButton = page.getByTestId('assistant-send');
+    this.fileInput = page.getByTestId('assistant-file-input');
+    this.manualEntryButton = page.getByTestId('assistant-manual-entry');
+    this.backButton = page.getByTestId('header-back');
+  }
+
+  async goto() {
+    await this.page.goto('/inner/cashbook/assistant');
+    await expect(this.root).toBeVisible();
+  }
+
+  /** 대시보드의 + 버튼으로 들어온다(앱 안 이동 기록이 생긴다). */
+  async openFromDashboard() {
+    await this.page.goto('/inner/cashbook');
+    await expect(this.page.getByTestId('dashboard-header')).toBeVisible();
+    await this.page.getByTestId('cashbook-fab').click();
+    await this.page.waitForURL(/\/inner\/cashbook\/assistant/);
+    await expect(this.root).toBeVisible();
+  }
+
+  suggestion(key: 'addEntry' | 'attachFile' | 'viewThisMonth' | 'setBudget') {
+    return this.page.getByTestId(`assistant-suggestion-${key}`);
+  }
+
+  messages(role: 'user' | 'assistant') {
+    return this.page.locator(`[data-testid="chat-message"][data-role="${role}"]`);
+  }
+
+  lastAssistantMessage() {
+    return this.messages('assistant').last();
+  }
+
+  /** 메시지를 보내고 말랑이의 답이 끝날 때까지 기다린다(API 라우트 첫 컴파일 감안). */
+  async send(text: string) {
+    const before = await this.messages('assistant').count();
+    await this.input.fill(text);
+    await this.sendButton.click();
+    await this.waitForReply(before);
+  }
+
+  async sendWithFiles(text: string, files: { name: string; mimeType: string; buffer: Buffer }[]) {
+    const before = await this.messages('assistant').count();
+    await this.fileInput.setInputFiles(files);
+    await expect(this.page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
+    if (text) await this.input.fill(text);
+    await this.sendButton.click();
+    await this.waitForReply(before);
+  }
+
+  private async waitForReply(countBefore: number) {
+    await expect(this.messages('assistant')).toHaveCount(countBefore + 1, { timeout: 20000 });
+    await expect(this.lastAssistantMessage()).toHaveAttribute('data-state', 'done', {
+      timeout: 30000,
+    });
+  }
+
+  get savedCard() {
+    return this.page.getByTestId('saved-entries-card').last();
+  }
+
+  get entryProposal() {
+    return this.page.getByTestId('entry-proposal-card').last();
+  }
+
+  get navigationCard() {
+    return this.page.getByTestId('navigation-card').last();
+  }
+
+  get categoryProposal() {
+    return this.page.getByTestId('category-proposal-card').last();
+  }
+
+  get aiSettingsProposal() {
+    return this.page.getByTestId('ai-settings-proposal-card').last();
+  }
+
+  get budgetProposal() {
+    return this.page.getByTestId('budget-proposal-card').last();
+  }
+
+  get notice() {
+    return this.page.getByTestId('assistant-notice').last();
+  }
+
+  /** 확인 카드 안의 실행 버튼 */
+  confirmIn(card: Locator) {
+    return card.getByTestId('action-card-confirm');
+  }
+
+  cancelIn(card: Locator) {
+    return card.getByTestId('action-card-cancel');
+  }
+}

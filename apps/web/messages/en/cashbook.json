@@ -825,5 +825,175 @@
     "partnerAdded": "{name} added an entry",
     "partnerFallback": "Your partner",
     "viewHistory": "View entries"
+  },
+  "assistant": {
+    "title": "Mallang",
+    "avatarAlt": "Mallang",
+    "welcome": {
+      "greeting": "Hi! Tell me what you spent today and I'll write it down.",
+      "sub": "You can also upload a photo or PDF, or ask me to open a page, edit categories, or set a budget."
+    },
+    "suggestions": {
+      "label": "Try one of these",
+      "addEntry": "Log today's spending",
+      "attachFile": "Upload a photo or PDF",
+      "viewThisMonth": "See this month's entries",
+      "setBudget": "Set a budget"
+    },
+    "prompts": {
+      "viewThisMonth": "Show me this month's entries",
+      "setBudget": "I want to set budgets one by one"
+    },
+    "message": {
+      "thinking": "Mallang is thinking",
+      "pdfPages": "{count, plural, one {# page} other {# pages}}"
+    },
+    "composer": {
+      "inputLabel": "Message to Mallang",
+      "placeholder": "e.g. Lunch 5,000",
+      "send": "Send",
+      "attach": "Attach a photo or PDF",
+      "manualEntry": "Enter amount and category yourself",
+      "responding": "Mallang is replying"
+    },
+    "card": {
+      "cancel": "Cancel",
+      "retry": "Try again",
+      "running": "Working on it",
+      "dismissed": "Canceled",
+      "failed": "Couldn't do that. Please try again in a moment"
+    },
+    "saved": {
+      "title": "{count, plural, one {# entry saved} other {# entries saved}}",
+      "undo": "Undo",
+      "undoing": "Undoing",
+      "undone": "Undone",
+      "edit": "Edit {category} entry",
+      "noMemo": "No memo"
+    },
+    "entryProposal": {
+      "title": "Please check before saving",
+      "count": "{count, plural, one {# entry} other {# entries}}",
+      "done": "{count, plural, one {# entry saved} other {# entries saved}}",
+      "confirm": "Save {count, plural, one {# entry} other {# entries}}",
+      "more": "Show {count} more",
+      "less": "Show less",
+      "duplicateNotice": "{count, plural, one {# entry looks} other {# entries look}} like something already recorded, so I left them out. Turn the switch on to include them.",
+      "reviewNotice": "{count, plural, one {# entry needs} other {# entries need}} a check: a transfer, or the same amount exists a day apart.",
+      "partialFailure": "Couldn't read {failed} of {total} attachments. Please upload the missing part again.",
+      "fileKind": {
+        "card": "This looks like a card statement",
+        "account": "This looks like a bank account statement",
+        "unknown": "Couldn't tell whether this is a card or account statement",
+        "accountHint": "Transfers may not be spending, so I marked them."
+      }
+    },
+    "navigation": {
+      "eyebrow": "Open page",
+      "go": "Open",
+      "pages": {
+        "dashboard": "Dashboard",
+        "history": "Entries",
+        "cashflow": "Cash flow",
+        "analysis": "Category AI analysis",
+        "import": "Import past entries",
+        "settings": "Cashbook settings",
+        "categories": "Categories",
+        "orphanCategories": "Uncategorized entries",
+        "notifications": "Notifications",
+        "annualPlan": "Financial goals",
+        "planWizard": "Set financial goals",
+        "planItems": "Budget items",
+        "planBulkEdit": "Monthly bulk edit",
+        "aiSettings": "AI settings"
+      },
+      "details": {
+        "yearly": "Yearly",
+        "range": "{start} – {end}",
+        "subGroup": {
+          "fixed": "Fixed",
+          "variable": "Variable"
+        },
+        "compareMedian": "vs. usual",
+        "compareMonth": "vs. {month}"
+      }
+    },
+    "category": {
+      "addTitle": "Add this category?",
+      "updateTitle": "Update this category?",
+      "addDone": "Category added",
+      "updateDone": "Category updated",
+      "confirmAdd": "Add",
+      "confirmUpdate": "Update",
+      "under": "Under {parent}",
+      "fields": {
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "examples": "Examples"
+      },
+      "empty": "None",
+      "errors": {
+        "DUPLICATE_NAME": "A category with the same name already exists",
+        "PARENT_NOT_FOUND": "Couldn't find the parent category",
+        "PARENT_IS_CHILD": "A subcategory can't have its own subcategories",
+        "PARENT_GROUP_MISMATCH": "The parent category's group doesn't match",
+        "CATEGORY_NOT_FOUND": "Couldn't find the category. It may have been deleted"
+      }
+    },
+    "aiSettings": {
+      "title": "Change AI settings?",
+      "done": "AI settings changed",
+      "confirm": "Apply",
+      "addCategoryRule": "Add sorting rule",
+      "removeCategoryRule": "Remove sorting rule",
+      "addTransferKeyword": "Add transfer keyword",
+      "removeTransferKeyword": "Remove transfer keyword",
+      "excludeCategory": "Exclude from prediction",
+      "includeCategory": "Include in prediction again",
+      "rule": "{match} → {category}",
+      "enabled": {
+        "on": "On",
+        "off": "Off"
+      },
+      "sections": {
+        "analyzeSpending": "Spending analysis",
+        "cashflowPrediction": "Cash flow prediction",
+        "parseEntries": "Reading entries"
+      },
+      "fields": {
+        "enabled": "Customization",
+        "tone": "Tone",
+        "focus": "Focus",
+        "length": "Length",
+        "stance": "Prediction stance"
+      }
+    },
+    "budget": {
+      "title": "Set the {category} budget?",
+      "done": "{category} budget set",
+      "confirm": "Set",
+      "monthly": "Per month",
+      "annual": "Per year",
+      "perMonth": "{amount} per month",
+      "perYear": "{amount} per year",
+      "previous": "Currently {amount} per month",
+      "noPrevious": "No budget set yet",
+      "progress": "{done} of {total} set",
+      "year": "{year}"
+    },
+    "notice": {
+      "rateLimited": {
+        "title": "Mallang can't answer any more today",
+        "description": "You've used up today's AI limit. It resets tomorrow, and you can still enter entries yourself."
+      },
+      "failed": {
+        "title": "Couldn't handle that request",
+        "description": "Please tell me again in a moment. You can also enter it yourself."
+      },
+      "manualEntry": "Enter manually",
+      "retry": "Try again"
+    }
   }
 }

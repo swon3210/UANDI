@@ -28,6 +28,8 @@ type ParsedEntryCardProps = {
   entry: ParsedEntryCardData;
   onClick: () => void;
   onToggleSelected: (selected: boolean) => void;
+  /** 결과만 보여 준다 — 눌러서 수정할 수 없고 포함/제외 스위치도 없다(말랑이 대화의 지난 카드). */
+  readOnly?: boolean;
 };
 
 const AMBER_BADGE =
@@ -35,7 +37,12 @@ const AMBER_BADGE =
 const RED_BADGE =
   'shrink-0 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive';
 
-export function ParsedEntryCard({ entry, onClick, onToggleSelected }: ParsedEntryCardProps) {
+export function ParsedEntryCard({
+  entry,
+  onClick,
+  onToggleSelected,
+  readOnly = false,
+}: ParsedEntryCardProps) {
   const t = useTranslations('cashbook.parsed');
   const labels = useCategoryLabels();
   const lowConfidence = entry.confidence < 0.7;
@@ -62,6 +69,7 @@ export function ParsedEntryCard({ entry, onClick, onToggleSelected }: ParsedEntr
       <button
         type="button"
         onClick={onClick}
+        disabled={readOnly}
         className={`flex flex-1 items-center gap-3 min-w-0 text-left transition-opacity ${
           isUnselected ? 'opacity-50' : ''
         }`}
@@ -112,13 +120,15 @@ export function ParsedEntryCard({ entry, onClick, onToggleSelected }: ParsedEntr
           {formatAmount(entry.amount, entry.type)}
         </span>
       </button>
-      <Switch
-        data-testid="parsed-entry-toggle"
-        aria-label={entry.selected ? t('exclude') : t('include')}
-        checked={entry.selected}
-        onCheckedChange={(v) => onToggleSelected(v)}
-        className="shrink-0"
-      />
+      {!readOnly && (
+        <Switch
+          data-testid="parsed-entry-toggle"
+          aria-label={entry.selected ? t('exclude') : t('include')}
+          checked={entry.selected}
+          onCheckedChange={(v) => onToggleSelected(v)}
+          className="shrink-0"
+        />
+      )}
     </div>
   );
 }

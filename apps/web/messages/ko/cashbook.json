@@ -825,5 +825,175 @@
     "partnerAdded": "{name}님이 내역을 적었어요",
     "partnerFallback": "짝꿍",
     "viewHistory": "내역 보기"
+  },
+  "assistant": {
+    "title": "말랑이",
+    "avatarAlt": "말랑이",
+    "welcome": {
+      "greeting": "안녕하세요! 오늘 쓴 돈을 말해 주면 적어 둘게요.",
+      "sub": "사진이나 PDF를 올려도 되고, 내역 보기·카테고리·예산도 말로 부탁할 수 있어요."
+    },
+    "suggestions": {
+      "label": "이렇게 시작해 보세요",
+      "addEntry": "오늘 쓴 돈 적기",
+      "attachFile": "사진·PDF 올리기",
+      "viewThisMonth": "이번 달 내역 보기",
+      "setBudget": "예산 정하기"
+    },
+    "prompts": {
+      "viewThisMonth": "이번 달 내역 보여줘",
+      "setBudget": "예산을 하나씩 정하고 싶어"
+    },
+    "message": {
+      "thinking": "말랑이가 생각하고 있어요",
+      "pdfPages": "{count}쪽"
+    },
+    "composer": {
+      "inputLabel": "말랑이에게 보낼 메시지",
+      "placeholder": "예: 점심 김밥 5천원",
+      "send": "보내기",
+      "attach": "사진·PDF 첨부",
+      "manualEntry": "금액·카테고리 직접 입력",
+      "responding": "말랑이가 답하고 있어요"
+    },
+    "card": {
+      "cancel": "취소",
+      "retry": "다시 시도",
+      "running": "처리하고 있어요",
+      "dismissed": "취소했어요",
+      "failed": "처리하지 못했어요. 잠시 후 다시 시도해 주세요"
+    },
+    "saved": {
+      "title": "{count}건 적어 뒀어요",
+      "undo": "되돌리기",
+      "undoing": "되돌리는 중",
+      "undone": "되돌렸어요",
+      "edit": "{category} 내역 수정",
+      "noMemo": "메모 없음"
+    },
+    "entryProposal": {
+      "title": "저장하기 전에 확인해 주세요",
+      "count": "{count}건",
+      "done": "{count}건 저장했어요",
+      "confirm": "{count}건 저장",
+      "more": "{count}건 더 보기",
+      "less": "접기",
+      "duplicateNotice": "이미 있는 내역으로 보이는 {count}건은 빼 뒀어요. 넣으려면 스위치를 켜 주세요.",
+      "reviewNotice": "확인이 필요한 {count}건이 있어요. 송금이거나, 하루 차이로 같은 금액의 내역이 있어요.",
+      "partialFailure": "첨부 {total}장 중 {failed}장은 읽지 못했어요. 빠진 부분은 다시 올려 주세요.",
+      "fileKind": {
+        "card": "카드 내역으로 보여요",
+        "account": "계좌 내역으로 보여요",
+        "unknown": "카드 내역인지 계좌 내역인지 알아보지 못했어요",
+        "accountHint": "송금은 소비가 아닐 수 있어 따로 표시해 뒀어요."
+      }
+    },
+    "navigation": {
+      "eyebrow": "페이지 이동",
+      "go": "보러 가기",
+      "pages": {
+        "dashboard": "대시보드",
+        "history": "내역",
+        "cashflow": "현금흐름",
+        "analysis": "카테고리 AI 분석",
+        "import": "지난 내역 가져오기",
+        "settings": "가계부 설정",
+        "categories": "카테고리",
+        "orphanCategories": "미분류 내역",
+        "notifications": "알림",
+        "annualPlan": "경제 목표",
+        "planWizard": "경제 목표 세우기",
+        "planItems": "예산 항목",
+        "planBulkEdit": "월별 일괄 수정",
+        "aiSettings": "AI 설정"
+      },
+      "details": {
+        "yearly": "연간",
+        "range": "{start} ~ {end}",
+        "subGroup": {
+          "fixed": "고정",
+          "variable": "변동"
+        },
+        "compareMedian": "평소와 비교",
+        "compareMonth": "{month}과 비교"
+      }
+    },
+    "category": {
+      "addTitle": "카테고리를 추가할까요?",
+      "updateTitle": "카테고리를 수정할까요?",
+      "addDone": "카테고리를 추가했어요",
+      "updateDone": "카테고리를 수정했어요",
+      "confirmAdd": "추가하기",
+      "confirmUpdate": "수정하기",
+      "under": "{parent} 아래",
+      "fields": {
+        "name": "이름",
+        "description": "설명",
+        "icon": "아이콘",
+        "color": "색",
+        "examples": "예시"
+      },
+      "empty": "없음",
+      "errors": {
+        "DUPLICATE_NAME": "같은 이름의 카테고리가 이미 있어요",
+        "PARENT_NOT_FOUND": "상위 카테고리를 찾지 못했어요",
+        "PARENT_IS_CHILD": "하위 카테고리 아래에는 만들 수 없어요",
+        "PARENT_GROUP_MISMATCH": "상위 카테고리와 구분이 달라요",
+        "CATEGORY_NOT_FOUND": "카테고리를 찾지 못했어요. 이미 지워졌을 수 있어요"
+      }
+    },
+    "aiSettings": {
+      "title": "AI 설정을 바꿀까요?",
+      "done": "AI 설정을 바꿨어요",
+      "confirm": "적용하기",
+      "addCategoryRule": "분류 규칙 추가",
+      "removeCategoryRule": "분류 규칙 삭제",
+      "addTransferKeyword": "송금 키워드 추가",
+      "removeTransferKeyword": "송금 키워드 삭제",
+      "excludeCategory": "예측에서 제외",
+      "includeCategory": "예측에 다시 포함",
+      "rule": "{match} → {category}",
+      "enabled": {
+        "on": "켜기",
+        "off": "끄기"
+      },
+      "sections": {
+        "analyzeSpending": "지출 분석",
+        "cashflowPrediction": "현금흐름 예측",
+        "parseEntries": "내역 읽기"
+      },
+      "fields": {
+        "enabled": "맞춤 설정",
+        "tone": "말투",
+        "focus": "분석 관점",
+        "length": "분량",
+        "stance": "예측 성향"
+      }
+    },
+    "budget": {
+      "title": "{category} 예산을 정할까요?",
+      "done": "{category} 예산을 정했어요",
+      "confirm": "정하기",
+      "monthly": "한 달",
+      "annual": "1년",
+      "perMonth": "한 달 {amount}",
+      "perYear": "1년 {amount}",
+      "previous": "지금은 한 달 {amount}",
+      "noPrevious": "아직 정한 예산이 없어요",
+      "progress": "{total}개 중 {done}개 정했어요",
+      "year": "{year}년"
+    },
+    "notice": {
+      "rateLimited": {
+        "title": "오늘은 말랑이가 더 답하지 못해요",
+        "description": "AI 사용 한도를 다 썼어요. 내일 다시 쓸 수 있고, 직접 입력은 지금도 할 수 있어요."
+      },
+      "failed": {
+        "title": "요청을 처리하지 못했어요",
+        "description": "잠시 후 다시 말해 주세요. 급하면 직접 입력할 수 있어요."
+      },
+      "manualEntry": "직접 입력",
+      "retry": "다시 시도"
+    }
   }
 }
