@@ -8,6 +8,7 @@ import { LogIn, LogOut, RefreshCw, ShieldOff } from 'lucide-react';
 import { Button, EmptyState, Header, Tabs, TabsContent, TabsList, TabsTrigger } from '@uandi/ui';
 import { MascotLoader } from '@/components/MascotLoader';
 import { AdminAnnouncementPushSection } from '@/components/admin/AdminAnnouncementPushSection';
+import { AdminCohortTable } from '@/components/admin/AdminCohortTable';
 import { AdminFeedbackPanel } from '@/components/admin/AdminFeedbackPanel';
 import { AdminSummaryCards } from '@/components/admin/AdminSummaryCards';
 import { AdminUserTable } from '@/components/admin/AdminUserTable';
@@ -132,6 +133,9 @@ export default function AdminUsersPage() {
               <TabsTrigger value="users" data-testid="admin-tab-users">
                 사용자
               </TabsTrigger>
+              <TabsTrigger value="cohort" data-testid="admin-tab-cohort">
+                코호트
+              </TabsTrigger>
               <TabsTrigger value="feedback" data-testid="admin-tab-feedback">
                 피드백{newFeedbackCount > 0 ? ` (신규 ${newFeedbackCount})` : ''}
               </TabsTrigger>
@@ -146,6 +150,9 @@ export default function AdminUsersPage() {
                 {dayjs(data.generatedAt).format('YYYY.MM.DD HH:mm')} 기준 · 가계부 내용은 표시하지
                 않고 건수만 보여줘요
               </p>
+            </TabsContent>
+            <TabsContent value="cohort">
+              <AdminCohortTable users={data.users} />
             </TabsContent>
             <TabsContent value="feedback">
               <AdminFeedbackPanel

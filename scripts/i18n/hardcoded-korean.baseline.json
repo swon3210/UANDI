@@ -1,5 +1,5 @@
 {
-  "apps/web/src/app/admin/page.tsx": 15,
+  "apps/web/src/app/admin/page.tsx": 16,
   "apps/web/src/app/api/account/delete/route.ts": 5,
   "apps/web/src/app/api/admin/announcements/[id]/push/route.ts": 5,
   "apps/web/src/app/api/admin/feedback/[id]/route.ts": 1,
