@@ -884,17 +884,67 @@ test.describe('카테고리 전달과 검증', () => {
     expect(spaced.body.entries?.[0].category).toBe('식 비');
     expect(spaced.body.entries?.[0].confidence).toBe(0.95);
   });
+});
 
-  test('카테고리가 200개를 넘는 요청은 거절한다', async ({ authedContext }) => {
+test.describe('요청 검증 — 참고 정보는 거부하지 않는다', () => {
+  test('카테고리·힌트의 형식이 어긋나도 400이 아니라 정리해서 파싱한다', async ({
+    authedContext,
+  }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
-    await openQuickAdd(page);
+    await page.goto('/inner/cashbook/history');
+    await page.waitForSelector('[data-testid="cashbook-header"]');
 
-    const res = await callParseApiRaw(page, {
+    // 실제 계정에서 나올 수 있는 어긋난 문서들: group이 null, 이름 없음, 설명·예시가 다른 타입
+    const brokenCategories = await callParseApiRaw(page, {
       text: '점심 9000원',
-      categories: Array.from({ length: 201 }, (_, i) => `카테고리${i}`),
+      categories: [
+        { name: '식비', group: null, description: null, examples: null },
+        { group: 'expense' },
+        { name: '교통', group: 'saving', examples: ['버스', 7] },
+        null,
+      ],
     });
-    expect(res.status).toBe(400);
+    expect(brokenCategories.status).toBe(200);
+    expect(brokenCategories.body.entries?.[0].category).toBe('식비');
+
+    const tooMany = await callParseApiRaw(page, {
+      text: '점심 9000원',
+      categories: ['식비', ...Array.from({ length: 300 }, (_, i) => `카테고리${i}`)],
+    });
+    expect(tooMany.status).toBe(200);
+
+    const brokenHints = await callParseApiRaw(page, {
+      text: '점심 9000원',
+      categories: ['식비'],
+      categoryHints: [
+        { description: '김치찌개', category: '식비' },
+        { description: null, category: '식비' },
+        ...Array.from({ length: 150 }, (_, i) => ({ description: `가게${i}`, category: '식비' })),
+      ],
+      today: 20261202,
+    });
+    expect(brokenHints.status).toBe(200);
+    expect(brokenHints.body.entries?.[0].categorySource).toBe('hint');
+  });
+
+  test('입력 자체가 잘못되면 여전히 400으로 거부한다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await page.goto('/inner/cashbook/history');
+    await page.waitForSelector('[data-testid="cashbook-header"]');
+
+    const tooLong = await callParseApiRaw(page, { text: '가'.repeat(1001), categories: ['식비'] });
+    expect(tooLong.status).toBe(400);
+
+    const badImage = await callParseApiRaw(page, {
+      categories: ['식비'],
+      images: ['data:text/html;base64,AAAA'],
+    });
+    expect(badImage.status).toBe(400);
+
+    const empty = await callParseApiRaw(page, { text: '   ', categories: ['식비'] });
+    expect(empty.status).toBe(400);
   });
 });
 
