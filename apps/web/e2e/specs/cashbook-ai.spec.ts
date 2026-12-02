@@ -3,7 +3,13 @@ import zlib from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
 import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
-import { seedDefaultCategories, seedCashbookEntry, getAiUsageCount } from '../helpers/emulator';
+import { CashbookPage } from '../page-objects/CashbookPage';
+import {
+  seedDefaultCategories,
+  seedCashbookEntry,
+  getAiUsageCount,
+  listEntries,
+} from '../helpers/emulator';
 
 // 첨부 테스트용 유효한 1x1 PNG. (0으로 채운 가짜 버퍼는 이미지 압축 단계에서 실패해 썸네일이 뜨지 않는다)
 const TINY_PNG_BASE64 =
@@ -73,6 +79,7 @@ type RawParseEntry = {
   confidence: number;
   isTransfer?: boolean;
   sourceIndex?: number;
+  categorySource?: string;
 };
 
 /** callParseApi와 같지만 HTTP 상태와 응답 전체를 함께 돌려준다. */
@@ -406,6 +413,156 @@ test.describe('과거 내역 기반 카테고리 힌트', () => {
     await page.getByTestId('ai-parse-submit').click();
     const body = (await requestPromise).postDataJSON() as { categoryHints?: unknown[] };
     expect(body.categoryHints).toEqual([]);
+  });
+});
+
+test.describe('힌트는 사용자가 정한 카테고리만 배운다', () => {
+  /** 빠른 추가로 한 줄을 파싱해 미리보기를 연다. mock은 expense 9000 · 식비 · '김치찌개'를 돌려준다. */
+  async function parseOneLine(page: Page) {
+    await openQuickAdd(page);
+    await page.getByTestId('ai-parse-input').fill('점심 9000원');
+    const requestPromise = page.waitForRequest(
+      (req) => req.url().includes('/api/ai/parse-entries') && req.method() === 'POST'
+    );
+    await page.getByTestId('ai-parse-submit').click();
+    const body = (await requestPromise).postDataJSON() as {
+      categoryHints?: { description: string; category: string }[];
+    };
+    await expect(page.getByTestId('ai-bulk-preview-sheet')).toBeVisible();
+    return body.categoryHints;
+  }
+
+  test('AI가 고른 카테고리를 그대로 추가한 내역은 다음 요청의 힌트가 되지 않는다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+
+    await parseOneLine(page);
+    await page.getByTestId('ai-bulk-confirm').click();
+    await expect
+      .poll(async () => (await listEntries(coupleId)).map((e) => e.categorySource))
+      .toEqual(['ai']);
+
+    expect(await parseOneLine(page)).toEqual([]);
+  });
+
+  test('미리보기에서 카테고리를 바꾼 내역은 힌트로 배운다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+
+    await parseOneLine(page);
+    await page.getByTestId('parsed-entry-card').first().click();
+    const entryFormSheet = page.getByTestId('entry-form-sheet');
+    await expect(entryFormSheet).toBeVisible();
+    await entryFormSheet.getByTestId('category-chip-교통').click();
+    await entryFormSheet.getByRole('button', { name: '저장', exact: true }).click();
+    await expect(page.getByTestId('parsed-entry-card').first()).toContainText('교통');
+    await page.getByTestId('ai-bulk-confirm').click();
+
+    await expect.poll(async () => (await listEntries(coupleId)).length).toBe(1);
+    const [saved] = await listEntries(coupleId);
+    expect(saved.category).toBe('교통');
+    expect(saved.categorySource).toBeUndefined();
+
+    expect(await parseOneLine(page)).toEqual([{ description: '김치찌개', category: '교통' }]);
+  });
+
+  test('미리보기에서 금액만 고치면 AI가 고른 카테고리로 남는다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+
+    await parseOneLine(page);
+    await page.getByTestId('parsed-entry-card').first().click();
+    const entryFormSheet = page.getByTestId('entry-form-sheet');
+    await expect(entryFormSheet).toBeVisible();
+    await entryFormSheet.locator('input[name="amount"]').fill('12000');
+    await entryFormSheet.getByRole('button', { name: '저장', exact: true }).click();
+    await expect(page.getByTestId('parsed-entry-card').first()).toContainText('12,000');
+    await page.getByTestId('ai-bulk-confirm').click();
+
+    await expect
+      .poll(async () => (await listEntries(coupleId)).map((e) => e.categorySource))
+      .toEqual(['ai']);
+  });
+
+  test('힌트와 같은 카테고리로 분류된 내역은 hint로 저장되어 힌트를 이어 간다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId, uid } = authedContext;
+    await seedDefaultCategories(coupleId);
+    // 사용자가 직접 정한 과거 내역(금액·날짜가 달라 중복으로 잡히지 않는다)
+    const seededId = await seedCashbookEntry(coupleId, uid, {
+      type: 'expense',
+      amount: 7000,
+      category: '식비',
+      description: '김치찌개',
+      date: dayjs().subtract(10, 'day').toISOString(),
+    });
+
+    expect(await parseOneLine(page)).toEqual([{ description: '김치찌개', category: '식비' }]);
+    await page.getByTestId('ai-bulk-confirm').click();
+
+    await expect.poll(async () => (await listEntries(coupleId)).length).toBe(2);
+    const added = (await listEntries(coupleId)).find((e) => e.id !== seededId);
+    expect(added?.categorySource).toBe('hint');
+  });
+
+  test('API는 entry마다 카테고리 출처(categorySource)를 붙인다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await page.goto('/inner/cashbook/history');
+    await page.waitForSelector('[data-testid="cashbook-header"]');
+
+    const base = { text: '점심 9000원', categories: ['식비', '교통'] };
+    const followed = await callParseApiRaw(page, {
+      ...base,
+      categoryHints: [{ description: '김치찌개', category: '식비' }],
+    });
+    expect(followed.body.entries?.[0].categorySource).toBe('hint');
+
+    const differs = await callParseApiRaw(page, {
+      ...base,
+      categoryHints: [{ description: '김치찌개', category: '교통' }],
+    });
+    expect(differs.body.entries?.[0].categorySource).toBe('ai');
+
+    const noHints = await callParseApiRaw(page, base);
+    expect(noHints.body.entries?.[0].categorySource).toBe('ai');
+  });
+
+  test('저장된 내역의 카테고리를 바꾸면 사용자가 정한 내역이 된다', async ({ authedContext }) => {
+    const { page, coupleId, uid } = authedContext;
+    await seedDefaultCategories(coupleId);
+    const entryId = await seedCashbookEntry(coupleId, uid, {
+      type: 'expense',
+      amount: 9000,
+      category: '식비',
+      description: '김치찌개',
+      categorySource: 'ai',
+    });
+    const sourceOf = async () =>
+      (await listEntries(coupleId)).find((e) => e.id === entryId)?.categorySource;
+
+    const cashbook = new CashbookPage(page);
+    await cashbook.goto();
+
+    // 금액만 고치면 출처는 그대로다
+    await cashbook.entryCard(entryId).click();
+    await cashbook.sheet.waitFor({ state: 'visible' });
+    await cashbook.amountInput.clear();
+    await cashbook.amountInput.fill('9500');
+    await cashbook.saveButton.click();
+    await expect(cashbook.entryCard(entryId).getByText('-9,500원')).toBeVisible();
+    expect(await sourceOf()).toBe('ai');
+
+    // 카테고리를 바꾸면 출처가 지워진다
+    await cashbook.entryCard(entryId).click();
+    await cashbook.sheet.waitFor({ state: 'visible' });
+    await cashbook.categoryChip('교통').click();
+    await cashbook.saveButton.click();
+    await expect.poll(sourceOf).toBeUndefined();
+    expect((await listEntries(coupleId)).find((e) => e.id === entryId)?.category).toBe('교통');
   });
 });
 

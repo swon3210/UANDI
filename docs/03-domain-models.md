@@ -178,6 +178,10 @@ type CashbookEntry = {
   // 정기 발생 자동 기록(cron)으로 생성된 내역이면 존재. 문서 id는 `recurrence-{categoryId}-{YYYY-MM}`.
   // 내역 카드에 "자동" 배지 (pages/inner/cashbook-recurring-auto-record.md)
   autoRecord?: { categoryId: string; month: string };
+  // AI 입력으로 추가됐고 사용자가 카테고리를 바꾸지 않은 내역의 카테고리 출처. 없으면 사용자가 정한 것.
+  // 'ai' = AI가 스스로 고름(힌트로 배우지 않음), 'hint' = 과거 내역 힌트와 같은 카테고리(사용자 결정 계승).
+  // 카테고리를 바꾸면 지운다 (pages/05-ai-features.md 「힌트는 사용자가 정한 카테고리만 배운다」)
+  categorySource?: 'ai' | 'hint';
 };
 ```
 

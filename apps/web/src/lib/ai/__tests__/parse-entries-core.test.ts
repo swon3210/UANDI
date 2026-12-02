@@ -14,6 +14,7 @@ import {
   parseOutputSchema,
   resolveToday,
   validateEntryCategories,
+  annotateCategorySource,
   type ParseCategory,
 } from '@/lib/ai/parse-entries-core';
 
@@ -282,5 +283,40 @@ describe('buildAttachmentUserText', () => {
       todayYear: 2026,
     });
     assert.match(prompt, /"\[사용자 메모 — 맥락 참고용\]"으로 시작하면/);
+  });
+});
+
+describe('annotateCategorySource', () => {
+  const parsed = (description: string, category: string) => ({ description, category });
+  const hints = [{ description: '스타벅스 강남점', category: '카페' }];
+
+  it('힌트와 설명·카테고리가 같으면 hint, 아니면 ai', () => {
+    assert.deepEqual(
+      annotateCategorySource(
+        [
+          parsed('스타벅스 강남점', '카페'),
+          parsed('스타벅스 강남점', '외식'),
+          parsed('김밥천국', '카페'),
+        ],
+        hints
+      ).map((e) => e.categorySource),
+      ['hint', 'ai', 'ai']
+    );
+  });
+
+  it('공백·대소문자·따옴표 차이는 같은 설명으로 본다', () => {
+    const result = annotateCategorySource(
+      [parsed('  gs25   "강남"  ', '식 비')],
+      [{ description: 'GS25 강남', category: '식비' }]
+    );
+    assert.equal(result[0].categorySource, 'hint');
+  });
+
+  it('힌트가 없으면 모두 ai', () => {
+    assert.equal(
+      annotateCategorySource([parsed('택시', '교통')], undefined)[0].categorySource,
+      'ai'
+    );
+    assert.equal(annotateCategorySource([parsed('택시', '교통')], [])[0].categorySource, 'ai');
   });
 });

@@ -95,9 +95,10 @@ export async function addEntries(
 export async function updateEntry(
   coupleId: string,
   entryId: string,
-  data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>
+  data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>,
+  options?: { clearCategorySource?: boolean }
 ): Promise<void> {
-  return _updateEntry(getDb(), coupleId, entryId, data);
+  return _updateEntry(getDb(), coupleId, entryId, data, options);
 }
 
 export async function deleteEntry(coupleId: string, entryId: string): Promise<void> {

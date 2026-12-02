@@ -225,6 +225,36 @@ ${lines}
 [재확인] 출력은 반드시 앞서 정의한 entries JSON 형식만 따른다.`;
 }
 
+/** 힌트와 새 내역의 설명을 맞대 보기 위한 키(힌트와 같은 정리 + 소문자). */
+function hintDescriptionKey(description: string): string {
+  return sanitizeHintText(description, MAX_HINT_DESCRIPTION_LEN).toLowerCase();
+}
+
+/**
+ * entry마다 카테고리 출처를 붙인다.
+ * - hint: 보낸 힌트 중 설명이 같고 카테고리도 같은 것이 있다 → 사용자의 예전 결정을 따라간 분류
+ * - ai:   그 외 → 모델이 스스로 고른 분류
+ *
+ * 클라이언트는 이 값을 내역과 함께 저장하고, 다음 힌트를 만들 때 'ai' 내역을 뺀다.
+ * 그래야 모델이 한 번 틀린 분류를 힌트로 되받아 스스로 굳히지 않는다(docs/pages/05-ai-features.md).
+ */
+export function annotateCategorySource<T extends { description: string; category: string }>(
+  entries: T[],
+  hints: CategoryHint[] | undefined
+): (T & { categorySource: 'ai' | 'hint' })[] {
+  const hintCategoryByDescription = new Map<string, string>();
+  for (const hint of hints ?? []) {
+    const key = hintDescriptionKey(hint.description);
+    if (key && hint.category)
+      hintCategoryByDescription.set(key, normalizeCategoryName(hint.category));
+  }
+  return entries.map((entry) => {
+    const hinted = hintCategoryByDescription.get(hintDescriptionKey(entry.description));
+    const followsHint = hinted !== undefined && hinted === normalizeCategoryName(entry.category);
+    return { ...entry, categorySource: followsHint ? 'hint' : 'ai' };
+  });
+}
+
 // ── 새 카테고리 제안 (allowNewCategories, 지난 내역 가져오기 전용) ──
 // 카테고리 아이콘 키 목록. apps/web/src/constants/category-icons.tsx 의 CATEGORY_ICON_MAP 키와 동일하게 유지한다.
 export const CATEGORY_ICON_KEYS = [
@@ -339,6 +369,8 @@ export const parsedEntrySchema = z.object({
   // 이 entry가 나온 첨부의 순번(이미지·PDF 페이지, 0부터). 텍스트에서 나온 것은 없다.
   // 겹쳐 찍은 스크린샷끼리의 중복을 가려낼 때 쓴다(모델 출력이 아니라 서버가 붙인다).
   sourceIndex: z.number().int().min(0).optional(),
+  // 카테고리 출처(모델 출력이 아니라 서버가 붙인다 — annotateCategorySource).
+  categorySource: z.enum(['ai', 'hint']).optional(),
 });
 
 export type ParsedEntry = z.infer<typeof parsedEntrySchema>;
@@ -362,7 +394,9 @@ export const parseOutputSchema = z.object({
   // 빈 배열 허용 — 최소 1건을 강제하면 거래가 없는 페이지에서 모델이 가짜 내역을 지어낸다.
   entries: z
     .array(
-      parsedEntrySchema.omit({ sourceIndex: true }).extend({ isTransfer: z.boolean().nullable() })
+      parsedEntrySchema
+        .omit({ sourceIndex: true, categorySource: true })
+        .extend({ isTransfer: z.boolean().nullable() })
     )
     .max(MAX_ENTRIES),
   imageKindMismatch: z.boolean().nullable(),

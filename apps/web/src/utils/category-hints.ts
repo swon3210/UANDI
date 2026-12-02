@@ -16,9 +16,27 @@ function normalizeDescription(description: string): string {
   return description.trim().replace(/\s+/g, ' ').toLowerCase().slice(0, MAX_HINT_DESCRIPTION_LEN);
 }
 
+/** 가장 많이 쓰인 카테고리. Map은 삽입 순서를 유지하므로(최근 내역이 먼저) 동률이면 최근 것이 남는다. */
+function mostFrequent(votes: Map<string, number>): string {
+  let best = '';
+  let bestCount = -1;
+  for (const [category, count] of votes) {
+    if (count > bestCount) {
+      best = category;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
 /**
  * 과거 내역에서 "설명 → 카테고리" 힌트를 만든다.
  *
+ * 힌트는 **사용자가 정한 카테고리**만 배운다. AI가 고른 카테고리를 그대로 되돌려 주면 한 번 틀린 분류가
+ * 스스로 굳기 때문이다(entry.categorySource, docs/pages/05-ai-features.md).
+ * - `categorySource === 'ai'`(AI가 스스로 고르고 사용자가 바꾸지 않음)인 내역은 세지 않는다.
+ * - 설명마다 사용자가 정한 내역(categorySource 없음)이 있으면 그것만으로 정한다.
+ *   없을 때만 `'hint'`(예전 사용자 결정을 따라간 내역)로 정한다.
  * - 같은 설명이 여러 번 나오면 **가장 자주 쓰인 카테고리** 하나만 남긴다
  *   (동률이면 최근 것 우선 — entries는 date desc 정렬을 가정).
  * - 설명이 비어 있는 내역은 제외한다.
@@ -27,42 +45,40 @@ function normalizeDescription(description: string): string {
 export function buildCategoryHints(entries: CashbookEntry[]): CategoryHint[] {
   type Bucket = {
     description: string;
-    byCategory: Map<string, number>;
+    /** 사용자가 정한 내역의 카테고리별 횟수 */
+    decided: Map<string, number>;
+    /** 예전 사용자 결정(힌트)을 따라간 내역의 카테고리별 횟수 */
+    inherited: Map<string, number>;
     total: number;
     firstSeen: number;
   };
   const buckets = new Map<string, Bucket>();
 
   entries.forEach((entry, index) => {
+    if (entry.categorySource === 'ai') return;
     const key = normalizeDescription(entry.description ?? '');
     if (!key || !entry.category) return;
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = {
         description: entry.description.trim().slice(0, MAX_HINT_DESCRIPTION_LEN),
-        byCategory: new Map(),
+        decided: new Map(),
+        inherited: new Map(),
         total: 0,
         firstSeen: index,
       };
       buckets.set(key, bucket);
     }
     bucket.total += 1;
-    bucket.byCategory.set(entry.category, (bucket.byCategory.get(entry.category) ?? 0) + 1);
+    const votes = entry.categorySource === 'hint' ? bucket.inherited : bucket.decided;
+    votes.set(entry.category, (votes.get(entry.category) ?? 0) + 1);
   });
 
   return [...buckets.values()]
     .sort((a, b) => b.total - a.total || a.firstSeen - b.firstSeen)
     .slice(0, MAX_CATEGORY_HINTS)
-    .map((bucket) => {
-      // Map은 삽입 순서를 유지하므로(최근 내역이 먼저 삽입됨) 동률일 때 최근 카테고리가 남는다.
-      let best = '';
-      let bestCount = -1;
-      for (const [category, count] of bucket.byCategory) {
-        if (count > bestCount) {
-          best = category;
-          bestCount = count;
-        }
-      }
-      return { description: bucket.description, category: best };
-    });
+    .map((bucket) => ({
+      description: bucket.description,
+      category: mostFrequent(bucket.decided.size > 0 ? bucket.decided : bucket.inherited),
+    }));
 }
