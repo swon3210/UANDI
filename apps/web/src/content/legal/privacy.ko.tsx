@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL, OPERATOR_NAME } from './operator';
 import type { LegalDocument } from './types';
 
-const EFFECTIVE_DATE = '2026년 11월 15일';
+const EFFECTIVE_DATE = '2026년 12월 2일';
 
 function PrivacyPolicyBody() {
   return (
