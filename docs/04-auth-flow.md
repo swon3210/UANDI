@@ -225,9 +225,18 @@ Apple은 Apple 로그인을 쓰는 앱이 계정을 삭제할 때 **이용자의
   방법은 계정 및 데이터 삭제 안내(`/account-deletion`)에 적는다.
 - **서버 API는 그대로다.** 폐기는 클라이언트가 Firebase SDK로 요청하고, Apple 호출은 Firebase가
   콘솔의 Apple provider 설정(Service ID·키)으로 대신 한다.
-- **E2E**: Auth 에뮬레이터는 Apple 계정 로그인·재인증은 지원하지만 폐기 요청(`accounts:revokeToken`)은
-  구현하지 않았다. 스펙은 이 요청만 가로채 응답하고, 요청에 Apple access token이 실렸는지 확인한다
-  (`e2e/specs/account-deletion-apple.spec.ts`).
+- **리다이렉트 결과는 페이지 로드당 한 번만 조회한다**(`getRedirectSignInResult`가 결과를 기억). SDK는 첫 호출에만
+  결과를 주므로, effect가 다시 실행돼도 "결과 없음"이 먼저 도착해 표식을 써 버리는 일이 없게 한다.
+- **E2E** (`e2e/specs/account-deletion-apple.spec.ts`): Apple 로그인 **화면**(팝업·리다이렉트)만 대신한다.
+  이 화면은 Google이 호스팅하는 스크립트(`apis.google.com`)가 있어야 떠서 네트워크가 막힌 환경에서는 열리지 않는다.
+  - 화면 대신 에뮬레이터에 같은 Apple 계정으로 재인증해 **실제 SDK가 만든 재인증 결과**를 돌려준다
+    (`window.__appleReauthPopupMock`·`__appleReauthRedirectMock`·`__redirectSignInResultMock`,
+    에뮬레이터 전용 `__reauthenticateWithAppleIdToken`). 리다이렉트는 새로고침으로 흉내 낸다.
+  - 재인증 결과 판정·탈퇴 대기 표식·토큰 폐기 요청·서버 탈퇴는 실제 코드가 돈다.
+  - Auth 에뮬레이터는 폐기 요청(`accounts:revokeToken`)을 구현하지 않았다. 스펙은 이 요청만 가로채 응답하고,
+    요청에 Apple access token이 실렸는지 확인한다.
+  - **실제 Apple 로그인 화면과 실제 폐기는 E2E로 검증되지 않는다.** 배포 전에 실제 iPhone 앱과 Apple 계정으로
+    한 번 탈퇴해 보고, Apple 계정 설정의 「Apple로 로그인」 목록에서 앱이 사라졌는지 확인한다.
 
 ## 사용자 문서 덮어쓰기 금지 (2026-11 사고)
 

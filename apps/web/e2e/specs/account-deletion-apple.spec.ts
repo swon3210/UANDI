@@ -3,16 +3,22 @@ import { resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import { AccountPage } from '../page-objects/AccountPage';
-import { lookupAuthUserByEmail, userDocumentExists } from '../helpers/emulator';
+import { fakeAppleIdToken, lookupAuthUserByEmail, userDocumentExists } from '../helpers/emulator';
 
 // Apple 계정 탈퇴 — docs/04-auth-flow.md 「Apple 계정 연결 끊기」.
 // Apple 은 계정 삭제 시 이용자의 Apple 토큰 폐기를 요구한다(App Store 심사 지침 5.1.1(v)).
 // 폐기에 쓸 토큰은 방금 한 Apple 로그인에서만 얻을 수 있어, 확인 다이얼로그 뒤에 Apple 재인증을 거친다.
 //
-// Auth 에뮬레이터는 Apple 계정 로그인·재인증(가짜 계정 선택 화면)은 지원하지만 폐기 요청
-// (accounts:revokeToken)은 구현하지 않았다. 그래서 이 요청만 가로채 응답하고 내용을 확인한다.
+// 무엇을 실제로 돌리고 무엇을 대신하나:
+// - Apple 로그인 "화면"(팝업·리다이렉트)만 대신한다. 이 화면은 Google 이 호스팅하는 스크립트가 있어야 떠서
+//   네트워크가 막힌 환경에서는 열리지 않는다. 대신 에뮬레이터에 같은 Apple 계정으로 재인증해
+//   실제 SDK 가 만든 재인증 결과(UserCredential)를 돌려준다.
+// - 재인증 결과 판정, 탈퇴 대기 표식, 토큰 폐기 요청, 서버 탈퇴는 실제 코드가 돈다.
+// - Auth 에뮬레이터는 폐기 요청(accounts:revokeToken)을 구현하지 않았다. 이 요청만 가로채 응답하고 내용을 확인한다.
 
 const APPLE_EMAIL = 'user1@test.com';
+/** auth.fixture 의 appleAuthedContext 가 만든 Apple 계정의 sub */
+const APPLE_SUB = 'apple-sub-user1';
 /** 에뮬레이터가 Apple 로그인에 돌려주는 가짜 access token */
 const EMULATOR_APPLE_ACCESS_TOKEN = 'FirebaseAuthEmulatorFakeAccessToken_apple.com';
 const PENDING_KEY = 'uandi:pendingAccountDeletion';
@@ -49,11 +55,45 @@ async function interceptRevoke(page: Page, status = 200): Promise<RevokeRequest[
   return requests;
 }
 
-/** 실제 앱(인앱 WebView)처럼 보이게 한다 — 팝업 대신 리다이렉트 재인증 경로를 탄다 */
-async function pretendInAppWebView(page: Page) {
-  await page.addInitScript(() => {
-    (window as any).ReactNativeWebView = { postMessage() {} };
-  });
+type AppleReauthMock = {
+  /** true 면 실제 앱(인앱 WebView)처럼 보이게 해 리다이렉트 경로를 탄다 */
+  webView: boolean;
+  /** Apple 로그인 화면에서 로그인을 마쳤는지, 취소하고 돌아왔는지 */
+  outcome: 'completed' | 'cancelled';
+};
+
+/**
+ * Apple 로그인 화면을 대신한다(다음 페이지 로드부터 적용).
+ * - 팝업: 화면 없이 바로 재인증 결과를 돌려주거나(completed), 팝업을 닫은 것처럼 실패한다(cancelled)
+ * - 리다이렉트: 페이지를 떠났다 돌아오는 것을 새로고침으로 흉내 내고, 돌아온 뒤의 리다이렉트 결과로
+ *   재인증 결과(completed) 또는 "결과 없음"(cancelled)을 준다
+ */
+async function mockAppleSignInScreen(page: Page, { webView, outcome }: AppleReauthMock) {
+  await page.addInitScript(
+    ({ idToken, webView, outcome }) => {
+      const w = window as any;
+      const FLAG = 'e2e:appleReauthRedirect';
+      if (webView) w.ReactNativeWebView = { postMessage() {} };
+
+      w.__appleReauthPopupMock = async () => {
+        if (outcome === 'cancelled') throw new Error('auth/popup-closed-by-user');
+        return w.__reauthenticateWithAppleIdToken(idToken);
+      };
+      w.__appleReauthRedirectMock = () => {
+        sessionStorage.setItem(FLAG, outcome);
+        window.location.reload();
+        return new Promise(() => {}); // 실제 리다이렉트처럼 페이지를 떠날 때까지 끝나지 않는다
+      };
+      w.__redirectSignInResultMock = async () => {
+        const state = sessionStorage.getItem(FLAG);
+        sessionStorage.removeItem(FLAG);
+        if (state !== 'completed') return null;
+        await w.__auth.authStateReady();
+        return w.__reauthenticateWithAppleIdToken(idToken);
+      };
+    },
+    { idToken: fakeAppleIdToken(APPLE_EMAIL, APPLE_SUB), webView, outcome }
+  );
 }
 
 async function confirmDeletion(account: AccountPage) {
@@ -63,9 +103,8 @@ async function confirmDeletion(account: AccountPage) {
   await account.deleteConfirm.click();
 }
 
-/** 에뮬레이터의 가짜 Apple 로그인 화면에서 기존 계정을 고른다 */
-async function chooseAppleAccount(handlerPage: Page) {
-  await handlerPage.locator('li.js-reuse-account').first().click();
+function pendingMarker(page: Page) {
+  return page.evaluate((key) => sessionStorage.getItem(key), PENDING_KEY);
 }
 
 test.describe('Apple 계정 탈퇴 — 연결 끊기', () => {
@@ -81,25 +120,29 @@ test.describe('Apple 계정 탈퇴 — 연결 끊기', () => {
     await expect(account.appleReauthNotice).toHaveText(ko.deleteAccount.appleReauthNotice);
   });
 
-  test('Apple 계정이 아니면 재로그인 안내가 없다', async ({ authedPage }) => {
+  test('Apple 계정이 아니면 재로그인 안내 없이 바로 탈퇴하고, 폐기 요청도 보내지 않는다', async ({
+    authedPage,
+  }) => {
+    const revokes = await interceptRevoke(authedPage);
     const account = new AccountPage(authedPage);
     await account.goto();
     await account.deleteAccountButton.click();
     await expect(account.deleteDialog).toBeVisible();
     await expect(account.appleReauthNotice).toHaveCount(0);
+
+    await account.deleteConfirm.click();
+    await expect(authedPage).toHaveURL('/', { timeout: 15000 });
+    await expect.poll(() => lookupAuthUserByEmail(APPLE_EMAIL)).toBeNull();
+    expect(revokes).toHaveLength(0);
   });
 
   test.describe('앱(WebView) — 리다이렉트 재인증', () => {
     test('Apple 재인증에서 돌아오면 토큰을 폐기하고 탈퇴한다', async ({ appleAuthedContext }) => {
       const { page, uid } = appleAuthedContext;
       const revokes = await interceptRevoke(page);
-      await pretendInAppWebView(page);
-      const account = new AccountPage(page);
+      await mockAppleSignInScreen(page, { webView: true, outcome: 'completed' });
 
-      await confirmDeletion(account);
-      // 페이지를 떠나 Apple 로그인 화면(에뮬레이터)으로 간다
-      await page.waitForURL(/\/emulator\/auth\/handler/, { timeout: 15000 });
-      await chooseAppleAccount(page);
+      await confirmDeletion(new AccountPage(page));
 
       await expect(page).toHaveURL('/', { timeout: 20000 });
       expect(revokes).toHaveLength(1);
@@ -111,19 +154,16 @@ test.describe('Apple 계정 탈퇴 — 연결 끊기', () => {
       await expect.poll(() => lookupAuthUserByEmail(APPLE_EMAIL)).toBeNull();
       expect(await userDocumentExists(uid)).toBe(false);
       // 표식은 한 번만 쓴다
-      expect(await page.evaluate((key) => sessionStorage.getItem(key), PENDING_KEY)).toBeNull();
+      expect(await pendingMarker(page)).toBeNull();
     });
 
     test('Apple 재인증을 끝내지 않고 돌아오면 탈퇴하지 않는다', async ({ appleAuthedContext }) => {
       const { page, uid } = appleAuthedContext;
       const revokes = await interceptRevoke(page);
-      await pretendInAppWebView(page);
+      await mockAppleSignInScreen(page, { webView: true, outcome: 'cancelled' });
       const account = new AccountPage(page);
 
       await confirmDeletion(account);
-      await page.waitForURL(/\/emulator\/auth\/handler/, { timeout: 15000 });
-      // 계정을 고르지 않고 앱으로 돌아온다
-      await account.goto();
 
       await expect(page.getByText(ko.deleteAccount.appleReauthIncomplete)).toBeVisible({
         timeout: 15000,
@@ -132,22 +172,39 @@ test.describe('Apple 계정 탈퇴 — 연결 끊기', () => {
       expect(revokes).toHaveLength(0);
       expect(await lookupAuthUserByEmail(APPLE_EMAIL)).not.toBeNull();
       expect(await userDocumentExists(uid)).toBe(true);
+
       // 표식이 지워져, 다시 들어와도 탈퇴가 이어지지 않는다
-      expect(await page.evaluate((key) => sessionStorage.getItem(key), PENDING_KEY)).toBeNull();
+      expect(await pendingMarker(page)).toBeNull();
       await account.goto();
       await expect(account.deleteAccountButton).toBeVisible();
+      expect(await lookupAuthUserByEmail(APPLE_EMAIL)).not.toBeNull();
+    });
+
+    test('표식 없이 재인증 결과만 있으면(확인을 거치지 않음) 탈퇴하지 않는다', async ({
+      appleAuthedContext,
+    }) => {
+      const { page } = appleAuthedContext;
+      const revokes = await interceptRevoke(page);
+      await mockAppleSignInScreen(page, { webView: true, outcome: 'completed' });
+      const account = new AccountPage(page);
+      await account.goto();
+
+      // 탈퇴 확인 없이 "재인증에서 돌아온 상태"만 만든다
+      await page.evaluate(() => sessionStorage.setItem('e2e:appleReauthRedirect', 'completed'));
+      await page.reload();
+
+      await expect(account.deleteAccountButton).toBeVisible();
+      await page.waitForTimeout(2000);
+      expect(revokes).toHaveLength(0);
       expect(await lookupAuthUserByEmail(APPLE_EMAIL)).not.toBeNull();
     });
 
     test('토큰 폐기가 실패해도 탈퇴는 끝까지 처리한다', async ({ appleAuthedContext }) => {
       const { page } = appleAuthedContext;
       const revokes = await interceptRevoke(page, 500);
-      await pretendInAppWebView(page);
-      const account = new AccountPage(page);
+      await mockAppleSignInScreen(page, { webView: true, outcome: 'completed' });
 
-      await confirmDeletion(account);
-      await page.waitForURL(/\/emulator\/auth\/handler/, { timeout: 15000 });
-      await chooseAppleAccount(page);
+      await confirmDeletion(new AccountPage(page));
 
       await expect(page).toHaveURL('/', { timeout: 20000 });
       expect(revokes).toHaveLength(1);
@@ -161,13 +218,9 @@ test.describe('Apple 계정 탈퇴 — 연결 끊기', () => {
     }) => {
       const { page } = appleAuthedContext;
       const revokes = await interceptRevoke(page);
-      const account = new AccountPage(page);
+      await mockAppleSignInScreen(page, { webView: false, outcome: 'completed' });
 
-      await account.goto();
-      await account.deleteAccountButton.click();
-      const popupPromise = page.waitForEvent('popup');
-      await account.deleteConfirm.click();
-      await chooseAppleAccount(await popupPromise);
+      await confirmDeletion(new AccountPage(page));
 
       await expect(page).toHaveURL('/', { timeout: 20000 });
       expect(revokes).toHaveLength(1);
@@ -176,6 +229,22 @@ test.describe('Apple 계정 탈퇴 — 연결 끊기', () => {
         token: EMULATOR_APPLE_ACCESS_TOKEN,
       });
       await expect.poll(() => lookupAuthUserByEmail(APPLE_EMAIL)).toBeNull();
+    });
+
+    test('팝업을 닫아 재인증을 끝내지 않으면 탈퇴하지 않는다', async ({ appleAuthedContext }) => {
+      const { page } = appleAuthedContext;
+      const revokes = await interceptRevoke(page);
+      await mockAppleSignInScreen(page, { webView: false, outcome: 'cancelled' });
+      const account = new AccountPage(page);
+
+      await confirmDeletion(account);
+
+      await expect(page.getByText(ko.deleteAccount.appleReauthIncomplete)).toBeVisible({
+        timeout: 15000,
+      });
+      await expect(account.header).toBeVisible();
+      expect(revokes).toHaveLength(0);
+      expect(await lookupAuthUserByEmail(APPLE_EMAIL)).not.toBeNull();
     });
   });
 });

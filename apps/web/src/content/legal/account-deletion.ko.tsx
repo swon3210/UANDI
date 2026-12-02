@@ -27,6 +27,11 @@ function AccountDeletionBody() {
         </li>
       </ol>
 
+      <p className="text-sm text-muted-foreground">
+        Apple 계정으로 가입한 경우, 탈퇴 과정에서 Apple 로그인을 한 번 더 진행합니다. 앱과 Apple
+        계정의 연결을 함께 끊기 위한 절차입니다.
+      </p>
+
       <h2 className="mt-8 text-lg font-semibold">방법 2. 이메일로 삭제 요청</h2>
       <p>
         앱에 접근할 수 없는 경우(앱 삭제, 로그인 불가 등) 아래 이메일로 삭제를 요청해 주세요. 본인
@@ -40,6 +45,11 @@ function AccountDeletionBody() {
       </p>
       <p className="text-sm text-muted-foreground">
         요청 시 가입에 사용한 Google 또는 Apple 계정 이메일을 함께 알려주시면 처리가 빠릅니다.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Apple 계정으로 가입한 뒤 이메일로 삭제를 요청한 경우에는 Apple 계정과의 연결이 남을 수
+        있습니다. iPhone의 설정 → 본인 이름 → 로그인 및 보안 → Apple로 로그인에서 말랑 가계부를
+        선택해 직접 연결을 끊을 수 있습니다(메뉴 이름은 iOS 버전에 따라 조금 다를 수 있습니다).
       </p>
 
       <h2 className="mt-8 text-lg font-semibold">삭제되는 데이터</h2>

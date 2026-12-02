@@ -3,6 +3,7 @@ import {
   getAuth as firebaseGetAuth,
   connectAuthEmulator,
   OAuthProvider,
+  reauthenticateWithCredential,
   signInWithCredential,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
@@ -89,6 +90,17 @@ export function getFirebaseApp(): FirebaseApp {
           firebaseGetAuth(_app!),
           new OAuthProvider('apple.com').credential({ idToken })
         );
+      // Apple 재인증 결과(UserCredential)를 만든다 — Apple 로그인 화면 없이 탈퇴 흐름을 검증할 때 쓴다
+      (window as unknown as Record<string, unknown>).__reauthenticateWithAppleIdToken = (
+        idToken: string
+      ) => {
+        const auth = firebaseGetAuth(_app!);
+        if (!auth.currentUser) throw new Error('NOT_AUTHENTICATED');
+        return reauthenticateWithCredential(
+          auth.currentUser,
+          new OAuthProvider('apple.com').credential({ idToken })
+        );
+      };
     }
   }
   return _app;

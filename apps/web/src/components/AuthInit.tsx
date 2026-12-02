@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useSetAtom } from 'jotai';
 import { WifiOff } from 'lucide-react';
-import { Button, EmptyState } from '@uandi/ui';
+import { Button, EmptyState, FullScreenSpinner } from '@uandi/ui';
 import { onAuthStateChanged, getRedirectSignInResult } from '@/lib/firebase/auth';
 import { setAuthCookie } from '@/lib/auth-cookie';
 import { getActiveLocale, getLocaleCookie, setLocaleCookie } from '@/lib/locale';
 import { signUpMethod, trackEvent } from '@/lib/analytics';
 import { userAtom } from '@/stores/auth.store';
+import { useAccountDeletionResume } from '@/hooks/useAccountDeletionResume';
 import {
   createUserDocumentIfAbsent,
   getOwnUserDocumentWithRetry,
@@ -26,13 +27,22 @@ export function AuthInit() {
   const t = useTranslations('common.loadFailed');
   // 내 users 문서를 끝내 못 읽었을 때 — 신규 가입으로 착각해 문서를 만들지 않고 재시도 화면을 띄운다
   const [loadFailed, setLoadFailed] = useState(false);
+  // Apple 재인증(리다이렉트)에서 돌아온 탈퇴를 이어서 처리한다 (docs/04-auth-flow.md 「Apple 계정 연결 끊기」)
+  const { isResuming: isResumingDeletion, resume: resumeAccountDeletion } =
+    useAccountDeletionResume();
 
   useEffect(() => {
     // 인앱 WebView(signInWithRedirect) 복귀 시 리다이렉트 로그인 결과를 완료 처리한다.
     // 실패를 조용히 삼키지 않도록 에러를 로깅한다(예: iOS 애플 로그인 실패 원인 추적).
-    getRedirectSignInResult().catch((e) => {
-      console.error('[AuthInit] getRedirectResult ERROR:', e);
-    });
+    // 탈퇴 전 Apple 재인증에서 돌아온 경우에는 그 결과로 탈퇴를 이어서 처리한다
+    // (탈퇴 대기 표식이 없으면 아무것도 하지 않는다. 에러·결과 없음은 "재인증 미완료"로 본다).
+    getRedirectSignInResult().then(
+      (result) => resumeAccountDeletion(result),
+      (e) => {
+        console.error('[AuthInit] getRedirectResult ERROR:', e);
+        return resumeAccountDeletion(null);
+      }
+    );
 
     // 가장 최근 콜백의 uid. 사용자 문서를 읽는 사이 로그아웃(또는 계정 전환)되면 늦게 끝난 이전
     // 콜백이 상태를 덮어쓰지 않게 한다. (예: /get-app 의 브라우저 세션 정리가 로드 도중 로그아웃하면
@@ -93,7 +103,15 @@ export function AuthInit() {
     });
 
     return () => unsubscribe();
-  }, [setUser, router]);
+  }, [setUser, router, resumeAccountDeletion]);
+
+  if (isResumingDeletion) {
+    return (
+      <div data-testid="account-deletion-progress" className="fixed inset-0 z-[100] bg-background">
+        <FullScreenSpinner />
+      </div>
+    );
+  }
 
   if (!loadFailed) return null;
 
