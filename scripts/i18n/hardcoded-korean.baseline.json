@@ -23,6 +23,7 @@
   "apps/web/src/components/admin/admin-push-fixtures.ts": 6,
   "apps/web/src/components/admin/AdminAnnouncementPushPanel.tsx": 23,
   "apps/web/src/components/admin/AdminAnnouncementPushSection.tsx": 2,
+  "apps/web/src/components/admin/AdminCohortTable.tsx": 20,
   "apps/web/src/components/admin/AdminFeedbackCard.tsx": 14,
   "apps/web/src/components/admin/AdminFeedbackList.tsx": 5,
   "apps/web/src/components/admin/AdminFeedbackPanel.tsx": 1,

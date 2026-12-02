@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
 import { createTestUser, seedCashbookEntry, seedUserDocument } from '../helpers/emulator';
 import { FIRESTORE_DOCUMENTS } from '../helpers/emulator-hosts';
@@ -95,5 +96,37 @@ test.describe('어드민 사용자 현황 (/admin)', () => {
 
     await page.getByTestId('admin-user-search').fill('없는사람');
     await expect(page.getByTestId('admin-user-row')).toHaveCount(0);
+  });
+
+  test('코호트 탭에서 가입 주별 커플 연결·기록 현황을 본다', async ({ authedContext }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedCashbookEntry(coupleId, uid, { type: 'expense', amount: 12000 });
+
+    const adminUid = await createTestUser(ADMIN_EMAIL, PASSWORD);
+    await seedUserDocument(adminUid, ADMIN_EMAIL, null);
+    await signInAs(page, ADMIN_EMAIL);
+
+    await page.goto('/admin');
+    await expect(page.getByTestId('admin-users-page')).toBeVisible();
+    await page.getByTestId('admin-tab-cohort').click();
+
+    // 세 계정(user1·user2·admin) 모두 방금 가입 → 이번 주 한 줄. 연결은 user1·user2, 기록은 user1 뿐
+    const rows = page.getByTestId('admin-cohort-row');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.getByTestId('admin-cohort-signups')).toHaveText('3');
+    await expect(rows.getByTestId('admin-cohort-coupled')).toHaveText('2 (67%)');
+    await expect(rows.getByTestId('admin-cohort-recorded')).toHaveText('1 (33%)');
+    // 가입한 지 7일이 안 된 사람들이라 활동 비율을 그대로 믿으면 안 되는 줄
+    await expect(rows.getByTestId('admin-cohort-observing')).toBeVisible();
+
+    const total = page.getByTestId('admin-cohort-total');
+    await expect(total.getByTestId('admin-cohort-signups')).toHaveText('3');
+    await expect(total.getByTestId('admin-cohort-coupled')).toHaveText('2 (67%)');
+
+    // 월별로 바꾸면 이번 달 한 줄
+    await page.getByTestId('admin-cohort-unit-month').click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.getByTestId('admin-cohort-period')).toContainText(dayjs().format('YYYY.MM'));
+    await expect(rows.getByTestId('admin-cohort-signups')).toHaveText('3');
   });
 });
