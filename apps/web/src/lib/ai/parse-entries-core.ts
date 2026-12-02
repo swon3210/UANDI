@@ -71,37 +71,51 @@ export type ParseCategory = {
   examples?: string[];
 };
 
-const parseCategoryObjectSchema = z.object({
-  name: z.string().max(200),
-  group: z.enum(['income', 'expense']).optional(),
-  description: z.string().max(500).optional(),
-  examples: z.array(z.string().max(200)).max(50).optional(),
-});
+/** 값이 평범한 객체인지(null·배열 제외). */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
-/** 이름 문자열(구버전 클라이언트) 또는 상세 객체. 정리한 뒤 빈 이름은 버린다. */
-export const parseCategoriesSchema = z
-  .array(z.union([z.string().max(200), parseCategoryObjectSchema]))
-  .max(MAX_PARSE_CATEGORIES)
-  .transform((items): ParseCategory[] =>
-    items
-      .map((item): ParseCategory => {
-        if (typeof item === 'string') {
-          return { name: sanitizeHintText(item, MAX_CATEGORY_NAME_LEN) };
-        }
-        const description = sanitizeHintText(item.description ?? '', MAX_CATEGORY_DESCRIPTION_LEN);
-        const examples = (item.examples ?? [])
-          .map((e) => sanitizeHintText(e, MAX_CATEGORY_EXAMPLE_LEN))
-          .filter(Boolean)
-          .slice(0, MAX_CATEGORY_EXAMPLES);
-        return {
-          name: sanitizeHintText(item.name, MAX_CATEGORY_NAME_LEN),
-          ...(item.group ? { group: item.group } : {}),
-          ...(description ? { description } : {}),
-          ...(examples.length > 0 ? { examples } : {}),
-        };
-      })
-      .filter((c) => c.name)
-  );
+/** 카테고리 1개를 정리한다. 이름을 얻을 수 없으면 null. 어긋난 필드는 그 값만 버린다. */
+function toParseCategory(item: unknown): ParseCategory | null {
+  if (typeof item === 'string') {
+    const name = sanitizeHintText(item, MAX_CATEGORY_NAME_LEN);
+    return name ? { name } : null;
+  }
+  if (!isRecord(item) || typeof item.name !== 'string') return null;
+  const name = sanitizeHintText(item.name, MAX_CATEGORY_NAME_LEN);
+  if (!name) return null;
+  const group = item.group === 'income' || item.group === 'expense' ? item.group : undefined;
+  const description =
+    typeof item.description === 'string'
+      ? sanitizeHintText(item.description, MAX_CATEGORY_DESCRIPTION_LEN)
+      : '';
+  const examples = (Array.isArray(item.examples) ? item.examples : [])
+    .filter((e): e is string => typeof e === 'string')
+    .map((e) => sanitizeHintText(e, MAX_CATEGORY_EXAMPLE_LEN))
+    .filter(Boolean)
+    .slice(0, MAX_CATEGORY_EXAMPLES);
+  return {
+    name,
+    ...(group ? { group } : {}),
+    ...(description ? { description } : {}),
+    ...(examples.length > 0 ? { examples } : {}),
+  };
+}
+
+/**
+ * 카테고리 목록. 이름 문자열(구버전 클라이언트) 또는 상세 객체를 받는다.
+ *
+ * 카테고리는 분류를 돕는 **참고 정보**라서 형식이 어긋나도 요청을 거부하지 않는다. 실제 계정의 문서 하나가
+ * 어긋났다는 이유로(group이 null 등) AI 입력 전체가 400이 되던 문제가 있었다. 어긋난 항목·필드만 버리고,
+ * 개수가 많으면 앞에서부터 MAX_PARSE_CATEGORIES개만 쓴다. 배열이 아니면 빈 목록.
+ */
+export const parseCategoriesSchema = z.unknown().transform((raw): ParseCategory[] =>
+  (Array.isArray(raw) ? raw : [])
+    .map(toParseCategory)
+    .filter((c): c is ParseCategory => c !== null)
+    .slice(0, MAX_PARSE_CATEGORIES)
+);
 
 /** 같은 이름(같은 구분)의 카테고리를 하나로 합친다 — 공통/각자에 같은 이름이 있을 수 있다. */
 function mergeCategories(categories: ParseCategory[]): ParseCategory[] {
@@ -196,14 +210,42 @@ export function validateEntryCategories<
   });
 }
 
-export const categoryHintSchema = z.object({
-  description: z.string().transform((s) => sanitizeHintText(s, MAX_HINT_DESCRIPTION_LEN)),
-  category: z.string().transform((s) => sanitizeHintText(s, MAX_HINT_CATEGORY_LEN)),
-});
+export type CategoryHint = { description: string; category: string };
 
-export const categoryHintsSchema = z.array(categoryHintSchema).max(MAX_CATEGORY_HINTS);
+/**
+ * 힌트 목록. 카테고리와 마찬가지로 참고 정보라서 어긋난 항목은 거부하지 않고 버린다.
+ * 설명·카테고리가 문자열인 것만 정리해서 앞에서부터 MAX_CATEGORY_HINTS개까지 쓴다. 배열이 아니면 빈 목록.
+ */
+export const categoryHintsSchema = z.unknown().transform((raw): CategoryHint[] =>
+  (Array.isArray(raw) ? raw : [])
+    .flatMap((item): CategoryHint[] =>
+      isRecord(item) && typeof item.description === 'string' && typeof item.category === 'string'
+        ? [
+            {
+              description: sanitizeHintText(item.description, MAX_HINT_DESCRIPTION_LEN),
+              category: sanitizeHintText(item.category, MAX_HINT_CATEGORY_LEN),
+            },
+          ]
+        : []
+    )
+    .slice(0, MAX_CATEGORY_HINTS)
+);
 
-export type CategoryHint = z.infer<typeof categoryHintSchema>;
+/**
+ * 요청 검증에서 걸린 필드를 "경로: 오류 코드"로 요약한다(로그용).
+ * 값과 메시지는 담지 않는다 — 가계부 원문이 로그에 남지 않게 하기 위함.
+ */
+export function describeRequestIssues(error: z.ZodError): string[] {
+  return error.issues.map((issue) => `${issue.path.join('.') || '(body)'}: ${issue.code}`);
+}
+
+/** 요청을 400으로 거부할 때 사유를 남긴다. 본문이 JSON이 아니면 error 없이 부른다. */
+export function logRejectedParseRequest(error?: z.ZodError): void {
+  console.warn(
+    '[parse-entries] 요청 거부(400):',
+    error ? describeRequestIssues(error).join(', ') : '본문이 JSON이 아님'
+  );
+}
 
 /**
  * 과거 내역 힌트 프롬프트 섹션. 힌트가 없으면 ''.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import dayjs from 'dayjs';
+import { z } from 'zod';
 import { buildParseRulesSection } from '@/lib/ai/preferences';
 import {
   MAX_PARSE_CATEGORIES,
@@ -15,6 +16,9 @@ import {
   resolveToday,
   validateEntryCategories,
   annotateCategorySource,
+  categoryHintsSchema,
+  describeRequestIssues,
+  MAX_CATEGORY_HINTS,
   type ParseCategory,
 } from '@/lib/ai/parse-entries-core';
 
@@ -103,10 +107,73 @@ describe('parseCategoriesSchema', () => {
     assert.equal(parsed[1].name.length, 60);
   });
 
-  it(`${MAX_PARSE_CATEGORIES}개를 넘으면 거절한다`, () => {
-    const many = Array.from({ length: MAX_PARSE_CATEGORIES + 1 }, (_, i) => `c${i}`);
-    assert.equal(parseCategoriesSchema.safeParse(many).success, false);
-    assert.equal(parseCategoriesSchema.safeParse(many.slice(1)).success, true);
+  it(`${MAX_PARSE_CATEGORIES}개를 넘으면 거절하지 않고 앞에서부터 자른다`, () => {
+    const many = Array.from({ length: MAX_PARSE_CATEGORIES + 5 }, (_, i) => `c${i}`);
+    const parsed = parseCategoriesSchema.parse(many);
+    assert.equal(parsed.length, MAX_PARSE_CATEGORIES);
+    assert.equal(parsed[0].name, 'c0');
+  });
+
+  it('형식이 어긋난 항목·필드는 거절하지 않고 그 부분만 버린다', () => {
+    const parsed = parseCategoriesSchema.parse([
+      { name: '식비', group: null, description: null, examples: null },
+      { name: '교통', group: 'saving', description: 123, examples: ['버스', 7, null, '택시'] },
+      { group: 'expense' },
+      { name: 42 },
+      null,
+      17,
+      { name: '소비', group: 'expense', description: '가'.repeat(900), examples: 'not-array' },
+    ]);
+    assert.deepEqual(parsed, [
+      { name: '식비' },
+      { name: '교통', examples: ['버스', '택시'] },
+      { name: '소비', group: 'expense', description: '가'.repeat(80) },
+    ]);
+  });
+
+  it('목록 자체가 배열이 아니면 빈 목록으로 본다', () => {
+    assert.deepEqual(parseCategoriesSchema.parse(undefined), []);
+    assert.deepEqual(parseCategoriesSchema.parse(null), []);
+    assert.deepEqual(parseCategoriesSchema.parse('식비'), []);
+  });
+});
+
+describe('categoryHintsSchema', () => {
+  it('형식이 어긋난 힌트는 버리고 상한까지만 남긴다', () => {
+    const parsed = categoryHintsSchema.parse([
+      { description: '스타벅스', category: '카페' },
+      { description: null, category: '카페' },
+      { description: '택시' },
+      null,
+      'x',
+      ...Array.from({ length: MAX_CATEGORY_HINTS + 10 }, (_, i) => ({
+        description: `가게${i}`,
+        category: '식비',
+      })),
+    ]);
+    assert.equal(parsed.length, MAX_CATEGORY_HINTS);
+    assert.deepEqual(parsed[0], { description: '스타벅스', category: '카페' });
+    assert.deepEqual(parsed[1], { description: '가게0', category: '식비' });
+  });
+
+  it('배열이 아니면 빈 목록으로 본다', () => {
+    assert.deepEqual(categoryHintsSchema.parse(null), []);
+    assert.deepEqual(categoryHintsSchema.parse({}), []);
+  });
+});
+
+describe('describeRequestIssues', () => {
+  it('걸린 필드의 경로와 오류 코드만 남기고 값은 담지 않는다', () => {
+    const schema = z.object({
+      text: z.string().max(3),
+      images: z.array(z.string().regex(/^data:/)),
+    });
+    const result = schema.safeParse({ text: '비밀스러운 긴 글', images: ['ok-아님'] });
+    assert.equal(result.success, false);
+    if (result.success) return;
+    const described = describeRequestIssues(result.error);
+    assert.deepEqual(described, ['text: too_big', 'images.0: invalid_format']);
+    assert.ok(!described.join(' ').includes('비밀'));
   });
 });
 
