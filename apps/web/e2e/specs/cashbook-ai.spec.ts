@@ -3,7 +3,7 @@ import zlib from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
 import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
-import { seedDefaultCategories, seedCashbookEntry } from '../helpers/emulator';
+import { seedDefaultCategories, seedCashbookEntry, getAiUsageCount } from '../helpers/emulator';
 
 // 첨부 테스트용 유효한 1x1 PNG. (0으로 채운 가짜 버퍼는 이미지 압축 단계에서 실패해 썸네일이 뜨지 않는다)
 const TINY_PNG_BASE64 =
@@ -64,6 +64,34 @@ async function callParseApi(page: Page, body: Record<string, unknown>) {
     });
     return (await res.json()) as { entries: { date: string; confidence: number }[] };
   }, body);
+}
+
+type RawParseEntry = {
+  category: string;
+  description: string;
+  date: string;
+  confidence: number;
+  isTransfer?: boolean;
+  sourceIndex?: number;
+};
+
+/** callParseApi와 같지만 HTTP 상태와 응답 전체를 함께 돌려준다. */
+async function callParseApiRaw(page: Page, body: Record<string, unknown>) {
+  return page.evaluate(async (payload) => {
+    const w = window as unknown as {
+      __auth: { currentUser: { getIdToken: () => Promise<string> } };
+    };
+    const token = await w.__auth.currentUser.getIdToken();
+    const res = await fetch('/api/ai/parse-entries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+    return { status: res.status, body: await res.json() };
+  }, body) as Promise<{
+    status: number;
+    body: { entries?: RawParseEntry[]; failedCount?: number; totalCount?: number };
+  }>;
 }
 
 // AI 입력은 이제 가계부 전역 FAB → "빠른 추가" 시트 안에서만 노출된다.
@@ -576,5 +604,275 @@ test.describe('긴 스크린샷 첨부', () => {
       { width: 720, height: 6000 },
       { width: 1440, height: 1920 },
     ]);
+  });
+});
+
+test.describe('빈 결과와 일부 실패', () => {
+  test('거래를 하나도 찾지 못하면 미리보기를 열지 않고 안내하며, 입력은 그대로 남는다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // mock 신호: 텍스트에 '내역없음'이 있으면 빈 entries (안내문만 있는 페이지와 같은 상황)
+    const input = page.getByTestId('ai-parse-input');
+    await input.fill('내역없음');
+    await page.getByTestId('ai-parse-submit').click();
+
+    await expect(page.getByTestId('ai-parse-empty')).toBeVisible();
+    await expect(page.getByTestId('ai-bulk-preview-sheet')).toHaveCount(0);
+    await expect(input).toHaveValue('내역없음');
+  });
+
+  test('첨부 일부만 읽지 못하면 읽은 내역으로 미리보기를 열고 몇 장이 빠졌는지 알린다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // mock 신호: '일부실패' → 마지막 첨부 1장 실패
+    await page
+      .getByTestId('ai-parse-file-input')
+      .setInputFiles([tinyPng('page-1.png'), tinyPng('page-2.png')]);
+    await expect(page.getByTestId('ai-parse-thumbnail-1')).toBeVisible();
+    await page.getByTestId('ai-parse-input').fill('일부실패');
+    await page.getByTestId('ai-parse-submit').click();
+
+    // 텍스트 1건 + 첨부 2장 중 1장
+    await expect(page.getByTestId('ai-bulk-preview-sheet')).toBeVisible();
+    await expect(page.getByTestId('parsed-entry-card')).toHaveCount(2);
+    await expect(page.getByText('첨부 2장 중 1장은 읽지 못했어요')).toBeVisible();
+  });
+
+  test('전부 실패하면 오류를 돌려주고 일일 사용 횟수는 차감하지 않는다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    const ok = await callParseApiRaw(page, { text: '점심 9000원', categories: ['식비'] });
+    expect(ok.status).toBe(200);
+    expect(await getAiUsageCount(coupleId)).toBe(1);
+
+    // mock 신호: '전체실패' → 모든 호출 실패
+    const failed = await callParseApiRaw(page, { text: '전체실패', categories: ['식비'] });
+    expect(failed.status).toBe(500);
+    expect(await getAiUsageCount(coupleId)).toBe(1);
+  });
+
+  test('1000자를 넘는 텍스트는 보내지 않고 길이를 안내한다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    let requested = false;
+    page.on('request', (req) => {
+      if (req.url().includes('/api/ai/parse-entries')) requested = true;
+    });
+    await page.getByTestId('ai-parse-input').fill('가'.repeat(1001));
+    await page.getByTestId('ai-parse-submit').click();
+
+    await expect(page.getByText('한 번에 1000자까지 입력할 수 있어요')).toBeVisible();
+    expect(requested).toBe(false);
+  });
+});
+
+test.describe('카테고리 전달과 검증', () => {
+  test('카테고리는 이름뿐 아니라 수입/지출 구분과 함께 전송된다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+    await page.getByTestId('ai-parse-input').fill('점심 9000원');
+
+    const requestPromise = page.waitForRequest(
+      (req) => req.url().includes('/api/ai/parse-entries') && req.method() === 'POST'
+    );
+    await page.getByTestId('ai-parse-submit').click();
+    const body = (await requestPromise).postDataJSON() as {
+      categories: { name: string; group: string }[];
+    };
+
+    expect(body.categories).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: '식비', group: 'expense' }),
+        expect.objectContaining({ name: '정기급여', group: 'income' }),
+      ])
+    );
+  });
+
+  test('목록에 없는 카테고리·구분이 어긋난 카테고리는 신뢰도를 낮추고, 표기만 다른 이름은 목록 이름으로 맞춘다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // mock의 첫 entry는 expense · '식비' · confidence 0.95
+    const unknown = await callParseApiRaw(page, {
+      text: '점심 9000원',
+      categories: [{ name: '교통', group: 'expense' }],
+    });
+    expect(unknown.body.entries?.[0].confidence).toBeLessThanOrEqual(0.5);
+
+    const wrongGroup = await callParseApiRaw(page, {
+      text: '점심 9000원',
+      categories: [{ name: '식비', group: 'income' }],
+    });
+    expect(wrongGroup.body.entries?.[0].confidence).toBeLessThanOrEqual(0.5);
+
+    const spaced = await callParseApiRaw(page, { text: '점심 9000원', categories: ['식 비'] });
+    expect(spaced.body.entries?.[0].category).toBe('식 비');
+    expect(spaced.body.entries?.[0].confidence).toBe(0.95);
+  });
+
+  test('카테고리가 200개를 넘는 요청은 거절한다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    const res = await callParseApiRaw(page, {
+      text: '점심 9000원',
+      categories: Array.from({ length: 201 }, (_, i) => `카테고리${i}`),
+    });
+    expect(res.status).toBe(400);
+  });
+});
+
+test.describe('송금·이미지 종류 표시', () => {
+  test('송금으로 판단된 내역은 송금 배지와 확인 안내가 붙고, 추가 대상에는 그대로 남는다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // mock 신호: 줄에 '송금'이 있으면 isTransfer
+    await page.getByTestId('ai-parse-input').fill('엄마 송금 50000원\n택시 15000원');
+    await page.getByTestId('ai-parse-submit').click();
+
+    const cards = page.getByTestId('parsed-entry-card');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0).getByTestId('parsed-entry-transfer-badge')).toBeVisible();
+    await expect(cards.nth(1).getByTestId('parsed-entry-transfer-badge')).toHaveCount(0);
+    await expect(cards.nth(0)).toHaveAttribute('data-selected', 'true');
+    await expect(page.getByTestId('ai-bulk-review-banner')).toBeVisible();
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
+  });
+
+  test('카드 내역으로 올렸는데 다른 종류로 판단되면 알려준다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await page.goto('/inner/cashbook/import');
+    await expect(page.getByTestId('import-step')).toHaveAttribute('data-step', '1');
+
+    // 기본 선택은 카드. mock 신호: 카드인데 텍스트에 'mismatch'가 있으면 불일치
+    await page.getByTestId('ai-parse-input').fill('mismatch 점심 9000원');
+    await page.getByTestId('ai-parse-submit').click();
+
+    await expect(page.getByText('선택한 내역 종류와 다른 이미지 같아요')).toBeVisible();
+  });
+});
+
+test.describe('중복 감지 보강', () => {
+  const daysAgo = (n: number) => dayjs().subtract(n, 'day').toISOString();
+
+  test('하루 차이 같은 금액이라도 설명이 다르면 추가 대상에 두고 비슷한 내역으로만 표시한다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId, uid } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await seedCashbookEntry(coupleId, uid, {
+      type: 'expense',
+      amount: 9000,
+      category: '식비',
+      description: '회식',
+      date: daysAgo(1),
+    });
+    await openQuickAdd(page);
+
+    // mock: 오늘 · expense 9000 · '김치찌개'
+    await page.getByTestId('ai-parse-input').fill('점심 김치찌개 9000원');
+    await page.getByTestId('ai-parse-submit').click();
+
+    const card = page.getByTestId('parsed-entry-card').first();
+    await expect(card.getByTestId('parsed-entry-similar-badge')).toBeVisible();
+    await expect(card).toHaveAttribute('data-selected', 'true');
+    await expect(page.getByTestId('ai-bulk-review-banner')).toBeVisible();
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('1건 추가');
+  });
+
+  test('하루 차이 같은 금액에 설명까지 같으면 중복으로 보고 제외한다 (승인일·매입일 차이)', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId, uid } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await seedCashbookEntry(coupleId, uid, {
+      type: 'expense',
+      amount: 9000,
+      category: '식비',
+      description: '김치찌개',
+      date: daysAgo(1),
+    });
+    await openQuickAdd(page);
+
+    await page.getByTestId('ai-parse-input').fill('점심 김치찌개 9000원');
+    await page.getByTestId('ai-parse-submit').click();
+
+    const card = page.getByTestId('parsed-entry-card').first();
+    await expect(card.getByTestId('parsed-entry-duplicate-badge')).toBeVisible();
+    await expect(card).toHaveAttribute('data-selected', 'false');
+  });
+
+  test('기존 내역 1건은 새 내역 1건하고만 짝지어, 같은 날 같은 금액 두 건 중 한 건은 추가된다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId, uid } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await seedCashbookEntry(coupleId, uid, {
+      type: 'expense',
+      amount: 9000,
+      category: '식비',
+      description: '김치찌개',
+      date: new Date().toISOString(),
+    });
+    await openQuickAdd(page);
+
+    // mock: 4줄이면 1·4번째가 모두 오늘 · 9000 · 김치찌개
+    await page
+      .getByTestId('ai-parse-input')
+      .fill('김치찌개 9000원\n택시 15000원\n월급 350만원\n김치찌개 9000원');
+    await page.getByTestId('ai-parse-submit').click();
+
+    await expect(page.getByTestId('parsed-entry-card')).toHaveCount(4);
+    await expect(
+      page.locator('[data-testid="parsed-entry-card"][data-duplicate="true"]')
+    ).toHaveCount(1);
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('3건 추가');
+  });
+
+  test('겹쳐 찍은 스크린샷에서 같은 내역이 두 번 나오면 뒤의 것을 제외한다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // mock 신호: '겹쳐찍음' → 첨부마다 같은 내역(오늘 · 택시 15000)
+    await page
+      .getByTestId('ai-parse-file-input')
+      .setInputFiles([tinyPng('capture-1.png'), tinyPng('capture-2.png')]);
+    await expect(page.getByTestId('ai-parse-thumbnail-1')).toBeVisible();
+    await page.getByTestId('ai-parse-input').fill('겹쳐찍음');
+    await page.getByTestId('ai-parse-submit').click();
+
+    const cards = page.getByTestId('parsed-entry-card');
+    await expect(cards).toHaveCount(3);
+    await expect(cards.nth(1)).toHaveAttribute('data-selected', 'true');
+    await expect(cards.nth(2).getByTestId('parsed-entry-batch-badge')).toBeVisible();
+    await expect(cards.nth(2)).toHaveAttribute('data-selected', 'false');
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
   });
 });

@@ -110,7 +110,7 @@ export const DuplicateUnselected: Story = {
       description: '스타벅스 아메리카노',
       date: today,
       confidence: 0.92,
-      duplicate: { existingId: 'entry-1', existingDate: today },
+      duplicate: { kind: 'existing', existingId: 'entry-1', existingDate: today },
       selected: false,
     },
   },
@@ -126,7 +126,7 @@ export const DuplicateAdjacentDate: Story = {
       description: '택시비',
       date: today,
       confidence: 0.88,
-      duplicate: { existingId: 'entry-2', existingDate: yesterday },
+      duplicate: { kind: 'existing', existingId: 'entry-2', existingDate: yesterday },
       selected: false,
     },
   },
@@ -142,7 +142,75 @@ export const DuplicateButReSelected: Story = {
       description: '스타벅스 아메리카노 (오후)',
       date: today,
       confidence: 0.92,
-      duplicate: { existingId: 'entry-1', existingDate: today },
+      duplicate: { kind: 'existing', existingId: 'entry-1', existingDate: today },
+      selected: true,
+    },
+  },
+};
+
+/** 하루 차이로 같은 금액의 내역이 있지만 설명이 달라 확실하지 않음 → 추가 대상에 둔 채 표시만 */
+export const SimilarKeptSelected: Story = {
+  args: {
+    ...commonHandlers,
+    entry: {
+      type: 'expense',
+      amount: 9000,
+      category: '식비',
+      description: '김치찌개',
+      date: today,
+      confidence: 0.92,
+      duplicate: { kind: 'similar', existingId: 'entry-3', existingDate: yesterday },
+      selected: true,
+    },
+  },
+};
+
+/** 겹쳐 찍은 스크린샷에서 같은 내역이 다시 나옴 → 기본 제외 */
+export const BatchDuplicateUnselected: Story = {
+  args: {
+    ...commonHandlers,
+    entry: {
+      type: 'expense',
+      amount: 15000,
+      category: '교통',
+      description: '택시',
+      date: today,
+      confidence: 0.9,
+      duplicate: { kind: 'batch', existingDate: today },
+      selected: false,
+    },
+  },
+};
+
+/** 통장 내역의 단순 송금 → 추가 대상에 둔 채 확인 표시 */
+export const Transfer: Story = {
+  args: {
+    ...commonHandlers,
+    entry: {
+      type: 'expense',
+      amount: 50000,
+      category: '가족',
+      description: '김엄마',
+      date: today,
+      confidence: 0.85,
+      isTransfer: true,
+      selected: true,
+    },
+  },
+};
+
+export const TransferWithLongCategory: Story = {
+  args: {
+    ...commonHandlers,
+    entry: {
+      type: 'expense',
+      amount: 300000,
+      category: '아주 긴 카테고리 이름 예시',
+      description: '토스 송금 홍길동',
+      date: today,
+      confidence: 0.6,
+      isTransfer: true,
+      duplicate: { kind: 'similar', existingId: 'entry-4', existingDate: yesterday },
       selected: true,
     },
   },

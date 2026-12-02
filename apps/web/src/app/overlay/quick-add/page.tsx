@@ -12,8 +12,7 @@ import { useAddEntry, useAddEntries, useResolveCategoryHints } from '@/hooks/use
 import { AiParseInput } from '@/components/cashbook/AiParseInput';
 import { AiBulkPreviewSheet } from '@/components/cashbook/AiBulkPreviewSheet';
 import { EntryForm } from '@/components/cashbook/EntryForm';
-import { parseEntriesFromText } from '@/services/ai';
-import type { CashbookEntryType } from '@/types';
+import { parseEntriesWithSuggestions, toParseCategories } from '@/services/ai';
 
 /**
  * 모바일 플로팅 버블(다른 앱 위 오버레이) 안의 WebView가 로드하는 전용 빠른 추가 페이지.
@@ -71,9 +70,9 @@ export default function OverlayQuickAddPage() {
       </div>
 
       <AiParseInput
-        categories={(categories ?? []).map((c) => c.name)}
-        parseFn={async (text, categoryNames, images, pdfs) =>
-          parseEntriesFromText(text, categoryNames, images, {
+        categories={toParseCategories(categories ?? [])}
+        parseFn={async (text, parseCategories, images, pdfs) =>
+          parseEntriesWithSuggestions(text, parseCategories, images, {
             categoryHints: await resolveCategoryHints(),
             pdfs,
           })
@@ -81,18 +80,10 @@ export default function OverlayQuickAddPage() {
         textareaClassName="focus-visible:ring-inset focus-visible:ring-offset-0"
         onEmptySubmit={openManualForm}
         onParsed={(results) => {
-          const initialEntries = results.map((r) => ({
-            type: r.type as CashbookEntryType,
-            amount: r.amount,
-            category: r.category,
-            description: r.description,
-            date: r.date,
-            confidence: r.confidence,
-          }));
           overlay.open(({ isOpen, close, unmount }) => (
             <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
               <AiBulkPreviewSheet
-                initialEntries={initialEntries}
+                initialEntries={results}
                 categories={categories ?? []}
                 coupleId={coupleId}
                 createdBy={uid}

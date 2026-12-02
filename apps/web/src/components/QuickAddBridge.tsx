@@ -13,8 +13,7 @@ import { useAddEntry, useAddEntries, useResolveCategoryHints } from '@/hooks/use
 import { AiParseInput } from '@/components/cashbook/AiParseInput';
 import { AiBulkPreviewSheet } from '@/components/cashbook/AiBulkPreviewSheet';
 import { EntryForm } from '@/components/cashbook/EntryForm';
-import { parseEntriesFromText } from '@/services/ai';
-import type { CashbookEntryType } from '@/types';
+import { parseEntriesWithSuggestions, toParseCategories } from '@/services/ai';
 
 /**
  * 빠른 추가 시트 내용. overlay-kit으로 매번 새로 마운트되므로 훅을 직접 구독해
@@ -80,9 +79,9 @@ function QuickAddSheetContent({
 
       <div className="py-4">
         <AiParseInput
-          categories={(categories ?? []).map((c) => c.name)}
-          parseFn={async (text, categoryNames, images, pdfs) =>
-            parseEntriesFromText(text, categoryNames, images, {
+          categories={toParseCategories(categories ?? [])}
+          parseFn={async (text, parseCategories, images, pdfs) =>
+            parseEntriesWithSuggestions(text, parseCategories, images, {
               categoryHints: await resolveCategoryHints(),
               pdfs,
             })
@@ -92,18 +91,10 @@ function QuickAddSheetContent({
           onParsed={(results) => {
             // 파싱이 끝나면 입력 시트를 닫고 결과 확인 시트를 연다.
             onClose();
-            const initialEntries = results.map((r) => ({
-              type: r.type as CashbookEntryType,
-              amount: r.amount,
-              category: r.category,
-              description: r.description,
-              date: r.date,
-              confidence: r.confidence,
-            }));
             overlay.open(({ isOpen, close, unmount }) => (
               <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
                 <AiBulkPreviewSheet
-                  initialEntries={initialEntries}
+                  initialEntries={results}
                   categories={categories ?? []}
                   coupleId={coupleId}
                   createdBy={uid}

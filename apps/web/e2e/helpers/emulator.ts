@@ -1344,6 +1344,17 @@ export async function getCoupleCurrency(coupleId: string): Promise<string | null
   return typeof v === 'string' ? v : null;
 }
 
+/** couples/{coupleId}/meta/aiUsage 의 오늘 사용 횟수(count). 문서가 없으면 0. */
+export async function getAiUsageCount(coupleId: string): Promise<number> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/aiUsage`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return 0;
+  const doc = (await res.json()) as RestDoc;
+  return Number(restValue(doc.fields?.count) ?? 0);
+}
+
 export async function listAnnualPlans(coupleId: string): Promise<{ id: string; year: number }[]> {
   const docs = await listCoupleSubcollection(coupleId, 'annualPlans');
   return docs.map((d) => ({ id: String(d.id), year: Number(d.year) }));

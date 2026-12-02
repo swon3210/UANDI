@@ -9,18 +9,21 @@ import { Sparkles, Loader2, ArrowUp, Paperclip, Plus } from 'lucide-react';
 import { Textarea, Button, Sheet, cn } from '@uandi/ui';
 import { compressAndEncode } from '@/utils/image-compress';
 import { renderPdfToImages, PdfPasswordError, PdfTooManyPagesError } from '@/utils/pdf-render';
-import { MAX_PDF_PAGES_PER_REQUEST } from '@/lib/ai/parse-entries-core';
+import { MAX_PARSE_TEXT_LENGTH, MAX_PDF_PAGES_PER_REQUEST } from '@/lib/ai/parse-entries-core';
+import { AI_NO_ENTRIES, type ParsedEntry, type ParseCategoryInput } from '@/services/ai';
 import { AttachmentThumbnail } from './AttachmentThumbnail';
 import { PdfPasswordSheet } from './PdfPasswordSheet';
 import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 
-type ParseResult = {
-  type: string;
-  amount: number;
-  category: string;
-  description: string;
-  date: string;
-  confidence: number;
+/** parseFn이 돌려주는 파싱 결과. entries 외의 값은 이 컴포넌트가 사용자에게 알린다. */
+export type AiParseOutcome = {
+  entries: ParsedEntry[];
+  /** 읽지 못한 첨부(이미지·PDF 페이지) 수 */
+  failedCount?: number;
+  /** 첨부 전체 수 */
+  totalCount?: number;
+  /** 고른 내역 종류와 첨부 이미지가 다르다고 판단됐는지 */
+  imageKindMismatch?: boolean;
 };
 
 /** 이용내역서 PDF 1개 — 페이지별 렌더링 이미지 묶음 */
@@ -47,14 +50,15 @@ type AttachedPdf = {
 type Attachment = AttachedImage | AttachedPdf;
 
 type AiParseInputProps = {
-  onParsed: (results: ParseResult[]) => void;
-  categories: string[];
+  /** 내역을 1건 이상 찾았을 때만 호출된다. 하나도 못 찾으면 입력을 남긴 채 안내만 한다. */
+  onParsed: (results: ParsedEntry[]) => void;
+  categories: ParseCategoryInput[];
   parseFn: (
     text: string,
-    categories: string[],
+    categories: ParseCategoryInput[],
     images?: string[],
     pdfs?: PdfAttachment[]
-  ) => Promise<ParseResult[]>;
+  ) => Promise<AiParseOutcome>;
   /**
    * 첨부 이미지를 영속 저장해야 하는 경우(예: 월 결산) 전달한다.
    * 압축된 파일과 함께 콜백되며, 상위에서 Storage 업로드를 담당한다. PDF는 대상이 아니다.
@@ -109,15 +113,25 @@ export function AiParseInput({
   const usedPdfPages = pdfs.reduce((sum, p) => sum + p.pages.length, 0);
 
   const mutation = useMutation({
-    mutationFn: (input: { text: string; images: string[]; pdfs: PdfAttachment[] }) =>
-      parseFn(
+    mutationFn: async (input: { text: string; images: string[]; pdfs: PdfAttachment[] }) => {
+      const outcome = await parseFn(
         input.text,
         categories,
         input.images.length > 0 ? input.images : undefined,
         input.pdfs.length > 0 ? input.pdfs : undefined
-      ),
-    onSuccess: (results) => {
-      onParsed(results);
+      );
+      // 거래를 하나도 못 찾았으면 실패로 다뤄 입력을 그대로 남긴다(빈 미리보기를 열지 않는다)
+      if (outcome.entries.length === 0) throw new Error(AI_NO_ENTRIES);
+      return outcome;
+    },
+    onSuccess: (outcome) => {
+      if ((outcome.failedCount ?? 0) > 0) {
+        toast.warning(
+          t('partialFailure', { total: outcome.totalCount ?? 0, failed: outcome.failedCount ?? 0 })
+        );
+      }
+      if (outcome.imageKindMismatch) toast.warning(t('kindMismatch'));
+      onParsed(outcome.entries);
       setText('');
       setAttachments([]);
     },
@@ -128,6 +142,10 @@ export function AiParseInput({
     if (!text.trim() && attachments.length === 0) {
       // 입력이 없으면 AI 파싱 대신 직접 입력 폼을 연다(전달된 경우).
       onEmptySubmit?.();
+      return;
+    }
+    if (text.trim().length > MAX_PARSE_TEXT_LENGTH) {
+      toast.error(t('textTooLong', { max: MAX_PARSE_TEXT_LENGTH }));
       return;
     }
     const payloadChars =
@@ -370,9 +388,14 @@ export function AiParseInput({
           </Button>
         </div>
       </div>
-      {mutation.error && (
-        <p className="text-xs text-destructive">{aiErrorMessage(mutation.error, t('failed'))}</p>
-      )}
+      {mutation.error &&
+        (mutation.error.message === AI_NO_ENTRIES ? (
+          <p data-testid="ai-parse-empty" className="text-xs text-muted-foreground">
+            {t('noEntries')}
+          </p>
+        ) : (
+          <p className="text-xs text-destructive">{aiErrorMessage(mutation.error, t('failed'))}</p>
+        ))}
     </div>
   );
 }

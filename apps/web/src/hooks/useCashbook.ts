@@ -96,11 +96,15 @@ export function useCashbookEntriesInRange(coupleId: string | null, start: Date, 
 /**
  * AI 파싱 결과의 (min date - 1) ~ (max date + 1) 범위 내역을 조회한다.
  * 중복 감지에서 사용. parsed가 비어있으면 쿼리하지 않는다.
+ *
+ * isLoading은 첫 조회가 끝날 때까지만 true다. 미리보기는 그동안 목록 대신 로딩을 보여 주고,
+ * 조회가 끝난 뒤 한 번만 목록을 만든다(중복 결과가 늦게 도착해 사용자의 토글·편집이 사라지는 일 방지).
+ * 캐시를 남기지 않아(gcTime 0) 미리보기를 열 때마다 최신 내역으로 다시 조회한다.
  */
 export function useDuplicateScopeEntries(
   coupleId: string | null,
   parsedDates: string[]
-): CashbookEntry[] {
+): { entries: CashbookEntry[]; isLoading: boolean } {
   const range = useMemo(() => {
     if (parsedDates.length === 0) return null;
     const dates = parsedDates.map((d) => dayjs(d));
@@ -119,10 +123,13 @@ export function useDuplicateScopeEntries(
     ],
     queryFn: () => getEntriesInRange(coupleId!, range!.start, range!.end),
     enabled: !!coupleId && !!range,
+    gcTime: 0,
   });
 
-  return query.data ?? [];
+  return { entries: query.data ?? EMPTY_ENTRIES, isLoading: query.isLoading };
 }
+
+const EMPTY_ENTRIES: CashbookEntry[] = [];
 
 /** 카테고리 힌트로 볼 과거 내역 기간(개월). 기준점은 "마지막 내역 날짜". */
 export const CATEGORY_HINT_MONTHS = 3;

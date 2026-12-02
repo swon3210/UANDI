@@ -6,10 +6,10 @@ import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
 import { Timestamp } from 'firebase/firestore';
 import { Sparkles, AlertCircle } from 'lucide-react';
-import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@uandi/ui';
+import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, Skeleton } from '@uandi/ui';
 import type { CashbookCategory, CashbookEntryType } from '@/types';
 import { useDuplicateScopeEntries } from '@/hooks/useCashbook';
-import { findDuplicate } from '@/utils/cashbook-duplicate';
+import { annotateDuplicates, isExcludedByDefault } from '@/utils/cashbook-duplicate';
 import { EntryForm } from './EntryForm';
 import { ParsedEntryCard, type ParsedEntryCardData } from './ParsedEntryCard';
 
@@ -41,24 +41,23 @@ export function AiBulkPreviewSheet(props: AiBulkPreviewSheetProps) {
     () => props.initialEntries.map((e) => e.date),
     [props.initialEntries]
   );
-  const existing = useDuplicateScopeEntries(props.coupleId, parsedDates);
+  const { entries: existing, isLoading } = useDuplicateScopeEntries(props.coupleId, parsedDates);
 
-  const annotated = useMemo<ParsedEntryCardData[]>(
-    () =>
-      props.initialEntries.map((e) => {
-        const duplicate = findDuplicate({ amount: e.amount, date: e.date }, existing);
-        return { ...e, duplicate, selected: !duplicate };
-      }),
-    [props.initialEntries, existing]
-  );
+  // 기존 내역 조회가 끝난 뒤에 목록을 한 번만 만든다. 먼저 보여 주고 나중에 중복 결과로 다시 만들면
+  // 그 사이 사용자가 한 토글·편집이 사라진다.
+  if (isLoading) {
+    return <AiBulkPreviewLoading fullScreen={props.fullScreen} onClose={props.onClose} />;
+  }
 
-  // existing이 비동기로 채워지므로, annotated의 길이를 key로 사용해
-  // duplicate 결과가 도착했을 때 Body가 새로운 초기 상태로 리마운트되게 한다.
-  const bodyKey = annotated.map((e) => (e.duplicate ? '1' : '0')).join('-');
+  const duplicates = annotateDuplicates(props.initialEntries, existing);
+  const annotated = props.initialEntries.map<ParsedEntryCardData>((e, i) => ({
+    ...e,
+    duplicate: duplicates[i],
+    selected: !isExcludedByDefault(duplicates[i]),
+  }));
 
   return (
     <AiBulkPreviewSheetBody
-      key={bodyKey}
       initialAnnotatedEntries={annotated}
       categories={props.categories}
       coupleId={props.coupleId}
@@ -70,7 +69,51 @@ export function AiBulkPreviewSheet(props: AiBulkPreviewSheetProps) {
   );
 }
 
-type AiBulkPreviewSheetBodyProps = {
+function sheetClassName(fullScreen?: boolean) {
+  return fullScreen
+    ? 'h-full max-h-none rounded-none flex flex-col'
+    : 'rounded-t-[20px] max-h-[90vh] flex flex-col';
+}
+
+/** 기존 내역(중복 검사 대상)을 불러오는 동안의 자리 표시. */
+function AiBulkPreviewLoading({
+  fullScreen,
+  onClose,
+}: {
+  fullScreen?: boolean;
+  onClose: () => void;
+}) {
+  const t = useTranslations('cashbook.parsed');
+  return (
+    <SheetContent
+      side="bottom"
+      className={sheetClassName(fullScreen)}
+      data-testid="ai-bulk-preview-loading"
+    >
+      <SheetHeader>
+        <SheetTitle className="flex items-center gap-2">
+          <Sparkles size={16} className="text-primary" />
+          {t('title')}
+        </SheetTitle>
+      </SheetHeader>
+      <div className="flex-1 space-y-2 overflow-y-auto py-4" aria-busy="true">
+        <Skeleton className="h-[62px] w-full rounded-xl" />
+        <Skeleton className="h-[62px] w-full rounded-xl" />
+        <Skeleton className="h-[62px] w-full rounded-xl" />
+      </div>
+      <div className="flex gap-2 border-t border-border pt-3">
+        <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
+          {t('cancel')}
+        </Button>
+        <Button type="button" className="flex-1" disabled>
+          {t('addCount', { count: 0 })}
+        </Button>
+      </div>
+    </SheetContent>
+  );
+}
+
+export type AiBulkPreviewSheetBodyProps = {
   initialAnnotatedEntries: ParsedEntryCardData[];
   categories: CashbookCategory[];
   coupleId: string | null;
@@ -80,7 +123,11 @@ type AiBulkPreviewSheetBodyProps = {
   fullScreen?: boolean;
 };
 
-function AiBulkPreviewSheetBody({
+/**
+ * 미리보기 본문(프레젠테이션). 중복·송금 표시가 붙은 목록을 받아 토글·편집·확정을 처리한다.
+ * 처음 받은 목록으로 상태를 만들고 이후 props 변화는 반영하지 않는다.
+ */
+export function AiBulkPreviewSheetBody({
   initialAnnotatedEntries,
   categories,
   coupleId,
@@ -92,7 +139,11 @@ function AiBulkPreviewSheetBody({
   const t = useTranslations('cashbook.parsed');
   const [entries, setEntries] = useState<ParsedEntryCardData[]>(initialAnnotatedEntries);
 
-  const duplicateCount = entries.filter((e) => e.duplicate).length;
+  const duplicateCount = entries.filter((e) => isExcludedByDefault(e.duplicate)).length;
+  // 확인만 필요한 항목: 송금으로 보이는 내역, 하루 차이로 비슷한 기존 내역이 있는 내역
+  const reviewCount = entries.filter(
+    (e) => !isExcludedByDefault(e.duplicate) && (e.isTransfer || e.duplicate?.kind === 'similar')
+  ).length;
   const selectedCount = entries.filter((e) => e.selected).length;
 
   const handleToggle = (index: number, next: boolean) => {
@@ -159,11 +210,7 @@ function AiBulkPreviewSheetBody({
   return (
     <SheetContent
       side="bottom"
-      className={
-        fullScreen
-          ? 'h-full max-h-none rounded-none flex flex-col'
-          : 'rounded-t-[20px] max-h-[90vh] flex flex-col'
-      }
+      className={sheetClassName(fullScreen)}
       data-testid="ai-bulk-preview-sheet"
     >
       <SheetHeader>
@@ -181,6 +228,15 @@ function AiBulkPreviewSheetBody({
           >
             <AlertCircle size={14} className="mt-0.5 shrink-0" />
             <span>{t('duplicateNotice', { count: duplicateCount })}</span>
+          </div>
+        )}
+        {reviewCount > 0 && (
+          <div
+            data-testid="ai-bulk-review-banner"
+            className="mb-3 flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-50/60 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+          >
+            <AlertCircle size={14} className="mt-0.5 shrink-0" />
+            <span>{t('reviewNotice', { count: reviewCount })}</span>
           </div>
         )}
         <p className="mb-3 text-xs text-muted-foreground">{t('hint')}</p>

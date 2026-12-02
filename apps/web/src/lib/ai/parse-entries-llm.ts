@@ -27,8 +27,10 @@ export async function parseEntriesWithModel(options: {
   currency: CurrencyCode;
   /** 기준 날짜(YYYY-MM-DD, resolveToday 결과) — 날짜 보정의 기준 */
   today: string;
+  /** 첨부 순번(0부터). 주면 결과 entry마다 sourceIndex로 붙인다(겹쳐 찍은 스크린샷 중복 감지용). */
+  sourceIndex?: number;
 }): Promise<ParseResponse> {
-  const { client, systemPrompt, imageUrl, text, tag, currency, today } = options;
+  const { client, systemPrompt, imageUrl, text, tag, currency, today, sourceIndex } = options;
 
   const content: OpenAI.Responses.ResponseInputContent[] = [];
   if (imageUrl) {
@@ -59,5 +61,7 @@ export async function parseEntriesWithModel(options: {
     throw new Error(`빈 응답 (status=${response.status})`);
   }
 
-  return fromParseOutput(response.output_parsed, currency, today);
+  const result = fromParseOutput(response.output_parsed, currency, today);
+  if (sourceIndex === undefined) return result;
+  return { ...result, entries: result.entries.map((entry) => ({ ...entry, sourceIndex })) };
 }
