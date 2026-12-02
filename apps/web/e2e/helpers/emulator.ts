@@ -25,6 +25,26 @@ export async function createTestUser(email: string, password: string): Promise<s
   return localId;
 }
 
+/** 에뮬레이터가 받아 주는 가짜 Apple ID 토큰(JSON 문자열). 같은 sub 는 같은 계정이다 */
+export function fakeAppleIdToken(email: string, sub: string): string {
+  return JSON.stringify({ sub, email, email_verified: true });
+}
+
+/** Apple 로그인으로 가입한 계정(providerId: apple.com)을 만든다 — Apple 연결 끊기 테스트용 */
+export async function createAppleTestUser(email: string, sub: string): Promise<string> {
+  const postBody = `id_token=${encodeURIComponent(fakeAppleIdToken(email, sub))}&providerId=apple.com`;
+  const res = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=fake-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postBody, requestUri: 'http://localhost', returnSecureToken: true }),
+    }
+  );
+  const { localId } = (await res.json()) as { localId: string };
+  return localId;
+}
+
 export async function seedUserDocument(
   uid: string,
   email: string,

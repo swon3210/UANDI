@@ -2,6 +2,8 @@ import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
   getAuth as firebaseGetAuth,
   connectAuthEmulator,
+  OAuthProvider,
+  signInWithCredential,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
 import { getFirestore as firebaseGetFirestore, connectFirestoreEmulator } from 'firebase/firestore';
@@ -81,6 +83,12 @@ export function getFirebaseApp(): FirebaseApp {
       (window as unknown as Record<string, unknown>).__auth = firebaseGetAuth(_app);
       (window as unknown as Record<string, unknown>).__signInWithEmailAndPassword =
         signInWithEmailAndPassword;
+      // Apple 계정으로 로그인한 상태를 만든다(에뮬레이터는 JSON 문자열을 가짜 ID 토큰으로 받는다)
+      (window as unknown as Record<string, unknown>).__signInWithAppleIdToken = (idToken: string) =>
+        signInWithCredential(
+          firebaseGetAuth(_app!),
+          new OAuthProvider('apple.com').credential({ idToken })
+        );
     }
   }
   return _app;

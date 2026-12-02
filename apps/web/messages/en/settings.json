@@ -29,7 +29,9 @@
     "cancel": "Cancel",
     "confirm": "Delete",
     "pending": "Deleting...",
-    "failed": "Couldn't delete your account. Please try again."
+    "failed": "Couldn't delete your account. Please try again.",
+    "appleReauthNotice": "To disconnect from your Apple account, you'll be asked to sign in with Apple once more.",
+    "appleReauthIncomplete": "Apple sign-in wasn't completed, so your account was not deleted. Please try again."
   },
   "cropper": {
     "title": "Edit photo",
