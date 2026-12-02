@@ -25,8 +25,10 @@ export async function parseEntriesWithModel(options: {
   tag: string;
   /** 커플 가계부 통화 — 응답 금액을 이 통화의 최소 단위로 바꾼다 */
   currency: CurrencyCode;
+  /** 기준 날짜(YYYY-MM-DD, resolveToday 결과) — 날짜 보정의 기준 */
+  today: string;
 }): Promise<ParseResponse> {
-  const { client, systemPrompt, imageUrl, text, tag, currency } = options;
+  const { client, systemPrompt, imageUrl, text, tag, currency, today } = options;
 
   const content: OpenAI.Responses.ResponseInputContent[] = [];
   if (imageUrl) {
@@ -57,5 +59,5 @@ export async function parseEntriesWithModel(options: {
     throw new Error(`빈 응답 (status=${response.status})`);
   }
 
-  return fromParseOutput(response.output_parsed, currency);
+  return fromParseOutput(response.output_parsed, currency, today);
 }
