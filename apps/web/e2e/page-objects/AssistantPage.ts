@@ -39,7 +39,9 @@ export class AssistantPage {
     await expect(this.root).toBeVisible();
   }
 
-  suggestion(key: 'addEntry' | 'attachFile' | 'viewThisMonth' | 'setBudget' | 'howToAttach') {
+  suggestion(
+    key: 'addEntry' | 'attachPhoto' | 'attachFile' | 'viewThisMonth' | 'setBudget' | 'howToAttach'
+  ) {
     return this.page.getByTestId(`assistant-suggestion-${key}`);
   }
 

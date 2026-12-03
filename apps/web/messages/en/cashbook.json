@@ -840,6 +840,7 @@
     "suggestions": {
       "label": "Try one of these",
       "addEntry": "Log today's spending",
+      "attachPhoto": "Log from a photo or screenshot",
       "attachFile": "Upload card or bank activity",
       "viewThisMonth": "See this month's entries",
       "setBudget": "Set a budget"

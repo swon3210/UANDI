@@ -209,6 +209,8 @@ export type AssistantSession = {
 
 export type SuggestionKey =
   | 'addEntry'
+  /** 사진·캡처로 내역 남기기 — 영수증처럼 카드·계좌 내역이 아닌 사진. attachFile과 같은 파일 선택을 연다 */
+  | 'attachPhoto'
   | 'attachFile'
   | 'viewThisMonth'
   | 'setBudget'

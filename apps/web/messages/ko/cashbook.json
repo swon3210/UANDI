@@ -840,6 +840,7 @@
     "suggestions": {
       "label": "이렇게 시작해 보세요",
       "addEntry": "오늘 쓴 돈 적기",
+      "attachPhoto": "사진·캡처로 내역 남기기",
       "attachFile": "카드·계좌 내역 올리기",
       "viewThisMonth": "이번 달 내역 보기",
       "setBudget": "예산 정하기"

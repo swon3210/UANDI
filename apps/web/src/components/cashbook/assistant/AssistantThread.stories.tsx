@@ -376,7 +376,8 @@ function FullScreenDemo(args: ComponentProps<typeof AssistantThread>) {
           {...args}
           messages={messages}
           onSelectSuggestion={(key) => {
-            if (key === 'attachFile') composerRef.current?.openFilePicker();
+            if (key === 'attachFile' || key === 'attachPhoto')
+              composerRef.current?.openFilePicker();
             else composerRef.current?.focus();
           }}
           onCardAction={(messageId, cardId, action) =>
