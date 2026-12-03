@@ -704,9 +704,11 @@
     "testSend": "테스트 푸시 보내기",
     "form": {
       "reminderTitle": "기록 알림",
+      "inactivityReminder": "기록 리마인더",
+      "inactivityReminderHint": "3일, 7일째 기록이 없으면 저녁에 한 번씩 알려드려요.",
+      "weeklySummary": "주간 요약",
+      "weeklySummaryHint": "일요일 저녁에 이번 주 지출을 한 줄로 정리해드려요.",
       "enable": "알림 받기",
-      "time": "시간",
-      "days": "요일 선택",
       "budgetTitle": "예산 경고 알림",
       "selfAlert": "내 지출 알림도 화면에 띄우기",
       "selfAlertHint": "앱을 켜둔 상태에서 본인 지출로 인한 예산 경고를 토스트로 표시해요.",

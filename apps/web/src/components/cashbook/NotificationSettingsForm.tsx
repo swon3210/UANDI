@@ -11,18 +11,17 @@ import {
   FormLabel,
   FormControl,
   Switch,
-  Input,
   Button,
   Separator,
 } from '@uandi/ui';
 
-const DAY_VALUES = [1, 2, 3, 4, 5, 6, 7] as const;
-
 const notificationSettingsSchema = z.object({
-  recordReminder: z.object({
+  // 미입력 리마인더 · 주간 요약 푸시(docs/pages/inner/cashbook-engagement-push.md)
+  inactivityReminder: z.object({
     enabled: z.boolean(),
-    time: z.string(),
-    days: z.array(z.number()),
+  }),
+  weeklySummary: z.object({
+    enabled: z.boolean(),
   }),
   budgetWarning: z.object({
     enabled: z.boolean(),
@@ -42,7 +41,7 @@ const notificationSettingsSchema = z.object({
 /** 모든 토글 행을 같은 모양으로: 왼쪽 제목(+설명), 오른쪽 스위치. FormItem 기본값(세로 배치)을 덮어쓴다 */
 const SWITCH_ROW = 'flex flex-row items-center justify-between gap-4 space-y-0';
 
-type NotificationSettingsFormValues = z.infer<typeof notificationSettingsSchema>;
+export type NotificationSettingsFormValues = z.infer<typeof notificationSettingsSchema>;
 
 type NotificationSettingsFormProps = {
   defaultValues: NotificationSettingsFormValues;
@@ -56,94 +55,63 @@ export function NotificationSettingsForm({
   isSaving,
 }: NotificationSettingsFormProps) {
   const t = useTranslations('cashbook.notifications.form');
-  const tRec = useTranslations('cashbook.recurrenceFields');
   const form = useForm<NotificationSettingsFormValues>({
     resolver: zodResolver(notificationSettingsSchema),
     defaultValues,
   });
 
-  const reminderEnabled = useWatch({ control: form.control, name: 'recordReminder.enabled' });
-  const selectedDays = useWatch({ control: form.control, name: 'recordReminder.days' });
   const budgetWarningEnabled = useWatch({ control: form.control, name: 'budgetWarning.enabled' });
-
-  const toggleDay = (day: number) => {
-    const current = form.getValues('recordReminder.days');
-    const next = current.includes(day)
-      ? current.filter((d) => d !== day)
-      : [...current, day].sort((a, b) => a - b);
-    form.setValue('recordReminder.days', next);
-  };
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSave)} className="space-y-6">
-        {/* 기록 알림 */}
+        {/* 기록 알림 — 미입력 리마인더 · 주간 요약 */}
         <div className="space-y-4">
           <h3 className="text-base font-semibold">{t('reminderTitle')}</h3>
 
           <FormField
             control={form.control}
-            name="recordReminder.enabled"
+            name="inactivityReminder.enabled"
             render={({ field }) => (
               <FormItem className={SWITCH_ROW}>
-                <FormLabel className="text-sm">{t('enable')}</FormLabel>
+                <div className="space-y-1">
+                  <FormLabel className="text-sm">{t('inactivityReminder')}</FormLabel>
+                  <p className="break-keep text-xs text-muted-foreground">
+                    {t('inactivityReminderHint')}
+                  </p>
+                </div>
                 <FormControl>
                   <Switch
                     checked={field.value}
                     onCheckedChange={field.onChange}
-                    data-testid="record-reminder-switch"
+                    data-testid="inactivity-reminder-switch"
                   />
                 </FormControl>
               </FormItem>
             )}
           />
 
-          {reminderEnabled && (
-            <div className="space-y-4 pl-1">
-              <FormField
-                control={form.control}
-                name="recordReminder.time"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm">{t('time')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="time"
-                        {...field}
-                        data-testid="reminder-time-input"
-                        className="w-32"
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <div data-testid="day-selector">
-                <span className="text-sm font-medium">{t('days')}</span>
-                <div className="flex gap-2 mt-2">
-                  {DAY_VALUES.map((value) => {
-                    const label = tRec(`weekdayShort.${value}`);
-                    const isSelected = selectedDays.includes(value);
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        className={`h-9 w-9 rounded-full text-sm font-medium transition-colors ${
-                          isSelected
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                        }`}
-                        onClick={() => toggleDay(value)}
-                        data-selected={isSelected}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
+          <FormField
+            control={form.control}
+            name="weeklySummary.enabled"
+            render={({ field }) => (
+              <FormItem className={SWITCH_ROW}>
+                <div className="space-y-1">
+                  <FormLabel className="text-sm">{t('weeklySummary')}</FormLabel>
+                  <p className="break-keep text-xs text-muted-foreground">
+                    {t('weeklySummaryHint')}
+                  </p>
                 </div>
-              </div>
-            </div>
-          )}
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    data-testid="weekly-summary-switch"
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
         </div>
 
         <Separator />

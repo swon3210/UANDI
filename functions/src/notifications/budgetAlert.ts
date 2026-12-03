@@ -3,6 +3,7 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions/v2';
 import { loadUserTokenDocs, sendAndPrune } from './fcmTokens';
 import { APP_NAME, loadUserLocale, type PushLocale } from './push-i18n';
+import { markCoupleRecorded } from './engagementPush';
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -130,11 +131,17 @@ export const onCashbookEntryCreated = onDocumentCreated(
     const data = snap.data() as Entry & {
       createdBy: string;
       date: admin.firestore.Timestamp;
+      autoRecord?: unknown;
     };
+
+    const { coupleId, entryId } = event.params as { coupleId: string; entryId: string };
+
+    // 미입력 리마인더용 「마지막 기록일」 갱신 — 수입·지출 모두 기록으로 친다
+    // (docs/pages/inner/cashbook-engagement-push.md). 실패해도 던지지 않는다.
+    await markCoupleRecorded(coupleId, data);
 
     if (data.type !== 'expense') return;
 
-    const { coupleId, entryId } = event.params as { coupleId: string; entryId: string };
     const createdBy = data.createdBy;
     const date = data.date.toDate();
     const year = date.getFullYear();

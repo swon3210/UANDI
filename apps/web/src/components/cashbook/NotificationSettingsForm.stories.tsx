@@ -15,11 +15,8 @@ type Story = StoryObj<typeof NotificationSettingsForm>;
 export const Default: Story = {
   args: {
     defaultValues: {
-      recordReminder: {
-        enabled: false,
-        time: '21:00',
-        days: [1, 2, 3, 4, 5],
-      },
+      inactivityReminder: { enabled: true },
+      weeklySummary: { enabled: true },
       budgetWarning: {
         enabled: true,
         selfAlertInApp: true,
@@ -33,14 +30,13 @@ export const Default: Story = {
   },
 };
 
-export const AllEnabled: Story = {
+/** 미입력 리마인더·주간 요약을 모두 끈 상태 */
+export const EngagementOff: Story = {
+  name: '리마인더·주간 요약 OFF',
   args: {
     defaultValues: {
-      recordReminder: {
-        enabled: true,
-        time: '20:00',
-        days: [1, 3, 5],
-      },
+      inactivityReminder: { enabled: false },
+      weeklySummary: { enabled: false },
       budgetWarning: {
         enabled: true,
         selfAlertInApp: true,
@@ -58,11 +54,8 @@ export const SelfInAppOff: Story = {
   name: '본인 in-app 알림 OFF',
   args: {
     defaultValues: {
-      recordReminder: {
-        enabled: false,
-        time: '21:00',
-        days: [1, 2, 3, 4, 5],
-      },
+      inactivityReminder: { enabled: true },
+      weeklySummary: { enabled: true },
       budgetWarning: {
         enabled: true,
         selfAlertInApp: false,
@@ -79,11 +72,8 @@ export const SelfInAppOff: Story = {
 export const Saving: Story = {
   args: {
     defaultValues: {
-      recordReminder: {
-        enabled: true,
-        time: '21:00',
-        days: [1, 2, 3, 4, 5],
-      },
+      inactivityReminder: { enabled: true },
+      weeklySummary: { enabled: true },
       budgetWarning: {
         enabled: true,
         selfAlertInApp: true,
@@ -101,7 +91,8 @@ export const Saving: Story = {
 export const AnnouncementOff: Story = {
   args: {
     defaultValues: {
-      recordReminder: { enabled: false, time: '21:00', days: [1, 2, 3, 4, 5] },
+      inactivityReminder: { enabled: true },
+      weeklySummary: { enabled: true },
       budgetWarning: { enabled: true, selfAlertInApp: true },
       recurringTransaction: { enabled: true },
       recordRequest: { enabled: true },
