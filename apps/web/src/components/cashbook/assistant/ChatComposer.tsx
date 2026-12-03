@@ -2,7 +2,7 @@
 
 import { useImperativeHandle, useRef, type Ref } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowUp, Loader2, Paperclip, PencilLine } from 'lucide-react';
+import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
 import { Button, Textarea } from '@uandi/ui';
 import { AttachmentThumbnail } from '../AttachmentThumbnail';
 
@@ -31,8 +31,6 @@ type ChatComposerProps = {
   /** 파일을 고르면 호출된다. 압축·PDF 렌더링은 바깥에서 한다 */
   onAttachFiles: (files: File[]) => void;
   onRemoveAttachment: (id: string) => void;
-  /** 금액·카테고리 직접 입력 폼 열기 */
-  onManualEntry: () => void;
   /** 첨부를 처리하는 중(압축·PDF 렌더링) */
   processingFiles?: boolean;
   /** 말랑이가 답하는 중 — 전송을 막는다 */
@@ -44,7 +42,7 @@ type ChatComposerProps = {
 };
 
 /**
- * 대화 입력창. 텍스트 + 첨부(사진·PDF) + 전송, 그리고 수동 입력 폼으로 가는 버튼.
+ * 대화 입력창. 텍스트 + 첨부(사진·PDF) + 전송.
  * Enter로 보내고 Shift+Enter로 줄을 바꾼다.
  */
 export function ChatComposer({
@@ -54,7 +52,6 @@ export function ChatComposer({
   attachments,
   onAttachFiles,
   onRemoveAttachment,
-  onManualEntry,
   processingFiles = false,
   responding = false,
   attachDisabled = false,
@@ -161,20 +158,6 @@ export function ChatComposer({
           data-testid="assistant-send"
         >
           {responding ? <Loader2 className="animate-spin" /> : <ArrowUp />}
-        </Button>
-      </div>
-
-      <div className="flex justify-center">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1.5 text-xs text-muted-foreground"
-          onClick={onManualEntry}
-          data-testid="assistant-manual-entry"
-        >
-          <PencilLine aria-hidden />
-          {t('manualEntry')}
         </Button>
       </div>
     </div>

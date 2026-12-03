@@ -402,7 +402,6 @@ function FullScreenDemo(args: ComponentProps<typeof AssistantThread>) {
           attachments={[]}
           onAttachFiles={() => {}}
           onRemoveAttachment={() => {}}
-          onManualEntry={() => console.log('manual entry')}
           onSubmit={() => {
             setMessages((prev) => [
               ...prev,
@@ -450,7 +449,6 @@ export const FullScreenEmpty: Story = {
           attachments={[]}
           onAttachFiles={() => {}}
           onRemoveAttachment={() => {}}
-          onManualEntry={() => {}}
           onSubmit={() => {}}
         />
       </div>

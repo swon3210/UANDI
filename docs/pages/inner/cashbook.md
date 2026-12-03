@@ -103,8 +103,8 @@
 #### 말랑이 대화에서 직접 입력으로 저장할 때
 
 전역 FAB(말랑이 버튼)은 말랑이 대화(`/inner/cashbook/assistant`, `QuickAddBridge`가 `uandi:quick-add` 이벤트를 받아 이동)로
-간다. 대화 입력창 아래 "금액·카테고리 직접 입력"(`assistant-manual-entry`)으로 이 폼을 열어 저장하면 폼만 닫히고
-대화 화면에 남는다. 추가 토스트의 "내역 보기"로 내역 화면에 갈 수 있다. 상세: `cashbook-assistant.md`.
+간다. 말랑이가 답하지 못했을 때(한도 초과·일시 오류)의 안내에 있는 [직접 입력](`assistant-notice-manual`)으로
+이 폼을 열어 저장하면 폼만 닫히고 대화 화면에 남는다. 추가 토스트의 "내역 보기"로 내역 화면에 갈 수 있다. 상세: `cashbook-assistant.md`.
 
 ### 항목 상세 / 수정
 

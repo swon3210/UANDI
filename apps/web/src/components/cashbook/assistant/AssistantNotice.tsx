@@ -7,7 +7,7 @@ import type { AssistantNoticeVariant } from './assistant-types';
 
 type AssistantNoticeProps = {
   variant: AssistantNoticeVariant;
-  /** 금액·카테고리 직접 입력 폼 열기. AI 없이도 내역을 적을 수 있게 항상 준다 */
+  /** 금액·카테고리 직접 입력 폼 열기. 말랑이가 답하지 못했을 때만 내역을 손으로 적을 길을 준다 */
   onManualEntry: () => void;
   /** 일시 오류일 때만: 방금 요청을 다시 보낸다 */
   onRetry?: () => void;

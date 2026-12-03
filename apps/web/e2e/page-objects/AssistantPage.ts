@@ -11,7 +11,6 @@ export class AssistantPage {
   readonly input: Locator;
   readonly sendButton: Locator;
   readonly fileInput: Locator;
-  readonly manualEntryButton: Locator;
   readonly backButton: Locator;
 
   constructor(page: Page) {
@@ -21,7 +20,6 @@ export class AssistantPage {
     this.input = page.getByTestId('assistant-input');
     this.sendButton = page.getByTestId('assistant-send');
     this.fileInput = page.getByTestId('assistant-file-input');
-    this.manualEntryButton = page.getByTestId('assistant-manual-entry');
     this.backButton = page.getByTestId('header-back');
   }
 
@@ -68,6 +66,12 @@ export class AssistantPage {
     if (text) await this.input.fill(text);
     await this.sendButton.click();
     await this.waitForReply(before);
+  }
+
+  /** 말랑이가 답하지 못했을 때의 안내에서 수동 입력 폼을 연다(미리 한도를 채워 둔다: seedAiUsage). */
+  async openManualEntryFromNotice() {
+    await this.send('점심 김치찌개 9000원');
+    await this.notice.getByTestId('assistant-notice-manual').click();
   }
 
   private async waitForReply(countBefore: number) {
