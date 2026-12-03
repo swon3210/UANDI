@@ -63,21 +63,18 @@ test.describe('말랑이 대화', () => {
       await expect(page.getByTestId('dashboard-header')).toBeVisible();
     });
 
-    test('직접 입력 버튼으로 수동 입력 폼을 열어 저장할 수 있다', async ({ authedContext }) => {
+    test('입력창에는 직접 입력 버튼이 없다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
       const assistant = new AssistantPage(page);
       await assistant.goto();
 
-      await assistant.manualEntryButton.click();
-      const form = page.getByTestId('entry-form-sheet');
-      await expect(form).toBeVisible();
-      await form.getByLabel('금액').fill('9000');
-      await form.getByTestId('category-chip-식비').click();
-      await form.getByRole('button', { name: '저장' }).click();
-
-      await expect(form).toHaveCount(0);
-      await expect.poll(async () => (await listEntries(coupleId)).length).toBe(1);
+      await expect(assistant.input).toBeVisible();
+      await expect(page.getByTestId('assistant-manual-entry')).toHaveCount(0);
+      // 답을 잘 받은 대화에도 수동 입력 버튼은 나오지 않는다
+      await assistant.send('점심 김치찌개 9000원');
+      await expect(assistant.savedCard).toHaveAttribute('data-status', 'saved');
+      await expect(page.getByTestId('assistant-notice-manual')).toHaveCount(0);
     });
 
     test('다른 페이지에 다녀와도 대화가 남아 있다', async ({ authedContext }) => {
@@ -662,7 +659,9 @@ test.describe('말랑이 대화', () => {
       await expect(page).toHaveURL(/\/inner\/cashbook\/assistant/);
     });
 
-    test('대화 한도를 넘으면 안내와 직접 입력 버튼을 보여 준다', async ({ authedContext }) => {
+    test('대화 한도를 넘으면 안내와 직접 입력 버튼을 보여 주고, 그 버튼으로 수동 입력 폼을 열어 저장할 수 있다', async ({
+      authedContext,
+    }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
       await seedAiUsage(coupleId, 9999, 'chat');
@@ -672,9 +671,16 @@ test.describe('말랑이 대화', () => {
       await assistant.send('점심 김치찌개 9000원');
 
       await expect(assistant.notice).toHaveAttribute('data-variant', 'rateLimited');
-      await assistant.notice.getByTestId('assistant-notice-manual').click();
-      await expect(page.getByTestId('entry-form-sheet')).toBeVisible();
       expect(await listEntries(coupleId)).toHaveLength(0);
+      await assistant.notice.getByTestId('assistant-notice-manual').click();
+      const form = page.getByTestId('entry-form-sheet');
+      await expect(form).toBeVisible();
+      await form.getByLabel('금액').fill('9000');
+      await form.getByTestId('category-chip-식비').click();
+      await form.getByRole('button', { name: '저장' }).click();
+
+      await expect(form).toHaveCount(0);
+      await expect.poll(async () => (await listEntries(coupleId)).length).toBe(1);
     });
   });
 });

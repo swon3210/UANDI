@@ -1,20 +1,21 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
-import { seedCashbookCategory, seedDefaultCategories } from '../helpers/emulator';
+import { seedAiUsage, seedCashbookCategory, seedDefaultCategories } from '../helpers/emulator';
 import { AssistantPage } from '../page-objects/AssistantPage';
 
 /**
- * 직접 입력 폼 — 가계부 + 버튼 → 말랑이 대화의 '직접 입력'으로 연다.
+ * 직접 입력 폼 — 말랑이가 답하지 못했을 때(여기서는 대화 한도 초과)의 안내에 있는 '직접 입력'으로 연다.
  * 첫 주 걷기(2026-11) 반영:
  * - 추가 토스트에 "내역 보기" 액션
  * - 동명 카테고리(공통 식비 / 각자 식비)는 칩에 구분 라벨
- * (폼을 여는 것 자체와 저장은 cashbook-assistant.spec.ts 「진입·화면」이 본다)
+ * (폼을 여는 것 자체와 저장은 cashbook-assistant.spec.ts 「안전」이 본다)
  */
 
-async function openManualEntryForm(page: Page) {
+async function openManualEntryForm(page: Page, coupleId: string) {
+  await seedAiUsage(coupleId, 9999, 'chat');
   const assistant = new AssistantPage(page);
   await assistant.openFromDashboard();
-  await assistant.manualEntryButton.click();
+  await assistant.openManualEntryFromNotice();
   const form = page.getByTestId('entry-form-sheet');
   await expect(form).toBeVisible();
   return form;
@@ -24,7 +25,7 @@ test.describe('직접 입력 폼', () => {
   test('저장하면 토스트의 "내역 보기"로 내역 화면에 간다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
-    const form = await openManualEntryForm(page);
+    const form = await openManualEntryForm(page, coupleId);
 
     await form.getByLabel('금액').fill('9000');
     await form.getByLabel('메모').fill('김치찌개');
@@ -50,7 +51,7 @@ test.describe('직접 입력 폼', () => {
       icon: 'fork_knife',
       sortOrder: 9,
     });
-    const form = await openManualEntryForm(page);
+    const form = await openManualEntryForm(page, coupleId);
 
     await expect(form.getByRole('button', { name: '식비 (공통)' })).toBeVisible();
     await expect(form.getByRole('button', { name: '식비 (각자)' })).toBeVisible();
@@ -70,7 +71,7 @@ test.describe('직접 입력 폼', () => {
       icon: 'fork_knife',
       sortOrder: 9,
     });
-    const form = await openManualEntryForm(page);
+    const form = await openManualEntryForm(page, coupleId);
 
     const common = form.getByRole('button', { name: '식비 (공통)' });
     const personal = form.getByRole('button', { name: '식비 (각자)' });

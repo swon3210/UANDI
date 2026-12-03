@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
-import { seedDefaultCategories } from '../helpers/emulator';
+import { seedAiUsage, seedDefaultCategories } from '../helpers/emulator';
 import { AssistantPage } from '../page-objects/AssistantPage';
 
 const setKeyboardInset = (px: number) =>
@@ -10,9 +10,11 @@ test.describe('가상 키보드와 하단 고정 요소', () => {
   test('--keyboard-inset가 커지면 하단 시트가 그만큼 위로 올라온다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
+    // 수동 입력 폼은 말랑이가 답하지 못했을 때의 안내에서 연다
+    await seedAiUsage(coupleId, 9999, 'chat');
     const assistant = new AssistantPage(page);
     await assistant.goto();
-    await assistant.manualEntryButton.click();
+    await assistant.openManualEntryFromNotice();
 
     const sheet = page.getByTestId('entry-form-sheet');
     await expect(sheet).toBeVisible();

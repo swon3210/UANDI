@@ -88,6 +88,7 @@ export default function CashbookAssistantPage() {
     ));
   };
 
+  // 말랑이가 답하지 못했을 때(한도 초과·오류)의 안내에서만 연다
   const openManualEntry = () => openEntryForm({ onSubmit: (data) => addEntry.mutate(data) });
 
   const handleSubmit = () => {
@@ -197,7 +198,6 @@ export default function CashbookAssistantPage() {
             )}
             onAttachFiles={(selected) => void files.addFiles(selected)}
             onRemoveAttachment={files.remove}
-            onManualEntry={openManualEntry}
             processingFiles={files.isProcessing}
             responding={assistant.responding}
             attachDisabled={files.isFull}

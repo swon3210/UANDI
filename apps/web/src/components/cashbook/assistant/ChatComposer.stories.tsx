@@ -27,7 +27,6 @@ const meta: Meta<typeof ChatComposer> = {
     onSubmit: () => console.log('submit'),
     onAttachFiles: (files) => console.log('attach', files),
     onRemoveAttachment: (id) => console.log('remove', id),
-    onManualEntry: () => console.log('manual entry'),
   },
 };
 export default meta;
