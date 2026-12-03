@@ -195,6 +195,8 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
     /** 방금 물어본 카테고리를 건너뛸 때 그 이름 */
     skipCategory: categoryName.nullable(),
   }),
+  /** 카드·계좌 내역을 올리는 방법 안내. 내용은 앱이 정한다(인자 없음) */
+  z.object({ type: z.literal('showAttachGuide') }),
 ]);
 
 export type AssistantAction = z.infer<typeof assistantActionSchema>;

@@ -11,7 +11,7 @@ const meta: Meta<typeof AttachHint> = {
       </div>
     ),
   ],
-  args: { onAttach: () => console.log('attach') },
+  args: { onAttach: () => console.log('attach'), onShowGuide: () => console.log('guide') },
 };
 export default meta;
 

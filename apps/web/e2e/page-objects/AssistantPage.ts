@@ -39,7 +39,7 @@ export class AssistantPage {
     await expect(this.root).toBeVisible();
   }
 
-  suggestion(key: 'addEntry' | 'attachFile' | 'viewThisMonth' | 'setBudget') {
+  suggestion(key: 'addEntry' | 'attachFile' | 'viewThisMonth' | 'setBudget' | 'howToAttach') {
     return this.page.getByTestId(`assistant-suggestion-${key}`);
   }
 
@@ -106,6 +106,11 @@ export class AssistantPage {
   /** 여러 건을 손으로 적었을 때 붙는 내역 올리기 안내 */
   get attachHint() {
     return this.page.getByTestId('assistant-attach-hint');
+  }
+
+  /** 내역 올리는 방법 안내 */
+  get attachGuide() {
+    return this.page.getByTestId('assistant-attach-guide');
   }
 
   /** 확인 카드 안의 실행 버튼 */

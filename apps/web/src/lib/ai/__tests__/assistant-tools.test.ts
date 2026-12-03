@@ -170,6 +170,13 @@ describe('toAssistantAction', () => {
     });
   });
 
+  it('show_attach_guide는 인자 없이 올리는 방법 안내 동작이 된다', () => {
+    assert.deepEqual(call('show_attach_guide', {}), {
+      kind: 'action',
+      action: { type: 'showAttachGuide' },
+    });
+  });
+
   it('모르는 도구·JSON이 아닌 인자는 버린다', () => {
     assert.deepEqual(call('delete_everything', {}), { kind: 'invalid', issues: ['tool: unknown'] });
     assert.deepEqual(toAssistantAction('navigate', '{not json', 'KRW'), {
@@ -306,6 +313,7 @@ describe('decideMockTurn', () => {
       '스타벅스는 식비로 분류해줘',
       '식비 예산 50만원으로 해줘',
       '예산 정하고 싶어',
+      '카드 내역 어떻게 올려?',
     ]) {
       const result = turn(message);
       assert.equal(result.kind, 'action', message);

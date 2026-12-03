@@ -108,6 +108,14 @@ export function ChatComposer({
           ))}
         </div>
       )}
+      {attachments.length > 0 && (
+        <p
+          data-testid="assistant-attach-reassure"
+          className="px-1 text-xs leading-relaxed text-muted-foreground break-keep"
+        >
+          {t('attachReassure')}
+        </p>
+      )}
 
       <div className="flex items-end gap-1 rounded-3xl border border-input bg-background p-1.5 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
         <input

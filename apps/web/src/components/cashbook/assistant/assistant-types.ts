@@ -173,7 +173,8 @@ export type AssistantCardAction =
 
 export type AssistantNoticeVariant = 'rateLimited' | 'failed';
 
-export type AssistantHint = 'attachStatement';
+/** attachStatement: 내역을 올려 보라고 권한다 / attachGuide: 올리는 방법을 알려 준다 */
+export type AssistantHint = 'attachStatement' | 'attachGuide';
 
 export type AssistantUserMessage = {
   id: string;
@@ -193,7 +194,7 @@ export type AssistantReplyMessage = {
   tone: 'default' | 'refusal';
   cards: AssistantCard[];
   notice?: AssistantNoticeVariant;
-  /** 이 답 아래에 붙이는 안내. attachStatement: 카드·계좌 내역을 올려 보라고 권한다 */
+  /** 이 답 아래에 붙이는 안내 */
   hint?: AssistantHint;
 };
 
@@ -206,4 +207,10 @@ export type AssistantSession = {
   messages: AssistantMessage[];
 };
 
-export type SuggestionKey = 'addEntry' | 'attachFile' | 'viewThisMonth' | 'setBudget';
+export type SuggestionKey =
+  | 'addEntry'
+  | 'attachFile'
+  | 'viewThisMonth'
+  | 'setBudget'
+  /** 내역 올리는 방법 보기 — 칩이 아니라 인사 아래의 링크와 올리기 안내의 버튼에서 온다 */
+  | 'howToAttach';

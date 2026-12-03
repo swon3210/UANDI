@@ -91,6 +91,12 @@ const ATTACH_HINT: AssistantMessage[] = [
   }),
 ];
 
+/** 올리는 방법을 물었다 — 방법 세 가지와 안심 문구 */
+const ATTACH_GUIDE: AssistantMessage[] = [
+  user('g1', '카드·계좌 내역은 어떻게 올려?'),
+  reply('ga1', '세 가지 방법으로 넘겨줄 수 있어요.', [], { hint: 'attachGuide' }),
+];
+
 const FILE: AssistantMessage[] = [
   user('u2', '이거 넣어줘', [{ id: 'f1', kind: 'image', name: '카드내역.png' }]),
   reply(
@@ -245,6 +251,9 @@ export const SavedEntry: Story = { args: { messages: SAVED } };
 
 /** 여러 건을 손으로 적으면 내역 올리기를 한 번 권한다 */
 export const AttachHintAfterEntries: Story = { args: { messages: ATTACH_HINT } };
+
+/** 올리는 방법 안내 */
+export const AttachGuideReply: Story = { args: { messages: ATTACH_GUIDE } };
 
 /** 사진 → 파일 종류 안내 + 확인 카드 */
 export const FileProposal: Story = { args: { messages: FILE } };

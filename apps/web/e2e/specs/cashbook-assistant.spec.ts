@@ -267,7 +267,7 @@ test.describe('말랑이 대화', () => {
   });
 
   test.describe('내역 올리기 안내', () => {
-    test('첫 화면이 카드·계좌 내역을 캡처나 내역서 PDF로 올릴 수 있다고 알려 준다', async ({
+    test('첫 화면이 카드·계좌 내역을 캡처나 PDF로 올릴 수 있다고 알려 준다', async ({
       authedContext,
     }) => {
       const { page, coupleId } = authedContext;
@@ -275,8 +275,8 @@ test.describe('말랑이 대화', () => {
       const assistant = new AssistantPage(page);
       await assistant.goto();
 
-      await expect(assistant.welcome).toContainText('캡처');
-      await expect(assistant.welcome).toContainText('내역서 PDF');
+      await expect(assistant.welcome).toContainText('카드·계좌 내역');
+      await expect(assistant.welcome).toContainText('캡처나 PDF');
       await expect(assistant.suggestion('attachFile')).toHaveText('카드·계좌 내역 올리기');
     });
 
@@ -330,6 +330,97 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.savedCard).toHaveAttribute('data-status', 'saved');
       expect(await listEntries(coupleId)).toHaveLength(3);
       await expect(assistant.attachHint).toHaveCount(0);
+    });
+  });
+
+  test.describe('내역 올리는 방법', () => {
+    test('첫 화면의 "올리는 방법 보기"를 누르면 방법 안내가 붙고, 버튼을 누르면 파일 선택이 열린다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      // 모델을 부르지 않는 길이라 대화 한도를 다 쓴 날에도 보여야 한다
+      await seedAiUsage(coupleId, 9999, 'chat');
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.suggestion('howToAttach').click();
+
+      await expect(assistant.messages('user').last()).toContainText('어떻게 올려');
+      const guide = assistant.lastAssistantMessage().getByTestId('assistant-attach-guide');
+      await expect(guide).toBeVisible();
+      await expect(guide).toContainText('캡처');
+      await expect(guide).toContainText('내역서 PDF');
+      await expect(guide).toContainText('결제 문자');
+      await expect(guide).toContainText('이미 적은 내역');
+      await expect(page.getByTestId('assistant-notice')).toHaveCount(0);
+
+      const chooser = page.waitForEvent('filechooser');
+      await guide.getByTestId('assistant-attach-guide-action').click();
+      await chooser;
+    });
+
+    test('올리는 방법을 물으면 방법 안내를 보여 준다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('카드 내역 어떻게 올려?');
+
+      await expect(
+        assistant.lastAssistantMessage().getByTestId('assistant-attach-guide')
+      ).toBeVisible();
+      expect(await listEntries(coupleId)).toHaveLength(0);
+    });
+
+    test('내역 올리기 안내의 [방법 보기]를 누르면 방법 안내가 붙는다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      await assistant.send(
+        `${daysAgo(10)} 저녁 9000원, ${daysAgo(10)} 택시 15000원, ${daysAgo(10)} 월급 3500000원`
+      );
+      await expect(assistant.attachHint).toHaveCount(1);
+
+      await assistant.attachHint.getByTestId('assistant-attach-hint-guide').click();
+
+      await expect(assistant.attachGuide).toHaveCount(1);
+      await expect(
+        assistant.lastAssistantMessage().getByTestId('assistant-attach-guide')
+      ).toBeVisible();
+    });
+
+    test('방법을 본 대화에서는 내역 올리기를 권하지 않는다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      await assistant.suggestion('howToAttach').click();
+      await expect(assistant.attachGuide).toHaveCount(1);
+
+      await assistant.send(
+        `${daysAgo(10)} 저녁 9000원, ${daysAgo(10)} 택시 15000원, ${daysAgo(10)} 월급 3500000원`
+      );
+
+      await expect(assistant.savedCard).toHaveAttribute('data-status', 'saved');
+      await expect(assistant.attachHint).toHaveCount(0);
+    });
+
+    test('파일을 고르면 보내기 전에 안심 문구가 보인다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      await expect(page.getByTestId('assistant-attach-reassure')).toHaveCount(0);
+
+      await assistant.fileInput.setInputFiles([tinyPng('card-statement.png')]);
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
+
+      await expect(page.getByTestId('assistant-attach-reassure')).toContainText('이미 적은 내역');
     });
   });
 

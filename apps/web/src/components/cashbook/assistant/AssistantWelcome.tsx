@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { CalendarDays, Paperclip, PencilLine, PiggyBank } from 'lucide-react';
+import { Button } from '@uandi/ui';
 import { MallangAvatar } from './MallangAvatar';
 import { SuggestionChips, type SuggestionChip } from './SuggestionChips';
 import type { SuggestionKey } from './assistant-types';
@@ -14,7 +15,7 @@ type AssistantWelcomeProps = {
 /** 대화가 비어 있을 때의 첫 화면: 말랑이 인사 + 제안 칩. */
 export function AssistantWelcome({ onSelectSuggestion, disabled = false }: AssistantWelcomeProps) {
   const t = useTranslations('cashbook.assistant');
-  const chips: SuggestionChip<SuggestionKey>[] = [
+  const chips: SuggestionChip<Exclude<SuggestionKey, 'howToAttach'>>[] = [
     { key: 'addEntry', label: t('suggestions.addEntry'), icon: <PencilLine aria-hidden /> },
     { key: 'attachFile', label: t('suggestions.attachFile'), icon: <Paperclip aria-hidden /> },
     {
@@ -31,6 +32,17 @@ export function AssistantWelcome({ onSelectSuggestion, disabled = false }: Assis
       <div className="space-y-1.5 text-center break-keep">
         <h2 className="text-base font-semibold text-foreground">{t('welcome.greeting')}</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">{t('welcome.sub')}</p>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-auto p-0 text-sm"
+          disabled={disabled}
+          onClick={() => onSelectSuggestion('howToAttach')}
+          data-testid="assistant-suggestion-howToAttach"
+        >
+          {t('welcome.howToAttach')}
+        </Button>
       </div>
       <SuggestionChips
         chips={chips}

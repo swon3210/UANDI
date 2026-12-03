@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { AssistantNotice } from './AssistantNotice';
 import { AssistantWelcome } from './AssistantWelcome';
+import { AttachGuide, type AttachLimits } from './AttachGuide';
 import { AttachHint } from './AttachHint';
 import { AiSettingsProposalCard } from './AiSettingsProposalCard';
 import { BudgetProposalCard } from './BudgetProposalCard';
@@ -32,7 +33,11 @@ type AssistantThreadProps = {
   onRetry?: (messageId: string) => void;
   /** 말랑이가 답하는 중 — 제안 칩을 막는다 */
   responding?: boolean;
+  /** 한 번에 받는 첨부의 상한 — 올리는 방법 안내에 적는다 */
+  attachLimits?: AttachLimits;
 };
+
+const DEFAULT_ATTACH_LIMITS: AttachLimits = { files: 10, pdfs: 3, pages: 20 };
 
 /**
  * 대화 본문. 메시지 목록을 말풍선과 카드로 그리고, 새 내용이 생기면 맨 아래로 스크롤한다.
@@ -46,6 +51,7 @@ export function AssistantThread({
   onManualEntry,
   onRetry,
   responding = false,
+  attachLimits = DEFAULT_ATTACH_LIMITS,
 }: AssistantThreadProps) {
   const describeDestination = useDescribeDestination();
   const endRef = useRef<HTMLDivElement>(null);
@@ -174,7 +180,18 @@ export function AssistantThread({
               <div key={card.id}>{renderCard(message.id, card)}</div>
             ))}
             {message.hint === 'attachStatement' && (
-              <AttachHint onAttach={() => onSelectSuggestion('attachFile')} disabled={responding} />
+              <AttachHint
+                onAttach={() => onSelectSuggestion('attachFile')}
+                onShowGuide={() => onSelectSuggestion('howToAttach')}
+                disabled={responding}
+              />
+            )}
+            {message.hint === 'attachGuide' && (
+              <AttachGuide
+                limits={attachLimits}
+                onAttach={() => onSelectSuggestion('attachFile')}
+                disabled={responding}
+              />
             )}
             {message.notice && (
               <AssistantNotice

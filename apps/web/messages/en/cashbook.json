@@ -831,8 +831,9 @@
     "avatarAlt": "Mallang",
     "fab": "Ask Mallang",
     "welcome": {
-      "greeting": "Hi! Tell me what you spent today and I'll write it down.",
-      "sub": "Upload a screenshot or PDF statement of your card or bank activity and I'll log it all at once. You can also ask me to open a page, edit categories, or set a budget."
+      "greeting": "Tell me what you spent and I'll log it",
+      "sub": "You can also upload a screenshot or PDF of your card or bank activity.",
+      "howToAttach": "See how to upload"
     },
     "suggestions": {
       "label": "Try one of these",
@@ -844,11 +845,38 @@
     "attachHint": {
       "title": "Got several? Upload them all at once",
       "description": "Send a screenshot or PDF statement of your card or bank activity and I'll log everything in one go.",
+      "action": "Upload card or bank activity",
+      "guide": "How it works"
+    },
+    "attachGuide": {
+      "title": "How to upload your activity",
+      "ways": {
+        "capture": {
+          "title": "Screenshot",
+          "description": "Take a screenshot of the transaction list in your card or bank app and upload it. Several at once is fine."
+        },
+        "pdf": {
+          "title": "PDF statement",
+          "description": "Download a statement as a PDF from your card issuer or bank and upload it. If the file is locked, I'll ask for the password."
+        },
+        "sms": {
+          "title": "Payment texts",
+          "description": "Copy your payment alert texts and paste them straight into the message box."
+        }
+      },
+      "reassureTitle": "Nothing to worry about",
+      "reassure": {
+        "review": "For uploaded files, I show you what I read before anything is saved",
+        "duplicate": "Entries you've already logged are left out",
+        "transfer": "Transfers may not be spending, so they're marked separately"
+      },
+      "limit": "Up to {files} photos or PDFs at a time — at most {pdfs} PDFs and {pages} pages.",
       "action": "Upload card or bank activity"
     },
     "prompts": {
       "viewThisMonth": "Show me this month's entries",
-      "setBudget": "I want to set budgets one by one"
+      "setBudget": "I want to set budgets one by one",
+      "howToAttach": "How do I upload my card or bank activity?"
     },
     "message": {
       "thinking": "Mallang is thinking",
@@ -860,7 +888,8 @@
       "send": "Send",
       "attach": "Attach a photo or PDF",
       "manualEntry": "Enter amount and category yourself",
-      "responding": "Mallang is replying"
+      "responding": "Mallang is replying",
+      "attachReassure": "I'll show you what I read before saving, and leave out entries you've already logged."
     },
     "card": {
       "cancel": "Cancel",
@@ -1018,7 +1047,8 @@
       "budgetAsk": "Let's start with the “{category}” budget. How much per month?",
       "budgetNext": "Done. Next is the “{category}” budget. How much per month?",
       "budgetAllDone": "All your spending budgets are set!",
-      "budgetNoCategories": "There are no spending categories to budget yet. Create one first."
+      "budgetNoCategories": "There are no spending categories to budget yet. Create one first.",
+      "attachGuide": "There are three ways to send it over."
     }
   }
 }

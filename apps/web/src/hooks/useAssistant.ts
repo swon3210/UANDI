@@ -209,6 +209,10 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
 
   // ── 동작 → 답 ──
 
+  /** 내역 올리는 방법 안내가 붙은 답. 글은 앱이 정한 문장이다 */
+  const attachGuideReply = () =>
+    ({ text: t('attachGuide'), mood: 'ok', hint: 'attachGuide' }) satisfies ReplyPatch;
+
   const replyWithEntries = async (replyId: string, action: EntriesAction) => {
     if (action.entries.length === 0) {
       finishReply(replyId, {
@@ -466,6 +470,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         return replyWithBudget(replyId, action);
       case 'nextBudget':
         return replyWithNextBudget(replyId, action);
+      case 'showAttachGuide':
+        finishReply(replyId, attachGuideReply());
+        return;
     }
   };
 
@@ -579,6 +586,28 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       ])
     );
     await runTurn(replyId, request);
+  };
+
+  /**
+   * 내역 올리는 방법을 바로 보여 준다(첫 화면의 링크, 올리기 안내의 버튼).
+   * 모델을 부르지 않는다 — 한도를 쓰지 않고, 한도를 다 쓴 날에도 볼 수 있다.
+   * `question`은 대화에 남길 사용자 말이다.
+   */
+  const showAttachGuide = (question: string) => {
+    if (!uid || responding) return;
+    write((prev) =>
+      appendMessages(prev, uid, [
+        { id: newAssistantId('user'), role: 'user', text: question, attachments: [] },
+        {
+          id: newAssistantId('reply'),
+          role: 'assistant',
+          state: 'done',
+          tone: 'default',
+          cards: [],
+          ...attachGuideReply(),
+        },
+      ])
+    );
   };
 
   /** 실패한 답을 같은 요청으로 다시 받는다. */
@@ -858,5 +887,13 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     }
   };
 
-  return { messages, responding, send, retry, handleCardAction, applyEntryEdit };
+  return {
+    messages,
+    responding,
+    send,
+    retry,
+    showAttachGuide,
+    handleCardAction,
+    applyEntryEdit,
+  };
 }

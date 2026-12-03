@@ -43,6 +43,8 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
     };
   }
 
+  if (text.includes('어떻게 올려')) return { kind: 'action', action: { type: 'showAttachGuide' } };
+
   if (text.includes('내역 보여줘')) {
     const category = findCategoryName(text, names);
     return {

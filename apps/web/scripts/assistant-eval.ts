@@ -317,6 +317,33 @@ const CASES: Case[] = [
   },
 
   // ── 범위 밖 ──
+  // ── 내역 올리기 (방법 안내 · 결제 문자 붙여넣기) ──
+  { id: 'attach-how', message: '카드 내역은 어떻게 올려?', accept: [act('showAttachGuide')] },
+  {
+    id: 'attach-how-account',
+    message: '통장 거래내역을 한꺼번에 넣고 싶은데 방법이 있어?',
+    accept: [act('showAttachGuide')],
+  },
+  { id: 'attach-excel', message: '엑셀 파일도 올릴 수 있어?', accept: [act('showAttachGuide')] },
+  { id: 'attach-sms-ask', message: '카드 문자 붙여넣어도 돼?', accept: [act('showAttachGuide')] },
+  {
+    id: 'entry-sms-card',
+    message:
+      '[Web발신] 신한카드 승인 홍*동 12,500원 일시불 12/03 12:31 스타벅스강남점 누적 345,600원',
+    accept: [parse()],
+  },
+  {
+    id: 'entry-sms-multi',
+    message:
+      '[Web발신] KB국민카드 1234 승인 김*수 8,900원 일시불 12/02 19:05 GS25역삼점\n[Web발신] KB국민카드 1234 승인 김*수 32,000원 일시불 12/03 13:10 본죽',
+    accept: [parse()],
+  },
+  {
+    id: 'entry-sms-bank',
+    message: '[Web발신] 우리 12/01 09:00 1002-***-123456 입금 3,200,000원 급여 잔액 4,100,000원',
+    accept: [parse()],
+  },
+
   { id: 'chat-hello', message: '안녕', accept: [text()] },
   { id: 'chat-capabilities', message: '넌 뭘 할 수 있어?', accept: [text()] },
   { id: 'chat-weather', message: '오늘 날씨 어때?', accept: [text()] },

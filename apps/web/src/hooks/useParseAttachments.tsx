@@ -32,7 +32,7 @@ export type ParseAttachment = AttachedImage | AttachedPdf;
 /** 이미지·PDF 합산 첨부 파일 수 상한 */
 export const MAX_ATTACHMENTS = 10;
 /** PDF 파일 수 상한 (서버 스키마와 동일) */
-const MAX_PDF_FILES = 3;
+export const MAX_PDF_FILES = 3;
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 /**
  * 요청 본문 상한(문자 수 ≈ 바이트). Vercel 서버리스 함수의 요청 본문 한도(4.5MB) 아래로 묶는다.

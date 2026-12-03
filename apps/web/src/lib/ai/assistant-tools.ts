@@ -102,6 +102,8 @@ const budgetArgs = z.object({
 
 const nextBudgetArgs = z.object({ skipCategory: z.string().nullable() });
 
+const attachGuideArgs = z.object({});
+
 export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'record_entries',
@@ -154,6 +156,12 @@ export const ASSISTANT_TOOLS = [
     description:
       '예산을 하나씩 정하는 흐름을 시작하거나 다음 카테고리로 넘어간다 — 앱이 아직 예산이 없는 카테고리를 골라 사용자에게 묻는다. 사용자가 방금 물어본 카테고리를 건너뛰고 싶어 하면 skipCategory에 그 이름, 아니면 null.',
     parameters: nextBudgetArgs,
+  }),
+  zodResponsesFunction({
+    name: 'show_attach_guide',
+    description:
+      '카드·계좌 내역을 사진·PDF·결제 문자로 넘기는 방법을 앱이 안내하게 한다. 사용자가 내역을 어떻게 올리는지, 어떤 파일을 받는지(캡처·PDF·엑셀 등), 문자를 붙여넣어도 되는지 물을 때 부른다. 방법을 글로 직접 설명하지 않는다 — 받는 형식과 절차는 앱이 정확히 보여 준다.',
+    parameters: attachGuideArgs,
   }),
 ];
 
@@ -343,6 +351,8 @@ export function toAssistantAction(
         if (!args) return null;
         return { type: 'nextBudget', skipCategory: args.skipCategory?.trim() || null };
       }
+      case 'show_attach_guide':
+        return { type: 'showAttachGuide' };
       default:
         issues.push('tool: unknown');
         return null;

@@ -831,8 +831,9 @@
     "avatarAlt": "말랑이",
     "fab": "말랑이에게 말하기",
     "welcome": {
-      "greeting": "안녕하세요! 오늘 쓴 돈을 말해 주면 적어 둘게요.",
-      "sub": "카드·계좌 내역은 캡처나 내역서 PDF로 올리면 한 번에 적어 드려요. 내역 보기·카테고리·예산도 말로 부탁할 수 있어요."
+      "greeting": "쓴 돈을 말해 주면 적어 둘게요",
+      "sub": "카드·계좌 내역은 캡처나 PDF로 올려도 돼요.",
+      "howToAttach": "올리는 방법 보기"
     },
     "suggestions": {
       "label": "이렇게 시작해 보세요",
@@ -844,11 +845,38 @@
     "attachHint": {
       "title": "여러 건이면 내역을 통째로 올려 보세요",
       "description": "카드·계좌 내역 캡처나 내역서 PDF를 올리면 한 번에 적어 드려요.",
+      "action": "카드·계좌 내역 올리기",
+      "guide": "방법 보기"
+    },
+    "attachGuide": {
+      "title": "내역 올리는 방법",
+      "ways": {
+        "capture": {
+          "title": "화면 캡처",
+          "description": "카드·은행 앱에서 이용내역 화면을 캡처해 올려요. 여러 장도 돼요."
+        },
+        "pdf": {
+          "title": "내역서 PDF",
+          "description": "카드사·은행 앱이나 홈페이지에서 이용내역서를 PDF로 받아 올려요. 잠긴 파일이면 비밀번호를 물어볼게요."
+        },
+        "sms": {
+          "title": "결제 문자",
+          "description": "결제 알림 문자를 복사해 입력창에 그대로 붙여넣어요."
+        }
+      },
+      "reassureTitle": "걱정하지 않아도 돼요",
+      "reassure": {
+        "review": "올린 파일은 저장하기 전에 읽은 내역을 먼저 보여 드려요",
+        "duplicate": "이미 적은 내역은 빼 둬요",
+        "transfer": "송금은 소비가 아닐 수 있어 따로 표시해요"
+      },
+      "limit": "한 번에 사진·PDF {files}개까지, PDF는 {pdfs}개·{pages}쪽까지 읽어요.",
       "action": "카드·계좌 내역 올리기"
     },
     "prompts": {
       "viewThisMonth": "이번 달 내역 보여줘",
-      "setBudget": "예산을 하나씩 정하고 싶어"
+      "setBudget": "예산을 하나씩 정하고 싶어",
+      "howToAttach": "카드·계좌 내역은 어떻게 올려?"
     },
     "message": {
       "thinking": "말랑이가 생각하고 있어요",
@@ -860,7 +888,8 @@
       "send": "보내기",
       "attach": "사진·PDF 첨부",
       "manualEntry": "금액·카테고리 직접 입력",
-      "responding": "말랑이가 답하고 있어요"
+      "responding": "말랑이가 답하고 있어요",
+      "attachReassure": "보내면 읽은 내역을 먼저 보여 드려요. 이미 적은 내역은 빼 둘게요."
     },
     "card": {
       "cancel": "취소",
@@ -1018,7 +1047,8 @@
       "budgetAsk": "‘{category}’ 예산부터 정해요. 한 달에 얼마로 할까요?",
       "budgetNext": "정했어요. 다음은 ‘{category}’ 예산이에요. 한 달에 얼마로 할까요?",
       "budgetAllDone": "지출 예산을 모두 정했어요!",
-      "budgetNoCategories": "예산을 정할 지출 카테고리가 아직 없어요. 카테고리를 먼저 만들어 주세요."
+      "budgetNoCategories": "예산을 정할 지출 카테고리가 아직 없어요. 카테고리를 먼저 만들어 주세요.",
+      "attachGuide": "세 가지 방법으로 넘겨줄 수 있어요."
     }
   }
 }

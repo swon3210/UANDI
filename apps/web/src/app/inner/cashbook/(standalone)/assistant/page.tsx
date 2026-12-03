@@ -20,11 +20,23 @@ import { BackButton } from '@/components/shell/BackButton';
 import { useAssistant } from '@/hooks/useAssistant';
 import { useAddEntry } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
-import { MAX_PAYLOAD_CHARS, useParseAttachments } from '@/hooks/useParseAttachments';
+import {
+  MAX_ATTACHMENTS,
+  MAX_PAYLOAD_CHARS,
+  MAX_PDF_FILES,
+  useParseAttachments,
+} from '@/hooks/useParseAttachments';
+import { MAX_PDF_PAGES_PER_REQUEST } from '@/lib/ai/parse-entries-core';
 import { ASSISTANT_MESSAGE_MAX } from '@/lib/assistant/protocol';
 import { findCard, assistantStateAtom } from '@/stores/assistant.store';
 import { userAtom } from '@/stores/auth.store';
 import type { NewCashbookEntry } from '@/types';
+
+const ATTACH_LIMITS = {
+  files: MAX_ATTACHMENTS,
+  pdfs: MAX_PDF_FILES,
+  pages: MAX_PDF_PAGES_PER_REQUEST,
+};
 
 type EntryPrefill = {
   type: NewCashbookEntry['type'];
@@ -118,6 +130,9 @@ export default function CashbookAssistantPage() {
       case 'setBudget':
         void assistant.send(t('prompts.setBudget'));
         return;
+      case 'howToAttach':
+        assistant.showAttachGuide(t('prompts.howToAttach'));
+        return;
     }
   };
 
@@ -162,6 +177,7 @@ export default function CashbookAssistantPage() {
             onManualEntry={openManualEntry}
             onRetry={(messageId) => void assistant.retry(messageId)}
             responding={assistant.responding}
+            attachLimits={ATTACH_LIMITS}
           />
         </div>
       </main>
