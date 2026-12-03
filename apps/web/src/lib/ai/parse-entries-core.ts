@@ -426,6 +426,9 @@ export const parsedEntrySchema = z.object({
   // 계좌 내역 중 단순 자금 이동(개인 간 이체/송금/ATM 출금 등)으로 판단된 항목.
   // 소비가 아닐 수 있어 사용자 확인이 필요하다. 카드 내역은 항상 false.
   isTransfer: z.boolean().optional(),
+  // 계좌 내역의 카드대금 일괄출금 행. 카드로 쓴 내역과 겹칠 수 있어 미리보기에서 기본으로 제외한다.
+  // 예전에는 아예 추출하지 않았지만, 통장에 있는 줄이 결과에 없으면 사용자가 헷갈려 표시하도록 바꿨다.
+  isCardPayment: z.boolean().optional(),
   // 이 entry가 나온 첨부의 순번(이미지·PDF 페이지, 0부터). 텍스트에서 나온 것은 없다.
   // 겹쳐 찍은 스크린샷끼리의 중복을 가려낼 때 쓴다(모델 출력이 아니라 서버가 붙인다).
   sourceIndex: z.number().int().min(0).optional(),
@@ -458,7 +461,7 @@ export const parseOutputSchema = z.object({
     .array(
       parsedEntrySchema
         .omit({ sourceIndex: true, categorySource: true })
-        .extend({ isTransfer: z.boolean().nullable() })
+        .extend({ isTransfer: z.boolean().nullable(), isCardPayment: z.boolean().nullable() })
     )
     .max(MAX_ENTRIES),
   imageKindMismatch: z.boolean().nullable(),
@@ -476,9 +479,12 @@ export function fromParseOutput(
   currency: CurrencyCode = DEFAULT_CURRENCY,
   today?: string
 ): ParseResponse {
-  const entries = output.entries.map(({ isTransfer, ...rest }) =>
-    isTransfer == null ? rest : { ...rest, isTransfer }
-  );
+  const entries = output.entries.map(({ isTransfer, isCardPayment, ...rest }) => ({
+    ...rest,
+    ...(isTransfer == null ? {} : { isTransfer }),
+    // 카드대금 표시는 참일 때만 싣는다
+    ...(isCardPayment ? { isCardPayment: true } : {}),
+  }));
   return {
     entries: normalizeEntries(entries, currency, today),
     imageKindMismatch: output.imageKindMismatch ?? false,
@@ -489,7 +495,7 @@ export function fromParseOutput(
 
 /**
  * imageKind가 지정된 첨부 이미지에 적용하는 추가 규칙 섹션.
- * - account: 카드대금 일괄출금 제외(이중 집계 방지) + 단순 송금 isTransfer 표시 + 종류 검증
+ * - account: 카드대금 일괄출금 isCardPayment 표시 + 단순 송금 isTransfer 표시 + 종류 검증
  * - card: 카드 사용 내역 검증
  */
 function buildImageKindSection(imageKind: ImageKind | undefined, hasImages: boolean): string {
@@ -500,18 +506,22 @@ function buildImageKindSection(imageKind: ImageKind | undefined, hasImages: bool
 [첨부 이미지가 은행 계좌(통장) 거래 내역일 때]
 이미지가 입출금·잔액이 나열된 계좌/통장 거래 내역으로 보이면 아래를 적용한다. 영수증이나 카드 사용 내역이면 적용하지 않는다.
 - 신용카드 청구대금이 한 번에 빠져나가는 출금 행("OO카드", "카드대금", "신용카드", "체크카드 정산", 카드사명으로 표시된 자동이체·출금)은
-  개별 소비가 아니라 카드 내역에서 따로 집계되므로 **entry로 만들지 마라(이중 집계 방지)**.
+  entry로 추출하되 "isCardPayment"를 true로 설정해라. 개별 소비가 아니라 카드 내역과 겹칠 수 있어 앱이 따로 표시한다. 그 외에는 false.
 - 가맹점/상호명이 아니라 사람 이름으로의 이체·"이체"·"송금"·카카오페이/토스 송금·ATM 현금 출금처럼 단순 자금 이동으로 보이는 거래는
   entry로 추출하되 "isTransfer"를 true로 설정해라(소비가 아닐 수 있어 사용자 확인 대상). 그 외에는 false.
+- 카드대금 출금 행은 송금이 아니다 — "isCardPayment"만 true로 하고 "isTransfer"는 false로 둔다.
 - "imageKindMismatch"는 항상 false.`;
   }
   if (imageKind === 'account') {
     return `
 [이미지 분류 — 계좌(통장) 거래 내역]
 첨부된 이미지는 은행 계좌/통장의 거래 내역이다.
+일반 소비·이체·급여·이자 등 모든 거래를 추출한다.
+
+[카드대금 출금 표시]
 신용카드 청구대금이 한 번에 빠져나가는 출금 행("OO카드", "카드대금", "신용카드", "체크카드 정산", 카드사명(예: 신한/삼성/현대/국민 등)으로 표시된 자동이체·출금)은
-개별 소비가 아니라 카드 내역에서 따로 집계되므로 **절대 entry로 만들지 마라(이중 집계 방지)**.
-그 외 일반 소비·이체·급여·이자 등 거래는 정상적으로 추출한다.
+entry로 추출하되 그 entry의 "isCardPayment"를 true로 설정해라. 개별 소비가 아니라 카드 내역과 겹칠 수 있어 앱이 따로 표시한다.
+카드대금 출금 행의 "isTransfer"는 false로 두고, 그 외 거래의 "isCardPayment"는 false로 둔다.
 
 [단순 송금 표시]
 가맹점/상호명이 아니라 **사람 이름으로의 이체·"이체"·"송금"·카카오페이/토스 송금·ATM 현금 출금**처럼
@@ -524,7 +534,7 @@ function buildImageKindSection(imageKind: ImageKind | undefined, hasImages: bool
   return `
 [이미지 분류 — 신용/체크카드 사용 내역]
 첨부된 이미지는 신용/체크카드 사용(승인) 내역이어야 한다. 화면에 보이는 카드 사용 한 건마다 개별 entry로 추출한다.
-카드 사용 내역은 단순 송금이 아니므로 isTransfer는 항상 false.
+카드 사용 내역은 단순 송금이 아니므로 isTransfer는 항상 false. isCardPayment도 항상 false.
 
 [이미지 종류 검증]
 첨부 이미지가 카드 사용 내역이 아니라 명백히 다른 종류(예: 계좌/통장 거래 내역, 일반 사진)면 응답 JSON 최상위의 "imageKindMismatch"를 true로 설정해라. 일치하거나 판단이 애매하면 false.`;
@@ -602,7 +612,8 @@ ${buildCategoryListSection(categories)}
       "description": "항목 설명 (영수증이면 상호명 + 대표 품목)",
       "date": "YYYY-MM-DD",
       "confidence": 0.0 ~ 1.0,
-      "isTransfer": true | false | null
+      "isTransfer": true | false | null,
+      "isCardPayment": true | false | null
     }
   ],
   "imageKindMismatch": true | false | null,
@@ -749,6 +760,7 @@ export class MockParseFailure extends Error {}
  * - '일부실패'  → 마지막 첨부 1개 실패 (failedCount 1)
  * - '겹쳐찍음'  → 첨부마다 같은 내역 (겹쳐 찍은 스크린샷)
  * - 줄에 '송금' → 그 줄의 entry가 isTransfer (카드 내역 제외)
+ * - 줄에 '카드대금' → 그 줄의 entry가 isCardPayment (카드 내역 제외)
  * - 줄에 '지난달' / YYYY-MM-DD / '반려동물' → 날짜·새 카테고리 (아래 주석)
  */
 export function buildMockParseResponse(
@@ -814,7 +826,11 @@ export function buildMockParseResponse(
         isTransfer: false,
       };
     }
-    return { ...base, isTransfer: imageKind !== 'card' && !!segment?.includes('송금') };
+    return {
+      ...base,
+      isTransfer: imageKind !== 'card' && !!segment?.includes('송금'),
+      ...(imageKind !== 'card' && segment?.includes('카드대금') ? { isCardPayment: true } : {}),
+    };
   });
   // 실제 경로와 같은 날짜 보정을 거친다(금액은 mock 값 그대로)
   const entries = normalizeEntryDates(rawEntries, today);

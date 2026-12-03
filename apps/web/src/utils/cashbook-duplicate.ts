@@ -44,6 +44,17 @@ export function isExcludedByDefault(match: DuplicateMatch | null | undefined): b
   return match?.kind === 'existing' || match?.kind === 'batch';
 }
 
+/**
+ * 읽은 내역을 기본으로 추가 대상에 넣을지. 중복(기존 내역·겹쳐 찍힘)과 카드대금 출금은 뺀다.
+ * 카드대금은 카드로 쓴 내역과 겹칠 수 있어 빼 두고, 카드 내역을 따로 적지 않는 사람이 스위치로 넣는다.
+ */
+export function isSelectedByDefault(
+  entry: { isCardPayment?: boolean },
+  match: DuplicateMatch | null | undefined
+): boolean {
+  return !isExcludedByDefault(match) && !entry.isCardPayment;
+}
+
 /** 설명 비교용 정규화: 소문자, 공백·문장부호 제거. */
 function normalizeDescription(description: string): string {
   return description.toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');

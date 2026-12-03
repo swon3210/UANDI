@@ -13,6 +13,7 @@ import {
   mergeSourceKinds,
   normalizeEntryDates,
   parseCategoriesSchema,
+  fromParseOutput,
   parseOutputSchema,
   resolveToday,
   validateEntryCategories,
@@ -82,6 +83,34 @@ describe('parseOutputSchema', () => {
       suggestedCategories: null,
     });
     assert.equal(parsed.success, true);
+  });
+
+  it('카드대금 표시는 참일 때만 앱 응답에 싣는다', () => {
+    const base = {
+      type: 'expense' as const,
+      category: '소비',
+      date: '2026-12-03',
+      confidence: 0.9,
+      isTransfer: false,
+    };
+    const { entries } = fromParseOutput(
+      {
+        entries: [
+          { ...base, amount: 1234000, description: '신한카드 출금', isCardPayment: true },
+          { ...base, amount: 15000, description: '택시', isCardPayment: false },
+          { ...base, amount: 9000, description: '김치찌개', isCardPayment: null },
+        ],
+        imageKindMismatch: null,
+        sourceKind: 'account',
+        suggestedCategories: null,
+      },
+      'KRW',
+      '2026-12-03'
+    );
+    assert.deepEqual(
+      entries.map((e) => e.isCardPayment),
+      [true, undefined, undefined]
+    );
   });
 });
 
@@ -301,10 +330,16 @@ describe('buildSystemPrompt', () => {
     assert.doesNotMatch(prompt, /우선순위 낮음/);
   });
 
-  it('이미지 종류를 고르지 않아도 통장 내역이면 카드대금 제외·송금 표시 규칙을 적용하게 한다', () => {
+  it('이미지 종류를 고르지 않아도 통장 내역이면 카드대금 표시·송금 표시 규칙을 적용하게 한다', () => {
     const auto = buildSystemPrompt(base);
     assert.match(auto, /\[첨부 이미지가 은행 계좌\(통장\) 거래 내역일 때\]/);
-    assert.match(auto, /entry로 만들지 마라\(이중 집계 방지\)/);
+    // 카드대금 출금은 빼지 않고 표시해서 돌려준다(앱이 기본으로 추가에서 뺀다)
+    assert.match(auto, /"isCardPayment"를 true로 설정해라/);
+    assert.doesNotMatch(auto, /entry로 만들지 마라/);
+
+    const account = buildSystemPrompt({ ...base, imageKind: 'account' });
+    assert.match(account, /\[카드대금 출금 표시\]/);
+    assert.doesNotMatch(account, /entry로 만들지 마라/);
 
     const textOnly = buildSystemPrompt({ ...base, hasImages: false });
     assert.doesNotMatch(textOnly, /계좌\(통장\) 거래 내역/);
@@ -345,6 +380,19 @@ describe('buildMockParseResponse — 테스트 신호', () => {
   it("'송금' 줄은 isTransfer이고, 카드 내역이면 붙지 않는다", () => {
     assert.equal(buildMockParseResponse('엄마 송금 5만원', 0).entries[0].isTransfer, true);
     assert.equal(buildMockParseResponse('엄마 송금 5만원', 0, 'card').entries[0].isTransfer, false);
+  });
+
+  it("'카드대금' 줄은 isCardPayment이고, 카드 내역이면 붙지 않는다", () => {
+    const [bill, taxi] = buildMockParseResponse(
+      '신한카드 카드대금 50만원\n택시 15000원',
+      0
+    ).entries;
+    assert.equal(bill.isCardPayment, true);
+    assert.equal(taxi.isCardPayment, undefined);
+    assert.equal(
+      buildMockParseResponse('신한카드 카드대금 50만원', 0, 'card').entries[0].isCardPayment,
+      undefined
+    );
   });
 });
 

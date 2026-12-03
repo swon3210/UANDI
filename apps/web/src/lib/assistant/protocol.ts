@@ -130,6 +130,7 @@ const actionEntrySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   confidence: z.number().min(0).max(1),
   isTransfer: z.boolean().optional(),
+  isCardPayment: z.boolean().optional(),
   sourceIndex: z.number().int().min(0).optional(),
   // 카테고리 출처(서버가 붙인다). 그대로 저장하면 내역에 남아 다음 힌트에서 'ai' 분류를 뺀다.
   categorySource: z.enum(['ai', 'hint']).optional(),

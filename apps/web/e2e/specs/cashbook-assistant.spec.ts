@@ -250,6 +250,37 @@ test.describe('말랑이 대화', () => {
       await expect(kind).toContainText('계좌 내역');
     });
 
+    test('계좌 내역의 카드대금 출금은 표시하되 기본으로 빼 두고, 스위치를 켜면 함께 저장한다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      // 목 신호: 줄에 '카드대금'이 있으면 그 줄이 카드대금 출금. 첨부에서 1건이 더 나온다
+      await assistant.sendWithFiles('계좌 카드대금 출금', [tinyPng('account.png')]);
+
+      const proposal = assistant.entryProposal;
+      const cards = proposal.getByTestId('parsed-entry-card');
+      await expect(cards).toHaveCount(2);
+      await expect(cards.nth(0).getByTestId('parsed-entry-card-payment-badge')).toBeVisible();
+      await expect(cards.nth(0)).toHaveAttribute('data-selected', 'false');
+      await expect(cards.nth(1).getByTestId('parsed-entry-card-payment-badge')).toHaveCount(0);
+      await expect(cards.nth(1)).toHaveAttribute('data-selected', 'true');
+      await expect(proposal.getByTestId('entry-proposal-card-payment-notice')).toContainText(
+        '카드대금'
+      );
+      await expect(assistant.confirmIn(proposal)).toHaveText('1건 저장');
+
+      // 카드 내역을 따로 적지 않는 사람은 스위치를 켜서 함께 넣는다
+      await cards.nth(0).getByTestId('parsed-entry-toggle').click();
+      await expect(assistant.confirmIn(proposal)).toHaveText('2건 저장');
+      await assistant.confirmIn(proposal).click();
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect.poll(async () => (await listEntries(coupleId)).length).toBe(2);
+    });
+
     test('확인 카드에서 취소하면 저장하지 않는다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);

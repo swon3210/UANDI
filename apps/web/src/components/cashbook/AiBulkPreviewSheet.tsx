@@ -4,11 +4,15 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
-import { Sparkles, AlertCircle } from 'lucide-react';
+import { Sparkles, AlertCircle, CreditCard } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, Skeleton } from '@uandi/ui';
 import type { CashbookCategory, NewCashbookEntry } from '@/types';
 import { useDuplicateScopeEntries } from '@/hooks/useCashbook';
-import { annotateDuplicates, isExcludedByDefault } from '@/utils/cashbook-duplicate';
+import {
+  annotateDuplicates,
+  isExcludedByDefault,
+  isSelectedByDefault,
+} from '@/utils/cashbook-duplicate';
 import { toNewEntry } from '@/utils/cashbook-entry-draft';
 import { EntryForm } from './EntryForm';
 import { ParsedEntryCard, type ParsedEntryCardData } from './ParsedEntryCard';
@@ -47,7 +51,7 @@ export function AiBulkPreviewSheet(props: AiBulkPreviewSheetProps) {
   const annotated = props.initialEntries.map<ParsedEntryCardData>((e, i) => ({
     ...e,
     duplicate: duplicates[i],
-    selected: !isExcludedByDefault(duplicates[i]),
+    selected: isSelectedByDefault(e, duplicates[i]),
   }));
 
   return (
@@ -137,6 +141,10 @@ export function AiBulkPreviewSheetBody({
   // 확인만 필요한 항목: 송금으로 보이는 내역, 하루 차이로 비슷한 기존 내역이 있는 내역
   const reviewCount = entries.filter(
     (e) => !isExcludedByDefault(e.duplicate) && (e.isTransfer || e.duplicate?.kind === 'similar')
+  ).length;
+  // 카드대금 출금: 카드 내역과 겹칠 수 있어 빼 뒀다고 알린다(중복으로 빠진 것은 중복 안내가 맡는다)
+  const cardPaymentCount = entries.filter(
+    (e) => e.isCardPayment && !isExcludedByDefault(e.duplicate)
   ).length;
   const selectedCount = entries.filter((e) => e.selected).length;
 
@@ -228,6 +236,15 @@ export function AiBulkPreviewSheetBody({
           >
             <AlertCircle size={14} className="mt-0.5 shrink-0" />
             <span>{t('reviewNotice', { count: reviewCount })}</span>
+          </div>
+        )}
+        {cardPaymentCount > 0 && (
+          <div
+            data-testid="ai-bulk-card-payment-banner"
+            className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-3 text-xs text-secondary-foreground"
+          >
+            <CreditCard size={14} className="mt-0.5 shrink-0" />
+            <span>{t('cardPaymentNotice', { count: cardPaymentCount })}</span>
           </div>
         )}
         <p className="mb-3 text-xs text-muted-foreground">{t('hint')}</p>

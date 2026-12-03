@@ -58,6 +58,9 @@ export function EntryProposalCard({
   const selectedCount = entries.filter((e) => e.selected).length;
   const duplicateCount = entries.filter((e) => isExcludedByDefault(e.duplicate ?? null)).length;
   const reviewCount = entries.filter((e) => e.duplicate?.kind === 'similar' || e.isTransfer).length;
+  const cardPaymentCount = entries.filter(
+    (e) => e.isCardPayment && !isExcludedByDefault(e.duplicate ?? null)
+  ).length;
   const hiddenCount = Math.max(entries.length - VISIBLE_COUNT, 0);
   const visible = expanded ? entries : entries.slice(0, VISIBLE_COUNT);
   const KindIcon = fileKind ? FILE_KIND_ICON[fileKind] : null;
@@ -102,6 +105,14 @@ export function EntryProposalCard({
             className="text-xs text-amber-700 dark:text-amber-300"
           >
             {t('reviewNotice', { count: reviewCount })}
+          </p>
+        )}
+        {editable && cardPaymentCount > 0 && (
+          <p
+            data-testid="entry-proposal-card-payment-notice"
+            className="text-xs text-muted-foreground break-keep"
+          >
+            {t('cardPaymentNotice', { count: cardPaymentCount })}
           </p>
         )}
         {failedCount > 0 && (

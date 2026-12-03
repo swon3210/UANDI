@@ -209,7 +209,9 @@
     "similar": "Similar entry · {date}",
     "batchDuplicate": "Captured twice",
     "transfer": "Transfer",
-    "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out."
+    "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out.",
+    "cardPayment": "Card bill",
+    "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
   },
   "pdf": {
     "passwordRequired": "Please enter the password",
@@ -673,7 +675,7 @@
       },
       "account": {
         "label": "Bank statement",
-        "hint": "Card bill payments are skipped and transfers are marked separately"
+        "hint": "Card bill payments are left out by default and transfers are marked separately"
       }
     },
     "sourceGroup": "Statement type",
@@ -921,7 +923,8 @@
         "account": "This looks like a bank account statement",
         "unknown": "Couldn't tell whether this is a card or account statement",
         "accountHint": "Transfers may not be spending, so I marked them."
-      }
+      },
+      "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
     },
     "navigation": {
       "eyebrow": "Open page",

@@ -19,6 +19,8 @@ export type ParsedEntryCardData = {
   duplicate?: DuplicateMatch | null;
   /** 계좌 내역의 단순 송금으로 판단된 항목. 소비가 아닐 수 있어 확인 대상으로 표시한다. */
   isTransfer?: boolean;
+  /** 계좌 내역의 카드대금 출금. 카드로 쓴 내역과 겹칠 수 있어 기본으로 추가에서 빠진다. */
+  isCardPayment?: boolean;
   /** 이 내역이 나온 첨부의 순번(겹쳐 찍힌 내역 판정용). 화면에는 쓰지 않는다. */
   sourceIndex?: number;
   /** 카테고리 출처. 사용자가 카테고리를 바꾸면 없앤다. 화면에는 쓰지 않는다. */
@@ -36,6 +38,8 @@ type ParsedEntryCardProps = {
 
 const AMBER_BADGE =
   'shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
+const NEUTRAL_BADGE =
+  'shrink-0 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground';
 const RED_BADGE =
   'shrink-0 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive';
 
@@ -95,6 +99,11 @@ export function ParsedEntryCard({
             {isSimilar && (
               <span data-testid="parsed-entry-similar-badge" className={AMBER_BADGE}>
                 {t('similar', { date: dayjs(duplicate.existingDate).format('M/D') })}
+              </span>
+            )}
+            {entry.isCardPayment && (
+              <span data-testid="parsed-entry-card-payment-badge" className={NEUTRAL_BADGE}>
+                {t('cardPayment')}
               </span>
             )}
             {entry.isTransfer && (

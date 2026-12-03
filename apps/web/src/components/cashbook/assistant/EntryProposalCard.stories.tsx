@@ -70,6 +70,25 @@ export const AccountStatement: Story = {
   },
 };
 
+/** 계좌 내역에 카드대금 출금이 있다 — 표시하되 기본으로 빼 둔다 */
+export const AccountWithCardPayment: Story = {
+  args: {
+    fileKind: 'account',
+    entries: [
+      entry({
+        description: '신한카드 출금',
+        amount: 1234000,
+        category: '소비',
+        isCardPayment: true,
+        selected: false,
+      }),
+      entry({ description: '김철수', amount: 50000, category: '소비', isTransfer: true }),
+      entry({ description: '관리비', amount: 180000, category: '월세' }),
+      entry({ type: 'income', description: '월급', amount: 3500000, category: '정기급여' }),
+    ],
+  },
+};
+
 /** 어떤 내역인지 알아보지 못한 파일 */
 export const UnknownFileKind: Story = { args: { fileKind: 'unknown', entries: CARD_ENTRIES } };
 

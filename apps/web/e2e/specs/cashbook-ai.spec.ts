@@ -970,6 +970,29 @@ test.describe('송금·이미지 종류 표시', () => {
     await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
   });
 
+  test('카드대금 출금은 카드대금 배지와 안내가 붙고, 기본으로 추가에서 빠진다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // mock 신호: 줄에 '카드대금'이 있으면 isCardPayment
+    await page.getByTestId('ai-parse-input').fill('신한카드 카드대금 500000원\n택시 15000원');
+    await page.getByTestId('ai-parse-submit').click();
+
+    const cards = page.getByTestId('parsed-entry-card');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0).getByTestId('parsed-entry-card-payment-badge')).toBeVisible();
+    await expect(cards.nth(0)).toHaveAttribute('data-selected', 'false');
+    await expect(cards.nth(1)).toHaveAttribute('data-selected', 'true');
+    await expect(page.getByTestId('ai-bulk-card-payment-banner')).toBeVisible();
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('1건 추가');
+
+    await cards.nth(0).getByTestId('parsed-entry-toggle').click();
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
+  });
+
   test('카드 내역으로 올렸는데 다른 종류로 판단되면 알려준다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);

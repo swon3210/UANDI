@@ -70,7 +70,7 @@ import {
   placeNewCategory,
   SUB_GROUP_PARENT,
 } from '@/utils/cashbook-category-draft';
-import { isExcludedByDefault } from '@/utils/cashbook-duplicate';
+import { isSelectedByDefault } from '@/utils/cashbook-duplicate';
 
 /** 직접 쓴 내역이라도 이보다 확신이 낮으면 바로 저장하지 않고 확인 카드로 보여 준다 */
 const REVIEW_CONFIDENCE = 0.7;
@@ -226,7 +226,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     const annotated = action.entries.map((entry, index) => ({
       ...entry,
       duplicate: duplicates[index] ?? null,
-      selected: !isExcludedByDefault(duplicates[index]),
+      selected: isSelectedByDefault(entry, duplicates[index]),
     }));
     const hasDuplicate = annotated.some((e) => e.duplicate);
     // 파일에서 읽었거나, 한 건이라도 걸리면(중복 의심·송금·낮은 확신) 묶음 전체를 확인받는다
@@ -234,7 +234,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       action.fileKind !== null ||
       action.failedCount > 0 ||
       hasDuplicate ||
-      annotated.some((e) => e.isTransfer || e.confidence < REVIEW_CONFIDENCE);
+      annotated.some((e) => e.isTransfer || e.isCardPayment || e.confidence < REVIEW_CONFIDENCE);
 
     if (needsReview) {
       const card: EntryProposalCardData = {

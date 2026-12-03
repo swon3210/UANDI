@@ -42,6 +42,8 @@ export type ParsedEntry = {
   confidence: number;
   /** 계좌 내역 중 단순 송금으로 판단된 항목(미리보기에서 확인 대상으로 표시). */
   isTransfer?: boolean;
+  /** 계좌 내역의 카드대금 일괄출금(미리보기에서 표시하고 기본으로 추가에서 뺀다). */
+  isCardPayment?: boolean;
   /** 이 내역이 나온 첨부의 순번(0부터). 텍스트에서 나온 내역은 없다. */
   sourceIndex?: number;
   /** 카테고리 출처. 그대로 추가하면 내역에 함께 저장되어 힌트 생성에서 구분된다. */
