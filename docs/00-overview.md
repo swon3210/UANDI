@@ -138,6 +138,7 @@
 | `pages/inner/cashbook-categories.md`    | `/inner/cashbook/categories`                   |
 | `pages/inner/cashbook-annual-plan.md`   | `/inner/cashbook/plan/annual`                  |
 | `pages/inner/cashbook-notifications.md` | 가계부 알림                                    |
+| `pages/inner/cashbook-engagement-push.md` | 미입력 리마인더 · 주간 요약 푸시             |
 
 **💼 재테크 (`pages/outer/*`)**
 

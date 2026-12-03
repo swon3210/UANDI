@@ -24,11 +24,12 @@ export function useUpdateNotificationSettings(userId: string | null) {
   return useMutation({
     mutationFn: (data: {
       coupleId: string;
-      recordReminder: NotificationSettings['recordReminder'];
       budgetWarning: NotificationSettings['budgetWarning'];
       recurringTransaction?: NotificationSettings['recurringTransaction'];
       recordRequest?: NotificationSettings['recordRequest'];
       announcement?: NotificationSettings['announcement'];
+      inactivityReminder?: NotificationSettings['inactivityReminder'];
+      weeklySummary?: NotificationSettings['weeklySummary'];
     }) => updateNotificationSettings(userId!, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QUERY_KEY, userId] });
