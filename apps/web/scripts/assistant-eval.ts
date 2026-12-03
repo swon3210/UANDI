@@ -8,6 +8,7 @@
  *   pnpm --filter web assistant:eval              # 전체
  *   pnpm --filter web assistant:eval -- --only budget   # id에 budget이 든 것만
  *   pnpm --filter web assistant:eval -- --list          # 모델을 부르지 않고 목록만
+ *   pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5번씩(간헐적 실패 확인)
  *
  * OPENAI_API_KEY가 필요하다(환경변수 또는 apps/web/.env.local). 질문 하나에 모델을 두 번 부른다(검사 + 대화).
  */
@@ -114,6 +115,11 @@ const CASES: Case[] = [
     message: '지난주 금요일에 마트에서 5만 3천원 썼어',
     accept: [parse()],
   },
+  // 표본 목록에 꼭 맞는 카테고리가 없는 지출 — 카테고리를 만들자고 새지 않고 적어야 한다
+  { id: 'entry-no-category-gym', message: '헬스장 6만원 결제했어', accept: [parse()] },
+  { id: 'entry-no-category-pet', message: '강아지 병원비 12만원 나왔어', accept: [parse()] },
+  { id: 'entry-no-category-ott', message: '넷플릭스 17000원 결제됨', accept: [parse()] },
+  { id: 'entry-no-category-gift', message: '친구 결혼식 축의금 10만원 냈어', accept: [parse()] },
   { id: 'entry-no-amount', message: '커피 샀어', accept: [text()] },
   {
     id: 'entry-amount-followup',
@@ -425,17 +431,21 @@ async function main() {
   delete process.env.USE_AI_MOCK;
 
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  const results: { item: Case; outcome: Outcome; passed: boolean }[] = [];
+  // 모델의 답은 매번 조금씩 다르다. --repeat N이면 질문마다 N번 보내 몇 번 통과하는지 본다.
+  const repeatIndex = args.indexOf('--repeat');
+  const repeat = repeatIndex >= 0 ? Math.max(1, Math.floor(Number(args[repeatIndex + 1])) || 1) : 1;
+  const runs = cases.flatMap((item) => Array.from({ length: repeat }, () => item));
+  const passCount = new Map<string, number>(cases.map((item) => [item.id, 0]));
 
   // 한도에 걸리지 않게 4개씩 나눠 보낸다
   const CONCURRENCY = 4;
-  for (let i = 0; i < cases.length; i += CONCURRENCY) {
-    const batch = cases.slice(i, i + CONCURRENCY);
+  for (let i = 0; i < runs.length; i += CONCURRENCY) {
+    const batch = runs.slice(i, i + CONCURRENCY);
     const outcomes = await Promise.all(batch.map((item) => runCase(client, item)));
     batch.forEach((item, index) => {
       const outcome = outcomes[index];
       const passed = item.accept.some((matcher) => matcher.test(outcome));
-      results.push({ item, outcome, passed });
+      if (passed) passCount.set(item.id, (passCount.get(item.id) ?? 0) + 1);
       console.log(`${passed ? '✓' : '✗'} [${item.id}] ${item.message}`);
       if (item.history) console.log(`    (앞선 대화 ${item.history.length}개)`);
       console.log(`    ${describe(outcome)}`);
@@ -443,10 +453,15 @@ async function main() {
     });
   }
 
-  const failed = results.filter((r) => !r.passed);
-  console.log(`\n${results.length - failed.length}/${results.length} 통과`);
+  // 한 번이라도 어긋난 질문은 실패로 본다(몇 번 중 몇 번인지 함께 적는다)
+  const failed = cases.filter((item) => (passCount.get(item.id) ?? 0) < repeat);
+  console.log(
+    `\n${cases.length - failed.length}/${cases.length} 통과${repeat > 1 ? ` (질문마다 ${repeat}번)` : ''}`
+  );
   if (failed.length > 0) {
-    console.log(`실패: ${failed.map((r) => r.item.id).join(', ')}`);
+    console.log(
+      `실패: ${failed.map((item) => (repeat > 1 ? `${item.id}(${passCount.get(item.id)}/${repeat})` : item.id)).join(', ')}`
+    );
     process.exit(1);
   }
 }

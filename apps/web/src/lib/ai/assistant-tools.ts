@@ -122,7 +122,7 @@ export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'propose_category_add',
     description:
-      '새 카테고리 추가를 제안한다(사용자가 확인 카드에서 눌러야 추가된다). subGroup: regular_income=정기 수입, irregular_income=비정기 수입, fixed_expense=고정 지출, variable_common=변동 지출(공통), variable_personal=변동 지출(각자). 사용자가 구분을 말하지 않았으면 지출은 variable_common, 수입은 irregular_income. 하위 카테고리면 parentName에 부모 이름. icon은 어울리는 것을 고르고 없으면 null.',
+      '새 카테고리 추가를 제안한다(사용자가 확인 카드에서 눌러야 추가된다). 사용자가 카테고리를 만들거나 추가해 달라고 분명히 말했을 때만 쓴다 — 쓴 돈·번 돈을 말한 것이면 맞는 카테고리가 없어 보여도 record_entries다. subGroup: regular_income=정기 수입, irregular_income=비정기 수입, fixed_expense=고정 지출, variable_common=변동 지출(공통), variable_personal=변동 지출(각자). 사용자가 구분을 말하지 않았으면 지출은 variable_common, 수입은 irregular_income. 하위 카테고리면 parentName에 부모 이름. icon은 어울리는 것을 고르고 없으면 null.',
     parameters: categoryAddArgs,
   }),
   zodResponsesFunction({
