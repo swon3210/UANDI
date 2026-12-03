@@ -212,7 +212,8 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 - 내비게이션 트리: 대시보드 바로 아래(`.claude/rules/cashbook-navigation.md`).
 - 말랑이 말투는 짧은 해요체. 답은 글자가 흘러나오게(스트리밍) 보여 준다.
 - 말랑이 표정은 기존 이모티콘을 쓴다: 인사 `hello`, 생각 중 `thinking`, 완료 `ok`, 거절·실패 `sorry`,
-  축하 `congrats`, 되묻기 `curious`.
+  축하 `congrats`, 되묻기 `curious`. 완료(`ok`)는 가장 자주 나오는 표정이라 글자가 크게 박힌 'OK' 그림 대신
+  미소 짓고 서 있는 '응원해' 그림(`1-10-cheer.png`)을 쓴다(2026-12-03).
 
 ### 진입 버튼 (`AssistantFab`, 2026-12-03)
 

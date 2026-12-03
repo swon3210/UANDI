@@ -7,7 +7,7 @@ import type { MallangMood } from './assistant-types';
 const MOOD_IMAGE: Record<MallangMood, string> = {
   hello: '/brand/emoticons/1-03-hello.png',
   thinking: '/brand/emoticons/1-12-thinking.png',
-  ok: '/brand/emoticons/3-07-ok.png',
+  ok: '/brand/emoticons/1-10-cheer.png',
   sorry: '/brand/emoticons/1-09-sorry.png',
   congrats: '/brand/emoticons/3-03-congrats.png',
   curious: '/brand/emoticons/3-06-curious.png',
