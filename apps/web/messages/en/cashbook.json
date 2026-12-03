@@ -60,8 +60,7 @@
     "emptyDescription": "Start your budget",
     "add": "Add",
     "cashflowLink": "See expected balance",
-    "filterResult": "{count} matching entries",
-    "fab": "Add entry"
+    "filterResult": "{count} matching entries"
   },
   "filterBar": {
     "year": "{year}",
@@ -830,6 +829,7 @@
   "assistant": {
     "title": "Mallang",
     "avatarAlt": "Mallang",
+    "fab": "Ask Mallang",
     "welcome": {
       "greeting": "Hi! Tell me what you spent today and I'll write it down.",
       "sub": "You can also upload a photo or PDF, or ask me to open a page, edit categories, or set a budget."

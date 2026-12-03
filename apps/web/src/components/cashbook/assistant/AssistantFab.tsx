@@ -1,0 +1,26 @@
+'use client';
+
+import type { ButtonHTMLAttributes } from 'react';
+import { useTranslations } from 'next-intl';
+import { Fab, cn } from '@uandi/ui';
+import { MallangAvatar } from './MallangAvatar';
+
+type AssistantFabProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>;
+
+/**
+ * 말랑이 대화를 여는 버튼. 말랑이 얼굴과 "말랑이에게 말하기" 문구를 함께 보여 줘서,
+ * 누르기 전에 무엇이 열리는지 알 수 있게 한다(+ 아이콘만으로는 대화가 열린다는 것을 알 수 없다).
+ */
+export function AssistantFab({ className, ...rest }: AssistantFabProps) {
+  const t = useTranslations('cashbook.assistant');
+  return (
+    <Fab
+      icon={<MallangAvatar mood="hello" size={30} decorative />}
+      iconClassName="size-9 rounded-full bg-background"
+      label={t('fab')}
+      showLabel
+      className={cn('pl-1.5 pr-4', className)}
+      {...rest}
+    />
+  );
+}

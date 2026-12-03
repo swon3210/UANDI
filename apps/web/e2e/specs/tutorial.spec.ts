@@ -39,6 +39,12 @@ test.describe('말랑 가계부 온보딩 투어', () => {
       for (let i = 2; i <= TOTAL; i++) {
         await authedPage.getByTestId('tour-next').click();
         await expect(authedPage.getByTestId('tour-step-indicator')).toHaveText(`${i} / ${TOTAL}`);
+        // 2장: 실제 버튼과 같은 생김새의 모형(말랑이 얼굴 + 문구)으로 어디를 누를지 알려 준다
+        if (i === 2) {
+          await expect(authedPage.getByTestId('tour-fab-preview')).toContainText(
+            '말랑이에게 말하기'
+          );
+        }
       }
 
       // 마지막 슬라이드: 첫 내역 적기 + 둘러볼게요 노출 / 건너뛰기 숨김

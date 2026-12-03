@@ -8,13 +8,22 @@ export type FabProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
   /** 라벨을 텍스트로 함께 노출하는 확장형(extended) FAB */
   showLabel?: boolean;
+  /** 아이콘 자리의 크기·모양을 바꿀 때(기본 24px). 아바타처럼 아이콘보다 큰 그림을 넣는 경우 */
+  iconClassName?: string;
 };
 
 /**
  * 플로팅 액션 버튼. 화면의 주요 생성(추가/작성) 액션에 사용한다.
  * 우하단 고정(전역 하단탭 바로 위), 색은 조상 `data-space` 톤(`--primary`)을 따른다.
  */
-export function Fab({ icon, label, showLabel = false, className, ...rest }: FabProps) {
+export function Fab({
+  icon,
+  label,
+  showLabel = false,
+  iconClassName,
+  className,
+  ...rest
+}: FabProps) {
   return (
     <button
       type="button"
@@ -30,7 +39,9 @@ export function Fab({ icon, label, showLabel = false, className, ...rest }: FabP
       )}
       {...rest}
     >
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center">{icon}</span>
+      <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center', iconClassName)}>
+        {icon}
+      </span>
       {showLabel ? <span className="pr-1 text-sm font-semibold">{label}</span> : null}
     </button>
   );

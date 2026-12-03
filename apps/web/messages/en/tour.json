@@ -5,7 +5,7 @@
   "lookAround": "I'll look around",
   "prev": "Back",
   "next": "Next",
-  "addButtonHint": "The <b>Add entry</b> button<br></br>in the bottom-right corner",
+  "addButtonHint": "It's in the bottom-right corner",
   "examples": {
     "receipt": "Receipt photo",
     "sentence": "\"Lunch $10\""
@@ -18,11 +18,11 @@
   },
   "firstEntrySlide": {
     "title": "Shall we add your first entry?",
-    "description": "Tap the + button in the bottom-right corner.\nA receipt photo or a sentence like 'Lunch $10' is enough; the rest fills in automatically."
+    "description": "Tap the Mallang button in the bottom-right corner.\nA receipt photo or a sentence like 'Lunch $10' is enough; the rest fills in automatically."
   },
   "entriesReady": {
     "title": "Your entries are in",
-    "description": "You can find the imported entries on the Entries screen.\nFrom now on, add new ones with the + button in the bottom-right corner."
+    "description": "You can find the imported entries on the Entries screen.\nFrom now on, add new ones with the Mallang button in the bottom-right corner."
   },
   "later": {
     "title": "Budget and forecasts can come later",

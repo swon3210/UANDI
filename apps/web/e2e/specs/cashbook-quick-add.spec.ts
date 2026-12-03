@@ -74,6 +74,9 @@ test.describe('가계부 전역 FAB', () => {
 
     const fab = page.getByTestId('cashbook-fab');
     await expect(fab).toBeVisible();
+    // 누르면 무엇이 열리는지 보이게 말랑이 얼굴과 문구를 함께 둔다
+    await expect(fab).toContainText('말랑이에게 말하기');
+    await expect(fab.getByTestId('mallang-avatar')).toBeVisible();
     await fab.click();
 
     await page.waitForURL(/\/inner\/cashbook\/assistant/);

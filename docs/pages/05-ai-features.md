@@ -57,7 +57,7 @@ apps/web/src/app/api/ai/
 | 모바일 플로팅 버블(다른 앱 위 오버레이) | `/overlay/quick-add`     | 과거 내역 힌트 전송. 미리보기는 풀스크린       |
 | 지난 내역 가져오기                      | `/inner/cashbook/import` | 통장/카드 선택(`imageKind`) + 새 카테고리 제안 |
 
-가계부 전역 FAB(+ 버튼)은 2026-12부터 빠른 추가 시트 대신 **말랑이 대화**(`/inner/cashbook/assistant`)로 간다.
+가계부 전역 FAB(말랑이 버튼)은 2026-12부터 빠른 추가 시트 대신 **말랑이 대화**(`/inner/cashbook/assistant`)로 간다.
 대화도 같은 파싱(`runParseEntries`)을 쓰되 입력창·확인 카드는 대화 전용이다(`pages/inner/cashbook-assistant.md`).
 첨부 처리(압축·PDF 렌더링·상한)는 `useParseAttachments` 훅을 `AiParseInput`과 대화 입력창이 함께 쓴다.
 

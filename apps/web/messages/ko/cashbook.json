@@ -60,8 +60,7 @@
     "emptyDescription": "가계부를 시작해보세요",
     "add": "추가하기",
     "cashflowLink": "예상금액 조회하기",
-    "filterResult": "필터 결과 {count}건",
-    "fab": "내역 추가"
+    "filterResult": "필터 결과 {count}건"
   },
   "filterBar": {
     "year": "{year}년",
@@ -830,6 +829,7 @@
   "assistant": {
     "title": "말랑이",
     "avatarAlt": "말랑이",
+    "fab": "말랑이에게 말하기",
     "welcome": {
       "greeting": "안녕하세요! 오늘 쓴 돈을 말해 주면 적어 둘게요.",
       "sub": "사진이나 PDF를 올려도 되고, 내역 보기·카테고리·예산도 말로 부탁할 수 있어요."
