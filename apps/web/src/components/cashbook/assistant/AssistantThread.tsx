@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { AssistantNotice } from './AssistantNotice';
 import { AssistantWelcome } from './AssistantWelcome';
+import { AttachHint } from './AttachHint';
 import { AiSettingsProposalCard } from './AiSettingsProposalCard';
 import { BudgetProposalCard } from './BudgetProposalCard';
 import { CategoryProposalCard } from './CategoryProposalCard';
@@ -54,7 +55,9 @@ export function AssistantThread({
   const scrollKey = [
     messages.length,
     last?.text.length ?? 0,
-    last?.role === 'assistant' ? `${last.state}:${last.cards.length}:${last.notice ?? ''}` : '',
+    last?.role === 'assistant'
+      ? `${last.state}:${last.cards.length}:${last.notice ?? ''}:${last.hint ?? ''}`
+      : '',
   ].join('|');
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -170,6 +173,9 @@ export function AssistantThread({
             {message.cards.map((card) => (
               <div key={card.id}>{renderCard(message.id, card)}</div>
             ))}
+            {message.hint === 'attachStatement' && (
+              <AttachHint onAttach={() => onSelectSuggestion('attachFile')} disabled={responding} />
+            )}
             {message.notice && (
               <AssistantNotice
                 variant={message.notice}

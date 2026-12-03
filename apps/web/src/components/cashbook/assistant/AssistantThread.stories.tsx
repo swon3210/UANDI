@@ -67,6 +67,30 @@ const SAVED: AssistantMessage[] = [
   ]),
 ];
 
+const savedOne = (
+  id: string,
+  category: string,
+  description: string,
+  amount: number
+): AssistantCard => ({
+  kind: 'savedEntries',
+  id: `card-${id}`,
+  status: 'saved',
+  entries: [{ id, type: 'expense', amount, category, description, date: today }],
+});
+
+/** 손으로 세 건을 적은 대화 — 세 번째 답 아래에 내역 올리기 안내가 붙는다 */
+const ATTACH_HINT: AssistantMessage[] = [
+  user('h1', '점심 김치찌개 9000원'),
+  reply('ha1', '적어 뒀어요.', [savedOne('he1', '식비', '김치찌개', 9000)]),
+  user('h2', '택시 15000원'),
+  reply('ha2', '적어 뒀어요.', [savedOne('he2', '교통', '택시', 15000)]),
+  user('h3', '편의점 4500원'),
+  reply('ha3', '적어 뒀어요.', [savedOne('he3', '소비', '편의점', 4500)], {
+    hint: 'attachStatement',
+  }),
+];
+
 const FILE: AssistantMessage[] = [
   user('u2', '이거 넣어줘', [{ id: 'f1', kind: 'image', name: '카드내역.png' }]),
   reply(
@@ -218,6 +242,9 @@ export const Empty: Story = { args: { messages: [] } };
 
 /** 직접 쓴 내역 → 바로 저장 */
 export const SavedEntry: Story = { args: { messages: SAVED } };
+
+/** 여러 건을 손으로 적으면 내역 올리기를 한 번 권한다 */
+export const AttachHintAfterEntries: Story = { args: { messages: ATTACH_HINT } };
 
 /** 사진 → 파일 종류 안내 + 확인 카드 */
 export const FileProposal: Story = { args: { messages: FILE } };

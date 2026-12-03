@@ -23,7 +23,7 @@ type Story = StoryObj<typeof SuggestionChips>;
 
 const CHIPS = [
   { key: 'addEntry', label: '오늘 쓴 돈 적기', icon: <PencilLine aria-hidden /> },
-  { key: 'attachFile', label: '사진·PDF 올리기', icon: <Paperclip aria-hidden /> },
+  { key: 'attachFile', label: '카드·계좌 내역 올리기', icon: <Paperclip aria-hidden /> },
   { key: 'viewThisMonth', label: '이번 달 내역 보기', icon: <CalendarDays aria-hidden /> },
   { key: 'setBudget', label: '예산 정하기', icon: <PiggyBank aria-hidden /> },
 ];

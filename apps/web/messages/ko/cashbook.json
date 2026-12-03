@@ -832,14 +832,19 @@
     "fab": "말랑이에게 말하기",
     "welcome": {
       "greeting": "안녕하세요! 오늘 쓴 돈을 말해 주면 적어 둘게요.",
-      "sub": "사진이나 PDF를 올려도 되고, 내역 보기·카테고리·예산도 말로 부탁할 수 있어요."
+      "sub": "카드·계좌 내역은 캡처나 내역서 PDF로 올리면 한 번에 적어 드려요. 내역 보기·카테고리·예산도 말로 부탁할 수 있어요."
     },
     "suggestions": {
       "label": "이렇게 시작해 보세요",
       "addEntry": "오늘 쓴 돈 적기",
-      "attachFile": "사진·PDF 올리기",
+      "attachFile": "카드·계좌 내역 올리기",
       "viewThisMonth": "이번 달 내역 보기",
       "setBudget": "예산 정하기"
+    },
+    "attachHint": {
+      "title": "여러 건이면 내역을 통째로 올려 보세요",
+      "description": "카드·계좌 내역 캡처나 내역서 PDF를 올리면 한 번에 적어 드려요.",
+      "action": "카드·계좌 내역 올리기"
     },
     "prompts": {
       "viewThisMonth": "이번 달 내역 보여줘",

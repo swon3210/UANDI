@@ -173,6 +173,8 @@ export type AssistantCardAction =
 
 export type AssistantNoticeVariant = 'rateLimited' | 'failed';
 
+export type AssistantHint = 'attachStatement';
+
 export type AssistantUserMessage = {
   id: string;
   role: 'user';
@@ -191,6 +193,8 @@ export type AssistantReplyMessage = {
   tone: 'default' | 'refusal';
   cards: AssistantCard[];
   notice?: AssistantNoticeVariant;
+  /** 이 답 아래에 붙이는 안내. attachStatement: 카드·계좌 내역을 올려 보라고 권한다 */
+  hint?: AssistantHint;
 };
 
 export type AssistantMessage = AssistantUserMessage | AssistantReplyMessage;

@@ -832,14 +832,19 @@
     "fab": "Ask Mallang",
     "welcome": {
       "greeting": "Hi! Tell me what you spent today and I'll write it down.",
-      "sub": "You can also upload a photo or PDF, or ask me to open a page, edit categories, or set a budget."
+      "sub": "Upload a screenshot or PDF statement of your card or bank activity and I'll log it all at once. You can also ask me to open a page, edit categories, or set a budget."
     },
     "suggestions": {
       "label": "Try one of these",
       "addEntry": "Log today's spending",
-      "attachFile": "Upload a photo or PDF",
+      "attachFile": "Upload card or bank activity",
       "viewThisMonth": "See this month's entries",
       "setBudget": "Set a budget"
+    },
+    "attachHint": {
+      "title": "Got several? Upload them all at once",
+      "description": "Send a screenshot or PDF statement of your card or bank activity and I'll log everything in one go.",
+      "action": "Upload card or bank activity"
     },
     "prompts": {
       "viewThisMonth": "Show me this month's entries",

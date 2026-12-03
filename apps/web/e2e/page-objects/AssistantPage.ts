@@ -103,6 +103,11 @@ export class AssistantPage {
     return this.page.getByTestId('assistant-notice').last();
   }
 
+  /** 여러 건을 손으로 적었을 때 붙는 내역 올리기 안내 */
+  get attachHint() {
+    return this.page.getByTestId('assistant-attach-hint');
+  }
+
   /** 확인 카드 안의 실행 버튼 */
   confirmIn(card: Locator) {
     return card.getByTestId('action-card-confirm');

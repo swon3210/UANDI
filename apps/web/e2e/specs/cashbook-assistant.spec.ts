@@ -23,6 +23,14 @@ function tinyPng(name: string) {
   return { name, mimeType: 'image/png', buffer: Buffer.from(TINY_PNG_BASE64, 'base64') };
 }
 
+/** 오늘에서 n일 전(YYYY-MM-DD). 목은 줄에 든 날짜를 그대로 읽는다 — 날짜를 벌려 중복 의심을 피한다. */
+function daysAgo(n: number) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 test.describe('말랑이 대화', () => {
   test.describe('진입·화면', () => {
     test('+ 버튼을 누르면 말랑이 대화 페이지로 이동하고 인사와 제안 칩이 보인다', async ({
@@ -255,6 +263,73 @@ test.describe('말랑이 대화', () => {
       await expect(proposal).toHaveAttribute('data-status', 'dismissed');
       await expect(assistant.confirmIn(proposal)).toHaveCount(0);
       expect(await listEntries(coupleId)).toHaveLength(0);
+    });
+  });
+
+  test.describe('내역 올리기 안내', () => {
+    test('첫 화면이 카드·계좌 내역을 캡처나 내역서 PDF로 올릴 수 있다고 알려 준다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await expect(assistant.welcome).toContainText('캡처');
+      await expect(assistant.welcome).toContainText('내역서 PDF');
+      await expect(assistant.suggestion('attachFile')).toHaveText('카드·계좌 내역 올리기');
+    });
+
+    test('직접 쓴 내역이 세 건이 되면 내역 올리기를 한 번만 권하고, 버튼을 누르면 파일 선택이 열린다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      // 1건 — 아직 권하지 않는다
+      await assistant.send('점심 김치찌개 9000원');
+      await expect(assistant.savedCard).toHaveAttribute('data-status', 'saved');
+      await expect(assistant.attachHint).toHaveCount(0);
+
+      // 누적 3건 — 이 답 아래에 안내가 붙는다
+      await assistant.send(`${daysAgo(10)} 저녁 9000원, ${daysAgo(10)} 택시 15000원`);
+      await expect(page.getByTestId('saved-entries-card')).toHaveCount(2);
+      await expect(assistant.attachHint).toHaveCount(1);
+      await expect(assistant.attachHint).toContainText('내역서 PDF');
+      await expect(
+        assistant.lastAssistantMessage().getByTestId('assistant-attach-hint')
+      ).toBeVisible();
+
+      // 더 적어도 다시 권하지 않는다
+      await assistant.send(`${daysAgo(20)} 아침 9000원`);
+      await expect(page.getByTestId('saved-entries-card')).toHaveCount(3);
+      await expect(assistant.attachHint).toHaveCount(1);
+      expect(await listEntries(coupleId)).toHaveLength(4);
+
+      const chooser = page.waitForEvent('filechooser');
+      await assistant.attachHint.getByTestId('assistant-attach-hint-action').click();
+      await chooser;
+    });
+
+    test('파일을 올린 적이 있는 대화에서는 내역 올리기를 권하지 않는다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      await assistant.sendWithFiles('', [tinyPng('card-statement.png')]);
+      await assistant.cancelIn(assistant.entryProposal).click();
+
+      await assistant.send(
+        `${daysAgo(10)} 저녁 9000원, ${daysAgo(10)} 택시 15000원, ${daysAgo(10)} 월급 3500000원`
+      );
+
+      await expect(assistant.savedCard).toHaveAttribute('data-status', 'saved');
+      expect(await listEntries(coupleId)).toHaveLength(3);
+      await expect(assistant.attachHint).toHaveCount(0);
     });
   });
 

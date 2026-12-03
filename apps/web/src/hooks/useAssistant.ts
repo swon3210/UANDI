@@ -26,6 +26,7 @@ import { CASHBOOK_CATEGORIES_QUERY_KEY } from '@/hooks/useCashbookCategories';
 import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
 import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
 import { trackEvent } from '@/lib/analytics';
+import { shouldHintAttach } from '@/lib/assistant/attach-hint';
 import { toAssistantHistory } from '@/lib/assistant/history';
 import {
   applyAiSettingChanges,
@@ -259,7 +260,11 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       entries: drafts.map((draft, index) => ({ ...draft, id: ids[index] })),
       status: 'saved',
     };
-    finishReply(replyId, { text: t('saved'), mood: 'ok', cards: [card] });
+    // 여러 건을 손으로 적고 있으면 내역을 통째로 올리는 길을 한 번 알려 준다
+    const hint = shouldHintAttach(selectMessages(store.get(assistantStateAtom), uid), ids.length)
+      ? ('attachStatement' as const)
+      : undefined;
+    finishReply(replyId, { text: t('saved'), mood: 'ok', cards: [card], hint });
   };
 
   const replyWithCategoryAdd = async (
