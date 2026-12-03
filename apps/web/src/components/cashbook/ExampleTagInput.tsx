@@ -4,8 +4,9 @@ import { useTranslations } from 'next-intl';
 import { forwardRef, useState, type ComponentProps, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import { Input } from '@uandi/ui';
+import { CATEGORY_EXAMPLES_MAX } from '@/utils/cashbook-category-draft';
 
-export const EXAMPLES_MAX = 8;
+export const EXAMPLES_MAX = CATEGORY_EXAMPLES_MAX;
 
 type ExampleChipListProps = {
   value: string[];

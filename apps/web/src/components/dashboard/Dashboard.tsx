@@ -16,13 +16,12 @@ import { useHasAnyEntries } from '@/hooks/useHasAnyEntries';
 import { useAnnualPlan, useAnnualPlanItems, useAnnualPlanRevisions } from '@/hooks/useAnnualPlan';
 import { useSsrSafeLocalStorage } from '@/hooks/useSsrSafeLocalStorage';
 import { WIZARD_ENTRY_ONBOARDING, withWizardEntry } from '@/lib/plan-wizard-entry';
+import { buildPlanWizardHref } from '@/lib/cashbook-routes';
 import { AnnualPlanPromptCard } from './AnnualPlanPromptCard';
 import { BudgetDashboard } from './BudgetDashboard';
 import { CoupleStatusSection } from './CoupleStatusSection';
 import { NudgeReceivedSection } from './NudgeReceivedSection';
 
-const WIZARD_PATH = '/inner/cashbook/plan/annual/wizard';
-const WIZARD_INTRO = `${WIZARD_PATH}?step=intro`;
 /** 예산 권유 카드를 닫은 뒤 다시 보이기까지의 기간 */
 const PLAN_PROMPT_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -91,7 +90,7 @@ export function Dashboard() {
             variant={plan ? 'resume' : 'start'}
             progress={planProgress}
             href={withWizardEntry(
-              plan ? `${WIZARD_PATH}${plan.wizardLastStep ?? '?step=intro'}` : WIZARD_INTRO,
+              buildPlanWizardHref(plan?.wizardLastStep),
               WIZARD_ENTRY_ONBOARDING
             )}
             onDismiss={() => setPromptDismissedAt(Date.now() + PLAN_PROMPT_SNOOZE_MS)}

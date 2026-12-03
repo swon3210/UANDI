@@ -1,0 +1,216 @@
+import type { CashbookCategoryErrorCode } from '@uandi/cashbook-core';
+import type { CashbookDestination } from '@/lib/cashbook-routes';
+import type { CashbookEntryType, CategoryGroup, CategorySubGroup } from '@/types';
+import type { CategoryDraft } from '@/utils/cashbook-category-draft';
+import type { ParsedEntryCardData } from '../ParsedEntryCard';
+
+/**
+ * 말랑이 대화의 상태 모델 (docs/pages/inner/cashbook-assistant.md 「상태 모델」).
+ *
+ * 지금은 앱을 켜 둔 동안만 메모리에 둔다. 다음 단계에서 세션 단위 저장을 붙일 수 있게
+ * 메시지·카드는 직렬화할 수 있는 값만 담는다 — 함수, File, 이미지 원본은 넣지 않는다.
+ */
+
+/** 말랑이 표정. `MallangAvatar`가 이모티콘으로 바꾼다. */
+export type MallangMood = 'hello' | 'thinking' | 'ok' | 'sorry' | 'congrats' | 'curious';
+
+/** 보낸 첨부의 기록. 원본은 전송에만 쓰고 여기에는 이름·종류만 남긴다. */
+export type ChatAttachment = {
+  id: string;
+  kind: 'image' | 'pdf';
+  name: string;
+  /** PDF 쪽수 */
+  pageCount?: number;
+};
+
+/** 확인 카드의 상태. pending → running → done, 또는 dismissed(취소) / failed(다시 시도 가능) */
+export type ProposalStatus = 'pending' | 'running' | 'done' | 'dismissed' | 'failed';
+
+/** 파일에서 읽은 내역의 종류 */
+export type FileKind = 'card' | 'account' | 'unknown';
+
+// ── 카드 ──
+
+export type SavedEntry = {
+  id: string;
+  type: CashbookEntryType;
+  amount: number;
+  category: string;
+  description: string;
+  /** YYYY-MM-DD */
+  date: string;
+};
+
+/** 직접 쓴 내역을 바로 저장한 결과 */
+export type SavedEntriesCardData = {
+  kind: 'savedEntries';
+  id: string;
+  entries: SavedEntry[];
+  status: 'saved' | 'undoing' | 'undone';
+};
+
+/** 저장 전에 확인이 필요한 내역(파일에서 읽었거나 중복·송금·낮은 신뢰도) */
+export type EntryProposalCardData = {
+  kind: 'entryProposal';
+  id: string;
+  entries: ParsedEntryCardData[];
+  /** 파일에서 읽었으면 그 종류, 직접 쓴 내역이면 null */
+  fileKind: FileKind | null;
+  /** 읽지 못한 첨부 수 / 첨부 전체 수 */
+  failedCount?: number;
+  totalCount?: number;
+  status: ProposalStatus;
+  /** done일 때 실제로 저장한 건수 */
+  savedCount?: number;
+};
+
+export type NavigationCardData = {
+  kind: 'navigation';
+  id: string;
+  destination: CashbookDestination;
+};
+
+export type CategoryChangeField = 'name' | 'description' | 'icon' | 'color' | 'examples';
+
+export type CategoryFieldChange = {
+  field: CategoryChangeField;
+  before: string;
+  after: string;
+};
+
+/** 카테고리 수정으로 바꾸는 값 (바뀌는 것만) */
+export type CategoryProposalUpdate = {
+  name?: string;
+  description?: string;
+  icon?: string;
+  examples?: string[];
+};
+
+export type CategoryProposalCardData = {
+  kind: 'categoryProposal';
+  id: string;
+  mode: 'add' | 'update';
+  /** 수정할 카테고리 id (mode가 update일 때) */
+  categoryId?: string;
+  /** 추가할 카테고리의 초안 (mode가 add일 때). 확정하면 이 값으로 만든다 */
+  draft?: CategoryDraft;
+  /** 수정할 값 (mode가 update일 때) */
+  update?: CategoryProposalUpdate;
+  /** 추가할 이름, 또는 수정 대상의 지금 이름 */
+  name: string;
+  icon: string;
+  color: string;
+  group: CategoryGroup;
+  subGroup: CategorySubGroup;
+  /** 하위 카테고리면 부모 이름 */
+  parentName: string | null;
+  /** 수정일 때 바뀌는 항목 */
+  changes: CategoryFieldChange[];
+  status: ProposalStatus;
+  /** failed일 때의 사유. 규칙 위반이 아니면 없다 */
+  errorCode?: CashbookCategoryErrorCode;
+};
+
+export type AiSettingSection = 'analyzeSpending' | 'cashflowPrediction' | 'parseEntries';
+export type AiSettingOptionField = 'enabled' | 'tone' | 'focus' | 'length' | 'stance';
+
+export type AiSettingChange =
+  | { kind: 'addCategoryRule' | 'removeCategoryRule'; match: string; category: string }
+  | { kind: 'addTransferKeyword' | 'removeTransferKeyword'; keyword: string }
+  | { kind: 'excludeCategory' | 'includeCategory'; category: string }
+  | {
+      kind: 'setOption';
+      section: AiSettingSection;
+      field: AiSettingOptionField;
+      /** 옵션 값 그대로(예: 'friendly'). enabled는 'true' / 'false' */
+      before: string;
+      after: string;
+    };
+
+export type AiSettingsProposalCardData = {
+  kind: 'aiSettingsProposal';
+  id: string;
+  changes: AiSettingChange[];
+  status: ProposalStatus;
+};
+
+export type BudgetAmount = { kind: 'monthly' | 'annual'; value: number };
+
+export type BudgetProposalCardData = {
+  kind: 'budgetProposal';
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  icon: string;
+  color: string;
+  year: number;
+  amount: BudgetAmount;
+  /** 지금 정해져 있는 월 평균 예산. 없으면 null */
+  previousMonthly: number | null;
+  /** 예산을 하나씩 정하는 중일 때의 진행 상황 */
+  progress?: { done: number; total: number };
+  status: ProposalStatus;
+};
+
+export type AssistantCard =
+  | SavedEntriesCardData
+  | EntryProposalCardData
+  | NavigationCardData
+  | CategoryProposalCardData
+  | AiSettingsProposalCardData
+  | BudgetProposalCardData;
+
+/** 카드에서 올라오는 동작. 실행은 페이지가 한다. */
+export type AssistantCardAction =
+  | { type: 'confirm' }
+  | { type: 'cancel' }
+  | { type: 'undo' }
+  | { type: 'go' }
+  | { type: 'toggleEntry'; index: number; selected: boolean }
+  | { type: 'editEntry'; index: number };
+
+// ── 메시지 ──
+
+export type AssistantNoticeVariant = 'rateLimited' | 'failed';
+
+/** attachStatement: 내역을 올려 보라고 권한다 / attachGuide: 올리는 방법을 알려 준다 */
+export type AssistantHint = 'attachStatement' | 'attachGuide';
+
+export type AssistantUserMessage = {
+  id: string;
+  role: 'user';
+  text: string;
+  attachments: ChatAttachment[];
+};
+
+export type AssistantReplyMessage = {
+  id: string;
+  role: 'assistant';
+  text: string;
+  /** thinking: 아직 글자가 없다 / streaming: 글자가 흘러나오는 중 / done: 끝 */
+  state: 'thinking' | 'streaming' | 'done';
+  mood: MallangMood;
+  /** refusal: 악의적인 요청으로 판단해 처리하지 않았다 */
+  tone: 'default' | 'refusal';
+  cards: AssistantCard[];
+  notice?: AssistantNoticeVariant;
+  /** 이 답 아래에 붙이는 안내 */
+  hint?: AssistantHint;
+};
+
+export type AssistantMessage = AssistantUserMessage | AssistantReplyMessage;
+
+/** 대화 한 묶음. 지금은 하나만 쓰고, 다음 단계에서 여러 개로 늘린다. */
+export type AssistantSession = {
+  id: string;
+  startedAt: number;
+  messages: AssistantMessage[];
+};
+
+export type SuggestionKey =
+  | 'addEntry'
+  | 'attachFile'
+  | 'viewThisMonth'
+  | 'setBudget'
+  /** 내역 올리는 방법 보기 — 칩이 아니라 인사 아래의 링크와 올리기 안내의 버튼에서 온다 */
+  | 'howToAttach';

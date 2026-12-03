@@ -6,7 +6,7 @@ import { Button, Input } from '@uandi/ui';
 import { Sparkles } from 'lucide-react';
 import { CategoryHeader } from './RegularAvgInput';
 import { MonthlyGrid } from '../MonthlyGrid';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort, amountInputMode, parseAmountInput } from '@/utils/currency';
 import type { CashbookCategory } from '@/types';
 
 type IrregularGridInputProps = {
@@ -22,17 +22,15 @@ export function IrregularGridInput({
   onChange,
 }: IrregularGridInputProps) {
   const t = useTranslations('cashbook.wizard.irregular');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const annual = monthlyAmounts.reduce((s, v) => s + v, 0);
   /**
-   * 균등채우기 입력란의 값(숫자만). 그리드 합계(annual)와 독립적으로 관리한다.
+   * 균등채우기 입력란의 값(주 단위 문자열, parseAmountInput 으로 다듬은 것). 그리드 합계(annual)와 독립적으로 관리한다.
    * 그리드 합계를 자동으로 끌어오지 않으므로 "내가 입력한 연 합계"만 분배된다.
    */
   const [spreadInput, setSpreadInput] = useState('');
 
   const handleSpread = () => {
-    const total = Number(spreadInput.replace(/[^\d]/g, ''));
+    const total = parseAmountInput(spreadInput).minor;
     if (!Number.isFinite(total) || total <= 0) {
       setSpreadInput('');
       return;
@@ -60,11 +58,11 @@ export function IrregularGridInput({
         <div className="mt-3 flex items-center gap-2">
           <Input
             type="text"
-            inputMode="numeric"
-            value={spreadInput === '' ? '' : Number(spreadInput).toLocaleString('ko-KR')}
+            inputMode={amountInputMode()}
+            value={spreadInput}
             data-testid="irregular-spread-input"
             onChange={(e) => {
-              setSpreadInput(e.target.value.replace(/[^\d]/g, ''));
+              setSpreadInput(parseAmountInput(e.target.value).draft);
             }}
             placeholder={t('fillPlaceholder')}
             className="h-10 flex-1 text-right tabular-nums"
@@ -98,7 +96,7 @@ export function IrregularGridInput({
             className="text-[18px] font-bold tabular-nums text-coral-700"
             data-testid="irregular-grid-annual"
           >
-            {won(formatCurrencyMan(annual))}
+            {formatMoneyShort(annual)}
           </span>
         </div>
         <p className="mt-1 text-[11px] text-coral-600/80">{t('hint')}</p>

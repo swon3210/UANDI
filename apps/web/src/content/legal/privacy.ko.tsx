@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL, OPERATOR_NAME } from './operator';
 import type { LegalDocument } from './types';
 
-const EFFECTIVE_DATE = '2026년 11월 15일';
+const EFFECTIVE_DATE = '2026년 12월 2일';
 
 function PrivacyPolicyBody() {
   return (
@@ -20,15 +20,21 @@ function PrivacyPolicyBody() {
       <h3 className="mt-4 font-semibold">가. 회원가입 및 로그인 시</h3>
       <ul className="list-disc pl-5 space-y-1">
         <li>
-          <strong>Google 계정 정보</strong>: 이메일 주소, 이름, 프로필 사진 URL, Google 계정 고유
-          식별자(uid)
+          <strong>Google 계정으로 로그인하는 경우</strong>: 이메일 주소, 이름, 프로필 사진 URL, 계정
+          고유 식별자(uid)
         </li>
         <li>
-          <strong>수집 방법</strong>: Google OAuth 로그인 시 이용자가 동의한 범위 내에서 자동 수집
+          <strong>Apple 계정으로 로그인하는 경우</strong>: 이메일 주소, 이름, 계정 고유 식별자(uid).
+          Apple 로그인 화면에서 &lsquo;나의 이메일 가리기&rsquo;를 선택하면 실제 이메일 대신 Apple이
+          발급한 전달용 이메일 주소가 수집됩니다.
         </li>
         <li>
-          서비스는 Google OAuth 외의 별도 로그인 방식(이메일/비밀번호, 전화번호 등)을 사용하지
-          않으며, 비밀번호 등 인증 정보를 직접 저장하지 않습니다.
+          <strong>수집 방법</strong>: Google 또는 Apple 로그인 시 이용자가 동의한 범위 내에서 자동
+          수집
+        </li>
+        <li>
+          서비스는 Google·Apple 로그인 외의 별도 로그인 방식(이메일/비밀번호, 전화번호 등)을
+          사용하지 않으며, 비밀번호 등 인증 정보를 직접 저장하지 않습니다.
         </li>
       </ul>
 
@@ -296,7 +302,7 @@ function PrivacyPolicyBody() {
           Firestore 보안 규칙을 통해 각 커플 단위로 데이터 접근을 격리하며, 본인 또는 동일 커플
           구성원만 접근할 수 있도록 제한합니다.
         </li>
-        <li>인증은 Google OAuth에 위임하여 자체 비밀번호를 저장하지 않습니다.</li>
+        <li>인증은 Google·Apple 로그인에 위임하여 자체 비밀번호를 저장하지 않습니다.</li>
       </ul>
 
       <h3 className="mt-3 font-semibold">나. 관리적 대책</h3>

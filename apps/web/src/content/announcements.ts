@@ -58,6 +58,17 @@ export function localizeAnnouncement(announcement: Announcement, locale: string)
 /** 최신순(배열 앞이 최신) */
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: '2026-12-privacy-apple-login',
+    date: '2026-12-02',
+    kind: 'changed',
+    title: '개인정보처리방침을 고쳤어요',
+    body: 'Apple 계정으로 로그인할 때 수집하는 정보를 방침에 적었어요. 수집하는 정보가 새로 늘어난 것은 아니에요.',
+    en: {
+      title: "We've updated our Privacy Policy",
+      body: 'The policy now lists the information collected when you sign in with an Apple account. No new information is being collected.',
+    },
+  },
+  {
     id: '2026-11-recurring-auto-record',
     date: '2026-11-22',
     kind: 'new',

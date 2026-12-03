@@ -150,7 +150,7 @@ query(
 - **받은 콕 찌르기 카드 (`NudgeReceivedCard`)** — 커플 카드 바로 아래. 짝꿍이 보낸 `pending` 콕 찌르기가
   있을 때만 보인다(`data-testid="nudge-received"`). 푸시가 없는 웹·미배포 환경에서도 요청을 앱 안에서 알 수 있게 한다.
   - "{짝꿍}님이 콕 찔렀어요 🐹" + 요청 문구(빈 문구면 "가계부 입력을 부탁했어요").
-  - [내역 적기](`nudge-received-add`): 상태를 `seen`으로 바꾸고 `uandi:quick-add`로 빠른 추가 시트를 연다.
+  - [내역 적기](`nudge-received-add`): 상태를 `seen`으로 바꾸고 `uandi:quick-add`로 말랑이 대화(`/inner/cashbook/assistant`)를 연다.
   - [나중에](`nudge-received-dismiss`): 상태를 `dismissed`로.
   - 실시간: `nudges where toUid == 나 and status == 'pending' orderBy createdAt desc limit 1`을 `onSnapshot`으로 구독해
     짝꿍이 보내는 순간 새로고침 없이 나타난다. 상세는 `pages/inner/cashbook-nudge.md`.

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams, type ReadonlyURLSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
@@ -37,6 +37,12 @@ import {
 import { useRecurrencePrompts } from '@/hooks/useRecurrencePrompts';
 import { resolvePeriod, formatDay } from '@/utils/date';
 import { getEntry } from '@/services/cashbook';
+import {
+  CASHBOOK_ROUTES,
+  HISTORY_LINK_KEYS,
+  parseHistoryLinkParams,
+  type HistoryLinkParams,
+} from '@/lib/cashbook-routes';
 import { CashbookFilterBar } from '@/components/cashbook/CashbookFilterBar';
 import { CashbookFilterSheet } from '@/components/cashbook/CashbookFilterSheet';
 import { MonthlySummary } from '@/components/cashbook/MonthlySummary';
@@ -81,47 +87,16 @@ function FilterSheetContent({
   );
 }
 
-const DEEP_LINK_KEYS = ['category', 'year', 'month', 'start', 'end', 'type'] as const;
-const ENTRY_TYPES: readonly CashbookEntryType[] = ['expense', 'income'];
-const DATE_PARAM_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 /**
  * 딥링크 파라미터를 초기 필터 상태로 변환한다. 파라미터가 없으면 기본 상태(이번 달·무필터)를 그대로 쓴다.
- * - 월간 내역 카테고리 행: ?category=&year=&month=
- * - 대시보드 내역 보기: ?year=&month= 또는 ?start=&end= (+ ?type=)
+ * 쿼리 형식과 링크 생성은 `@/lib/cashbook-routes`(buildHistoryHref)가 기준이다.
  */
-function filterFromParams(params: ReadonlyURLSearchParams): CashbookFilterState {
+function filterFromLink(link: HistoryLinkParams): CashbookFilterState {
   const base = createDefaultFilterState();
-  const category = params.get('category');
-  if (category) base.selectedCategoryNames = [category];
-
-  const yearRaw = params.get('year');
-  const monthRaw = params.get('month');
-  if (yearRaw !== null && monthRaw !== null) {
-    const year = Number(yearRaw);
-    const month = Number(monthRaw); // 0-based
-    if (Number.isInteger(year) && Number.isInteger(month) && month >= 0 && month <= 11) {
-      base.period = { mode: 'month', year, month };
-    }
-  }
-
-  const start = params.get('start');
-  const end = params.get('end');
-  if (
-    start &&
-    end &&
-    DATE_PARAM_RE.test(start) &&
-    DATE_PARAM_RE.test(end) &&
-    dayjs(start).isValid() &&
-    dayjs(end).isValid()
-  ) {
-    base.period = { mode: 'custom', start, end };
-  }
-
-  const type = params.get('type');
-  if (type && (ENTRY_TYPES as readonly string[]).includes(type)) {
-    base.selectedTypes = [type as CashbookEntryType];
-  }
+  if (link.category) base.selectedCategoryNames = [link.category];
+  if (link.month) base.period = { mode: 'month', ...link.month };
+  if (link.range) base.period = { mode: 'custom', ...link.range };
+  if (link.type) base.selectedTypes = [link.type];
   return base;
 }
 
@@ -135,7 +110,9 @@ export default function CashbookPage() {
 
   const searchParams = useSearchParams();
   // 딥링크 파라미터는 최초 렌더에서 한 번만 초기 필터로 반영한다(이후엔 사용자 조작이 소스).
-  const [filter, setFilter] = useState<CashbookFilterState>(() => filterFromParams(searchParams));
+  const [filter, setFilter] = useState<CashbookFilterState>(() =>
+    filterFromLink(parseHistoryLinkParams(searchParams))
+  );
   const range = useMemo(() => resolvePeriod(filter.period), [filter.period]);
 
   const isFilterActive =
@@ -300,8 +277,8 @@ export default function CashbookPage() {
   // 딥링크 파라미터는 초기 필터로 반영한 뒤 URL에서 제거한다.
   // (새로고침/뒤로가기 시 사용자가 바꾼 필터가 옛 파라미터로 되돌아가지 않도록)
   useEffect(() => {
-    if (DEEP_LINK_KEYS.some((key) => searchParams.get(key))) {
-      window.history.replaceState(null, '', '/inner/cashbook/history');
+    if (HISTORY_LINK_KEYS.some((key) => searchParams.get(key))) {
+      window.history.replaceState(null, '', CASHBOOK_ROUTES.history);
     }
     // 최초 1회만 정리하면 충분(초기 상태는 이미 반영됨)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -329,7 +306,7 @@ export default function CashbookPage() {
     });
 
     // 새로고침/뒤로가기 시 시트가 다시 열리지 않도록 쿼리 제거
-    window.history.replaceState(null, '', '/inner/cashbook/history');
+    window.history.replaceState(null, '', CASHBOOK_ROUTES.history);
     // handleAdd는 매 렌더 새로 생성되어 deps에서 제외(일회성 가드로 충분)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, categories]);
@@ -352,6 +329,7 @@ export default function CashbookPage() {
                 description: data.description,
                 date: data.date,
               },
+              categoryChanged: data.category !== entry.category,
             });
           }}
           onDelete={() => deleteMutation.mutate(entry.id)}
@@ -375,7 +353,7 @@ export default function CashbookPage() {
     entryLinkHandledRef.current = true;
 
     // 새로고침/뒤로가기 시 시트가 다시 열리지 않도록 쿼리 제거
-    window.history.replaceState(null, '', '/inner/cashbook/history');
+    window.history.replaceState(null, '', CASHBOOK_ROUTES.history);
     getEntry(coupleId, entryId)
       .then((entry) => {
         if (entry) handleEntryClick(entry);
@@ -471,7 +449,7 @@ export default function CashbookPage() {
       {/* 현금흐름(앞으로의 잔액 예측) 진입점 — 상단 탭 대신 내역 안에서 들어간다 */}
       <div className="mb-3 flex justify-end">
         <Button asChild variant="outline" size="sm" className="gap-1.5">
-          <Link href="/inner/cashbook/cashflow" data-testid="history-cashflow-link">
+          <Link href={CASHBOOK_ROUTES.cashflow} data-testid="history-cashflow-link">
             <CalendarRange size={15} aria-hidden />
             {t('history.cashflowLink')}
           </Link>

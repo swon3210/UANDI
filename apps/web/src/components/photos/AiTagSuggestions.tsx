@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@uandi/ui';
+import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 
 type AiTagSuggestionsProps = {
   disabled: boolean;
@@ -31,6 +32,7 @@ export function AiTagSuggestions({
   onTagsSelected,
 }: AiTagSuggestionsProps) {
   const t = useTranslations('photos');
+  const aiErrorMessage = useAiErrorMessage();
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
 
   const mutation = useMutation({
@@ -97,7 +99,9 @@ export function AiTagSuggestions({
       )}
 
       {mutation.error && (
-        <p className="text-xs text-destructive">{mutation.error.message || t('aiTags.failed')}</p>
+        <p className="text-xs text-destructive">
+          {aiErrorMessage(mutation.error, t('aiTags.failed'))}
+        </p>
       )}
     </div>
   );

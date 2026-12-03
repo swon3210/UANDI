@@ -37,17 +37,18 @@ import {
   useDeletePlanItem,
   filterItemsByGroup,
 } from '@/hooks/useAnnualPlan';
-import { spreadAnnualEvenly } from '@/services/annual-plan';
+import { planItemId, spreadAnnualEvenly } from '@/services/annual-plan';
+import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
 import { GOAL_CATEGORY_BY_KEY, type GoalCategoryKey } from '@/constants/goal-categories';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
 import { AnnualPlanItemForm } from '@/components/cashbook/AnnualPlanItemForm';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort } from '@/utils/currency';
 import { MascotLoader } from '@/components/MascotLoader';
 import type { AnnualPlanItem, CashbookCategory, CategorySubGroup } from '@/types';
 
 const VALID_GROUPS: GoalCategoryKey[] = ['income', 'expense'];
-const ANNUAL_MAIN = '/inner/cashbook/plan/annual';
-const WIZARD_INTRO = `${ANNUAL_MAIN}/wizard?step=intro`;
+const ANNUAL_MAIN = CASHBOOK_ROUTES.annualPlan;
+const WIZARD_INTRO = buildPlanWizardHref();
 
 export default function AnnualPlanItemsPage() {
   return (
@@ -60,8 +61,6 @@ export default function AnnualPlanItemsPage() {
 function ItemsPageInner() {
   const t = useTranslations('cashbook.goals.items');
   const tGoals = useTranslations('cashbook.goals');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const labels = useCategoryLabels();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -169,7 +168,7 @@ function ItemsPageInner() {
             if (!data.categoryId) return;
             const category = groupCategories.find((c) => c.id === data.categoryId);
             if (!category) return;
-            const itemId = `item-${plan.id}-${category.id}`;
+            const itemId = planItemId(plan.id, category.id);
             await upsertMutation.mutateAsync({
               itemId,
               data: {
@@ -280,7 +279,7 @@ function ItemsPageInner() {
             className={cn('mt-1 text-2xl font-bold tabular-nums', theme.accentClass)}
             data-testid="annual-plan-items-total"
           >
-            {won(formatCurrencyMan(total))}
+            {formatMoneyShort(total)}
           </div>
           <div className="mt-0.5 text-xs text-stone-400">
             {tGoals('itemCount', { count: groupItems.length })}
@@ -326,7 +325,7 @@ function ItemsPageInner() {
                         className={cn('text-[14px] font-semibold tabular-nums', theme.accentClass)}
                         data-testid={`plan-item-row-${category.name}-amount`}
                       >
-                        {won(formatCurrencyMan(item.annualAmount))}
+                        {formatMoneyShort(item.annualAmount)}
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

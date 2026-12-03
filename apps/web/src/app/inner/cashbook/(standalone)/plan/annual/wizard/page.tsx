@@ -35,6 +35,7 @@ import {
   updateAnnualPlanWizardProgress,
 } from '@/services/annual-plan';
 import { WIZARD_ENTRY_PARAM, parseWizardEntry, withWizardEntry } from '@/lib/plan-wizard-entry';
+import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
 import {
   DEFAULT_WIZARD_MODE,
   REGULAR_SUBGROUPS,
@@ -63,8 +64,8 @@ type Draft = {
   inputMode: 'regular' | 'irregular';
 };
 
-const WIZARD_PATH = '/inner/cashbook/plan/annual/wizard';
-const PLAN_PATH = '/inner/cashbook/plan/annual';
+const WIZARD_PATH = CASHBOOK_ROUTES.planWizard;
+const PLAN_PATH = CASHBOOK_ROUTES.annualPlan;
 
 export default function AnnualPlanWizardPage() {
   return (
@@ -143,7 +144,7 @@ function WizardPageInner() {
 
   // step 누락 시 intro 로 정규화
   useEffect(() => {
-    if (!stepParam) router.replace(withWizardEntry(`${WIZARD_PATH}?step=intro`, entry));
+    if (!stepParam) router.replace(withWizardEntry(buildPlanWizardHref(), entry));
   }, [stepParam, router, entry]);
 
   const selectedIntroMode: WizardMode =
@@ -218,7 +219,7 @@ function WizardPageInner() {
           invalidatePlan(),
           qc.invalidateQueries({ queryKey: ['annualPlanItems', coupleId] }),
         ]);
-        router.replace('/inner/cashbook');
+        router.replace(CASHBOOK_ROUTES.dashboard);
         return;
       }
     }

@@ -1,10 +1,13 @@
 import type { Timestamp } from 'firebase/firestore';
+import type { CurrencyCode } from '@uandi/cashbook-core';
 import type { Locale } from '@/lib/locale';
 
 // ── 가계부 관련 타입: @uandi/cashbook-core에서 re-export ──
 export type {
   CashbookEntry,
+  NewCashbookEntry,
   CashbookEntryType,
+  EntryCategorySource,
   CashbookCategory,
   CategoryGroup,
   CategorySubGroup,
@@ -40,6 +43,8 @@ export type Couple = {
   memberUids: string[]; // 생성 시 1명, 커플 연결 완료 후 2명
   /** 현재 유효한 초대 코드(inviteCodes/{code}). 만료·재발급 시 갱신. 구버전 문서엔 없다 */
   inviteCode?: string;
+  /** 가계부 통화(docs/11-multi-currency.md). 없으면 KRW. 금액은 이 통화의 최소 단위 정수로 저장한다 */
+  currency?: CurrencyCode;
   createdAt: Timestamp;
 };
 
@@ -170,10 +175,22 @@ export type FcmToken = {
 export type NotificationSettings = {
   coupleId: string;
   userId: string;
-  recordReminder: {
+  /**
+   * @deprecated 화면·저장만 있고 발송 구현이 없던 설정. 2026-12 화면에서 제거했다.
+   * 기존 유저 문서에만 남아 있고 더 이상 읽거나 쓰지 않는다(docs/pages/inner/cashbook-engagement-push.md).
+   */
+  recordReminder?: {
     enabled: boolean;
     time: string; // "21:00" (HH:mm)
     days: number[]; // [1, 2, 3, 4, 5] (1=월, 7=일)
+  };
+  // 미입력 리마인더(마지막 기록 후 3·7일째 저녁) on/off. 미지정 시 true 취급.
+  inactivityReminder?: {
+    enabled: boolean;
+  };
+  // 일요일 저녁 주간 요약 푸시 on/off. 미지정 시 true 취급.
+  weeklySummary?: {
+    enabled: boolean;
   };
   budgetWarning: {
     enabled: boolean;

@@ -30,3 +30,14 @@ export const Pending: Story = {
     isPending: true,
   },
 };
+
+/** Apple 계정 — 탈퇴 전에 Apple 로그인을 한 번 더 거친다는 안내가 붙는다 */
+export const AppleAccount: Story = {
+  args: {
+    isOpen: true,
+    onConfirm: () => alert('탈퇴 확인'),
+    onCancel: () => alert('취소'),
+    isPending: false,
+    requiresAppleReauth: true,
+  },
+};

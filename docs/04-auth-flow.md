@@ -9,6 +9,8 @@
 
 - **로그인은 앱(WebView) 안에서만 받는다.** 일반 브라우저 요청은 `middleware.ts`의 앱 전용 게이트가
   인증 라우팅보다 먼저 `/get-app`(앱 설치 안내)으로 보낸다. 자세한 동작은 `pages/08-get-app.md`.
+  예외: 프리뷰 배포에서는 `PREVIEW_ALLOWED_EMAILS`에 등록한 계정만 브라우저로 로그인할 수 있다
+  (`pages/08-get-app.md` 「프리뷰 테스터 입장」).
 
 ---
 
@@ -197,6 +199,46 @@ Next.js App Router의 `middleware.ts`에서 처리합니다.
   옆에 로그아웃 `onboarding-sign-out`). 커플 연결 전 사용자(반쪽 삭제된 계정 포함)는 `/settings`에 못 들어가므로
   온보딩에서 스스로 정리할 수 있어야 한다. 둘 다 `@/components/settings/DeleteAccountButton`을 쓴다.
 - 확인 다이얼로그(`delete-account-dialog`)·탈퇴 후 랜딩 리다이렉트·커플 데이터 보존(짝꿍 쪽 기록 유지) 규칙은 그대로다.
+
+### Apple 계정 연결 끊기 (2026-12)
+
+Apple은 Apple 로그인을 쓰는 앱이 계정을 삭제할 때 **이용자의 Apple 토큰도 폐기**하도록 요구한다
+(App Store 심사 지침 5.1.1(v)). 폐기하지 않으면 탈퇴 뒤에도 이용자의 Apple 계정 설정에 앱 연결이 남는다.
+
+- **대상**: 로그인 수단이 Apple인 계정만(`getSignInProvider() === 'apple'`). Google·그 외 계정의 탈퇴 흐름은 바뀌지 않는다.
+- **왜 탈퇴 직전에 Apple 로그인을 다시 하나**: Firebase는 Apple 토큰을 저장하지 않고, 로그인 때 받은 access token은
+  금방 만료된다. 폐기에 쓸 토큰은 **방금 한 Apple 로그인**에서만 얻을 수 있다. 그래서 확인 다이얼로그 뒤에
+  Apple 재인증을 한 번 거친다.
+- **흐름**: 확인 다이얼로그(Apple 계정이면 재로그인 안내 `delete-account-apple-notice` 표시) → Apple 재인증 →
+  `revokeAccessToken(auth, appleAccessToken)` → 기존 서버 탈퇴(`POST /api/account/delete`) → 랜딩.
+  - **인앱 WebView(실제 앱)**: 팝업이 열리지 않으므로 `reauthenticateWithRedirect`를 쓴다. 페이지를 떠나기 전에
+    sessionStorage에 탈퇴 대기 표식(`uandi:pendingAccountDeletion` = `{ uid, at }`)을 남기고, 복귀하면
+    `AuthInit`이 `getRedirectResult` 결과로 이어서 처리한다. 처리하는 동안 전체 화면 스피너
+    (`account-deletion-progress`)로 화면을 가린다.
+  - **그 외(로컬 개발·E2E)**: `reauthenticateWithPopup`으로 같은 자리에서 이어서 처리한다.
+- **표식은 한 번만 쓴다.** 복귀 시 읽자마자 지운다. 아래 중 하나라도 어긋나면 **탈퇴하지 않고** 안내 토스트만 띄운다.
+  - 리다이렉트 결과가 없다(Apple 화면에서 취소·뒤로가기) 또는 에러다(다른 Apple 계정으로 로그인 등)
+  - 결과가 재인증(`operationType === 'reauthenticate'`)이 아니다
+  - 결과의 uid가 표식의 uid와 다르다
+  - 표식을 남긴 지 10분이 지났다
+- **폐기 실패는 탈퇴를 막지 않는다.** 재인증까지 마친 이용자의 탈퇴 요청은 끝까지 처리해야 하므로,
+  토큰이 없거나 폐기 요청이 실패하면 기록(`console.error`)만 남기고 서버 탈퇴를 진행한다.
+  이 경우와 이메일로 삭제를 요청한 경우에는 이용자가 Apple 계정 설정에서 직접 연결을 끊어야 하며,
+  방법은 계정 및 데이터 삭제 안내(`/account-deletion`)에 적는다.
+- **서버 API는 그대로다.** 폐기는 클라이언트가 Firebase SDK로 요청하고, Apple 호출은 Firebase가
+  콘솔의 Apple provider 설정(Service ID·키)으로 대신 한다.
+- **리다이렉트 결과는 페이지 로드당 한 번만 조회한다**(`getRedirectSignInResult`가 결과를 기억). SDK는 첫 호출에만
+  결과를 주므로, effect가 다시 실행돼도 "결과 없음"이 먼저 도착해 표식을 써 버리는 일이 없게 한다.
+- **E2E** (`e2e/specs/account-deletion-apple.spec.ts`): Apple 로그인 **화면**(팝업·리다이렉트)만 대신한다.
+  이 화면은 Google이 호스팅하는 스크립트(`apis.google.com`)가 있어야 떠서 네트워크가 막힌 환경에서는 열리지 않는다.
+  - 화면 대신 에뮬레이터에 같은 Apple 계정으로 재인증해 **실제 SDK가 만든 재인증 결과**를 돌려준다
+    (`window.__appleReauthPopupMock`·`__appleReauthRedirectMock`·`__redirectSignInResultMock`,
+    에뮬레이터 전용 `__reauthenticateWithAppleIdToken`). 리다이렉트는 새로고침으로 흉내 낸다.
+  - 재인증 결과 판정·탈퇴 대기 표식·토큰 폐기 요청·서버 탈퇴는 실제 코드가 돈다.
+  - Auth 에뮬레이터는 폐기 요청(`accounts:revokeToken`)을 구현하지 않았다. 스펙은 이 요청만 가로채 응답하고,
+    요청에 Apple access token이 실렸는지 확인한다.
+  - **실제 Apple 로그인 화면과 실제 폐기는 E2E로 검증되지 않는다.** 배포 전에 실제 iPhone 앱과 Apple 계정으로
+    한 번 탈퇴해 보고, Apple 계정 설정의 「Apple로 로그인」 목록에서 앱이 사라졌는지 확인한다.
 
 ## 사용자 문서 덮어쓰기 금지 (2026-11 사고)
 

@@ -6,6 +6,9 @@ import { checkAndIncrementUsage } from '@/lib/ai/rate-limit';
 import { getAiPreferences } from '@/lib/ai/preferences-store';
 import { analyzeSpendingMaxTokens, buildAnalyzeSpendingGuidance } from '@/lib/ai/preferences';
 import { composeOverallSummary, pickTopChanges } from '@/utils/category-analysis';
+import { formatMoney, formatMoneyCompact } from '@uandi/cashbook-core';
+import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
+import { getRequestLocale, responseLanguageRule } from '@/lib/ai/request-locale';
 
 const ANALYZE_MODEL = 'gpt-5.6-luna';
 const MAX_ENTRIES = 100;
@@ -71,8 +74,6 @@ function sanitize(raw: string, maxLen: number): string {
     .slice(0, maxLen);
 }
 
-const won = (n: number) => `${Math.round(n).toLocaleString()}원`;
-
 function sseResponse(start: (push: (text: string) => void) => Promise<void> | void): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -98,9 +99,30 @@ function sseResponse(start: (push: (text: string) => void) => Promise<void> | vo
   });
 }
 
+/** 리포트 섹션 제목. 화면(extractReportSummary)은 📊 이모지로 요약 섹션을 찾는다 */
+const SECTION_HEADINGS = {
+  ko: {
+    summary: '## 📊 요약',
+    compare: '## 📈 비교',
+    categories: '## 🧩 카테고리별로 보면',
+    notable: '## 🔍 눈에 띄는 내역',
+    tips: '## 💡 제안',
+  },
+  en: {
+    summary: '## 📊 Summary',
+    compare: '## 📈 Comparison',
+    categories: '## 🧩 By category',
+    notable: '## 🔍 Notable entries',
+    tips: '## 💡 Suggestions',
+  },
+} as const;
+
 export async function POST(req: NextRequest) {
   const authResult = await verifyAuth(req);
   if (authResult instanceof NextResponse) return authResult;
+  // 응답은 사용자가 보고 있는 언어로(docs/10-i18n.md 「AI 응답 언어」)
+  const locale = getRequestLocale(req);
+  const H = SECTION_HEADINGS[locale];
 
   const body = await req.json();
   const parsed = requestSchema.safeParse(body);
@@ -116,6 +138,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: '일일 사용 한도를 초과했습니다' }, { status: 429 });
   }
 
+  // 프롬프트의 금액은 커플 통화로 적는다(원화 "12,000원", 달러 "$12.50") — docs/11-multi-currency.md
+  const currency = await getCoupleCurrencyAdmin(authResult.coupleId);
+  const won = (n: number) => formatMoney(n, { locale: 'ko', currency });
+
   const { group, year, month, current, history, median } = parsed.data;
   const scope = sanitize(parsed.data.scope, 200);
   const compareLabel = sanitize(parsed.data.compare.label, 40);
@@ -129,6 +155,11 @@ export async function POST(req: NextRequest) {
   const topChanges = pickTopChanges(categories);
   // 요약 첫 줄 총평: 총 증감·원인 카테고리·늘고 준 카테고리는 계산값으로 만들어 그대로 쓰게 한다
   const overall = composeOverallSummary({
+    locale,
+    formatChange:
+      currency === 'KRW' && locale === 'ko'
+        ? undefined
+        : (n) => formatMoneyCompact(n, { locale, currency }),
     compareLabel: compareLabel.startsWith('평소') ? '평소' : compareLabel,
     currentTotal: current.amount,
     compareTotal: compareAmount,
@@ -150,7 +181,7 @@ export async function POST(req: NextRequest) {
         return `- ${c.category}: ${reason}`;
       })
       .join('\n');
-    const mockText = `## 📊 요약\n${overall}\n${summaryLines}\n\n## 📈 비교\n${compare}\n\n## 🧩 카테고리별로 보면\n${names} 중 큰 금액 카테고리가 합계를 이끌었어요.\n\n## 🔍 눈에 띄는 내역\n큰 금액 한두 건이 이번 달 합계를 끌어올렸어요.\n\n## 💡 제안\n다음 달엔 ${names} 예산을 미리 정해두면 좋겠어요!`;
+    const mockText = `${H.summary}\n${overall}\n${summaryLines}\n\n${H.compare}\n${compare}\n\n${H.categories}\n${names} 중 큰 금액 카테고리가 합계를 이끌었어요.\n\n${H.notable}\n큰 금액 한두 건이 이번 달 합계를 끌어올렸어요.\n\n${H.tips}\n다음 달엔 ${names} 예산을 미리 정해두면 좋겠어요!`;
     return sseResponse((push) => push(mockText));
   }
 
@@ -187,27 +218,27 @@ export async function POST(req: NextRequest) {
 사용자가 고른 카테고리 묶음(또는 범위 전체)을 하나로 보고, 이번 달을 비교 대상과 견줘 종합적으로 설명해.
 카테고리마다 따로 보고서를 쓰지 말고, 묶음 전체의 흐름 안에서 각 카테고리가 어떤 역할을 했는지 엮어서 설명해.
 
-반드시 아래 5개 섹션을 순서대로 작성해:
+반드시 아래 5개 섹션을 순서대로 작성해 (섹션 제목은 아래 그대로):
 
-## 📊 요약
+${H.summary}
 첫 줄: 아래 "총평" 문장을 한 글자도 바꾸지 말고 그대로 (목록 기호 없이)
 그다음: 아래 "큰 변화 카테고리"에 적힌 카테고리마다 정확히 한 줄씩, 적힌 순서대로 "- 카테고리이름: 이유" 형식
 (이유는 무엇 때문에 늘었/줄었는지 20자 이내 한 구절, 금액 없이. 이 두 가지 외에 다른 줄은 쓰지 마)
 
-## 📈 비교
+${H.compare}
 비교 대상 대비 묶음이 왜 달라졌는지 월별 추이를 근거로 설명 (비교 금액이 없으면 추이만)
 
-## 🧩 카테고리별로 보면
+${H.categories}
 증감을 이끈 카테고리와 반대로 움직인 카테고리를 짚고, 서로 어떻게 맞물렸는지 설명 (카테고리가 1개면 그 카테고리의 내역 구성으로 대신)
 
-## 🔍 눈에 띄는 내역
+${H.notable}
 합계를 끌어올리거나 내린 구체적인 내역 1~3건을 짚기 (내역이 없으면 그 사실을 언급)
 
-## 💡 제안
+${H.tips}
 다음 달을 위한 구체적이고 실행 가능한 제안 1~2개 (묶음 전체 관점에서)
 
 규칙:
-- 한국어로 작성
+- ${responseLanguageRule(locale)}
 - 마크다운 포맷 사용 (##, -, **강조**)
 - 요약을 뺀 각 섹션은 1~3문장으로 간결하게
 - 요약 첫 줄(총평)을 빼고는, 이번 달 합계·건수, 비교 대상 합계, 증감액은 화면 그래프에 이미 보이니 다시 나열하지 마 ("이번 달 OO에 N원이 N건" 같은 문장 금지). 금액은 원인을 설명하는 데 꼭 필요한 개별 카테고리·내역 금액만

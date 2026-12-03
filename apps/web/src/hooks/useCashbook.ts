@@ -13,9 +13,11 @@ import {
   updateEntry,
   deleteEntry,
 } from '@/services/cashbook';
-import type { CashbookCategory, CashbookEntry, CashbookEntryType } from '@/types';
+import type { CashbookCategory, CashbookEntry, CashbookEntryType, NewCashbookEntry } from '@/types';
 import { buildCategoryHints, type CategoryHint } from '@/utils/category-hints';
+import { duplicateScopeRange } from '@/utils/cashbook-duplicate';
 import { trackEvent, type EntriesAddedSource } from '@/lib/analytics';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 /** 필터 시트의 기간 프리셋 버튼 값 (UI 표현). */
 export type PeriodPreset = 'thisMonth' | 'lastMonth' | 'last3Months' | 'thisYear' | 'custom';
@@ -65,7 +67,9 @@ export function createDefaultFilterState(): CashbookFilterState {
   };
 }
 
-const QUERY_KEY = 'cashbookEntries';
+/** 내역 쿼리 키의 첫 조각. 훅 밖에서 내역을 쓴 뒤 무효화할 때 쓴다 */
+export const CASHBOOK_ENTRIES_QUERY_KEY = 'cashbookEntries';
+const QUERY_KEY = CASHBOOK_ENTRIES_QUERY_KEY;
 
 export function useCashbookEntries(coupleId: string | null, year: number, month: number) {
   return useQuery({
@@ -96,18 +100,16 @@ export function useCashbookEntriesInRange(coupleId: string | null, start: Date, 
 /**
  * AI 파싱 결과의 (min date - 1) ~ (max date + 1) 범위 내역을 조회한다.
  * 중복 감지에서 사용. parsed가 비어있으면 쿼리하지 않는다.
+ *
+ * isLoading은 첫 조회가 끝날 때까지만 true다. 미리보기는 그동안 목록 대신 로딩을 보여 주고,
+ * 조회가 끝난 뒤 한 번만 목록을 만든다(중복 결과가 늦게 도착해 사용자의 토글·편집이 사라지는 일 방지).
+ * 캐시를 남기지 않아(gcTime 0) 미리보기를 열 때마다 최신 내역으로 다시 조회한다.
  */
 export function useDuplicateScopeEntries(
   coupleId: string | null,
   parsedDates: string[]
-): CashbookEntry[] {
-  const range = useMemo(() => {
-    if (parsedDates.length === 0) return null;
-    const dates = parsedDates.map((d) => dayjs(d));
-    const min = dates.reduce((a, b) => (a.isBefore(b) ? a : b)).subtract(1, 'day');
-    const max = dates.reduce((a, b) => (a.isAfter(b) ? a : b)).add(1, 'day');
-    return { start: min.startOf('day').toDate(), end: max.endOf('day').toDate() };
-  }, [parsedDates]);
+): { entries: CashbookEntry[]; isLoading: boolean } {
+  const range = useMemo(() => duplicateScopeRange(parsedDates), [parsedDates]);
 
   const query = useQuery({
     queryKey: [
@@ -119,10 +121,13 @@ export function useDuplicateScopeEntries(
     ],
     queryFn: () => getEntriesInRange(coupleId!, range!.start, range!.end),
     enabled: !!coupleId && !!range,
+    gcTime: 0,
   });
 
-  return query.data ?? [];
+  return { entries: query.data ?? EMPTY_ENTRIES, isLoading: query.isLoading };
 }
+
+const EMPTY_ENTRIES: CashbookEntry[] = [];
 
 /** 카테고리 힌트로 볼 과거 내역 기간(개월). 기준점은 "마지막 내역 날짜". */
 export const CATEGORY_HINT_MONTHS = 3;
@@ -303,7 +308,7 @@ export function useGroupedEntries(
   }, [entries, sort]);
 }
 
-const HISTORY_PATH = '/inner/cashbook/history';
+const HISTORY_PATH = CASHBOOK_ROUTES.history;
 
 /**
  * 추가 완료 토스트. 내역 화면이 아닌 곳(대시보드 등)에서 적었으면 "내역 보기" 액션을 붙여
@@ -323,9 +328,7 @@ export function useAddEntry(coupleId: string | null, source: EntriesAddedSource)
   const qc = useQueryClient();
   const router = useRouter();
   return useMutation({
-    mutationFn: (
-      data: Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>
-    ) => addEntry(coupleId!, data),
+    mutationFn: (data: NewCashbookEntry) => addEntry(coupleId!, data),
     onSuccess: () => {
       trackEvent('entries_added', { source, count: 1 });
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
@@ -340,9 +343,7 @@ export function useAddEntries(coupleId: string | null, source: EntriesAddedSourc
   const qc = useQueryClient();
   const router = useRouter();
   return useMutation({
-    mutationFn: (
-      entries: Array<Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>>
-    ) => addEntries(coupleId!, entries),
+    mutationFn: (entries: NewCashbookEntry[]) => addEntries(coupleId!, entries),
     onSuccess: (count) => {
       trackEvent('entries_added', { source, count });
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
@@ -361,10 +362,13 @@ export function useUpdateEntry(coupleId: string | null) {
     mutationFn: ({
       entryId,
       data,
+      categoryChanged,
     }: {
       entryId: string;
       data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>;
-    }) => updateEntry(coupleId!, entryId, data),
+      /** 사용자가 카테고리를 바꿨는지. true면 AI 출처 표시를 지운다(힌트가 이 카테고리를 배운다). */
+      categoryChanged?: boolean;
+    }) => updateEntry(coupleId!, entryId, data, { clearCategorySource: categoryChanged }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
     onError: () => toast.error(t('updateFailed')),
   });

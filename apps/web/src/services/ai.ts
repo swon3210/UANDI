@@ -1,10 +1,11 @@
+import dayjs from 'dayjs';
 import { getAuth } from '@/lib/firebase/config';
-import type { CashbookEntryType } from '@/types';
+import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import type { CategoryHint } from '@/utils/category-hints';
 import type { SuggestedCategory } from '@/lib/ai/parse-entries-core';
 import type { LlmPrediction } from '@/utils/cashflow';
 
-async function getAuthHeaders(): Promise<HeadersInit> {
+export async function getAuthHeaders(): Promise<HeadersInit> {
   const auth = getAuth();
   await auth.authStateReady();
   const user = auth.currentUser;
@@ -18,6 +19,20 @@ async function getAuthHeaders(): Promise<HeadersInit> {
 
 // ── 자연어 가계부 다건 파싱 ──
 
+/**
+ * AI API 오류 코드. 서버가 보낸 문구(한국어)는 화면에 쓰지 않고, 화면은 코드를 보고 표시 언어 문구를 고른다
+ * (`useAiErrorMessage`, docs/10-i18n.md 「서버 오류」).
+ */
+export const AI_RATE_LIMITED = 'AI_RATE_LIMITED';
+export const AI_REQUEST_FAILED = 'AI_REQUEST_FAILED';
+
+function aiRequestError(res: Response): Error {
+  return new Error(res.status === 429 ? AI_RATE_LIMITED : AI_REQUEST_FAILED);
+}
+
+/** AI가 거래를 하나도 찾지 못했을 때의 오류 코드(화면이 안내 문구로 바꾼다). */
+export const AI_NO_ENTRIES = 'AI_NO_ENTRIES';
+
 export type ParsedEntry = {
   type: CashbookEntryType;
   amount: number;
@@ -25,15 +40,52 @@ export type ParsedEntry = {
   description: string;
   date: string;
   confidence: number;
-  /** 계좌 내역 중 단순 송금으로 판단된 항목(확인 필요 그룹). 카드 내역은 항상 false/undefined. */
+  /** 계좌 내역 중 단순 송금으로 판단된 항목(미리보기에서 확인 대상으로 표시). */
   isTransfer?: boolean;
+  /** 계좌 내역의 카드대금 일괄출금(미리보기에서 표시하고 기본으로 추가에서 뺀다). */
+  isCardPayment?: boolean;
+  /** 이 내역이 나온 첨부의 순번(0부터). 텍스트에서 나온 내역은 없다. */
+  sourceIndex?: number;
+  /** 카테고리 출처. 그대로 추가하면 내역에 함께 저장되어 힌트 생성에서 구분된다. */
+  categorySource?: EntryCategorySource;
 };
 
+/** 파싱에 넘기는 카테고리. 이름만 줄 수도 있고, 구분·설명·예시를 함께 줄 수도 있다. */
+export type ParseCategoryInput =
+  | string
+  | {
+      name: string;
+      group?: CashbookEntryType;
+      description?: string;
+      examples?: string[];
+    };
+
+/**
+ * 카테고리 목록을 파싱 요청용으로 바꾼다. 모델이 수입/지출 구분과 설명·예시를 보고 고르게 한다.
+ * 커플 카테고리(CashbookCategory)와 기본 카테고리(DefaultCategory) 모두 받을 수 있다.
+ */
+export function toParseCategories(
+  categories: {
+    name: string;
+    group: CashbookEntryType;
+    description?: string;
+    examples?: string[];
+  }[]
+): ParseCategoryInput[] {
+  return categories.map((c) => ({
+    name: c.name,
+    group: c.group,
+    ...(c.description ? { description: c.description } : {}),
+    ...(c.examples && c.examples.length > 0 ? { examples: c.examples } : {}),
+  }));
+}
+
 export type ParseEntriesOptions = {
-  /** 첨부 이미지 분류. 'account'면 카드대금 일괄출금 제외, 'card'면 카드 내역 검증. */
+  /**
+   * 첨부 이미지 분류. 'account'면 카드대금 일괄출금 제외, 'card'면 카드 내역 검증.
+   * 주지 않으면 모델이 통장 내역인지 스스로 판단해 같은 규칙을 적용한다(빠른 추가).
+   */
   imageKind?: 'account' | 'card';
-  /** imageKind='card'인데 첨부 이미지가 카드 내역이 아니라고 판단됐을 때 호출된다. */
-  onImageKindMismatch?: () => void;
   /** 과거 내역 기반 "설명 → 카테고리" 힌트(useCategoryHints). 비슷한 설명의 새 내역 분류에 쓰인다. */
   categoryHints?: CategoryHint[];
   /** 이용내역서 PDF. 클라이언트가 페이지별로 렌더링한 이미지 data URL 묶음. */
@@ -45,9 +97,16 @@ export type ParseEntriesOptions = {
 export type { SuggestedCategory };
 
 export type ParseEntriesResult = {
+  /** 거래를 찾지 못했으면 빈 배열 */
   entries: ParsedEntry[];
   /** allowNewCategories일 때만. 서버가 정리한(중복·기존 이름 제거) 제안 목록 */
   suggestedCategories: SuggestedCategory[];
+  /** 읽지 못한 첨부(이미지·PDF 페이지) 수. 일부만 실패하면 entries에는 읽은 것만 들어 있다. */
+  failedCount: number;
+  /** 첨부 전체 수(이미지·PDF 페이지). 텍스트만 보냈으면 0. */
+  totalCount: number;
+  /** imageKind를 줬는데 첨부 이미지가 그 종류가 아니라고 판단됐는지 */
+  imageKindMismatch: boolean;
 };
 
 export type ParsedPdfAttachment = {
@@ -56,10 +115,10 @@ export type ParsedPdfAttachment = {
   pages: string[];
 };
 
-/** 파싱 요청 1회. entries와 (옵션) 새 카테고리 제안을 함께 돌려준다. */
+/** 파싱 요청 1회. entries와 함께 새 카테고리 제안·부분 실패·이미지 종류 불일치 여부를 돌려준다. */
 export async function parseEntriesWithSuggestions(
   text: string,
-  categories: string[],
+  categories: ParseCategoryInput[],
   images?: string[],
   options?: ParseEntriesOptions
 ): Promise<ParseEntriesResult> {
@@ -75,31 +134,27 @@ export async function parseEntriesWithSuggestions(
       categoryHints: options?.categoryHints,
       pdfs: options?.pdfs,
       allowNewCategories: options?.allowNewCategories,
+      // 기기 로컬 날짜. 서버(UTC)의 오늘은 한국 시간 0~9시에 하루 늦다
+      today: dayjs().format('YYYY-MM-DD'),
     }),
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error ?? 'AI 파싱에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
-  const { entries, imageKindMismatch, suggestedCategories } = (await res.json()) as {
+  const data = (await res.json()) as {
     entries: ParsedEntry[];
     imageKindMismatch?: boolean;
     suggestedCategories?: SuggestedCategory[];
+    failedCount?: number;
+    totalCount?: number;
   };
-  if (imageKindMismatch) options?.onImageKindMismatch?.();
-  return { entries, suggestedCategories: suggestedCategories ?? [] };
-}
-
-export async function parseEntriesFromText(
-  text: string,
-  categories: string[],
-  images?: string[],
-  options?: ParseEntriesOptions
-): Promise<ParsedEntry[]> {
-  const { entries } = await parseEntriesWithSuggestions(text, categories, images, options);
-  return entries;
+  return {
+    entries: data.entries,
+    suggestedCategories: data.suggestedCategories ?? [],
+    failedCount: data.failedCount ?? 0,
+    totalCount: data.totalCount ?? 0,
+    imageKindMismatch: data.imageKindMismatch ?? false,
+  };
 }
 
 // ── 사진 태그 제안 ──
@@ -119,10 +174,7 @@ export async function suggestPhotoTags(
     body: JSON.stringify({ imageBase64, existingTags }),
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error ?? '태그 제안에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   return res.json();
 }
@@ -171,10 +223,7 @@ export async function predictCashflow(params: PredictCashflowParams): Promise<Ll
     body: JSON.stringify(params),
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error ?? 'AI 예측에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   const { predictions } = (await res.json()) as { predictions: LlmPrediction[] };
   return predictions;
@@ -183,7 +232,7 @@ export async function predictCashflow(params: PredictCashflowParams): Promise<Ll
 /** `data: {"text"}` SSE 응답을 텍스트 청크로 풀어낸다. `[DONE]`에서 끝난다. */
 async function* readSseText(res: Response): AsyncGenerator<string> {
   const reader = res.body?.getReader();
-  if (!reader) throw new Error('스트리밍을 시작할 수 없습니다');
+  if (!reader) throw new Error(AI_REQUEST_FAILED);
 
   const decoder = new TextDecoder();
   let buffer = '';
@@ -221,10 +270,7 @@ export async function analyzeSpending(
     body: JSON.stringify(params),
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error ?? '지출 분석에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   for await (const text of readSseText(res)) onChunk(text);
 }
@@ -263,10 +309,7 @@ export async function* streamCategoryAnalysis(
     body: JSON.stringify(params),
   });
 
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.error ?? '카테고리 분석에 실패했습니다');
-  }
+  if (!res.ok) throw aiRequestError(res);
 
   yield* readSseText(res);
 }

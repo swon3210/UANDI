@@ -11,7 +11,6 @@ import {
   FormLabel,
   FormControl,
   FormMessage,
-  Input,
   Button,
   Select,
   SelectTrigger,
@@ -21,8 +20,10 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
+  MoneyInput,
 } from '@uandi/ui';
 import type { AnnualPlanItem, CashbookCategory } from '@/types';
+import { useCurrency } from '@/hooks/useCurrency';
 
 type ItemFormMessages = { numberOnly: string; min: string; integer: string; tooLarge: string };
 const buildSchema = (msg: ItemFormMessages) =>
@@ -53,6 +54,7 @@ export function AnnualPlanItemForm({
   onClose,
 }: AnnualPlanItemFormProps) {
   const t = useTranslations('cashbook.goals.itemForm');
+  const currency = useCurrency();
   const schema = buildSchema({
     numberOnly: t('numberOnly'),
     min: t('min'),
@@ -137,17 +139,16 @@ export function AnnualPlanItemForm({
           <FormField
             control={form.control}
             name="annualAmount"
-            render={({ field }) => (
+            render={({ field: { value, onChange, ...field } }) => (
               <FormItem>
                 <FormLabel>{t('annualAmount')}</FormLabel>
                 <FormControl>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
+                  <MoneyInput
+                    currency={currency}
                     placeholder={t('placeholder')}
                     {...field}
-                    onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                    value={value}
+                    onValueChange={onChange}
                   />
                 </FormControl>
                 <FormMessage />

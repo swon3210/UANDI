@@ -29,7 +29,9 @@
     "cancel": "취소",
     "confirm": "탈퇴하기",
     "pending": "처리 중...",
-    "failed": "회원탈퇴에 실패했습니다. 다시 시도해 주세요."
+    "failed": "회원탈퇴에 실패했습니다. 다시 시도해 주세요.",
+    "appleReauthNotice": "Apple 계정과의 연결을 끊기 위해 Apple 로그인을 한 번 더 진행해요.",
+    "appleReauthIncomplete": "Apple 로그인이 완료되지 않아 탈퇴하지 않았어요. 다시 시도해 주세요."
   },
   "cropper": {
     "title": "사진 편집",

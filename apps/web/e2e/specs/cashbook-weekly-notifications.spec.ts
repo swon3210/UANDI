@@ -3,87 +3,92 @@ import { test } from '../fixtures/auth.fixture';
 import { seedNotificationSettings } from '../helpers/emulator';
 import { NotificationSettingsPage } from '../page-objects/NotificationSettingsPage';
 
+// 알림 설정 — docs/pages/inner/cashbook-notifications.md, cashbook-engagement-push.md
 test.describe('알림 설정', () => {
-  test('알림 설정 페이지에 접근하면 기본값이 표시된다', async ({ authedContext }) => {
+  test('설정이 없으면 미입력 리마인더·주간 요약이 켜진 채로 보인다', async ({ authedContext }) => {
     const { page } = authedContext;
 
     const notifPage = new NotificationSettingsPage(page);
     await notifPage.goto();
 
-    // 헤더가 표시됨
     await expect(notifPage.header).toBeVisible();
     await expect(notifPage.header).toContainText('알림 설정');
 
-    // 기록 알림 토글이 표시됨
-    await expect(notifPage.recordReminderSwitch).toBeVisible();
+    // 기록 알림 섹션: 두 토글 모두 기본 켜짐
+    await expect(notifPage.inactivityReminderSwitch).toBeChecked();
+    await expect(notifPage.weeklySummarySwitch).toBeChecked();
 
     // 예산 경고 토글이 표시됨
     await expect(notifPage.budgetWarningSwitch).toBeVisible();
   });
 
-  test('기록 알림을 켜면 시간/요일 선택이 나타난다', async ({ authedContext }) => {
-    const { page } = authedContext;
-
-    const notifPage = new NotificationSettingsPage(page);
-    await notifPage.goto();
-
-    // 기록 알림 켜기
-    await notifPage.recordReminderSwitch.click();
-
-    // 시간 입력이 나타남
-    await expect(notifPage.timeInput).toBeVisible();
-
-    // 요일 선택이 나타남
-    await expect(notifPage.dayButtons).toBeVisible();
-  });
-
-  test('설정을 변경하면 저장되고 새로고침 후에도 유지된다', async ({ authedContext }) => {
-    const { page } = authedContext;
-
-    const notifPage = new NotificationSettingsPage(page);
-    await notifPage.goto();
-
-    // 기록 알림 켜기
-    await notifPage.recordReminderSwitch.click();
-
-    // 저장 버튼 클릭
-    await page.getByRole('button', { name: '저장' }).click();
-
-    // 저장 완료 토스트 대기
-    await expect(page.getByText('알림 설정이 저장되었습니다')).toBeVisible({ timeout: 5000 });
-
-    // 페이지 새로고침
-    await notifPage.goto();
-
-    // 기록 알림이 켜진 상태로 유지됨
-    await expect(notifPage.timeInput).toBeVisible();
-  });
-
-  test('기존 설정이 있으면 불러와서 표시한다', async ({ authedContext }) => {
+  test('발송되지 않던 시간·요일 선택은 더 이상 보이지 않는다', async ({ authedContext }) => {
     const { page, uid, coupleId } = authedContext;
 
-    // 시드 데이터로 알림 설정 생성
+    // 예전에 「기록 알림」을 켜 둔 유저의 문서
     await seedNotificationSettings(uid, {
       coupleId,
       recordReminderEnabled: true,
       recordReminderTime: '20:00',
       recordReminderDays: [1, 3, 5],
-      budgetWarningEnabled: false,
     });
 
     const notifPage = new NotificationSettingsPage(page);
     await notifPage.goto();
 
-    // 시간이 20:00으로 표시됨
-    await expect(notifPage.timeInput).toHaveValue('20:00');
+    await expect(notifPage.inactivityReminderSwitch).toBeVisible();
+    await expect(notifPage.legacyTimeInput).toHaveCount(0);
+    await expect(notifPage.legacyDaySelector).toHaveCount(0);
+  });
 
-    // 요일 선택에서 월/수/금이 선택됨
-    await expect(notifPage.dayButton('월')).toHaveAttribute('data-selected', 'true');
-    await expect(notifPage.dayButton('수')).toHaveAttribute('data-selected', 'true');
-    await expect(notifPage.dayButton('금')).toHaveAttribute('data-selected', 'true');
+  test('리마인더와 주간 요약을 끄고 저장하면 새로고침 후에도 꺼져 있다', async ({
+    authedContext,
+  }) => {
+    const { page } = authedContext;
 
-    // 화/목은 선택 안 됨
-    await expect(notifPage.dayButton('화')).toHaveAttribute('data-selected', 'false');
-    await expect(notifPage.dayButton('목')).toHaveAttribute('data-selected', 'false');
+    const notifPage = new NotificationSettingsPage(page);
+    await notifPage.goto();
+
+    await notifPage.inactivityReminderSwitch.click();
+    await notifPage.weeklySummarySwitch.click();
+    await expect(notifPage.inactivityReminderSwitch).not.toBeChecked();
+    await expect(notifPage.weeklySummarySwitch).not.toBeChecked();
+
+    await page.getByRole('button', { name: '저장' }).click();
+    await expect(page.getByText('알림 설정이 저장되었습니다')).toBeVisible({ timeout: 5000 });
+
+    await notifPage.goto();
+
+    await expect(notifPage.inactivityReminderSwitch).not.toBeChecked();
+    await expect(notifPage.weeklySummarySwitch).not.toBeChecked();
+    // 건드리지 않은 토글은 그대로
+    await expect(notifPage.budgetWarningSwitch).toBeChecked();
+  });
+
+  test('기존 설정이 있으면 불러와서 표시한다', async ({ authedContext }) => {
+    const { page, uid, coupleId } = authedContext;
+
+    // 새 필드가 없는 기존 문서 + 예산 경고 꺼짐
+    await seedNotificationSettings(uid, { coupleId, budgetWarningEnabled: false });
+
+    const notifPage = new NotificationSettingsPage(page);
+    await notifPage.goto();
+
+    // 저장된 값은 그대로, 없는 필드는 켜짐으로 본다
+    await expect(notifPage.budgetWarningSwitch).not.toBeChecked();
+    await expect(notifPage.inactivityReminderSwitch).toBeChecked();
+    await expect(notifPage.weeklySummarySwitch).toBeChecked();
+  });
+
+  test('주간 요약만 꺼 둔 설정을 불러오면 그 토글만 꺼져 있다', async ({ authedContext }) => {
+    const { page, uid, coupleId } = authedContext;
+
+    await seedNotificationSettings(uid, { coupleId, weeklySummaryEnabled: false });
+
+    const notifPage = new NotificationSettingsPage(page);
+    await notifPage.goto();
+
+    await expect(notifPage.weeklySummarySwitch).not.toBeChecked();
+    await expect(notifPage.inactivityReminderSwitch).toBeChecked();
   });
 });

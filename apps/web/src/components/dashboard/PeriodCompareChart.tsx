@@ -15,7 +15,7 @@ import {
 } from '@uandi/ui';
 import type { PeriodComparison } from '@/hooks/useDashboardData';
 import type { CategoryGroup } from '@/types';
-import { formatCurrency, formatCurrencyMan } from '@/utils/currency';
+import { formatCurrency, formatMoneyShort } from '@/utils/currency';
 
 type Props = {
   comparison: PeriodComparison;
@@ -49,8 +49,8 @@ type Props = {
 };
 
 // 막대 라벨: 만원 단위로 반올림해 읽기 쉽게 (예: 1,700,000 → 170만원, 281,000 → 28만원, 5,000 → 5,000원)
-function formatBarLabel(n: number, won: (amount: string) => string): string {
-  return won(formatCurrencyMan(n));
+function formatBarLabel(n: number): string {
+  return formatMoneyShort(n);
 }
 
 // 현재 기간 막대 색: 그룹 시맨틱 색. 비교 기간은 회색으로 눌러 현재 기간이 먼저 읽히게 한다.
@@ -120,8 +120,6 @@ export function PeriodCompareChart({
   onSelectCategoriesClick,
 }: Props) {
   const t = useTranslations('dashboard.compare');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   // 선택한 카테고리만 막대로 비교한다 (rows 정렬 순서 유지)
   const selectedRows = comparison.rows.filter((r) => selectedCategories.includes(r.category));
   // 선택이 없고 총액 막대 이름이 있으면 전체 합계 1줄로 비교한다
@@ -297,11 +295,7 @@ export function PeriodCompareChart({
                       formatter={(value, name) => (
                         <span className="font-mono tabular-nums">
                           {config[String(name)]?.label}{' '}
-                          {won(
-                            typeof value === 'number'
-                              ? Math.round(value).toLocaleString()
-                              : String(value)
-                          )}
+                          {typeof value === 'number' ? formatCurrency(value) : String(value)}
                         </span>
                       )}
                     />
@@ -319,7 +313,7 @@ export function PeriodCompareChart({
                     offset={6}
                     className="fill-foreground"
                     fontSize={10}
-                    formatter={(label) => formatBarLabel(Number(label) || 0, won)}
+                    formatter={(label) => formatBarLabel(Number(label) || 0)}
                   />
                 </Bar>
                 <Bar
@@ -334,7 +328,7 @@ export function PeriodCompareChart({
                     offset={6}
                     className="fill-muted-foreground"
                     fontSize={10}
-                    formatter={(label) => formatBarLabel(Number(label) || 0, won)}
+                    formatter={(label) => formatBarLabel(Number(label) || 0)}
                   />
                 </Bar>
               </BarChart>

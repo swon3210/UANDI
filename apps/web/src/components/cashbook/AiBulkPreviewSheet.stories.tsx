@@ -3,7 +3,11 @@ import { Timestamp } from 'firebase/firestore';
 import { OverlayProvider } from 'overlay-kit';
 import { Sheet } from '@uandi/ui';
 import type { CashbookCategory } from '@/types';
-import { AiBulkPreviewSheet, type InitialParsedEntry } from './AiBulkPreviewSheet';
+import {
+  AiBulkPreviewSheet,
+  AiBulkPreviewSheetBody,
+  type InitialParsedEntry,
+} from './AiBulkPreviewSheet';
 
 const today = new Date().toISOString().split('T')[0];
 
@@ -130,7 +134,8 @@ type Story = StoryObj<typeof AiBulkPreviewSheet>;
 
 const commonArgs = {
   categories: mockCategories,
-  coupleId: 'couple-1',
+  // null이면 기존 내역(중복 검사 대상)을 조회하지 않는다 — 스토리북에는 Firestore가 없다
+  coupleId: null,
   createdBy: 'user-1',
   onConfirm: (entries: unknown) => console.log('confirm', entries),
   onClose: () => console.log('close'),
@@ -162,4 +167,53 @@ export const TenEntries: Story = {
     ...commonArgs,
     initialEntries: tenEntries,
   },
+};
+
+const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+/** 중복·겹쳐 찍힘은 기본 제외(빨강), 송금·비슷한 내역은 추가 대상에 둔 채 확인 안내(노랑) */
+export const DuplicatesAndReviewItems: Story = {
+  render: () => (
+    <AiBulkPreviewSheetBody
+      {...commonArgs}
+      initialAnnotatedEntries={[
+        { ...threeEntries[0], selected: true },
+        {
+          ...threeEntries[1],
+          duplicate: { kind: 'existing', existingId: 'e1', existingDate: today },
+          selected: false,
+        },
+        {
+          type: 'expense',
+          amount: 15000,
+          category: '교통',
+          description: '택시',
+          date: today,
+          confidence: 0.9,
+          duplicate: { kind: 'batch', existingDate: today },
+          selected: false,
+        },
+        {
+          type: 'expense',
+          amount: 9000,
+          category: '식비',
+          description: '김밥천국',
+          date: today,
+          confidence: 0.9,
+          duplicate: { kind: 'similar', existingId: 'e2', existingDate: yesterday },
+          selected: true,
+        },
+        {
+          type: 'expense',
+          amount: 50000,
+          category: '식비',
+          description: '김엄마',
+          date: today,
+          confidence: 0.85,
+          isTransfer: true,
+          selected: true,
+        },
+      ]}
+    />
+  ),
 };

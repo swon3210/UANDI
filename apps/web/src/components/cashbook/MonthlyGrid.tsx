@@ -1,10 +1,15 @@
 'use client';
 
 import { useMonthLabels } from '@/i18n/cashbook-labels';
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { cn } from '@uandi/ui';
-import { formatCurrencyMan } from '@/utils/currency';
+import {
+  formatMoneyShort,
+  amountInputDraft,
+  amountInputMode,
+  formatAmountInput,
+  parseAmountInput,
+} from '@/utils/currency';
 
 type MonthlyGridProps = {
   /** 길이 12 — 1월=index 0 */
@@ -76,12 +81,10 @@ function MonthCell({
   testId,
   onChange,
 }: MonthCellProps & { monthLabel: string }) {
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   /** focus 중에만 사용하는 draft. null = unfocused (formatted prop 직접 표시) */
   const [draft, setDraft] = useState<string | null>(null);
   const focused = draft !== null;
-  const display = focused ? draft! : formatNumber(value);
+  const display = focused ? draft! : formatAmountInput(value);
 
   return (
     <label
@@ -94,18 +97,17 @@ function MonthCell({
       <span className="text-[11px] font-medium text-stone-500">{monthLabel}</span>
       <input
         type="text"
-        inputMode="numeric"
+        inputMode={amountInputMode()}
         aria-label={monthLabel}
         disabled={disabled}
         value={display}
         data-testid={testId}
-        onFocus={() => setDraft(value === 0 ? '' : String(value))}
+        onFocus={() => setDraft(amountInputDraft(value))}
         onBlur={() => setDraft(null)}
         onChange={(e) => {
-          const raw = e.target.value.replace(/[^\d]/g, '');
-          setDraft(raw);
-          const num = raw === '' ? 0 : Number(raw);
-          if (Number.isFinite(num)) onChange(num);
+          const { draft: next, minor } = parseAmountInput(e.target.value);
+          setDraft(next);
+          onChange(minor);
         }}
         className={cn(
           'w-full bg-transparent text-right text-[15px] font-semibold tabular-nums text-stone-900 outline-none',
@@ -114,15 +116,8 @@ function MonthCell({
         placeholder="0"
       />
       {value > 0 && !focused && (
-        <span className="text-right text-[10px] text-stone-400">
-          {won(formatCurrencyMan(value))}
-        </span>
+        <span className="text-right text-[10px] text-stone-400">{formatMoneyShort(value)}</span>
       )}
     </label>
   );
-}
-
-function formatNumber(n: number): string {
-  if (!Number.isFinite(n) || n === 0) return '';
-  return Math.round(n).toLocaleString('ko-KR');
 }

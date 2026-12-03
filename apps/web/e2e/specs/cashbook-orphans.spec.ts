@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
-import { seedDefaultCategories, seedCashbookEntry } from '../helpers/emulator';
+import { seedDefaultCategories, seedCashbookEntry, listEntries } from '../helpers/emulator';
 import { CashbookOrphansPage } from '../page-objects/CashbookOrphansPage';
 import { CashbookPage } from '../page-objects/CashbookPage';
 
@@ -58,10 +58,12 @@ test.describe('미분류 내역 정리', () => {
       amount: 10000,
       category: '옛카테고리A',
     });
-    await seedCashbookEntry(coupleId, uid, {
+    // AI가 고른 카테고리로 저장된 내역 — 사용자가 다시 매칭하면 사용자가 정한 내역이 된다
+    const aiEntryId = await seedCashbookEntry(coupleId, uid, {
       type: 'expense',
       amount: 20000,
       category: '옛카테고리A',
+      categorySource: 'ai',
     });
     await seedCashbookEntry(coupleId, uid, {
       type: 'expense',
@@ -87,6 +89,10 @@ test.describe('미분류 내역 정리', () => {
     const entryCards = page.locator('[data-testid^="entry-card-"]');
     await expect(entryCards.filter({ hasText: '식비' })).toHaveCount(2);
     await expect(entryCards.filter({ hasText: '옛카테고리B' })).toHaveCount(1);
+
+    const moved = (await listEntries(coupleId)).find((e) => e.id === aiEntryId);
+    expect(moved?.category).toBe('식비');
+    expect(moved?.categorySource).toBeUndefined();
   });
 
   test('그룹 안에서 일부만 선택해 부분 재매칭한다', async ({ authedContext }) => {

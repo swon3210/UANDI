@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Timestamp } from 'firebase/firestore';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
 import { ChevronLeft } from 'lucide-react';
@@ -27,10 +26,19 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  MoneyInput,
 } from '@uandi/ui';
-import type { CashbookEntry, CashbookEntryType, CashbookCategory, CategoryGroup } from '@/types';
+import type {
+  CashbookEntry,
+  CashbookEntryType,
+  CashbookCategory,
+  CategoryGroup,
+  NewCashbookEntry,
+} from '@/types';
+import { toNewEntry } from '@/utils/cashbook-entry-draft';
 import { useAddCategory } from '@/hooks/useCashbookCategories';
 import { useCoupleMembers } from '@/hooks/useCoupleMembers';
+import { useCurrency } from '@/hooks/useCurrency';
 import { CategoryChips } from './CategoryChips';
 import { CategoryForm } from './CategoryForm';
 import { AuthorAvatar } from './AuthorAvatar';
@@ -67,14 +75,7 @@ type EntryFormProps = {
     description?: string;
     date?: string;
   };
-  onSubmit: (data: {
-    type: CashbookEntryType;
-    amount: number;
-    category: string;
-    date: Timestamp;
-    description: string;
-    createdBy: string;
-  }) => void;
+  onSubmit: (data: NewCashbookEntry) => void;
   onDelete?: () => void;
   onClose: () => void;
   createdBy: string;
@@ -94,6 +95,7 @@ export function EntryForm({
   title,
 }: EntryFormProps) {
   const t = useTranslations('cashbook.entryForm');
+  const currency = useCurrency();
   const labels = useCategoryLabels();
   const schema = buildSchema({
     amountRequired: t('amountRequired'),
@@ -115,7 +117,7 @@ export function EntryForm({
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      amount: editingEntry?.amount ?? prefill?.amount ?? ('' as unknown as number),
+      amount: editingEntry?.amount ?? prefill?.amount ?? (undefined as unknown as number),
       category: editingEntry?.category ?? prefill?.category ?? '',
       date: editingEntry
         ? dayjs(editingEntry.date.toDate()).format('YYYY-MM-DD')
@@ -129,14 +131,7 @@ export function EntryForm({
   const typeCategories = categories.filter((c) => c.group === (activeType as CategoryGroup));
 
   const handleSubmit = (data: FormValues) => {
-    onSubmit({
-      type: activeType,
-      amount: data.amount,
-      category: data.category,
-      date: Timestamp.fromDate(dayjs(data.date).toDate()),
-      description: data.description,
-      createdBy,
-    });
+    onSubmit(toNewEntry({ ...data, type: activeType }, createdBy));
     onClose();
   };
 
@@ -190,17 +185,17 @@ export function EntryForm({
             <FormField
               control={form.control}
               name="amount"
-              render={({ field }) => (
+              render={({ field: { value, onChange, ...field } }) => (
                 <FormItem>
                   <FormLabel>{t('amount')}</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
-                      inputMode="numeric"
+                    <MoneyInput
+                      currency={currency}
                       placeholder="0"
                       className="text-right text-lg font-semibold"
                       {...field}
-                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                      value={value}
+                      onValueChange={onChange}
                     />
                   </FormControl>
                   <FormMessage />

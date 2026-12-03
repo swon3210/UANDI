@@ -96,6 +96,8 @@ export default defineConfig({
       ...testEnv,
       ...emulatorEnv,
       APP_ONLY_GATE: 'on',
+      // 프리뷰 테스터 입장(docs/pages/08-get-app.md)도 켠다. 테스트 계정 user1 만 등록돼 있다.
+      PREVIEW_ALLOWED_EMAILS: 'user1@test.com',
     },
   },
 });

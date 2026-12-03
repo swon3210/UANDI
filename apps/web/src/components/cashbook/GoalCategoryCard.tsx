@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@uandi/ui';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatMoneyShort } from '@/utils/currency';
 import type { GoalCategoryTheme } from '@/constants/goal-categories';
 
 type GoalCategoryCardProps = {
@@ -26,8 +26,6 @@ export function GoalCategoryCard({
   onSelect,
 }: GoalCategoryCardProps) {
   const t = useTranslations('cashbook.goals');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const label = t(`${theme.key}.label`);
   const pct = goal > 0 && actual != null ? Math.round((actual / goal) * 100) : 0;
   const showProgress = actual != null && goal > 0;
@@ -59,11 +57,11 @@ export function GoalCategoryCard({
               className={cn('text-[18px] font-bold tabular-nums', theme.accentClass)}
               data-testid={`goal-card-${theme.key}-amount`}
             >
-              {won(formatCurrencyMan(goal))}
+              {formatMoneyShort(goal)}
             </div>
             {actual != null && (
               <div className="mt-0.5 text-[11px] text-stone-400">
-                {t('current', { amount: won(formatCurrencyMan(actual)) })}
+                {t('current', { amount: formatMoneyShort(actual) })}
               </div>
             )}
           </div>

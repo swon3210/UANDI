@@ -10,13 +10,14 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   doc,
   writeBatch,
   Timestamp,
   type Firestore,
 } from 'firebase/firestore';
 import dayjs from 'dayjs';
-import type { CashbookEntry } from '../types';
+import type { CashbookEntry, NewCashbookEntry } from '../types';
 import { toWonAmount } from '../utils/currency';
 
 const MAX_BATCH_WRITES = 500;
@@ -70,61 +71,69 @@ export async function getLatestEntryDate(db: Firestore, coupleId: string): Promi
   return (first.data() as CashbookEntry).date.toDate();
 }
 
+/**
+ * 새 내역으로 저장할 필드만 골라 낸다.
+ * 보안 규칙이 필드를 검사하지 않으므로, 호출 측(폼·AI 파싱·말랑이)이 넘긴 객체에 다른 키가
+ * 섞여 있어도 문서에 쓰이지 않게 여기서 막는다.
+ */
+function toEntryDocFields(data: NewCashbookEntry) {
+  return {
+    createdBy: data.createdBy,
+    type: data.type,
+    amount: toWonAmount(data.amount),
+    category: data.category,
+    description: data.description,
+    date: data.date,
+    ...(data.autoRecord ? { autoRecord: data.autoRecord } : {}),
+    ...(data.categorySource ? { categorySource: data.categorySource } : {}),
+  };
+}
+
 export async function addEntry(
   db: Firestore,
   coupleId: string,
-  data: Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>
+  data: NewCashbookEntry
 ): Promise<string> {
   const docRef = await addDoc(entriesCol(db, coupleId), {
-    ...data,
-    amount: toWonAmount(data.amount),
+    ...toEntryDocFields(data),
     coupleId,
     createdAt: Timestamp.now(),
   });
   return docRef.id;
 }
 
-export async function addEntries(
+/**
+ * 내역 여러 건을 한 번에 저장하고, 넘긴 순서대로 새 문서 id를 돌려준다.
+ * 저장한 내역을 바로 되돌리거나 고쳐야 하는 호출 측(말랑이 대화)이 쓴다.
+ */
+export async function addEntriesReturningIds(
   db: Firestore,
   coupleId: string,
-  entries: Array<Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>>
-): Promise<number> {
-  if (entries.length === 0) return 0;
+  entries: NewCashbookEntry[]
+): Promise<string[]> {
+  if (entries.length === 0) return [];
   const createdAt = Timestamp.now();
+  const ids: string[] = [];
   // Firestore writeBatch는 한 번에 최대 500건. 스크린샷 다건 파싱은 이를 넘을 수 있어 분할한다.
   for (let i = 0; i < entries.length; i += MAX_BATCH_WRITES) {
     const batch = writeBatch(db);
     for (const data of entries.slice(i, i + MAX_BATCH_WRITES)) {
       const ref = doc(entriesCol(db, coupleId));
-      batch.set(ref, { ...data, amount: toWonAmount(data.amount), coupleId, createdAt });
-    }
-    await batch.commit();
-  }
-  return entries.length;
-}
-
-/**
- * addEntries와 같지만 생성된 문서 ID 배열을 돌려준다.
- * 데스크탑 결산(settle-mcp)의 배치 되돌리기에 필요하다. web의 useAddEntries는 건수만 쓰므로 기존 함수는 그대로 둔다.
- */
-export async function addEntriesReturningIds(
-  db: Firestore,
-  coupleId: string,
-  entries: Array<Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'> & Record<string, unknown>>
-): Promise<string[]> {
-  if (entries.length === 0) return [];
-  const createdAt = Timestamp.now();
-  const ids: string[] = [];
-  for (let i = 0; i < entries.length; i += MAX_BATCH_WRITES) {
-    const batch = writeBatch(db);
-    for (const data of entries.slice(i, i + MAX_BATCH_WRITES)) {
-      const ref = doc(entriesCol(db, coupleId));
-      batch.set(ref, { ...data, amount: toWonAmount(data.amount), coupleId, createdAt });
+      batch.set(ref, { ...toEntryDocFields(data), coupleId, createdAt });
       ids.push(ref.id);
     }
     await batch.commit();
   }
   return ids;
+}
+
+/** @returns 저장한 건수 */
+export async function addEntries(
+  db: Firestore,
+  coupleId: string,
+  entries: NewCashbookEntry[]
+): Promise<number> {
+  return (await addEntriesReturningIds(db, coupleId, entries)).length;
 }
 
 /** 내역 1건 조회. 없으면 null */
@@ -144,13 +153,18 @@ export async function updateEntry(
   db: Firestore,
   coupleId: string,
   entryId: string,
-  data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>
+  data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>,
+  options: {
+    /** 사용자가 카테고리를 바꿨으면 true — AI 출처 표시(categorySource)를 지워 사용자가 정한 내역으로 만든다. */
+    clearCategorySource?: boolean;
+  } = {}
 ): Promise<void> {
   const ref = doc(db, `couples/${coupleId}/cashbookEntries/${entryId}`);
-  await updateDoc(
-    ref,
-    data.amount === undefined ? data : { ...data, amount: toWonAmount(data.amount) }
-  );
+  await updateDoc(ref, {
+    ...data,
+    ...(data.amount === undefined ? {} : { amount: toWonAmount(data.amount) }),
+    ...(options.clearCategorySource ? { categorySource: deleteField() } : {}),
+  });
 }
 
 export async function deleteEntry(db: Firestore, coupleId: string, entryId: string): Promise<void> {
@@ -183,6 +197,8 @@ export async function bulkUpdateEntriesCategory(
     for (const id of chunk) {
       batch.update(doc(db, `couples/${coupleId}/cashbookEntries/${id}`), {
         category: newCategoryName,
+        // 사용자가 직접 옮긴 것이므로 AI 출처 표시를 지운다(이후 힌트는 이 카테고리를 배운다)
+        categorySource: deleteField(),
       });
     }
     await batch.commit();

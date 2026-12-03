@@ -4,7 +4,14 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Input } from '@uandi/ui';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
-import { formatCurrencyMan } from '@/utils/currency';
+import {
+  formatMoneyShort,
+  formatCurrencyUnit,
+  amountInputDraft,
+  amountInputMode,
+  formatAmountInput,
+  parseAmountInput,
+} from '@/utils/currency';
 import type { CashbookCategory } from '@/types';
 
 type RegularAvgInputProps = {
@@ -29,12 +36,10 @@ export function RegularAvgInput({
   annualNote,
 }: RegularAvgInputProps) {
   const t = useTranslations('cashbook.wizard.avg');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const resolvedCaption = caption ?? t('caption');
   const resolvedNote = annualNote === undefined ? t('annualNote') : annualNote;
   const [draft, setDraft] = useState<string | null>(null);
-  const display = draft !== null ? draft : formatNumber(value);
+  const display = draft !== null ? draft : formatAmountInput(value);
 
   const annual = value * 12;
 
@@ -48,25 +53,24 @@ export function RegularAvgInput({
           <div className="mt-3 flex items-baseline gap-2">
             <Input
               type="text"
-              inputMode="numeric"
+              inputMode={amountInputMode()}
               value={display}
               data-testid="regular-avg-input-field"
-              onFocus={() => setDraft(value === 0 ? '' : String(value))}
+              onFocus={() => setDraft(amountInputDraft(value))}
               onBlur={() => setDraft(null)}
               onChange={(e) => {
-                const raw = e.target.value.replace(/[^\d]/g, '');
-                setDraft(raw);
-                const num = raw === '' ? 0 : Number(raw);
-                if (Number.isFinite(num)) onChange(num);
+                const { draft: next, minor } = parseAmountInput(e.target.value);
+                setDraft(next);
+                onChange(minor);
               }}
               className="h-12 flex-1 text-right text-[20px] font-bold tabular-nums"
               placeholder="0"
             />
-            <span className="text-[14px] font-semibold text-stone-500">{t('won')}</span>
+            <span className="text-[14px] font-semibold text-stone-500">{formatCurrencyUnit()}</span>
           </div>
           {value > 0 && (
             <div className="mt-1 text-right text-[12px] text-stone-400">
-              {won(formatCurrencyMan(value))}
+              {formatMoneyShort(value)}
             </div>
           )}
         </label>
@@ -87,18 +91,13 @@ export function RegularAvgInput({
             className="text-[18px] font-bold tabular-nums text-coral-700"
             data-testid="regular-avg-annual"
           >
-            {won(formatCurrencyMan(annual))}
+            {formatMoneyShort(annual)}
           </span>
         </div>
         {resolvedNote ? <p className="mt-1 text-[11px] text-coral-600/80">{resolvedNote}</p> : null}
       </section>
     </div>
   );
-}
-
-function formatNumber(n: number): string {
-  if (!Number.isFinite(n) || n === 0) return '';
-  return Math.round(n).toLocaleString('ko-KR');
 }
 
 export function CategoryHeader({

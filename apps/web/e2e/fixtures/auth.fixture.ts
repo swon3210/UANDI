@@ -1,7 +1,9 @@
 import { test as base, type Page, type BrowserContext } from '@playwright/test';
 import {
   clearEmulatorData,
+  createAppleTestUser,
   createTestUser,
+  fakeAppleIdToken,
   seedUserDocument,
   seedCoupleWithTwoMembers,
   seedAdminConfig,
@@ -10,6 +12,8 @@ import {
 const EMAIL_1 = 'user1@test.com';
 const EMAIL_2 = 'user2@test.com';
 const PASSWORD = 'testpassword123';
+/** 가짜 Apple 계정의 고유 id(sub) — 같은 값이면 에뮬레이터가 같은 계정으로 본다 */
+const APPLE_SUB_1 = 'apple-sub-user1';
 
 // 브라우저에서 Firebase Auth Emulator로 이메일/비밀번호 로그인
 // 앱이 에뮬레이터 모드일 때 config.ts에서 window.__auth를 노출함
@@ -70,6 +74,8 @@ type Fixtures = {
   authedPage: Page;
   // authedPage와 동일하지만 uid, coupleId도 함께 제공
   authedContext: AuthContext;
+  // authedContext와 같지만 로그인한 계정이 Apple 계정(providerId: apple.com) — Apple 연결 끊기 테스트용
+  appleAuthedContext: AuthContext;
   // 두 유저의 uid를 모두 제공 (업로더 구분 테스트용)
   twoUserAuthedContext: TwoUserAuthContext;
   // 로그인한 uid를 config/admins/{uid} 문서로 admin 등록한 컨텍스트
@@ -138,6 +144,32 @@ export const test = base.extend<Fixtures & TourFixtureOptions>({
     await maybeSeedAnnualPlanPrompted(context, seedAnnualPlanPrompted);
     await page.goto('/');
     await signInOnPage(page, EMAIL_1, PASSWORD);
+    await page.waitForSelector('[data-testid="dashboard-header"]', { timeout: 15000 });
+
+    await use({ page, uid: uid1, coupleId });
+  },
+
+  appleAuthedContext: async ({ page, context, seedTourSeen, seedAnnualPlanPrompted }, use) => {
+    await clearEmulatorData();
+    await context.clearCookies();
+
+    const uid1 = await createAppleTestUser(EMAIL_1, APPLE_SUB_1);
+    const uid2 = await createTestUser(EMAIL_2, PASSWORD);
+    const coupleId = await seedCoupleWithTwoMembers(uid1, uid2);
+    await seedUserDocument(uid1, EMAIL_1, coupleId);
+    await seedUserDocument(uid2, EMAIL_2, coupleId);
+
+    await maybeSeedTourSeen(context, seedTourSeen);
+    await maybeSeedAnnualPlanPrompted(context, seedAnnualPlanPrompted);
+    await page.goto('/');
+    await page.waitForFunction(
+      () => typeof (window as any).__signInWithAppleIdToken === 'function',
+      { timeout: 10000 }
+    );
+    await page.evaluate(
+      (idToken) => (window as any).__signInWithAppleIdToken(idToken),
+      fakeAppleIdToken(EMAIL_1, APPLE_SUB_1)
+    );
     await page.waitForSelector('[data-testid="dashboard-header"]', { timeout: 15000 });
 
     await use({ page, uid: uid1, coupleId });

@@ -5,6 +5,9 @@ import { verifyAuth } from '@/lib/ai/verify-auth';
 import { checkAndIncrementUsage } from '@/lib/ai/rate-limit';
 import { getAiPreferences } from '@/lib/ai/preferences-store';
 import { analyzeSpendingMaxTokens, buildAnalyzeSpendingGuidance } from '@/lib/ai/preferences';
+import { formatMoney } from '@uandi/cashbook-core';
+import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
+import { getRequestLocale, responseLanguageRule } from '@/lib/ai/request-locale';
 
 const ANALYZE_MODEL = 'gpt-5.6-luna';
 
@@ -34,6 +37,8 @@ const requestSchema = z.object({
 export async function POST(req: NextRequest) {
   const authResult = await verifyAuth(req);
   if (authResult instanceof NextResponse) return authResult;
+  // 응답은 사용자가 보고 있는 언어로(docs/10-i18n.md 「AI 응답 언어」)
+  const locale = getRequestLocale(req);
 
   const body = await req.json();
   const parsed = requestSchema.safeParse(body);
@@ -48,6 +53,10 @@ export async function POST(req: NextRequest) {
   if (!allowed) {
     return NextResponse.json({ error: '일일 사용 한도를 초과했습니다' }, { status: 429 });
   }
+
+  // 프롬프트의 금액은 커플 통화로 적는다(원화 "12,000원", 달러 "$12.50") — docs/11-multi-currency.md
+  const currency = await getCoupleCurrencyAdmin(authResult.coupleId);
+  const won = (n: number) => formatMoney(n, { locale: 'ko', currency });
 
   if (process.env.USE_AI_MOCK === 'true') {
     const encoder = new TextEncoder();
@@ -79,16 +88,14 @@ export async function POST(req: NextRequest) {
   const totalIncome = incomeEntries.reduce((sum, e) => sum + e.amount, 0);
 
   const budgetInfo = budget
-    ? budget
-        .map((b) => `  - ${b.category}: 예산 ${Math.round(b.budgetAmount).toLocaleString()}원`)
-        .join('\n')
+    ? budget.map((b) => `  - ${b.category}: 예산 ${won(b.budgetAmount)}`).join('\n')
     : '설정된 예산 없음';
 
   const categoryBreakdown = Object.entries(categoryTotals)
     .sort(([, a], [, b]) => b - a)
     .map(
       ([cat, amount]) =>
-        `  - ${cat}: ${Math.round(amount).toLocaleString()}원 (${Math.round((amount / totalExpense) * 100)}%)`
+        `  - ${cat}: ${won(amount)} (${Math.round((amount / totalExpense) * 100)}%)`
     )
     .join('\n');
 
@@ -127,19 +134,20 @@ export async function POST(req: NextRequest) {
 현재 추세가 연말까지 계속된다면 예상되는 연말 잔액 예측
 
 규칙:
-- 한국어로 작성
+- ${responseLanguageRule(locale)}
 - 마크다운 포맷 사용 (##, -, **강조**)
 - 각 섹션은 1~2문장으로 간결하게
 - 비판적이지 않고 격려하는 톤
 - 커플 맥락 반영 (공동 지출 vs 개인 지출 언급 시)
-- 예산 데이터가 없으면 예산 분석 섹션은 "예산을 설정하면 더 정확한 분석이 가능해요!" 로 대체${guidance}`,
+- 예산 데이터가 없으면 예산 분석 섹션은 "예산을 설정하면 더 정확한 분석이 가능해요!"(영어면 같은 뜻의 영어 문장)로 대체
+- 섹션 제목은 영어로 쓸 때도 이모지는 그대로 둔다${guidance}`,
       input: `${year}년 ${month}월 가계부 데이터를 분석해줘.
 
 현재 날짜: ${year}년 ${month}월 (연말까지 ${12 - month}개월 남음)
 
-총 수입: ${Math.round(totalIncome).toLocaleString()}원
-총 지출: ${Math.round(totalExpense).toLocaleString()}원
-남은 금액: ${Math.round(totalIncome - totalExpense).toLocaleString()}원
+총 수입: ${won(totalIncome)}
+총 지출: ${won(totalExpense)}
+남은 금액: ${won(totalIncome - totalExpense)}
 
 카테고리별 지출:
 ${categoryBreakdown || '  (지출 내역 없음)'}

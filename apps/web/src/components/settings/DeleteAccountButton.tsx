@@ -5,6 +5,7 @@ import { overlay } from 'overlay-kit';
 import { Button } from '@uandi/ui';
 import { AccountDeleteConfirmDialog } from '@/components/settings/AccountDeleteConfirmDialog';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
+import { getSignInProvider } from '@/lib/firebase/auth';
 
 type DeleteAccountButtonProps = {
   'data-testid'?: string;
@@ -27,6 +28,7 @@ export function DeleteAccountButton({
       <AccountDeleteConfirmDialog
         isOpen={isOpen}
         isPending={deleteAccountMutation.isPending}
+        requiresAppleReauth={getSignInProvider() === 'apple'}
         onConfirm={() => {
           close(true);
           setTimeout(unmount, 300);

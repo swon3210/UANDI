@@ -1,4 +1,5 @@
 import type { FcmTokenPlatform } from '@/types';
+import { APP_CLIENT_COOKIE, APP_UA_MARKER } from './app-gate';
 
 /**
  * 모바일 네이티브(WebView) 래퍼가 주입하는 브리지(window.__UANDI_NATIVE__)를 읽는 유틸.
@@ -28,6 +29,17 @@ export function isIosNative(): boolean {
 export function isNativeApp(): boolean {
   if (typeof window === 'undefined') return false;
   return window.__UANDI_NATIVE__ != null || window.ReactNativeWebView != null;
+}
+
+/**
+ * 서버의 앱 전용 게이트(middleware)가 앱 요청으로 보는 환경인지 — 브리지, 앱 표식 UA, 앱 표식 쿠키 중 하나.
+ * `isNativeApp()`보다 넓다(E2E 는 표식 UA 만 붙이고 브리지는 없다). 기준은 `lib/app-gate.ts`의 `isAppRequest`.
+ */
+export function isAppClient(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (isNativeApp()) return true;
+  if (navigator.userAgent.includes(APP_UA_MARKER)) return true;
+  return document.cookie.split('; ').includes(`${APP_CLIENT_COOKIE}=1`);
 }
 
 /**

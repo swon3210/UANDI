@@ -4,7 +4,8 @@ import { useTranslations } from 'next-intl';
 import type { AiPreferences } from '@uandi/ui';
 import { fetchAiPreferences, saveAiPreferences } from '@/services/ai-preferences';
 
-const QUERY_KEY = 'aiPreferences';
+export const AI_PREFERENCES_QUERY_KEY = 'aiPreferences';
+const QUERY_KEY = AI_PREFERENCES_QUERY_KEY;
 
 /** 커플의 AI 프롬프트 맞춤화 설정 조회. */
 export function useAiPreferences(coupleId: string | null) {

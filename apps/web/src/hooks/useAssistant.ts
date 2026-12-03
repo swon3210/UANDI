@@ -1,0 +1,899 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
+import dayjs from 'dayjs';
+import { useAtomValue, useStore } from 'jotai';
+import { toast } from 'sonner';
+import { CashbookCategoryError } from '@uandi/cashbook-core';
+import type {
+  AssistantCard,
+  AssistantCardAction,
+  AssistantReplyMessage,
+  BudgetProposalCardData,
+  CategoryProposalCardData,
+  ChatAttachment,
+  EntryProposalCardData,
+  ProposalStatus,
+  SavedEntriesCardData,
+} from '@/components/cashbook/assistant/assistant-types';
+import { COLOR_PRESETS } from '@/constants/default-categories';
+import { AI_PREFERENCES_QUERY_KEY } from '@/hooks/useAiPreferences';
+import { ANNUAL_PLAN_ITEMS_QUERY_KEY, ANNUAL_PLAN_QUERY_KEY } from '@/hooks/useAnnualPlan';
+import { CASHBOOK_ENTRIES_QUERY_KEY, useResolveCategoryHints } from '@/hooks/useCashbook';
+import { CASHBOOK_CATEGORIES_QUERY_KEY } from '@/hooks/useCashbookCategories';
+import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
+import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
+import { trackEvent } from '@/lib/analytics';
+import { shouldHintAttach } from '@/lib/assistant/attach-hint';
+import { toAssistantHistory } from '@/lib/assistant/history';
+import {
+  applyAiSettingChanges,
+  budgetProgress,
+  budgetTargets,
+  currentMonthlyBudget,
+  findCategoryByName,
+  nextBudgetCategory,
+  planAiSettingChanges,
+  planCategoryUpdate,
+  toAssistantCategories,
+} from '@/lib/assistant/plan';
+import {
+  assistantActionSchema,
+  type AssistantAction,
+  type AssistantHistoryItem,
+} from '@/lib/assistant/protocol';
+import { CASHBOOK_ROUTES, hrefForDestination } from '@/lib/cashbook-routes';
+import { AI_RATE_LIMITED } from '@/services/ai';
+import { fetchAiPreferences, saveAiPreferences } from '@/services/ai-preferences';
+import { getAnnualPlan, getPlanItems, setCategoryBudget } from '@/services/annual-plan';
+import { streamAssistantTurn } from '@/services/assistant';
+import { addEntryDrafts, deleteEntry, findEntryDuplicates, updateEntry } from '@/services/cashbook';
+import type { EntryDraft } from '@/utils/cashbook-entry-draft';
+import { addCategory, getCategories, updateCategory } from '@/services/cashbook-categories';
+import {
+  appendMessages,
+  assistantStateAtom,
+  findCard,
+  newAssistantId,
+  selectMessages,
+  updateCard,
+  updateReply,
+  type AssistantState,
+} from '@/stores/assistant.store';
+import type { AnnualPlanItem, CashbookCategory, NewCashbookEntry } from '@/types';
+import {
+  buildNewCategory,
+  categoryDraftSchema,
+  findCategoryNameConflict,
+  placeNewCategory,
+  SUB_GROUP_PARENT,
+} from '@/utils/cashbook-category-draft';
+import { isSelectedByDefault } from '@/utils/cashbook-duplicate';
+
+/** 직접 쓴 내역이라도 이보다 확신이 낮으면 바로 저장하지 않고 확인 카드로 보여 준다 */
+const REVIEW_CONFIDENCE = 0.7;
+
+/** 한 턴의 요청에서 다시 보낼 때 필요한 부분 */
+type TurnRequest = {
+  message: string;
+  history: AssistantHistoryItem[];
+  images?: string[];
+  pdfs?: { name: string; pages: string[] }[];
+};
+
+/**
+ * 실패한 턴의 요청(다시 시도용). 첨부 원본이 들어 있어 대화 상태에는 넣지 않고,
+ * 새로고침하면 사라져도 되는 메모리에만 최근 몇 개를 둔다.
+ */
+const failedRequests = new Map<string, TurnRequest>();
+const MAX_FAILED_REQUESTS = 3;
+
+function rememberFailedRequest(replyId: string, request: TurnRequest) {
+  failedRequests.delete(replyId);
+  failedRequests.set(replyId, request);
+  while (failedRequests.size > MAX_FAILED_REQUESTS) {
+    const oldest = failedRequests.keys().next().value;
+    if (oldest === undefined) break;
+    failedRequests.delete(oldest);
+  }
+}
+
+export type OutgoingAttachments = {
+  images: string[];
+  pdfs: { name: string; pages: string[] }[];
+  /** 대화에 남길 기록(이름·종류) */
+  records: ChatAttachment[];
+};
+
+type EntriesAction = Extract<AssistantAction, { type: 'entries' }>;
+
+/** 카드의 내역 1건을 저장용 초안으로 바꾼다. 카드 전용 값(확신도·중복 표시 등)은 뗀다. */
+function toEntryDraft(entry: EntryDraft): EntryDraft {
+  const { type, amount, category, description, date, categorySource } = entry;
+  return {
+    type,
+    amount,
+    category,
+    description,
+    date,
+    ...(categorySource ? { categorySource } : {}),
+  };
+}
+type ReplyPatch = Partial<Omit<AssistantReplyMessage, 'id' | 'role'>>;
+
+/**
+ * 말랑이 대화의 동작 (docs/pages/inner/cashbook-assistant.md).
+ *
+ * 서버에는 모델 호출만 맡기고, 모델이 고른 동작은 여기서 검증해 기존 서비스로 실행한다.
+ * - 직접 쓴 내역은 바로 저장하고, 그 밖의 쓰기는 확인 카드의 버튼(`handleCardAction`)으로만 실행한다.
+ * - 상태는 Jotai 스토어에 직접 쓴다. 답을 기다리는 중에 다른 페이지로 가도 끝까지 반영된다.
+ */
+export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: string | null }) {
+  const t = useTranslations('cashbook.assistant.replies');
+  const tToast = useTranslations('cashbook.toasts');
+  const store = useStore();
+  const state = useAtomValue(assistantStateAtom);
+  const qc = useQueryClient();
+  const router = useRouter();
+  const resolveCategoryHints = useResolveCategoryHints(coupleId);
+
+  const messages = selectMessages(state, uid);
+  const responding = messages.some((m) => m.role === 'assistant' && m.state !== 'done');
+
+  // ── 상태 쓰기 ──
+
+  const write = (update: (prev: AssistantState) => AssistantState) =>
+    store.set(assistantStateAtom, update);
+
+  const patchReply = (replyId: string, patch: ReplyPatch) => {
+    if (!uid) return;
+    write((prev) => updateReply(prev, uid, replyId, (reply) => ({ ...reply, ...patch })));
+  };
+
+  const finishReply = (replyId: string, patch: ReplyPatch) =>
+    patchReply(replyId, { ...patch, state: 'done' });
+
+  const failReply = (replyId: string, notice: 'rateLimited' | 'failed' = 'failed') =>
+    finishReply(replyId, { text: '', mood: 'sorry', cards: [], notice });
+
+  const patchCard = (
+    messageId: string,
+    cardId: string,
+    update: (card: AssistantCard) => AssistantCard
+  ) => {
+    if (!uid) return;
+    write((prev) => updateCard(prev, uid, messageId, cardId, update));
+  };
+
+  /** 확인 카드의 상태를 바꾼다. 다시 시도할 때는 지난 실패 사유를 지운다. */
+  const setProposalStatus = (messageId: string, cardId: string, status: ProposalStatus) =>
+    patchCard(messageId, cardId, (card) => {
+      if (card.kind === 'savedEntries' || card.kind === 'navigation') return card;
+      if (card.kind === 'categoryProposal') return { ...card, status, errorCode: undefined };
+      return { ...card, status };
+    });
+
+  const appendReply = (patch: ReplyPatch) => {
+    if (!uid) return;
+    const reply: AssistantReplyMessage = {
+      id: newAssistantId('reply'),
+      role: 'assistant',
+      text: '',
+      state: 'done',
+      mood: 'ok',
+      tone: 'default',
+      cards: [],
+      ...patch,
+    };
+    write((prev) => appendMessages(prev, uid, [reply]));
+  };
+
+  // ── 가계부 읽기 ──
+
+  const loadCategories = (fresh = false): Promise<CashbookCategory[]> =>
+    qc.fetchQuery({
+      queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId],
+      queryFn: () => getCategories(coupleId!),
+      staleTime: fresh ? 0 : 30_000,
+    });
+
+  const loadPlanItems = async (year: number): Promise<AnnualPlanItem[]> => {
+    const plan = await getAnnualPlan(coupleId!, year);
+    return plan ? getPlanItems(coupleId!, plan.id) : [];
+  };
+
+  const invalidateEntries = () =>
+    qc.invalidateQueries({ queryKey: [CASHBOOK_ENTRIES_QUERY_KEY, coupleId] });
+
+  // ── 동작 → 답 ──
+
+  /** 내역 올리는 방법 안내가 붙은 답. 글은 앱이 정한 문장이다 */
+  const attachGuideReply = () =>
+    ({ text: t('attachGuide'), mood: 'ok', hint: 'attachGuide' }) satisfies ReplyPatch;
+
+  const replyWithEntries = async (replyId: string, action: EntriesAction) => {
+    if (action.entries.length === 0) {
+      finishReply(replyId, {
+        text: action.fileKind ? t('noEntriesInFile') : t('noEntries'),
+        mood: 'curious',
+      });
+      return;
+    }
+
+    const duplicates = await findEntryDuplicates(coupleId!, action.entries);
+    const annotated = action.entries.map((entry, index) => ({
+      ...entry,
+      duplicate: duplicates[index] ?? null,
+      selected: isSelectedByDefault(entry, duplicates[index]),
+    }));
+    const hasDuplicate = annotated.some((e) => e.duplicate);
+    // 파일에서 읽었거나, 한 건이라도 걸리면(중복 의심·송금·낮은 확신) 묶음 전체를 확인받는다
+    const needsReview =
+      action.fileKind !== null ||
+      action.failedCount > 0 ||
+      hasDuplicate ||
+      annotated.some((e) => e.isTransfer || e.isCardPayment || e.confidence < REVIEW_CONFIDENCE);
+
+    if (needsReview) {
+      const card: EntryProposalCardData = {
+        kind: 'entryProposal',
+        id: newAssistantId('card'),
+        entries: annotated,
+        fileKind: action.fileKind,
+        failedCount: action.failedCount,
+        totalCount: action.totalCount,
+        status: 'pending',
+      };
+      finishReply(replyId, {
+        text: hasDuplicate ? t('reviewDuplicate') : t('review', { count: annotated.length }),
+        mood: 'curious',
+        cards: [card],
+      });
+      return;
+    }
+
+    const drafts = action.entries.map(toEntryDraft);
+    const ids = await addEntryDrafts(coupleId!, uid!, drafts);
+    trackEvent('entries_added', { source: 'assistant', count: ids.length });
+    invalidateEntries();
+    const card: SavedEntriesCardData = {
+      kind: 'savedEntries',
+      id: newAssistantId('card'),
+      entries: drafts.map((draft, index) => ({ ...draft, id: ids[index] })),
+      status: 'saved',
+    };
+    // 여러 건을 손으로 적고 있으면 내역을 통째로 올리는 길을 한 번 알려 준다
+    const hint = shouldHintAttach(selectMessages(store.get(assistantStateAtom), uid), ids.length)
+      ? ('attachStatement' as const)
+      : undefined;
+    finishReply(replyId, { text: t('saved'), mood: 'ok', cards: [card], hint });
+  };
+
+  const replyWithCategoryAdd = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'addCategory' }>
+  ) => {
+    const categories = await loadCategories();
+    const parent = action.parentName ? findCategoryByName(categories, action.parentName) : null;
+    if (action.parentName && !parent) {
+      finishReply(replyId, {
+        text: t('categoryNotFound', { name: action.parentName }),
+        mood: 'curious',
+      });
+      return;
+    }
+    const draft = {
+      name: action.name,
+      subGroup: action.subGroup,
+      parentCategoryId: parent?.id ?? null,
+      icon: action.icon ?? FALLBACK_CATEGORY_ICON,
+      color: parent?.color ?? COLOR_PRESETS[categories.length % COLOR_PRESETS.length],
+      description: action.description,
+      examples: action.examples,
+    };
+    // 자리를 정할 수 없는 경우(부모가 이미 하위 카테고리 등)는 확정할 때 사유와 함께 알려 준다
+    const placed = placeNewCategory(categories, draft);
+    const card: CategoryProposalCardData = {
+      kind: 'categoryProposal',
+      id: newAssistantId('card'),
+      mode: 'add',
+      draft,
+      name: draft.name,
+      icon: draft.icon,
+      color: draft.color,
+      group: placed.ok ? placed.placement.group : SUB_GROUP_PARENT[draft.subGroup],
+      subGroup: placed.ok ? placed.placement.subGroup : draft.subGroup,
+      parentName: parent?.name ?? null,
+      changes: [],
+      status: 'pending',
+    };
+    finishReply(replyId, { text: t('categoryAdd'), mood: 'curious', cards: [card] });
+  };
+
+  const replyWithCategoryUpdate = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'updateCategory' }>
+  ) => {
+    const categories = await loadCategories();
+    const category = findCategoryByName(categories, action.target, action.targetSubGroup);
+    if (!category) {
+      finishReply(replyId, {
+        text: t('categoryNotFound', { name: action.target }),
+        mood: 'curious',
+      });
+      return;
+    }
+    const { update, changes } = planCategoryUpdate(category, action);
+    if (changes.length === 0) {
+      finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
+      return;
+    }
+    const parent = categories.find((c) => c.id === category.parentCategoryId);
+    const card: CategoryProposalCardData = {
+      kind: 'categoryProposal',
+      id: newAssistantId('card'),
+      mode: 'update',
+      categoryId: category.id,
+      update,
+      name: category.name,
+      icon: update.icon ?? category.icon,
+      color: category.color,
+      group: category.group,
+      subGroup: category.subGroup,
+      parentName: parent?.name ?? null,
+      changes,
+      status: 'pending',
+    };
+    finishReply(replyId, { text: t('categoryUpdate'), mood: 'curious', cards: [card] });
+  };
+
+  const replyWithAiSettings = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'updateAiSettings' }>
+  ) => {
+    const prefs = await qc.fetchQuery({
+      queryKey: [AI_PREFERENCES_QUERY_KEY, coupleId],
+      queryFn: fetchAiPreferences,
+    });
+    const changes = planAiSettingChanges(prefs, action.changes);
+    if (changes.length === 0) {
+      finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
+      return;
+    }
+    finishReply(replyId, {
+      text: t('aiSettings'),
+      mood: 'curious',
+      cards: [
+        { kind: 'aiSettingsProposal', id: newAssistantId('card'), changes, status: 'pending' },
+      ],
+    });
+  };
+
+  const replyWithBudget = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'setBudget' }>
+  ) => {
+    const categories = await loadCategories();
+    const category = findCategoryByName(categories, action.category, action.categorySubGroup);
+    if (!category) {
+      finishReply(replyId, {
+        text: t('categoryNotFound', { name: action.category }),
+        mood: 'curious',
+      });
+      return;
+    }
+    const year = dayjs().year();
+    const items = await loadPlanItems(year);
+    const card: BudgetProposalCardData = {
+      kind: 'budgetProposal',
+      id: newAssistantId('card'),
+      categoryId: category.id,
+      categoryName: category.name,
+      icon: category.icon,
+      color: category.color,
+      year,
+      amount: action.amount,
+      previousMonthly: currentMonthlyBudget(items, category.id),
+      progress: category.group === 'expense' ? budgetProgress(categories, items) : undefined,
+      status: 'pending',
+    };
+    finishReply(replyId, { text: t('budget'), mood: 'curious', cards: [card] });
+  };
+
+  /** 예산을 하나씩 정하는 흐름의 다음 질문(또는 끝 인사). */
+  const budgetQuestion = (
+    categories: CashbookCategory[],
+    items: AnnualPlanItem[],
+    afterCategoryId: string | null,
+    messageKey: 'budgetAsk' | 'budgetNext'
+  ): ReplyPatch => {
+    if (budgetTargets(categories).length === 0) {
+      return { text: t('budgetNoCategories'), mood: 'curious' };
+    }
+    // 방금 다룬 카테고리 다음부터 찾고, 끝까지 없으면 앞에서 건너뛴 것으로 돌아간다
+    const next =
+      nextBudgetCategory(categories, items, afterCategoryId) ??
+      nextBudgetCategory(
+        categories.filter((c) => c.id !== afterCategoryId),
+        items
+      );
+    return next
+      ? { text: t(messageKey, { category: next.name }), mood: 'curious' }
+      : { text: t('budgetAllDone'), mood: 'congrats' };
+  };
+
+  const replyWithNextBudget = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'nextBudget' }>
+  ) => {
+    const categories = await loadCategories();
+    const items = await loadPlanItems(dayjs().year());
+    const skipped = action.skipCategory
+      ? findCategoryByName(budgetTargets(categories), action.skipCategory)
+      : null;
+    finishReply(replyId, budgetQuestion(categories, items, skipped?.id ?? null, 'budgetAsk'));
+  };
+
+  /** 서버가 보낸 동작을 검증해 답(카드)으로 만든다. 검증에 걸리면 아무것도 실행하지 않는다. */
+  const applyAction = async (replyId: string, raw: unknown) => {
+    const parsed = assistantActionSchema.safeParse(raw);
+    if (!parsed.success) {
+      failReply(replyId);
+      return;
+    }
+    const action = parsed.data;
+    switch (action.type) {
+      case 'navigate':
+        finishReply(replyId, {
+          text: t('navigate'),
+          mood: 'ok',
+          cards: [
+            { kind: 'navigation', id: newAssistantId('card'), destination: action.destination },
+          ],
+        });
+        // 답을 기다리는 사이 다른 페이지로 갔으면 끌고 가지 않는다(카드는 대화에 남는다)
+        if (window.location.pathname === CASHBOOK_ROUTES.assistant) {
+          router.push(hrefForDestination(action.destination));
+        }
+        return;
+      case 'entries':
+        return replyWithEntries(replyId, action);
+      case 'addCategory':
+        return replyWithCategoryAdd(replyId, action);
+      case 'updateCategory':
+        return replyWithCategoryUpdate(replyId, action);
+      case 'updateAiSettings':
+        return replyWithAiSettings(replyId, action);
+      case 'setBudget':
+        return replyWithBudget(replyId, action);
+      case 'nextBudget':
+        return replyWithNextBudget(replyId, action);
+      case 'showAttachGuide':
+        finishReply(replyId, attachGuideReply());
+        return;
+    }
+  };
+
+  // ── 한 턴 ──
+
+  const runTurn = async (replyId: string, request: TurnRequest) => {
+    let text = '';
+    let action: { raw: unknown } | null = null;
+    let refused = false;
+    let failed = false;
+
+    try {
+      const [categories, categoryHints] = await Promise.all([
+        loadCategories(),
+        resolveCategoryHints(),
+      ]);
+      await streamAssistantTurn(
+        {
+          ...request,
+          categories: toAssistantCategories(categories),
+          categoryHints,
+          // 기기 로컬 날짜. 서버(UTC)의 오늘은 한국 시간 0~9시에 하루 늦다
+          today: dayjs().format('YYYY-MM-DD'),
+        },
+        (event) => {
+          if (event.type === 'text') {
+            text += event.delta;
+            patchReply(replyId, { text, state: 'streaming', mood: 'ok' });
+          } else if (event.type === 'action') {
+            action = { raw: event.action };
+          } else if (event.type === 'refusal') {
+            refused = true;
+          } else if (event.type === 'error') {
+            failed = true;
+          }
+        }
+      );
+    } catch (error) {
+      rememberFailedRequest(replyId, request);
+      const rateLimited = error instanceof Error && error.message === AI_RATE_LIMITED;
+      failReply(replyId, rateLimited ? 'rateLimited' : 'failed');
+      return;
+    }
+
+    if (failed) {
+      rememberFailedRequest(replyId, request);
+      failReply(replyId);
+      return;
+    }
+    if (refused) {
+      failedRequests.delete(replyId);
+      finishReply(replyId, { text: t('refusal'), tone: 'refusal', mood: 'sorry', cards: [] });
+      return;
+    }
+    // 콜백에서 대입한 값이라 타입 좁히기가 따라오지 못한다
+    const received = action as { raw: unknown } | null;
+    if (received) {
+      try {
+        await applyAction(replyId, received.raw);
+        failedRequests.delete(replyId);
+      } catch (error) {
+        console.error('[assistant] action handling failed:', error);
+        rememberFailedRequest(replyId, request);
+        failReply(replyId);
+      }
+      return;
+    }
+    if (text.trim()) {
+      failedRequests.delete(replyId);
+      finishReply(replyId, { text, mood: /[?？]\s*$/.test(text) ? 'curious' : 'ok' });
+      return;
+    }
+    rememberFailedRequest(replyId, request);
+    failReply(replyId);
+  };
+
+  /** 메시지를 보낸다. 말랑이가 답하는 중이면 보내지 않는다. */
+  const send = async (text: string, attachments?: OutgoingAttachments) => {
+    if (!uid || !coupleId) return;
+    const message = text.trim();
+    const hasFiles =
+      !!attachments && (attachments.images.length > 0 || attachments.pdfs.length > 0);
+    if (!message && !hasFiles) return;
+
+    const current = selectMessages(store.get(assistantStateAtom), uid);
+    if (current.some((m) => m.role === 'assistant' && m.state !== 'done')) return;
+
+    const replyId = newAssistantId('reply');
+    const request: TurnRequest = {
+      message,
+      history: toAssistantHistory(current),
+      ...(hasFiles ? { images: attachments.images, pdfs: attachments.pdfs } : {}),
+    };
+    write((prev) =>
+      appendMessages(prev, uid, [
+        {
+          id: newAssistantId('user'),
+          role: 'user',
+          text: message,
+          attachments: attachments?.records ?? [],
+        },
+        {
+          id: replyId,
+          role: 'assistant',
+          text: '',
+          state: 'thinking',
+          mood: 'thinking',
+          tone: 'default',
+          cards: [],
+        },
+      ])
+    );
+    await runTurn(replyId, request);
+  };
+
+  /**
+   * 내역 올리는 방법을 바로 보여 준다(첫 화면의 링크, 올리기 안내의 버튼).
+   * 모델을 부르지 않는다 — 한도를 쓰지 않고, 한도를 다 쓴 날에도 볼 수 있다.
+   * `question`은 대화에 남길 사용자 말이다.
+   */
+  const showAttachGuide = (question: string) => {
+    if (!uid || responding) return;
+    write((prev) =>
+      appendMessages(prev, uid, [
+        { id: newAssistantId('user'), role: 'user', text: question, attachments: [] },
+        {
+          id: newAssistantId('reply'),
+          role: 'assistant',
+          state: 'done',
+          tone: 'default',
+          cards: [],
+          ...attachGuideReply(),
+        },
+      ])
+    );
+  };
+
+  /** 실패한 답을 같은 요청으로 다시 받는다. */
+  const retry = async (replyId: string) => {
+    const request = failedRequests.get(replyId);
+    if (!uid || !coupleId || !request || responding) return;
+    patchReply(replyId, {
+      text: '',
+      state: 'thinking',
+      mood: 'thinking',
+      cards: [],
+      notice: undefined,
+    });
+    await runTurn(replyId, request);
+  };
+
+  // ── 카드 버튼 ──
+
+  const confirmEntries = async (messageId: string, card: EntryProposalCardData) => {
+    const selected = card.entries.filter((e) => e.selected);
+    if (selected.length === 0) return;
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      const ids = await addEntryDrafts(coupleId!, uid!, selected.map(toEntryDraft));
+      trackEvent('entries_added', { source: 'assistant', count: ids.length });
+      invalidateEntries();
+      patchCard(messageId, card.id, (c) =>
+        c.kind === 'entryProposal' ? { ...c, status: 'done', savedCount: ids.length } : c
+      );
+    } catch (error) {
+      console.error('[assistant] saving entries failed:', error);
+      setProposalStatus(messageId, card.id, 'failed');
+    }
+  };
+
+  const confirmCategory = async (messageId: string, card: CategoryProposalCardData) => {
+    const fail = (errorCode?: CategoryProposalCardData['errorCode']) =>
+      patchCard(messageId, card.id, (c) =>
+        c.kind === 'categoryProposal' ? { ...c, status: 'failed', errorCode } : c
+      );
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      const categories = await loadCategories(true);
+      if (card.mode === 'add') {
+        const built = buildNewCategory(categories, categoryDraftSchema.parse(card.draft));
+        if (!built.ok) {
+          fail(built.error);
+          return;
+        }
+        await addCategory(coupleId!, built.data);
+      } else {
+        const current = categories.find((c) => c.id === card.categoryId);
+        if (!current || !card.update) {
+          fail('CATEGORY_NOT_FOUND');
+          return;
+        }
+        if (
+          card.update.name !== undefined &&
+          findCategoryNameConflict(categories, { ...current, name: card.update.name }, current.id)
+        ) {
+          fail('DUPLICATE_NAME');
+          return;
+        }
+        await updateCategory(coupleId!, current.id, card.update);
+      }
+      await qc.invalidateQueries({ queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId] });
+      setProposalStatus(messageId, card.id, 'done');
+    } catch (error) {
+      // 규칙 위반(같은 이름 등)은 사유를 보여 주고, 그 밖의 오류는 다시 시도할 수 있게만 한다
+      fail(error instanceof CashbookCategoryError ? error.code : undefined);
+    }
+  };
+
+  const confirmAiSettings = async (
+    messageId: string,
+    card: Extract<AssistantCard, { kind: 'aiSettingsProposal' }>
+  ) => {
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      // 확인을 누르는 사이 설정이 바뀌었을 수 있어 지금 값에 적용한다
+      const prefs = await fetchAiPreferences();
+      const saved = await saveAiPreferences(applyAiSettingChanges(prefs, card.changes));
+      qc.setQueryData([AI_PREFERENCES_QUERY_KEY, coupleId], saved);
+      setProposalStatus(messageId, card.id, 'done');
+    } catch (error) {
+      console.error('[assistant] saving AI settings failed:', error);
+      setProposalStatus(messageId, card.id, 'failed');
+    }
+  };
+
+  const confirmBudget = async (messageId: string, card: BudgetProposalCardData) => {
+    setProposalStatus(messageId, card.id, 'running');
+    let categories: CashbookCategory[];
+    let category: CashbookCategory | undefined;
+    try {
+      categories = await loadCategories(true);
+      category = categories.find((c) => c.id === card.categoryId);
+      if (!category) {
+        setProposalStatus(messageId, card.id, 'failed');
+        return;
+      }
+      await setCategoryBudget(coupleId!, {
+        year: card.year,
+        createdBy: uid!,
+        category,
+        amount: card.amount,
+      });
+      qc.invalidateQueries({ queryKey: [ANNUAL_PLAN_QUERY_KEY, coupleId] });
+      qc.invalidateQueries({ queryKey: [ANNUAL_PLAN_ITEMS_QUERY_KEY, coupleId] });
+      qc.invalidateQueries({ queryKey: [MONTHLY_BUDGET_QUERY_KEY, coupleId] });
+      setProposalStatus(messageId, card.id, 'done');
+    } catch (error) {
+      console.error('[assistant] saving budget failed:', error);
+      setProposalStatus(messageId, card.id, 'failed');
+      return;
+    }
+
+    // 예산은 하나씩 이어서 정한다: 정하고 나면 다음 카테고리를 묻는다
+    if (category.group !== 'expense') return;
+    try {
+      const items = await loadPlanItems(card.year);
+      appendReply(budgetQuestion(categories, items, category.id, 'budgetNext'));
+    } catch (error) {
+      console.error('[assistant] next budget question failed:', error);
+    }
+  };
+
+  const undoSavedEntries = async (messageId: string, card: SavedEntriesCardData) => {
+    const setStatus = (status: SavedEntriesCardData['status']) =>
+      patchCard(messageId, card.id, (c) => (c.kind === 'savedEntries' ? { ...c, status } : c));
+    setStatus('undoing');
+    try {
+      await Promise.all(card.entries.map((entry) => deleteEntry(coupleId!, entry.id)));
+      setStatus('undone');
+    } catch (error) {
+      console.error('[assistant] undo failed:', error);
+      setStatus('saved');
+      toast.error(tToast('deleteFailed'));
+    }
+    invalidateEntries();
+  };
+
+  /** 카드의 버튼·스위치. 내역 수정(`editEntry`)은 폼을 여는 쪽이 `applyEntryEdit`으로 넘긴다. */
+  const handleCardAction = async (
+    messageId: string,
+    cardId: string,
+    action: AssistantCardAction
+  ) => {
+    if (!uid || !coupleId) return;
+    const card = findCard(store.get(assistantStateAtom), uid, messageId, cardId);
+    if (!card) return;
+
+    if (card.kind === 'navigation') {
+      if (action.type === 'go') router.push(hrefForDestination(card.destination));
+      return;
+    }
+    if (card.kind === 'savedEntries') {
+      if (action.type === 'undo' && card.status === 'saved') {
+        await undoSavedEntries(messageId, card);
+      }
+      return;
+    }
+
+    // 확인 카드: 대기 중이거나 실패한(다시 시도) 카드만 움직인다
+    const actionable = card.status === 'pending' || card.status === 'failed';
+    if (!actionable) return;
+
+    if (action.type === 'cancel') {
+      setProposalStatus(messageId, cardId, 'dismissed');
+      return;
+    }
+    if (action.type === 'toggleEntry' && card.kind === 'entryProposal') {
+      patchCard(messageId, cardId, (c) =>
+        c.kind === 'entryProposal'
+          ? {
+              ...c,
+              entries: c.entries.map((entry, index) =>
+                index === action.index ? { ...entry, selected: action.selected } : entry
+              ),
+            }
+          : c
+      );
+      return;
+    }
+    if (action.type !== 'confirm') return;
+
+    switch (card.kind) {
+      case 'entryProposal':
+        return confirmEntries(messageId, card);
+      case 'categoryProposal':
+        return confirmCategory(messageId, card);
+      case 'aiSettingsProposal':
+        return confirmAiSettings(messageId, card);
+      case 'budgetProposal':
+        return confirmBudget(messageId, card);
+    }
+  };
+
+  /**
+   * 수정 폼에서 고친 내역을 카드에 반영한다.
+   * 저장 카드면 저장된 내역도 함께 고치고, 확인 카드면 카드의 값만 바꾼다(아직 저장 전).
+   */
+  const applyEntryEdit = async (
+    messageId: string,
+    cardId: string,
+    index: number,
+    data: NewCashbookEntry
+  ) => {
+    if (!uid || !coupleId) return;
+    const card = findCard(store.get(assistantStateAtom), uid, messageId, cardId);
+    const edited = {
+      type: data.type,
+      amount: data.amount,
+      category: data.category,
+      description: data.description,
+      date: dayjs(data.date.toDate()).format('YYYY-MM-DD'),
+    };
+
+    if (card?.kind === 'entryProposal') {
+      patchCard(messageId, cardId, (c) =>
+        c.kind === 'entryProposal'
+          ? {
+              ...c,
+              entries: c.entries.map((entry, i) =>
+                // 사람이 직접 고쳤으니 중복·송금 표시를 떼고 포함한다.
+                // 카테고리를 바꿨으면 AI 출처 표시도 뗀다(사용자가 정한 내역이 된다).
+                i === index
+                  ? {
+                      ...edited,
+                      confidence: 1,
+                      duplicate: null,
+                      selected: true,
+                      ...(edited.category === entry.category && entry.categorySource
+                        ? { categorySource: entry.categorySource }
+                        : {}),
+                    }
+                  : entry
+              ),
+            }
+          : c
+      );
+      return;
+    }
+
+    if (card?.kind === 'savedEntries' && card.status === 'saved') {
+      const target = card.entries[index];
+      if (!target) return;
+      try {
+        await updateEntry(
+          coupleId,
+          target.id,
+          {
+            type: data.type,
+            amount: data.amount,
+            category: data.category,
+            description: data.description,
+            date: data.date,
+          },
+          // 카테고리를 바꿨으면 AI 출처 표시를 지워 사용자가 정한 내역으로 만든다
+          { clearCategorySource: data.category !== target.category }
+        );
+        patchCard(messageId, cardId, (c) =>
+          c.kind === 'savedEntries'
+            ? {
+                ...c,
+                entries: c.entries.map((entry, i) =>
+                  i === index ? { ...edited, id: entry.id } : entry
+                ),
+              }
+            : c
+        );
+        invalidateEntries();
+      } catch (error) {
+        console.error('[assistant] editing entry failed:', error);
+        toast.error(tToast('updateFailed'));
+      }
+    }
+  };
+
+  return {
+    messages,
+    responding,
+    send,
+    retry,
+    showAttachGuide,
+    handleCardAction,
+    applyEntryEdit,
+  };
+}

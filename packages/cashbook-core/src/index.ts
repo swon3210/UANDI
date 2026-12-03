@@ -1,7 +1,9 @@
 // Types
 export type {
   CashbookEntry,
+  NewCashbookEntry,
   CashbookEntryType,
+  EntryCategorySource,
   CashbookCategory,
   CategoryGroup,
   CategorySubGroup,
@@ -32,7 +34,9 @@ export {
   updateCategory,
   deleteCategory,
   initDefaultCategories,
+  CashbookCategoryError,
 } from './services/cashbook-categories';
+export type { CashbookCategoryErrorCode } from './services/cashbook-categories';
 export {
   getPredictionsInRange,
   getActivePredictions,
@@ -55,6 +59,7 @@ export {
 } from './constants/category-colors';
 export {
   DEFAULT_CATEGORIES,
+  getDefaultCategories,
   SUB_GROUP_LABELS,
   SUB_GROUP_SHORT_LABELS,
   GROUP_LABELS,
@@ -66,6 +71,23 @@ export {
 
 // Utils
 export { formatCurrency, formatAmount, toWonAmount } from './utils/currency';
+export {
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  isCurrencyCode,
+  currencyExponent,
+  currencySymbol,
+  currencyName,
+  roundMinor,
+  toMinorUnits,
+  fromMinorUnits,
+  formatMoney,
+  formatSignedMoney,
+  formatMoneyCompact,
+  type CurrencyCode,
+  type MoneyLocale,
+  type MoneyFormatOptions,
+} from './utils/money';
 export {
   hasInvalidRecurrence,
   planInvalidRecurrenceCleanup,

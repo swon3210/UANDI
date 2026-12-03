@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Suspense, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -13,9 +13,14 @@ import { Button, Header, Sheet } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useAddEntries } from '@/hooks/useCashbook';
-import { DEFAULT_CATEGORIES, COLOR_PRESETS } from '@/constants/default-categories';
+import { getDefaultCategories, COLOR_PRESETS } from '@/constants/default-categories';
 import { addCategory, initDefaultCategories } from '@/services/cashbook-categories';
-import { parseEntriesWithSuggestions, type SuggestedCategory } from '@/services/ai';
+import {
+  parseEntriesWithSuggestions,
+  toParseCategories,
+  type ParsedEntry,
+  type SuggestedCategory,
+} from '@/services/ai';
 import { normalizeCategoryName } from '@/lib/ai/parse-entries-core';
 import { MascotLoader } from '@/components/MascotLoader';
 import { BackButton } from '@/components/shell/BackButton';
@@ -32,18 +37,12 @@ import type {
   SuggestedCategoryDraft,
   UsedCategoryCount,
 } from '@/components/cashbook/import-types';
-import type { CashbookCategory, CashbookEntryType } from '@/types';
+import type { CashbookCategory } from '@/types';
+import { CASHBOOK_ROUTES, buildDashboardHref } from '@/lib/cashbook-routes';
 
 type ImportStep = 'upload' | 'categories' | 'entries';
 
-type ParsedRow = {
-  type: CashbookEntryType;
-  amount: number;
-  category: string;
-  description: string;
-  date: string;
-  confidence: number;
-};
+type ParsedRow = ParsedEntry;
 
 /** 제안을 뺐을 때 내역이 가는 곳. 기본 목록에 없으므로 필요할 때 만든다. */
 const FALLBACK_CATEGORY = {
@@ -52,7 +51,7 @@ const FALLBACK_CATEGORY = {
   icon: 'tag',
 };
 
-const DASHBOARD = '/inner/cashbook';
+const DASHBOARD = CASHBOOK_ROUTES.dashboard;
 
 /** 저장한 내역이 가장 많은 달의 대시보드 경로. 이번 달이면 쿼리 없이. */
 function dashboardPathForEntries(entries: ConfirmedEntry[]): string {
@@ -66,11 +65,13 @@ function dashboardPathForEntries(entries: ConfirmedEntry[]): string {
     if (best === null || count > (counts.get(best) ?? 0)) best = key;
   }
   if (!best || best === dayjs().format('YYYY-MM')) return DASHBOARD;
-  return `${DASHBOARD}?at=${best}-01`;
+  return buildDashboardHref({ at: `${best}-01` });
 }
 
 function ImportPageContent() {
   const t = useTranslations('cashbook.import');
+  // 새 커플 기본 카테고리와 같은 언어판(가져오기 후보·이름 중복 검사)
+  const defaultCategories = getDefaultCategories(useLocale() === 'en' ? 'en' : 'ko');
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromOnboarding = searchParams.get('onboarding') === '1';
@@ -89,16 +90,14 @@ function ImportPageContent() {
   const [usedCategories, setUsedCategories] = useState<UsedCategoryCount[]>([]);
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [isSaving, setIsSaving] = useState(false);
-  // AiParseInput의 parseFn은 entries 배열만 돌려주므로 제안은 ref로 받아 둔다
+  // AiParseInput의 onParsed는 entries만 넘겨주므로 제안은 ref로 받아 둔다
   const suggestionsRef = useRef<SuggestedCategory[]>([]);
 
   if (!coupleId || categoriesPending) return <MascotLoader fullScreen />;
 
   const existing = categories ?? [];
-  // 파싱 후보 = 기본 카테고리 + 이미 있는 커플 카테고리 (이름 기준 합집합)
-  const candidateNames = Array.from(
-    new Set([...DEFAULT_CATEGORIES.map((c) => c.name), ...existing.map((c) => c.name)])
-  );
+  // 파싱 후보 = 기본 카테고리 + 이미 있는 커플 카테고리. 같은 이름은 서버가 하나로 합친다.
+  const parseCandidates = toParseCategories([...defaultCategories, ...existing]);
   const stepNumber = step === 'upload' ? 1 : step === 'categories' ? 2 : 3;
 
   const goDashboard = () => router.replace(DASHBOARD);
@@ -136,8 +135,7 @@ function ImportPageContent() {
   const validateDrafts = (): boolean => {
     const next: Record<number, string> = {};
     const taken = new Set(existing.map((c) => normalizeCategoryName(c.name)));
-    for (const name of DEFAULT_CATEGORIES.map((c) => c.name))
-      taken.add(normalizeCategoryName(name));
+    for (const name of defaultCategories.map((c) => c.name)) taken.add(normalizeCategoryName(name));
     const seen = new Set<string>();
     drafts.forEach((d, i) => {
       if (!d.included) return;
@@ -283,28 +281,17 @@ function ImportPageContent() {
             </div>
             <ImportSourcePicker value={source} onChange={setSource} />
             <AiParseInput
-              categories={candidateNames}
-              parseFn={async (text, names, images, pdfs) => {
-                const result = await parseEntriesWithSuggestions(text, names, images, {
+              categories={parseCandidates}
+              parseFn={async (text, parseCategories, images, pdfs) => {
+                const result = await parseEntriesWithSuggestions(text, parseCategories, images, {
                   imageKind: source,
                   pdfs,
                   allowNewCategories: true,
                 });
                 suggestionsRef.current = result.suggestedCategories;
-                return result.entries;
+                return result;
               }}
-              onParsed={(results) =>
-                handleParsed(
-                  results.map((r) => ({
-                    type: r.type as CashbookEntryType,
-                    amount: r.amount,
-                    category: r.category,
-                    description: r.description,
-                    date: r.date,
-                    confidence: r.confidence,
-                  }))
-                )
-              }
+              onParsed={handleParsed}
             />
             <p className="text-xs leading-relaxed text-muted-foreground">{t('uploadHint')}</p>
           </div>
@@ -316,7 +303,7 @@ function ImportPageContent() {
                 {t('categoriesDescription', {
                   entries: rows.length,
                   categories: usedCategories.length + drafts.length,
-                  defaults: DEFAULT_CATEGORIES.length,
+                  defaults: defaultCategories.length,
                 })}
               </p>
             </div>

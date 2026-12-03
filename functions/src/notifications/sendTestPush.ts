@@ -2,6 +2,7 @@ import * as admin from 'firebase-admin';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v2';
 import { loadUserTokenDocs, sendAndPrune } from './fcmTokens';
+import { APP_NAME, loadUserLocale } from './push-i18n';
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -32,12 +33,13 @@ export const sendTestPush = onCall(
       );
     }
 
+    const locale = await loadUserLocale(admin.firestore(), uid);
     // 발송 후 무효 토큰은 자동 정리된다(sendAndPrune).
     const result = (await sendAndPrune(admin.messaging(), tokenDocs, {
-      notification: {
-        title: '말랑 가계부 테스트 알림',
-        body: '푸시가 정상적으로 도착했어요 🎉',
-      },
+      notification:
+        locale === 'en'
+          ? { title: `${APP_NAME.en} test notification`, body: 'Push notifications are working 🎉' }
+          : { title: `${APP_NAME.ko} 테스트 알림`, body: '푸시가 정상적으로 도착했어요 🎉' },
       data: {
         click_action: '/inner/cashbook/history/weekly/notifications',
       },

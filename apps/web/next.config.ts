@@ -42,7 +42,9 @@ const csp = [
     ...devWs,
   ].join(' '),
   // Firebase Auth 가 세션 확인용으로 authDomain 의 /__/auth/iframe 을 띄운다(프리뷰는 firebaseapp.com).
-  "frame-src 'self' https://*.firebaseapp.com",
+  // 에뮬레이터는 localhost:<auth 포트>/emulator/auth/iframe 을 띄운다 — 막히면 Google 팝업 로그인이
+  // "No matching frame" 으로 실패한다(E2E 는 이메일 로그인이라 이 경로를 타지 않는다).
+  ['frame-src', "'self'", 'https://*.firebaseapp.com', ...devConnect].join(' '),
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

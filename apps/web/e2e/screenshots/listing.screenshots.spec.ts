@@ -46,6 +46,8 @@ type Screen = {
   waitFor?: string;
   settle?: number;
   prepare?: (page: Page) => Promise<void>;
+  /** 모든 디바이스를 찍은 뒤 한 번 실행 — 캡처하려고 만든 데이터 정리 등. */
+  cleanup?: (page: Page) => Promise<void>;
 };
 
 /** 지난달 1일(YYYY-MM-01). 데모 내역이 지난달에 몰려 있어 대시보드는 지난달을 찍는다. */
@@ -66,15 +68,20 @@ const SCREENS: Screen[] = [
     settle: 1500,
   },
   {
-    path: DASHBOARD,
+    // 파일 이름은 스토어 합성 스크립트(scripts/store-marketing-images.mjs)의 키라 그대로 둔다
+    path: '/inner/cashbook/assistant',
     file: '2-quick-add',
-    label: '빠른 추가(AI 입력)',
-    waitFor: '[data-testid="dashboard-header"]',
+    label: '말랑이 대화(말로 내역 추가)',
+    waitFor: '[data-testid="assistant-page"]',
     prepare: async (page) => {
-      await page.getByTestId('cashbook-fab').click();
-      await page.getByTestId('ai-parse-input').fill(QUICK_ADD_TEXT);
-      await page.getByTestId('ai-parse-submit').click();
-      await page.getByTestId('ai-bulk-preview-sheet').waitFor({ timeout: 20000 });
+      await page.getByTestId('assistant-input').fill(QUICK_ADD_TEXT);
+      await page.getByTestId('assistant-send').click();
+      await page.getByTestId('saved-entries-card').waitFor({ timeout: 20000 });
+    },
+    // 방금 저장한 내역이 뒤에 찍는 화면(현금흐름 등)에 섞이지 않게 되돌린다
+    cleanup: async (page) => {
+      await page.getByTestId('saved-entries-undo').click();
+      await page.getByTestId('saved-entries-undo').waitFor({ state: 'detached', timeout: 10000 });
     },
   },
   {
@@ -101,9 +108,9 @@ const SCREENS: Screen[] = [
   },
 ];
 
-// ── AI 파싱 응답(스크린샷 전용) ──
+// ── AI 응답(스크린샷 전용) ──
 // 에뮬레이터 목업은 입력과 무관한 예시를 돌려 같은 내역이 반복돼 보인다.
-// 캡처에서만 parse-entries 응답을 가로채 입력과 맞는 현실적인 결과를 돌려준다.
+// 캡처에서만 parse-entries·assistant 응답을 가로채 입력과 맞는 현실적인 결과를 돌려준다.
 const QUICK_ADD_TEXT = '점심 김치찌개 9천원, 퇴근길 택시 1만5천원, 장보기 4만7천원';
 
 function isoDay(offsetDays: number): string {
@@ -161,6 +168,31 @@ async function fulfillParse(route: Route) {
   });
 }
 
+/** 말랑이 대화(`/api/ai/assistant`): QUICK_ADD_TEXT를 읽은 내역 세 건을 한 줄 JSON 스트림으로 돌려준다. */
+async function fulfillAssistant(route: Route) {
+  const events = [
+    {
+      type: 'action',
+      action: {
+        type: 'entries',
+        entries: [
+          entry('expense', 9_000, '식비', '점심 김치찌개', isoDay(0)),
+          entry('expense', 15_000, '교통', '퇴근길 택시', isoDay(0)),
+          entry('expense', 47_000, '식비', '장보기', isoDay(0)),
+        ],
+        fileKind: null,
+        failedCount: 0,
+        totalCount: 0,
+      },
+    },
+    { type: 'done' },
+  ];
+  await route.fulfill({
+    contentType: 'application/x-ndjson',
+    body: events.map((e) => JSON.stringify(e)).join('\n') + '\n',
+  });
+}
+
 async function signIn(page: Page, email: string, password: string) {
   await page.waitForFunction(
     () => typeof (window as any).__signInWithEmailAndPassword === 'function',
@@ -196,6 +228,7 @@ test('스토어 등록정보 스크린샷 캡처', async ({ page, context }) => 
     mkdirSync(join(RAW_DIR, d.dir), { recursive: true });
   }
   await page.route('**/api/ai/parse-entries', fulfillParse);
+  await page.route('**/api/ai/assistant', fulfillAssistant);
 
   // 1) 데모 커플 + 데이터 시드
   await clearEmulatorData();
@@ -249,6 +282,7 @@ test('스토어 등록정보 스크린샷 캡처', async ({ page, context }) => 
       await page.screenshot({ path: out, animations: 'disabled' });
       console.log(`  ✓ ${d.name.padEnd(8)} → ${d.dir}/${s.file}.png`);
     }
+    if (s.cleanup) await s.cleanup(page).catch(() => {});
   }
 
   console.log(`\n완료. \`node scripts/store-marketing-images.mjs\` 로 합성하세요.\n`);

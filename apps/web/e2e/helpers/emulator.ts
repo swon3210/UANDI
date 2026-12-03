@@ -25,13 +25,66 @@ export async function createTestUser(email: string, password: string): Promise<s
   return localId;
 }
 
+/**
+ * 가입일·마지막 로그인 시각을 지정해 계정을 만든다(로그인은 할 수 없다 — 어드민 사용자 현황의 상태 분류 테스트용).
+ * 시각은 epoch ms. Auth 가져오기 API(batchCreate)는 메타데이터를 그대로 받는다.
+ */
+export async function createTestUserWithTimes(
+  email: string,
+  times: { createdAt: number; lastLoginAt: number }
+): Promise<string> {
+  const localId = `seeded-${email.replace(/[^a-z0-9]/gi, '-')}`;
+  const res = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchCreate`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        users: [
+          {
+            localId,
+            email,
+            createdAt: String(times.createdAt),
+            lastLoginAt: String(times.lastLoginAt),
+          },
+        ],
+      }),
+    }
+  );
+  const json = (await res.json()) as { error?: unknown[] };
+  if (!res.ok || json.error?.length) {
+    throw new Error(`createTestUserWithTimes(${email}) 실패: ${JSON.stringify(json)}`);
+  }
+  return localId;
+}
+
+/** 에뮬레이터가 받아 주는 가짜 Apple ID 토큰(JSON 문자열). 같은 sub 는 같은 계정이다 */
+export function fakeAppleIdToken(email: string, sub: string): string {
+  return JSON.stringify({ sub, email, email_verified: true });
+}
+
+/** Apple 로그인으로 가입한 계정(providerId: apple.com)을 만든다 — Apple 연결 끊기 테스트용 */
+export async function createAppleTestUser(email: string, sub: string): Promise<string> {
+  const postBody = `id_token=${encodeURIComponent(fakeAppleIdToken(email, sub))}&providerId=apple.com`;
+  const res = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=fake-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postBody, requestUri: 'http://localhost', returnSecureToken: true }),
+    }
+  );
+  const { localId } = (await res.json()) as { localId: string };
+  return localId;
+}
+
 export async function seedUserDocument(
   uid: string,
   email: string,
   coupleId: string | null = null,
-  options: { displayName?: string; photoURL?: string | null } = {}
+  options: { displayName?: string; photoURL?: string | null; locale?: 'ko' | 'en' } = {}
 ) {
-  const { displayName = 'Test User', photoURL = null } = options;
+  const { displayName = 'Test User', photoURL = null, locale } = options;
   await fetch(
     `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`,
     {
@@ -43,6 +96,7 @@ export async function seedUserDocument(
           email: { stringValue: email },
           displayName: { stringValue: displayName },
           photoURL: photoURL ? { stringValue: photoURL } : { nullValue: null },
+          ...(locale ? { locale: { stringValue: locale } } : {}),
           coupleId: coupleId ? { stringValue: coupleId } : { nullValue: null },
           createdAt: { timestampValue: new Date().toISOString() },
         },
@@ -508,6 +562,8 @@ export async function seedCashbookEntry(
     id?: string;
     /** 정기 발생 자동 기록 표식(docs/pages/inner/cashbook-recurring-auto-record.md) */
     autoRecord?: { categoryId: string; month: string };
+    /** AI 입력으로 추가됐고 카테고리를 바꾸지 않은 내역의 출처(docs/pages/05-ai-features.md) */
+    categorySource?: 'ai' | 'hint';
   }
 ): Promise<string> {
   const entryId =
@@ -525,6 +581,9 @@ export async function seedCashbookEntry(
     date: { timestampValue: date },
     createdAt: { timestampValue: new Date().toISOString() },
   };
+  if (options.categorySource) {
+    fields.categorySource = { stringValue: options.categorySource };
+  }
   if (options.autoRecord) {
     fields.autoRecord = {
       mapValue: {
@@ -1184,9 +1243,18 @@ export async function seedNotificationSettings(
     budgetWarningEnabled?: boolean;
     /** 공지 알림(어드민 공지 푸시) 수신 여부. 지정하지 않으면 필드를 만들지 않는다(기본 켜짐 취급) */
     announcementEnabled?: boolean;
+    /** 미입력 리마인더 수신 여부. 지정하지 않으면 필드를 만들지 않는다(기본 켜짐 취급) */
+    inactivityReminderEnabled?: boolean;
+    /** 주간 요약 수신 여부. 지정하지 않으면 필드를 만들지 않는다(기본 켜짐 취급) */
+    weeklySummaryEnabled?: boolean;
   }
 ): Promise<void> {
+  // recordReminder 는 화면에서 빠진 레거시 필드지만 기존 유저 문서 모양을 그대로 재현하려고 계속 심는다.
   const days = options.recordReminderDays ?? [1, 2, 3, 4, 5];
+  const optionalToggle = (key: string, enabled: boolean | undefined) =>
+    enabled === undefined
+      ? {}
+      : { [key]: { mapValue: { fields: { enabled: { booleanValue: enabled } } } } };
   const announcementField =
     options.announcementEnabled === undefined
       ? {}
@@ -1225,6 +1293,8 @@ export async function seedNotificationSettings(
             },
           },
           ...announcementField,
+          ...optionalToggle('inactivityReminder', options.inactivityReminderEnabled),
+          ...optionalToggle('weeklySummary', options.weeklySummaryEnabled),
           updatedAt: { timestampValue: new Date().toISOString() },
         },
       }),
@@ -1274,9 +1344,17 @@ export async function listCategories(
   }));
 }
 
-export async function listEntries(
-  coupleId: string
-): Promise<{ id: string; category: string; amount: number; type: string; description: string }[]> {
+export async function listEntries(coupleId: string): Promise<
+  {
+    id: string;
+    category: string;
+    amount: number;
+    type: string;
+    description: string;
+    /** 없으면 undefined(사용자가 정한 카테고리) */
+    categorySource?: string;
+  }[]
+> {
   const docs = await listCoupleSubcollection(coupleId, 'cashbookEntries');
   return docs.map((d) => ({
     id: String(d.id),
@@ -1284,6 +1362,7 @@ export async function listEntries(
     amount: Number(d.amount),
     type: String(d.type),
     description: String(d.description),
+    ...(d.categorySource === undefined ? {} : { categorySource: String(d.categorySource) }),
   }));
 }
 
@@ -1297,6 +1376,41 @@ export async function getUserCoupleId(uid: string): Promise<string | null> {
   const doc = (await res.json()) as RestDoc;
   const v = restValue(doc.fields?.coupleId);
   return typeof v === 'string' ? v : null;
+}
+
+/** couples/{coupleId}.currency 를 owner 권한으로 심는다 (docs/11-multi-currency.md) */
+export async function setCoupleCurrency(coupleId: string, currency: string): Promise<void> {
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}?updateMask.fieldPaths=currency`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: { currency: { stringValue: currency } } }),
+    }
+  );
+}
+
+/** couples/{coupleId}.currency 를 owner 권한으로 읽는다. 문서나 필드가 없으면 null. */
+export async function getCoupleCurrency(coupleId: string): Promise<string | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return null;
+  const doc = (await res.json()) as RestDoc;
+  const v = restValue(doc.fields?.currency);
+  return typeof v === 'string' ? v : null;
+}
+
+/** couples/{coupleId}/meta/aiUsage 의 오늘 사용 횟수(count). 문서가 없으면 0. */
+export async function getAiUsageCount(coupleId: string): Promise<number> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/aiUsage`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return 0;
+  const doc = (await res.json()) as RestDoc;
+  return Number(restValue(doc.fields?.count) ?? 0);
 }
 
 export async function listAnnualPlans(coupleId: string): Promise<{ id: string; year: number }[]> {
@@ -1660,4 +1774,62 @@ export async function getCoupleMemberUids(coupleId: string): Promise<string[]> {
   return (doc.fields?.memberUids?.arrayValue?.values ?? [])
     .map((v) => v.stringValue)
     .filter((v): v is string => typeof v === 'string');
+}
+
+/**
+ * AI 일일 사용량 문서를 심는다(한도 테스트용). date는 서버와 같은 UTC 날짜.
+ * bucket: 'ai' = meta/aiUsage(기존 AI 기능 + 사진·PDF를 읽는 대화 턴), 'chat' = meta/aiChatUsage(말랑이 대화 턴).
+ */
+export async function seedAiUsage(
+  coupleId: string,
+  count: number,
+  bucket: 'ai' | 'chat' = 'ai'
+): Promise<void> {
+  const docName = bucket === 'chat' ? 'aiChatUsage' : 'aiUsage';
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/${docName}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          date: { stringValue: new Date().toISOString().slice(0, 10) },
+          count: { integerValue: String(count) },
+        },
+      }),
+    }
+  );
+}
+
+type RestMap = { mapValue?: { fields?: Record<string, Record<string, unknown>> } };
+type RestArray = { arrayValue?: { values?: Record<string, unknown>[] } };
+
+/** couples/{coupleId}/meta/aiPreferences 의 거래 파싱 분류 규칙. 문서가 없으면 빈 배열. */
+export async function getAiCategoryRules(
+  coupleId: string
+): Promise<{ match: string; category: string }[]> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/aiPreferences`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return [];
+  const doc = (await res.json()) as RestDoc;
+  const parseEntries = doc.fields?.parseEntries as RestMap | undefined;
+  const rules = parseEntries?.mapValue?.fields?.categoryRules as RestArray | undefined;
+  return (rules?.arrayValue?.values ?? []).map((v) => {
+    const fields = (v as RestMap).mapValue?.fields ?? {};
+    return { match: String(restValue(fields.match)), category: String(restValue(fields.category)) };
+  });
+}
+
+/** 그 해 플랜의 예산 항목(카테고리별 연간 합계). 플랜이 없으면 빈 배열. */
+export async function listAnnualPlanItems(
+  coupleId: string,
+  year: number
+): Promise<{ categoryId: string; annualAmount: number }[]> {
+  const docs = await listCoupleSubcollection(coupleId, `annualPlans/plan-${year}/items`);
+  return docs.map((d) => ({
+    categoryId: String(d.categoryId),
+    annualAmount: Number(d.annualAmount),
+  }));
 }

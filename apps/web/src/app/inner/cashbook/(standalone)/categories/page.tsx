@@ -36,8 +36,10 @@ import { RECURRENCE_SUBGROUPS } from '@/constants/default-categories';
 import { CategoryList } from '@/components/cashbook/CategoryList';
 import { CategoryForm } from '@/components/cashbook/CategoryForm';
 import { buildRecurrencePayload } from '@/utils/recurrence-form';
+import { placeNewCategory } from '@/utils/cashbook-category-draft';
 import type { CashbookCategory, CategoryGroup } from '@/types';
 import { BackButton } from '@/components/shell/BackButton';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 const TAB_ORDER: CategoryGroup[] = ['income', 'expense'];
 
@@ -60,7 +62,6 @@ export default function CashbookCategoriesPage() {
   const deleteMutation = useDeleteCategory(coupleId);
 
   const [activeTab, setActiveTab] = useState<CategoryGroup>('income');
-  const groupCategories = filterCategoriesByGroup(categories, activeTab);
 
   const openForm = (props: {
     group: CategoryGroup;
@@ -97,24 +98,23 @@ export default function CashbookCategoriesPage() {
               return;
             }
 
-            const parent = props.parentCategory;
-            const siblingCount = parent
-              ? (categories ?? []).filter((c) => c.parentCategoryId === parent.id).length
-              : groupCategories.filter((c) => c.parentCategoryId === null).length;
-            const addSubGroup = (parent?.subGroup ?? data.subGroup) as CashbookCategory['subGroup'];
+            // 자리(구분·부모·정렬 순서)는 말랑이와 같은 규칙으로 정한다 — 자식은 부모의 구분을 따른다
+            const placed = placeNewCategory(categories ?? [], {
+              subGroup: data.subGroup as CashbookCategory['subGroup'],
+              parentCategoryId: props.parentCategory?.id ?? null,
+            });
+            if (!placed.ok) throw new Error(placed.error);
+            const { placement } = placed;
 
             await addMutation.mutateAsync({
-              group: props.group,
-              subGroup: addSubGroup,
+              ...placement,
               name: data.name,
               icon: data.icon,
               color: data.color,
               isDefault: false,
-              sortOrder: siblingCount,
-              parentCategoryId: parent?.id ?? null,
               description: data.description,
               examples: data.examples,
-              ...(RECURRENCE_SUBGROUPS.includes(addSubGroup)
+              ...(RECURRENCE_SUBGROUPS.includes(placement.subGroup)
                 ? { recurrence: buildRecurrencePayload(data.recurrence) }
                 : {}),
             });
@@ -216,7 +216,7 @@ export default function CashbookCategoriesPage() {
             className="h-8 w-8"
             data-testid="categories-orphans-link"
             aria-label={t('orphansLink')}
-            onClick={() => router.push('/inner/cashbook/categories/orphans')}
+            onClick={() => router.push(CASHBOOK_ROUTES.orphanCategories)}
           >
             <Inbox size={20} />
           </Button>

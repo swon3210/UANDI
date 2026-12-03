@@ -19,10 +19,12 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
+  MoneyInput,
 } from '@uandi/ui';
 import { AuthorAvatar } from './AuthorAvatar';
-import { formatCurrency } from '@/utils/currency';
+import { formatCurrency, formatCurrencyUnit } from '@/utils/currency';
 import type { CashflowMember } from '@/utils/cashflow';
+import { useCurrency } from '@/hooks/useCurrency';
 
 type SettingsMessages = {
   dateRequired: string;
@@ -68,6 +70,7 @@ export function CashflowSettingsForm({
   onClose,
 }: CashflowSettingsFormProps) {
   const t = useTranslations('cashbook.cashflow.settings');
+  const currency = useCurrency();
   const schema = buildSchema({
     dateRequired: t('dateRequired'),
     amountRequired: t('amountRequired'),
@@ -150,19 +153,23 @@ export function CashflowSettingsForm({
                           {m.displayName}
                         </span>
                         <div className="relative w-40">
-                          <Input
-                            type="number"
-                            inputMode="numeric"
+                          <MoneyInput
+                            currency={currency}
+                            allowNegative
                             placeholder="0"
                             className="pr-8 text-right text-base font-semibold"
                             data-testid={`cashflow-initial-cash-${i}`}
-                            {...field}
-                            value={field.value ?? ''}
-                            onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                            name={field.name}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            value={field.value}
+                            onValueChange={field.onChange}
                           />
-                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                            {t('won')}
-                          </span>
+                          {currency === 'KRW' ? (
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                              {formatCurrencyUnit()}
+                            </span>
+                          ) : null}
                         </div>
                       </div>
                     </FormControl>

@@ -9,7 +9,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '../../components/chart';
-import { formatCompactKrw, formatKrw } from '../../lib/krw-format';
+import { formatChartMoneyCompact, formatChartMoney } from '../../lib/money-format';
+import type { CurrencyCode } from '@uandi/cashbook-core/utils/money';
 
 export type DailyCumulativePoint = {
   day: number; // 1~31
@@ -20,6 +21,8 @@ export type DailyCumulativeChartProps = {
   data: DailyCumulativePoint[];
   /** 이번 달 지출 예산 = 가로 "천장"선. 0 이하이면 천장선을 그리지 않는다. */
   budgetCeiling: number;
+  /** 커플 가계부 통화. 금액은 이 통화의 최소 단위 정수 (기본 KRW) */
+  currency?: CurrencyCode;
   className?: string;
 };
 
@@ -29,6 +32,7 @@ const CUMULATIVE_COLOR = '#e8837a';
 export function DailyCumulativeChart({
   data,
   budgetCeiling,
+  currency,
   className,
 }: DailyCumulativeChartProps) {
   const t = useTranslations('ui.charts');
@@ -41,7 +45,7 @@ export function DailyCumulativeChart({
       }) satisfies ChartConfig,
     [t]
   );
-  const compact = (n: number) => formatCompactKrw(n, locale);
+  const compact = (n: number) => formatChartMoneyCompact(n, locale, currency);
 
   return (
     <ChartContainer
@@ -75,7 +79,10 @@ export function DailyCumulativeChart({
               formatter={(value) => (
                 <span className="font-mono tabular-nums">
                   {t('cumulativeValue', {
-                    amount: typeof value === 'number' ? formatKrw(value, locale) : String(value),
+                    amount:
+                      typeof value === 'number'
+                        ? formatChartMoney(value, locale, currency)
+                        : String(value),
                   })}
                 </span>
               )}

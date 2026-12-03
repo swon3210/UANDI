@@ -15,6 +15,13 @@ import {
   shouldFireOn,
   type RecurringSchedule,
 } from './recurrence-core';
+import {
+  APP_NAME,
+  coupleCurrency,
+  formatPushAmount,
+  loadUserLocale,
+  type PushLocale,
+} from './push-i18n';
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -29,15 +36,35 @@ type CategoryDoc = {
   recurrence?: RecurringSchedule | null;
 };
 
-function buildPushBody(category: CategoryDoc, schedule: RecurringSchedule): string {
-  const name = category.name ?? '정기 항목';
+function buildPushBody(
+  category: CategoryDoc,
+  schedule: RecurringSchedule,
+  currency: string,
+  locale: PushLocale
+): string {
   const isIncome = category.group === 'income';
   const leadDays = schedule.leadDays ?? 0;
   const amount = schedule.expectedAmount;
-  const amountStr =
-    amount != null && amount > 0 ? ` · 약 ${Math.round(amount).toLocaleString('ko-KR')}원` : '';
   const emoji = isIncome ? '💰' : '💸';
 
+  if (locale === 'en') {
+    const name = category.name ?? 'Recurring item';
+    const amountStr =
+      amount != null && amount > 0 ? ` · about ${formatPushAmount(amount, currency, locale)}` : '';
+    if (leadDays === 0) {
+      return isIncome
+        ? `${name} comes in today${amountStr} ${emoji}`
+        : `${name} is due today${amountStr} ${emoji}`;
+    }
+    const days = leadDays === 1 ? '1 day' : `${leadDays} days`;
+    return isIncome
+      ? `${name} is expected in ${days}${amountStr} ${emoji}`
+      : `${name} is due in ${days}${amountStr} ${emoji}`;
+  }
+
+  const name = category.name ?? '정기 항목';
+  const amountStr =
+    amount != null && amount > 0 ? ` · 약 ${formatPushAmount(amount, currency, locale)}` : '';
   if (leadDays === 0) {
     const phrase = isIncome ? '들어오는 날이에요' : '내는 날이에요';
     return `오늘은 ${name} ${phrase}${amountStr} ${emoji}`;
@@ -62,9 +89,20 @@ function buildQuickAddLink(category: CategoryDoc, schedule: RecurringSchedule): 
 }
 
 /** 자동 기록 완료 알림 본문(명세 「푸시 메시지」) */
-function buildAutoRecordBody(category: CategoryDoc, amount: number): string {
+function buildAutoRecordBody(
+  category: CategoryDoc,
+  amount: number,
+  currency: string,
+  locale: PushLocale
+): string {
+  const amountStr = formatPushAmount(amount, currency, locale);
+  if (locale === 'en') {
+    const name = category.name ?? 'Recurring item';
+    return category.group === 'income'
+      ? `Recorded ${name} ${amountStr} as received ✅`
+      : `Recorded ${name} ${amountStr} automatically ✅`;
+  }
   const name = category.name ?? '정기 항목';
-  const amountStr = `${Math.round(amount).toLocaleString('ko-KR')}원`;
   return category.group === 'income'
     ? `${name} ${amountStr}이 들어온 것으로 기록했어요 ✅`
     : `${name} ${amountStr}을 자동으로 기록했어요 ✅`;
@@ -96,15 +134,15 @@ function isAutoRecordTarget(schedule: RecurringSchedule): boolean {
 /** 커플 멤버 중 알림이 켜진 사람들의 FCM 토큰(기존 유저는 미지정=켜짐) */
 async function loadRecipientTokens(
   memberUids: string[]
-): Promise<{ uid: string; tokens: TokenDoc[] }[]> {
-  const out: { uid: string; tokens: TokenDoc[] }[] = [];
+): Promise<{ uid: string; tokens: TokenDoc[]; locale: PushLocale }[]> {
+  const out: { uid: string; tokens: TokenDoc[]; locale: PushLocale }[] = [];
   for (const uid of memberUids) {
     const settingsSnap = await db.doc(`users/${uid}/settings/notifications`).get();
     const settings = settingsSnap.data();
     if (settings?.recurringTransaction?.enabled === false) continue;
     const tokenDocs = await loadUserTokenDocs(db, uid);
     if (tokenDocs.length === 0) continue;
-    out.push({ uid, tokens: tokenDocs });
+    out.push({ uid, tokens: tokenDocs, locale: await loadUserLocale(db, uid) });
   }
   return out;
 }
@@ -282,6 +320,7 @@ export const recurringTransactionReminder = onSchedule(
       try {
         const coupleSnap = await db.doc(`couples/${coupleId}`).get();
         const memberUids: string[] = (coupleSnap.data()?.memberUids as string[] | undefined) ?? [];
+        const currency = coupleCurrency(coupleSnap.data());
         if (memberUids.length === 0) {
           logger.warn('recurringReminder: couple has no members', { coupleId });
           continue;
@@ -307,14 +346,14 @@ export const recurringTransactionReminder = onSchedule(
 
         // ── 5. 발송 ──
         const recipients = await loadRecipientTokens(memberUids);
-        for (const { uid, tokens } of recipients) {
+        for (const { uid, tokens, locale } of recipients) {
           for (const t of pending) {
             try {
               // 발송 후 무효 토큰은 자동 정리된다(sendAndPrune).
               const res = await sendAndPrune(messaging, tokens, {
                 notification: {
-                  title: '말랑 가계부',
-                  body: buildPushBody(t.category, t.schedule),
+                  title: APP_NAME[locale],
+                  body: buildPushBody(t.category, t.schedule, currency, locale),
                 },
                 data: {
                   click_action: buildQuickAddLink(t.category, t.schedule),
@@ -338,8 +377,8 @@ export const recurringTransactionReminder = onSchedule(
             try {
               const res = await sendAndPrune(messaging, tokens, {
                 notification: {
-                  title: '말랑 가계부',
-                  body: buildAutoRecordBody(p.category, p.amount),
+                  title: APP_NAME[locale],
+                  body: buildAutoRecordBody(p.category, p.amount, currency, locale),
                 },
                 data: {
                   click_action: `/inner/cashbook/history?entryId=${encodeURIComponent(p.entryId)}`,

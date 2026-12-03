@@ -1,0 +1,218 @@
+import { z } from 'zod';
+import { cashbookDestinationSchema } from '@/lib/cashbook-routes';
+import {
+  CATEGORY_ICON_KEYS,
+  MAX_ENTRIES,
+  MAX_PARSE_TEXT_LENGTH,
+  SOURCE_KINDS,
+} from '@/lib/ai/parse-entries-core';
+
+/**
+ * 말랑이 대화의 요청·응답 규약 (docs/pages/inner/cashbook-assistant.md 「대화 API」).
+ *
+ * 서버(`/api/ai/assistant`)는 모델이 고른 **동작**을 돌려주기만 하고, 실행은 브라우저가 한다.
+ * 브라우저는 받은 동작을 `assistantActionSchema`로 다시 검증한 뒤에만 쓴다 — 서버가 이미 걸렀더라도
+ * 이 검증을 통과하지 못한 동작은 버린다.
+ */
+
+/** 한 번에 보내는 메시지 길이 상한 (파싱 입력과 같다) */
+export const ASSISTANT_MESSAGE_MAX = MAX_PARSE_TEXT_LENGTH;
+/** 모델에 함께 보내는 지난 대화 수 */
+export const ASSISTANT_HISTORY_MAX = 12;
+
+/** 예산 한 건의 상한. `services/annual-plan.ts`의 BUDGET_AMOUNT_MAX와 같다. */
+export const ASSISTANT_BUDGET_MAX = 1_000_000_000;
+
+export const CATEGORY_SUB_GROUPS = [
+  'regular_income',
+  'irregular_income',
+  'fixed_expense',
+  'variable_common',
+  'variable_personal',
+] as const;
+
+// ── 요청 ──
+
+export type AssistantHistoryItem = { role: 'user' | 'assistant'; text: string };
+
+/** 모델이 카테고리를 이름으로 고를 수 있게 넘기는 목록 */
+export type AssistantCategory = {
+  name: string;
+  group: 'income' | 'expense';
+  subGroup: (typeof CATEGORY_SUB_GROUPS)[number];
+  /** 하위 카테고리면 부모 이름 */
+  parentName: string | null;
+  description?: string;
+  examples?: string[];
+};
+
+export type AssistantRequest = {
+  message: string;
+  history: AssistantHistoryItem[];
+  categories: AssistantCategory[];
+  /** 첨부 이미지(data URL) */
+  images?: string[];
+  /** 이용내역서 PDF — 페이지별 렌더링 이미지 */
+  pdfs?: { name: string; pages: string[] }[];
+  /** 과거 내역 기반 "설명 → 카테고리" 힌트 */
+  categoryHints?: { description: string; category: string }[];
+  /** 기기 로컬 날짜 (YYYY-MM-DD) */
+  today?: string;
+};
+
+// ── AI 설정 변경 ──
+
+/** 섹션별로 바꿀 수 있는 옵션과 값. enabled는 'true' / 'false' */
+export const AI_OPTION_VALUES = {
+  analyzeSpending: {
+    enabled: ['true', 'false'],
+    tone: ['friendly', 'concise', 'strict'],
+    focus: ['saving', 'investment', 'balanced'],
+    length: ['short', 'normal', 'detailed'],
+  },
+  cashflowPrediction: {
+    enabled: ['true', 'false'],
+    stance: ['conservative', 'standard', 'aggressive'],
+  },
+  parseEntries: {
+    enabled: ['true', 'false'],
+  },
+} as const satisfies Record<string, Record<string, readonly string[]>>;
+
+export type AiOptionSection = keyof typeof AI_OPTION_VALUES;
+
+export function isValidAiOption(section: string, field: string, value: string): boolean {
+  const fields = (AI_OPTION_VALUES as Record<string, Record<string, readonly string[]>>)[section];
+  return !!fields?.[field]?.includes(value);
+}
+
+const ruleText = (max: number) => z.string().trim().min(1).max(max);
+
+export const assistantAiSettingChangeSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.enum(['addCategoryRule', 'removeCategoryRule']),
+    match: ruleText(40),
+    category: ruleText(60),
+  }),
+  z.object({
+    kind: z.enum(['addTransferKeyword', 'removeTransferKeyword']),
+    keyword: ruleText(20),
+  }),
+  z.object({
+    kind: z.enum(['excludeCategory', 'includeCategory']),
+    category: ruleText(60),
+  }),
+  z
+    .object({
+      kind: z.literal('setOption'),
+      section: z.enum(['analyzeSpending', 'cashflowPrediction', 'parseEntries']),
+      field: z.enum(['enabled', 'tone', 'focus', 'length', 'stance']),
+      value: z.string(),
+    })
+    .refine((v) => isValidAiOption(v.section, v.field, v.value), {
+      message: 'unknown option value',
+    }),
+]);
+
+export type AssistantAiSettingChange = z.infer<typeof assistantAiSettingChangeSchema>;
+
+// ── 동작 ──
+
+const categoryName = z.string().trim().min(1).max(60);
+const subGroupEnum = z.enum(CATEGORY_SUB_GROUPS);
+const iconEnum = z.enum(CATEGORY_ICON_KEYS);
+
+const actionEntrySchema = z.object({
+  type: z.enum(['income', 'expense']),
+  amount: z.number().int().positive(),
+  category: categoryName,
+  description: z.string().max(200),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  confidence: z.number().min(0).max(1),
+  isTransfer: z.boolean().optional(),
+  isCardPayment: z.boolean().optional(),
+  sourceIndex: z.number().int().min(0).optional(),
+  // 카테고리 출처(서버가 붙인다). 그대로 저장하면 내역에 남아 다음 힌트에서 'ai' 분류를 뺀다.
+  categorySource: z.enum(['ai', 'hint']).optional(),
+});
+
+export type AssistantActionEntry = z.infer<typeof actionEntrySchema>;
+
+/**
+ * 모델이 고른 동작. 브라우저는 이 스키마를 통과한 것만 실행(또는 확인 카드로 표시)한다.
+ * 이동 대상은 `cashbookDestinationSchema`라 가계부 밖 주소는 들어올 수 없다.
+ */
+export const assistantActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('navigate'), destination: cashbookDestinationSchema }),
+  z.object({
+    type: z.literal('entries'),
+    entries: z.array(actionEntrySchema).max(MAX_ENTRIES),
+    /** 파일에서 읽었으면 그 종류, 직접 쓴 내역이면 null */
+    fileKind: z.enum(SOURCE_KINDS).nullable(),
+    failedCount: z.number().int().min(0),
+    totalCount: z.number().int().min(0),
+  }),
+  z.object({
+    type: z.literal('addCategory'),
+    name: categoryName,
+    subGroup: subGroupEnum,
+    parentName: categoryName.nullable(),
+    icon: iconEnum.nullable(),
+    description: z.string().trim().max(140),
+    examples: z.array(z.string().trim().min(1).max(20)).max(8),
+  }),
+  z
+    .object({
+      type: z.literal('updateCategory'),
+      /** 수정할 카테고리의 지금 이름 */
+      target: categoryName,
+      /** 같은 이름이 여러 구분에 있을 때의 구분 */
+      targetSubGroup: subGroupEnum.nullable(),
+      name: categoryName.nullable(),
+      description: z.string().trim().max(140).nullable(),
+      icon: iconEnum.nullable(),
+      examples: z.array(z.string().trim().min(1).max(20)).max(8).nullable(),
+    })
+    .refine(
+      (v) => v.name !== null || v.description !== null || v.icon !== null || v.examples !== null,
+      { message: 'nothing to update' }
+    ),
+  z.object({
+    type: z.literal('updateAiSettings'),
+    changes: z.array(assistantAiSettingChangeSchema).min(1).max(10),
+  }),
+  z.object({
+    type: z.literal('setBudget'),
+    category: categoryName,
+    categorySubGroup: subGroupEnum.nullable(),
+    amount: z.object({
+      kind: z.enum(['monthly', 'annual']),
+      /** 커플 통화의 최소 단위 정수 */
+      value: z.number().int().min(0).max(ASSISTANT_BUDGET_MAX),
+    }),
+  }),
+  z.object({
+    type: z.literal('nextBudget'),
+    /** 방금 물어본 카테고리를 건너뛸 때 그 이름 */
+    skipCategory: categoryName.nullable(),
+  }),
+  /** 카드·계좌 내역을 올리는 방법 안내. 내용은 앱이 정한다(인자 없음) */
+  z.object({ type: z.literal('showAttachGuide') }),
+]);
+
+export type AssistantAction = z.infer<typeof assistantActionSchema>;
+
+// ── 응답 스트림 (한 줄에 JSON 하나) ──
+
+export type AssistantStreamEvent =
+  /** 말랑이의 말(이어 붙인다) */
+  | { type: 'text'; delta: string }
+  /** 모델이 고른 동작. 브라우저가 `assistantActionSchema`로 검증한다 */
+  | { type: 'action'; action: unknown }
+  /** 요청 검사에 걸려 처리하지 않았다 */
+  | { type: 'refusal' }
+  /** 처리 중 오류 */
+  | { type: 'error' }
+  | { type: 'done' };
+
+export const ASSISTANT_STREAM_CONTENT_TYPE = 'application/x-ndjson';

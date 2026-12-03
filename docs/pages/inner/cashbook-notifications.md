@@ -98,6 +98,7 @@
 - 경로: `/inner/cashbook/history/weekly/notifications`
 - `budgetWarning.enabled = false`이면 토스트와 배너 모두 표시하지 않음
 - 푸시 알림도 발송하지 않음
+- 맨 위 「기록 알림」: 미입력 리마인더·주간 요약 토글(`cashbook-engagement-push.md`)
 - 맨 아래 「공지 알림」(`announcement.enabled`, 기본 켜짐): 끄면 어드민 공지 푸시를 받지 않는다(`docs/pages/10-announcement-push.md`)
 
 ---
@@ -162,18 +163,22 @@ value: boolean
 
 ## 데이터 모델
 
-### NotificationSettings (기존, 변경 없음)
+### NotificationSettings
 
-`apps/web/src/types/index.ts:119-131`에 이미 정의됨.
+`apps/web/src/types/index.ts`에 정의됨.
 
 ```ts
 type NotificationSettings = {
   coupleId: string;
   userId: string;
-  recordReminder: { enabled: boolean; time: string; days: number[] };
   budgetWarning: { enabled: boolean };
   // 어드민 공지 푸시 수신 여부. 미지정 시 true(docs/pages/10-announcement-push.md)
   announcement?: { enabled: boolean };
+  // 미입력 리마인더 / 주간 요약. 미지정 시 true(cashbook-engagement-push.md)
+  inactivityReminder?: { enabled: boolean };
+  weeklySummary?: { enabled: boolean };
+  /** @deprecated 발송 구현이 없던 설정. 2026-12 화면에서 제거(cashbook-engagement-push.md) */
+  recordReminder?: { enabled: boolean; time: string; days: number[] };
   updatedAt: Timestamp;
 };
 ```
@@ -224,12 +229,13 @@ type FcmToken = {
 - 가계부 대시보드: `02-dashboard.md`
 - 카테고리 체계: `04a-cashbook-categories.md`
 - 연간 예산 계획: `04b-cashbook-annual-plan.md`
+- 미입력 리마인더·주간 요약 푸시: `cashbook-engagement-push.md`
 
 ---
 
 ## 후속 사이클 (이번 작업 제외)
 
 - **정기거래 체크 팝업**: 정기지출 데이터 모델 신규 정의 후 별도 명세
-- **주간 마감 요약 알림**: 일요일 저녁 push, `04d` 명세 확장
+- ~~**주간 마감 요약 알림**: 일요일 저녁 push~~ → `cashbook-engagement-push.md`로 구현(2026-12)
 - **이상 거래 감지**: 평소 평균 대비 큰 지출 입력 시 확인 모달
-- **장기 미입력 리마인더**: 3일 이상 거래 없으면 푸시
+- ~~**장기 미입력 리마인더**: 3일 이상 거래 없으면 푸시~~ → `cashbook-engagement-push.md`로 구현(2026-12)

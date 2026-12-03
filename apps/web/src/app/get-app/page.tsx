@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { AppInstallLanding } from '@/components/landing/AppInstallLanding';
 import { BrowserSessionCleanup } from '@/components/landing/BrowserSessionCleanup';
 import { APP_STORE_URL, PLAY_STORE_URL } from '@/constants/store-links';
 import { APP_CLIENT_COOKIE, sanitizeNextPath } from '@/lib/app-gate';
+import { isPreviewAccessEnabled, previewAccessHref } from '@/lib/preview-access';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata.getApp');
@@ -36,6 +38,8 @@ type GetAppPageProps = {
 export default async function GetAppPage({ searchParams }: GetAppPageProps) {
   const { next } = await searchParams;
   const nextPath = sanitizeNextPath(typeof next === 'string' ? next : null);
+  const previewAccess = isPreviewAccessEnabled();
+  const t = await getTranslations('landing.previewAccess');
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
@@ -46,6 +50,16 @@ export default async function GetAppPage({ searchParams }: GetAppPageProps) {
         appStoreUrl={APP_STORE_URL}
         fromInvite={nextPath.startsWith('/invite/')}
       />
+      {/* 프리뷰 배포에서만: 등록한 테스터가 브라우저로 들어오는 입구 (docs/pages/08-get-app.md) */}
+      {previewAccess && (
+        <Link
+          data-testid="preview-access-link"
+          href={previewAccessHref(nextPath)}
+          className="mt-6 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        >
+          {t('link')}
+        </Link>
+      )}
     </main>
   );
 }

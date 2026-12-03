@@ -12,5 +12,6 @@
     "description": "Check your network connection and try again",
     "retry": "Try again"
   },
-  "goHome": "Home"
+  "goHome": "Home",
+  "aiRateLimited": "You've used up today's AI limit. Please try again tomorrow."
 }

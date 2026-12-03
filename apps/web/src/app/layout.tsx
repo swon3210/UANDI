@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { Providers } from './providers';
 import { LocaleSync } from '@/components/LocaleSync';
+import { isPreviewAccessEnabled } from '@/lib/preview-access';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -47,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="bg-background text-foreground antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <LocaleSync locale={locale} />
-          <Providers>{children}</Providers>
+          <Providers previewAccess={isPreviewAccessEnabled()}>{children}</Providers>
         </NextIntlClientProvider>
       </body>
     </html>

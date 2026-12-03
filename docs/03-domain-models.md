@@ -74,9 +74,14 @@ type Couple = {
   id: string;
   memberUids: string[]; // 생성 시 1명, 커플 연결 완료 후 2명
   inviteCode?: string; // 현재 유효한 초대 코드(inviteCodes/{code}). 만료·재발급 시 갱신. 구버전 문서엔 없음
+  currency?: CurrencyCode; // 가계부 통화('KRW'|'USD'|'EUR'|'JPY'|'GBP'|'CAD'|'AUD'). 없으면 KRW (docs/11-multi-currency.md)
+  lastRecordedOn?: string; // 마지막으로 가계부 내역을 추가한 날 'YYYY-MM-DD'(Asia/Seoul). Cloud Functions만 쓴다 (docs/pages/inner/cashbook-engagement-push.md)
   createdAt: Timestamp;
 };
 ```
+
+> **금액 단위**: 가계부의 모든 금액 필드(내역 `amount`, 연간 플랜 `monthlyAmounts`, 정기 일정 `expectedAmount`,
+> 현금흐름 최초 현금 등)는 **커플 통화의 최소 단위 정수**다. KRW·JPY 는 원·엔 그대로, USD 등은 센트($12.50 → 1250).
 
 > **memberUids 상태 변화**: `createCouple()` 직후에는 `[uid]` (1명), 상대방이 합류하면 `[uid1, uid2]` (2명)이 됩니다. 커플 연결 완료 여부는 `memberUids.length === 2`로 판단합니다.
 
@@ -166,7 +171,7 @@ type CashbookEntry = {
   coupleId: string;
   createdBy: string; // userId
   type: 'income' | 'expense';
-  amount: number; // 원화 정수 (소수점 없음)
+  amount: number; // 커플 통화의 최소 단위 정수 (원화면 원 그대로, 달러면 센트)
   category: string; // 카테고리 레이블 (자유 입력 or 프리셋)
   description: string; // 메모 (빈 문자열 허용)
   date: Timestamp; // 거래 발생일 (사용자가 지정)
@@ -174,6 +179,10 @@ type CashbookEntry = {
   // 정기 발생 자동 기록(cron)으로 생성된 내역이면 존재. 문서 id는 `recurrence-{categoryId}-{YYYY-MM}`.
   // 내역 카드에 "자동" 배지 (pages/inner/cashbook-recurring-auto-record.md)
   autoRecord?: { categoryId: string; month: string };
+  // AI 입력으로 추가됐고 사용자가 카테고리를 바꾸지 않은 내역의 카테고리 출처. 없으면 사용자가 정한 것.
+  // 'ai' = AI가 스스로 고름(힌트로 배우지 않음), 'hint' = 과거 내역 힌트와 같은 카테고리(사용자 결정 계승).
+  // 카테고리를 바꾸면 지운다 (pages/05-ai-features.md 「힌트는 사용자가 정한 카테고리만 배운다」)
+  categorySource?: 'ai' | 'hint';
 };
 ```
 

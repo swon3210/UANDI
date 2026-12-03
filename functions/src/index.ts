@@ -1,6 +1,7 @@
 export { onCashbookEntryCreated } from './notifications/budgetAlert';
 export { sendTestPush } from './notifications/sendTestPush';
 export { recurringTransactionReminder } from './notifications/recurringReminder';
+export { engagementPush } from './notifications/engagementPush';
 export { onNudgeCreated } from './notifications/nudgeAlert';
 export { onCommunityReportCreated } from './community/onReportCreated';
 // 커뮤니티 크롤 스케줄은 커뮤니티를 막아 둔 동안 배포하지 않는다(apps/web/src/lib/disabled-features.ts).

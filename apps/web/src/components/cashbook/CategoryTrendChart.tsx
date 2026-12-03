@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Bar, BarChart, Cell, LabelList, ReferenceLine, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@uandi/ui';
 import type { CategoryGroup } from '@/types';
-import { formatCurrencyMan } from '@/utils/currency';
+import { formatCurrency, formatMoneyShort } from '@/utils/currency';
 
 export type CategoryTrendPoint = {
   /** X축 라벨 (예: 5월) */
@@ -27,15 +27,13 @@ const CURRENT_COLOR: Record<CategoryGroup, string> = {
 };
 const PAST_COLOR = 'hsl(var(--muted-foreground) / 0.35)';
 
-function formatBarLabel(n: number, won: (amount: string) => string): string {
-  return n === 0 ? '' : won(formatCurrencyMan(n));
+function formatBarLabel(n: number): string {
+  return n === 0 ? '' : formatMoneyShort(n);
 }
 
 /** 최근 달들의 카테고리 금액 막대 + 평소 점선 (점선 설명은 호출부 캡션에서) */
 export function CategoryTrendChart({ points, median, group }: Props) {
   const t = useTranslations('cashbook.analysis.trend');
-  const tDash = useTranslations('dashboard');
-  const won = (amount: string) => tDash('won', { amount });
   const config: ChartConfig = {
     amount: { label: t('amount'), color: CURRENT_COLOR[group] },
   };
@@ -55,9 +53,7 @@ export function CategoryTrendChart({ points, median, group }: Props) {
               hideLabel
               formatter={(value) => (
                 <span className="font-mono tabular-nums">
-                  {won(
-                    typeof value === 'number' ? Math.round(value).toLocaleString() : String(value)
-                  )}
+                  {typeof value === 'number' ? formatCurrency(value) : String(value)}
                 </span>
               )}
             />
@@ -77,7 +73,7 @@ export function CategoryTrendChart({ points, median, group }: Props) {
             offset={4}
             fontSize={10}
             className="fill-muted-foreground"
-            formatter={(label) => formatBarLabel(Number(label) || 0, won)}
+            formatter={(label) => formatBarLabel(Number(label) || 0)}
           />
         </Bar>
       </BarChart>

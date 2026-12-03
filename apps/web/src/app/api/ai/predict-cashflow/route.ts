@@ -7,6 +7,9 @@ import { verifyAuth } from '@/lib/ai/verify-auth';
 import { checkAndIncrementUsage } from '@/lib/ai/rate-limit';
 import { getAiPreferences } from '@/lib/ai/preferences-store';
 import { buildPredictionGuidance } from '@/lib/ai/preferences';
+import { formatMoney, toMinorUnits } from '@uandi/cashbook-core';
+import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
+import { getRequestLocale } from '@/lib/ai/request-locale';
 
 // 과거 소비/수입 패턴을 LLM으로 분석해 호라이즌(향후 N개월) 내 "예상되는" 비정기 지출·수입을
 // 추정한다. 결과는 잔액에 반영하지 않고 캘린더에 "AI 예상 내역"으로만 표시한다(읽기 시점 파생).
@@ -49,6 +52,8 @@ const outputSchema = z.object({ predictions: z.array(predictionSchema) });
 export async function POST(req: NextRequest) {
   const authResult = await verifyAuth(req);
   if (authResult instanceof NextResponse) return authResult;
+  // 응답은 사용자가 보고 있는 언어로(docs/10-i18n.md 「AI 응답 언어」)
+  const locale = getRequestLocale(req);
 
   const body = await req.json();
   const parsed = requestSchema.safeParse(body);
@@ -63,6 +68,10 @@ export async function POST(req: NextRequest) {
   if (!allowed) {
     return NextResponse.json({ error: '일일 사용 한도를 초과했습니다' }, { status: 429 });
   }
+
+  // 프롬프트의 금액은 커플 통화로 적는다(원화 "12,000원", 달러 "$12.50") — docs/11-multi-currency.md
+  const currency = await getCoupleCurrencyAdmin(authResult.coupleId);
+  const won = (n: number) => formatMoney(n, { locale: 'ko', currency });
 
   const { entries, horizonStart, horizonEnd, declaredCategories, categories } = parsed.data;
 
@@ -110,7 +119,7 @@ export async function POST(req: NextRequest) {
   const summaryLines = [...byCatMonth.entries()]
     .map(([key, v]) => {
       const [type, category, month] = key.split('|');
-      return `- ${month} | ${type === 'income' ? '수입' : '지출'} | ${category} | ${Math.round(v.total).toLocaleString()}원 (${v.count}건)`;
+      return `- ${month} | ${type === 'income' ? '수입' : '지출'} | ${category} | ${won(v.total)} (${v.count}건)`;
     })
     .sort()
     .join('\n');
@@ -144,11 +153,11 @@ export async function POST(req: NextRequest) {
 - JSON 객체 하나: { "predictions": [ { "type", "category", "amount", "date", "confidence", "reason" } ] }
 - type: "income" 또는 "expense"
 - category: 과거 내역의 카테고리 이름을 그대로 사용(가능하면 제공된 카테고리 목록에서 매칭)
-- amount: 해당 카테고리의 과거 발생액에 근거한 양수 정수(원)
+- amount: 해당 카테고리의 과거 발생액에 근거한 ${currency === 'KRW' ? '양수 정수(원)' : `양수 ${currency} 금액(소수 둘째 자리까지)`}
 - date: 호라이즌(${horizonStart} ~ ${horizonEnd}) 안의 YYYY-MM-DD. 과거에 그 카테고리가 주로 발생한 일자 근처로,
   **주기(매달/격월/분기 등)에 맞는 달에만** 날짜를 배치
 - confidence: 0~1, 반복이 뚜렷할수록 높게(규칙적 반복≈0.8, 들쭉날쭉≈0.4~0.6)
-- reason: 왜 이렇게 예측했는지 **주기를 명시**한 한국어 한 줄
+- reason: 왜 이렇게 예측했는지 **주기를 명시**한 한 줄 (${locale === 'en' ? '영어로' : '한국어로'})
   (예: "최근 5개월 매월 평균 32만원 지출", "3·5·7월 격월로 들어온 상여 → 9월 예상")
 - **이미 정기 발생으로 선언된 카테고리는 제외**(중복 표시 방지): ${allExcluded.join(', ') || '(없음)'}${predictionGuidance}`,
       input: `오늘: ${dayjs().format('YYYY-MM-DD')}
@@ -169,10 +178,10 @@ ${summaryLines || '(과거 내역 없음)'}`,
       return NextResponse.json({ error: 'AI 응답을 처리할 수 없습니다' }, { status: 500 });
     }
 
-    // 원화는 소수점이 없으므로 AI가 소수 금액을 내도 정수로 보정한다.
+    // 모델은 주 단위로 답한다 → 통화의 최소 단위 정수로 바꾼다(원화는 반올림만)
     const predictions = result.predictions
       .slice(0, MAX_PREDICTIONS)
-      .map((p) => ({ ...p, amount: Math.round(p.amount) }));
+      .map((p) => ({ ...p, amount: toMinorUnits(p.amount, currency) }));
     return NextResponse.json({ predictions });
   } catch (error) {
     console.error('[predict-cashflow] AI 호출 실패:', error);

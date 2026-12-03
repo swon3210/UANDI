@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@uandi/cashbook-core';
 import type OpenAI from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
 import {
@@ -22,8 +23,14 @@ export async function parseEntriesWithModel(options: {
   text: string;
   /** 에러 로그 식별자 */
   tag: string;
+  /** 커플 가계부 통화 — 응답 금액을 이 통화의 최소 단위로 바꾼다 */
+  currency: CurrencyCode;
+  /** 기준 날짜(YYYY-MM-DD, resolveToday 결과) — 날짜 보정의 기준 */
+  today: string;
+  /** 첨부 순번(0부터). 주면 결과 entry마다 sourceIndex로 붙인다(겹쳐 찍은 스크린샷 중복 감지용). */
+  sourceIndex?: number;
 }): Promise<ParseResponse> {
-  const { client, systemPrompt, imageUrl, text, tag } = options;
+  const { client, systemPrompt, imageUrl, text, tag, currency, today, sourceIndex } = options;
 
   const content: OpenAI.Responses.ResponseInputContent[] = [];
   if (imageUrl) {
@@ -54,5 +61,7 @@ export async function parseEntriesWithModel(options: {
     throw new Error(`빈 응답 (status=${response.status})`);
   }
 
-  return fromParseOutput(response.output_parsed);
+  const result = fromParseOutput(response.output_parsed, currency, today);
+  if (sourceIndex === undefined) return result;
+  return { ...result, entries: result.entries.map((entry) => ({ ...entry, sourceIndex })) };
 }

@@ -110,6 +110,8 @@ const preview: Preview = {
   decorators: [
     (Story, context) => {
       const locale = (context.globals.locale as StorybookLocale) ?? 'ko';
+      // 통화·날짜 포맷 유틸(getActiveLocale)은 <html lang>을 읽는다. 앱과 같은 표기가 나오게 맞춘다.
+      if (typeof document !== 'undefined') document.documentElement.lang = locale;
       return (
         <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
           <QueryClientProvider client={queryClient}>

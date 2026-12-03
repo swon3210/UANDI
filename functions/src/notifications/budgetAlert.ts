@@ -2,6 +2,8 @@ import * as admin from 'firebase-admin';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions/v2';
 import { loadUserTokenDocs, sendAndPrune } from './fcmTokens';
+import { APP_NAME, loadUserLocale, type PushLocale } from './push-i18n';
+import { markCoupleRecorded } from './engagementPush';
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -90,10 +92,7 @@ function computeThresholds(
     result.set(item.categoryId, getBudgetThreshold(budget, actual));
   }
 
-  const totalBudget = expenseItems.reduce(
-    (sum, i) => sum + monthlyBudgetForItem(i, month),
-    0
-  );
+  const totalBudget = expenseItems.reduce((sum, i) => sum + monthlyBudgetForItem(i, month), 0);
   const totalActual = entries
     .filter((e) => e.type === 'expense')
     .reduce((sum, e) => sum + e.amount, 0);
@@ -108,7 +107,13 @@ type Transition = {
   label: string;
 };
 
-function pushBody(t: Transition): string {
+function pushBody(t: Transition, locale: PushLocale): string {
+  if (locale === 'en') {
+    const subject = t.scopeId === 'total' ? "This month's total spending" : `${t.label} this month`;
+    if (t.threshold === 'warn80') return `${subject} passed 80% of the budget 🟡`;
+    if (t.threshold === 'over100') return `${subject} went over budget 🔴`;
+    return `${t.scopeId === 'total' ? "This month's total spending" : t.label} is over budget by 20% or more 🚨`;
+  }
   const subject = t.scopeId === 'total' ? '이번 달 전체 지출' : `이번 달 ${t.label}`;
   if (t.threshold === 'warn80') return `${subject}이 예산의 80%를 넘었어요 🟡`;
   if (t.threshold === 'over100') return `${subject}이 예산을 넘었어요 🔴`;
@@ -126,11 +131,17 @@ export const onCashbookEntryCreated = onDocumentCreated(
     const data = snap.data() as Entry & {
       createdBy: string;
       date: admin.firestore.Timestamp;
+      autoRecord?: unknown;
     };
+
+    const { coupleId, entryId } = event.params as { coupleId: string; entryId: string };
+
+    // 미입력 리마인더용 「마지막 기록일」 갱신 — 수입·지출 모두 기록으로 친다
+    // (docs/pages/inner/cashbook-engagement-push.md). 실패해도 던지지 않는다.
+    await markCoupleRecorded(coupleId, data);
 
     if (data.type !== 'expense') return;
 
-    const { coupleId, entryId } = event.params as { coupleId: string; entryId: string };
     const createdBy = data.createdBy;
     const date = data.date.toDate();
     const year = date.getFullYear();
@@ -164,9 +175,7 @@ export const onCashbookEntryCreated = onDocumentCreated(
     }
 
     const planId = planSnap.docs[0].id;
-    const itemsSnap = await db
-      .collection(`couples/${coupleId}/annualPlans/${planId}/items`)
-      .get();
+    const itemsSnap = await db.collection(`couples/${coupleId}/annualPlans/${planId}/items`).get();
 
     const queriedEntries = entriesSnap.docs.map((d) => ({ ...(d.data() as Entry), id: d.id }));
     const beforeEntries = queriedEntries.filter((e) => e.id !== entryId);
@@ -219,7 +228,7 @@ export const onCashbookEntryCreated = onDocumentCreated(
         if (!contributingScopes.has(scopeId)) continue;
       }
       const label =
-        scopeId === 'total' ? '전체' : categories.find((c) => c.id === scopeId)?.name ?? '';
+        scopeId === 'total' ? '전체' : (categories.find((c) => c.id === scopeId)?.name ?? '');
       transitions.push({ scopeId, threshold: afterT, label });
     }
 
@@ -264,14 +273,16 @@ export const onCashbookEntryCreated = onDocumentCreated(
         logger.info('budgetAlert skip: no FCM tokens', { uid, isSelf });
         continue;
       }
+      const locale = await loadUserLocale(db, uid);
 
       for (const t of transitions) {
         try {
-          const body = isSelf ? `[내 지출] ${pushBody(t)}` : pushBody(t);
+          const mine = locale === 'en' ? '[My spending]' : '[내 지출]';
+          const body = isSelf ? `${mine} ${pushBody(t, locale)}` : pushBody(t, locale);
           // 발송 후 무효 토큰은 자동 정리된다(sendAndPrune).
           const res = await sendAndPrune(messaging, tokenDocs, {
             notification: {
-              title: '말랑 가계부',
+              title: APP_NAME[locale],
               body,
             },
             data: {

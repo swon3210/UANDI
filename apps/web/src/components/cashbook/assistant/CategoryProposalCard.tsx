@@ -1,0 +1,117 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { ArrowRight } from 'lucide-react';
+import type { CashbookCategoryErrorCode } from '@uandi/cashbook-core';
+import { useCategoryLabels } from '@/i18n/cashbook-labels';
+import type { CategoryGroup, CategorySubGroup } from '@/types';
+import { CategoryIcon } from '../CategoryIcon';
+import { ActionCard } from './ActionCard';
+import type { CategoryFieldChange, ProposalStatus } from './assistant-types';
+
+type CategoryProposalCardProps = {
+  mode: 'add' | 'update';
+  /** 추가할 이름, 또는 수정 대상의 지금 이름 */
+  name: string;
+  icon: string;
+  color: string;
+  group: CategoryGroup;
+  subGroup: CategorySubGroup;
+  /** 하위 카테고리면 부모 이름 */
+  parentName?: string | null;
+  /** 수정일 때 바뀌는 항목 (전 → 후) */
+  changes?: CategoryFieldChange[];
+  status: ProposalStatus;
+  /** 규칙 위반으로 실패했을 때의 사유 */
+  errorCode?: CashbookCategoryErrorCode;
+  onConfirm: () => void;
+  onCancel: () => void;
+};
+
+function Swatch({ color }: { color: string }) {
+  return (
+    <span
+      aria-label={color}
+      role="img"
+      className="inline-block size-4 rounded-full border border-border align-middle"
+      style={{ backgroundColor: color }}
+    />
+  );
+}
+
+/** 카테고리 추가·수정 확인 카드. 버튼을 눌러야 실제로 바뀐다. */
+export function CategoryProposalCard({
+  mode,
+  name,
+  icon,
+  color,
+  group,
+  subGroup,
+  parentName = null,
+  changes = [],
+  status,
+  errorCode,
+  onConfirm,
+  onCancel,
+}: CategoryProposalCardProps) {
+  const t = useTranslations('cashbook.assistant.category');
+  const labels = useCategoryLabels();
+  const isAdd = mode === 'add';
+
+  const renderValue = (change: CategoryFieldChange, value: string) => {
+    if (change.field === 'color') return <Swatch color={value} />;
+    if (change.field === 'icon') return <CategoryIcon name={value} size={18} />;
+    return value || <span className="text-muted-foreground">{t('empty')}</span>;
+  };
+
+  return (
+    <ActionCard
+      testId="category-proposal-card"
+      status={status}
+      title={isAdd ? t('addTitle') : t('updateTitle')}
+      doneTitle={isAdd ? t('addDone') : t('updateDone')}
+      confirmLabel={isAdd ? t('confirmAdd') : t('confirmUpdate')}
+      errorMessage={errorCode ? t(`errors.${errorCode}`) : undefined}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    >
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg"
+          style={{ backgroundColor: `${color}20`, color }}
+        >
+          <CategoryIcon name={icon} size={22} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-foreground">{name}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {labels.group(group)} · {labels.subGroup(subGroup)}
+            {parentName && ` · ${t('under', { parent: parentName })}`}
+          </p>
+        </div>
+      </div>
+
+      {changes.length > 0 && (
+        <dl className="mt-3 space-y-1.5 rounded-lg bg-secondary/60 p-2.5">
+          {changes.map((change) => (
+            <div
+              key={change.field}
+              data-testid="category-change"
+              className="flex items-start gap-2 text-xs"
+            >
+              <dt className="w-10 shrink-0 text-muted-foreground">{t(`fields.${change.field}`)}</dt>
+              <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-foreground">
+                <span className="break-all text-muted-foreground line-through">
+                  {renderValue(change, change.before)}
+                </span>
+                <ArrowRight size={12} className="shrink-0 text-muted-foreground" aria-hidden />
+                <span className="break-all font-medium">{renderValue(change, change.after)}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </ActionCard>
+  );
+}

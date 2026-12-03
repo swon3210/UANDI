@@ -9,6 +9,7 @@ import {
   isGateExemptPath,
 } from '@/lib/app-gate';
 import { DISABLED_ROUTE_FALLBACK, isDisabledRoute } from '@/lib/disabled-features';
+import { PREVIEW_ACCESS_COOKIE, isPreviewAccessRequest } from '@/lib/preview-access';
 
 // AuthInit.tsx에서 로그인/로그아웃 시 설정하는 쿠키
 // 값: 'with_couple' | 'no_couple' | (없음 = 미인증 또는 첫 방문)
@@ -60,7 +61,12 @@ export function middleware(request: NextRequest) {
       userAgent: request.headers.get('user-agent'),
       appCookie: request.cookies.get(APP_CLIENT_COOKIE)?.value,
     });
-    if (!isApp) {
+    // 프리뷰 배포: 등록한 테스터가 확인을 거친 브라우저(쿠키)와 입장 페이지는 통과시킨다.
+    const isPreviewTester = isPreviewAccessRequest({
+      pathname,
+      previewCookie: request.cookies.get(PREVIEW_ACCESS_COOKIE)?.value,
+    });
+    if (!isApp && !isPreviewTester) {
       const url = new URL(GET_APP_PATH, request.url);
       const next = `${pathname}${request.nextUrl.search}`;
       if (next !== '/') url.searchParams.set('next', next);

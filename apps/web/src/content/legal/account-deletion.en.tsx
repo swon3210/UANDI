@@ -30,6 +30,11 @@ function AccountDeletionBody() {
         </li>
       </ol>
 
+      <p className="text-sm text-muted-foreground">
+        If you signed up with an Apple account, you&rsquo;ll be asked to sign in with Apple once
+        more during deletion. This is so the app can also be disconnected from your Apple account.
+      </p>
+
       <h2 className="mt-8 text-lg font-semibold">Option 2. Request deletion by email</h2>
       <p>
         If you can&rsquo;t access the app (for example, you deleted it or can&rsquo;t sign in),
@@ -42,14 +47,21 @@ function AccountDeletionBody() {
         </a>
       </p>
       <p className="text-sm text-muted-foreground">
-        Including the Google account email you signed up with helps us process it faster.
+        Including the Google or Apple account email you signed up with helps us process it faster.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        If you signed up with an Apple account and request deletion by email, the connection to your
+        Apple account may remain. You can disconnect it yourself on your iPhone under Settings →
+        your name → Sign-In &amp; Security → Sign in with Apple, by selecting Malang Budget (menu
+        names may differ slightly by iOS version).
       </p>
 
       <h2 className="mt-8 text-lg font-semibold">Data that is deleted</h2>
       <p>When you request account deletion, the following information is deleted without delay.</p>
       <ul className="list-disc pl-5 space-y-1">
         <li>
-          Google account information (email, name, profile photo URL, unique account identifier)
+          Google or Apple account information (email, name, profile photo URL, unique account
+          identifier)
         </li>
         <li>Your account information, such as your member profile</li>
         <li>Authentication (sign-in) account and session information</li>
