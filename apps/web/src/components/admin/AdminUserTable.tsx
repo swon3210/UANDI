@@ -6,12 +6,15 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Search, Users } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button, EmptyState, Input } from '@uandi/ui';
 import type { AdminUserRow } from '@/services/admin';
 import {
+  countAdminUserStatuses,
   DEFAULT_ADMIN_SORT,
   filterAdminUsers,
+  filterAdminUsersByStatus,
   nextAdminSort,
   sortAdminUsers,
   type AdminSort,
   type AdminSortKey,
+  type AdminStatusFilter,
 } from './admin-user-list';
 
 /** 사진이 없을 때 보여줄 이니셜(이름 → 이메일 순). */
@@ -25,6 +28,22 @@ function formatDate(iso: string | null, withTime = false): string {
 }
 
 const PLATFORM_LABELS: Record<string, string> = { android: 'Android', ios: 'iOS', web: '웹' };
+
+/** 상태 필터 칩(docs/pages/06-admin.md 「상태 필터」). hint 는 마우스를 올렸을 때 보이는 기준 설명. */
+const STATUS_FILTERS: { value: AdminStatusFilter; label: string; hint: string }[] = [
+  { value: 'all', label: '전체', hint: '모든 사용자' },
+  { value: 'active', label: '지금 쓰는 사람', hint: '최근 7일 안에 활동한 사람' },
+  {
+    value: 'lapsed',
+    label: '쓰다가 멈춘 사람',
+    hint: '가입 24시간 뒤에도 썼지만 최근 7일은 활동이 없는 사람',
+  },
+  {
+    value: 'never-returned',
+    label: '가입만 하고 안 온 사람',
+    hint: '가입 후 24시간 안에만 쓰고 최근 7일은 활동이 없는 사람',
+  },
+];
 
 function SortableHeader({
   label,
@@ -62,11 +81,19 @@ function SortableHeader({
 
 export type AdminUserTableProps = {
   users: AdminUserRow[];
+  /** 기준 시각(스토리·테스트 고정용). 기본은 지금. */
+  now?: string;
+  /** 처음 고른 상태 칩(스토리 고정용). 기본은 전체. */
+  initialStatus?: AdminStatusFilter;
 };
 
-/** 사용자별 현황 표. 열 머리글로 정렬하고 이름·이메일로 검색한다. 가계부 내용 없이 건수만 보여준다. */
-export function AdminUserTable({ users }: AdminUserTableProps) {
+/**
+ * 사용자별 현황 표. 열 머리글로 정렬하고 이름·이메일 검색과 사용 상태 칩으로 좁힌다.
+ * 가계부 내용 없이 건수만 보여준다.
+ */
+export function AdminUserTable({ users, now, initialStatus = 'all' }: AdminUserTableProps) {
   const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<AdminStatusFilter>(initialStatus);
   const [sort, setSort] = useState<AdminSort>(DEFAULT_ADMIN_SORT);
 
   if (users.length === 0) {
@@ -79,7 +106,13 @@ export function AdminUserTable({ users }: AdminUserTableProps) {
     );
   }
 
-  const visible = sortAdminUsers(filterAdminUsers(users, query), sort);
+  const baseTime = now ? dayjs(now) : dayjs();
+  const statusCounts = countAdminUserStatuses(users, baseTime);
+  const visible = sortAdminUsers(
+    filterAdminUsers(filterAdminUsersByStatus(users, status, baseTime), query),
+    sort
+  );
+  const narrowed = Boolean(query) || status !== 'all';
   const onSort = (key: AdminSortKey) => setSort((current) => nextAdminSort(current, key));
 
   return (
@@ -101,8 +134,24 @@ export function AdminUserTable({ users }: AdminUserTableProps) {
           />
         </div>
         <p className="shrink-0 text-xs text-muted-foreground" data-testid="admin-user-count">
-          {query ? `${visible.length}명 / 전체 ${users.length}명` : `전체 ${users.length}명`}
+          {narrowed ? `${visible.length}명 / 전체 ${users.length}명` : `전체 ${users.length}명`}
         </p>
+      </div>
+
+      <div className="flex flex-wrap gap-1" role="group" aria-label="사용 상태로 좁히기">
+        {STATUS_FILTERS.map((f) => (
+          <Button
+            key={f.value}
+            size="sm"
+            variant={status === f.value ? 'secondary' : 'ghost'}
+            aria-pressed={status === f.value}
+            title={f.hint}
+            data-testid={`admin-status-filter-${f.value}`}
+            onClick={() => setStatus(f.value)}
+          >
+            {f.label} <span className="tabular-nums">{statusCounts[f.value]}</span>
+          </Button>
+        ))}
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border">
@@ -138,7 +187,9 @@ export function AdminUserTable({ users }: AdminUserTableProps) {
             {visible.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-3 py-8 text-center text-sm text-muted-foreground">
-                  「{query.trim()}」와 일치하는 사용자가 없어요
+                  {query.trim()
+                    ? `「${query.trim()}」와 일치하는 사용자가 없어요`
+                    : '해당하는 사용자가 없어요'}
                 </td>
               </tr>
             ) : (

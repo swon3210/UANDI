@@ -25,6 +25,39 @@ export async function createTestUser(email: string, password: string): Promise<s
   return localId;
 }
 
+/**
+ * 가입일·마지막 로그인 시각을 지정해 계정을 만든다(로그인은 할 수 없다 — 어드민 사용자 현황의 상태 분류 테스트용).
+ * 시각은 epoch ms. Auth 가져오기 API(batchCreate)는 메타데이터를 그대로 받는다.
+ */
+export async function createTestUserWithTimes(
+  email: string,
+  times: { createdAt: number; lastLoginAt: number }
+): Promise<string> {
+  const localId = `seeded-${email.replace(/[^a-z0-9]/gi, '-')}`;
+  const res = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchCreate`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        users: [
+          {
+            localId,
+            email,
+            createdAt: String(times.createdAt),
+            lastLoginAt: String(times.lastLoginAt),
+          },
+        ],
+      }),
+    }
+  );
+  const json = (await res.json()) as { error?: unknown[] };
+  if (!res.ok || json.error?.length) {
+    throw new Error(`createTestUserWithTimes(${email}) 실패: ${JSON.stringify(json)}`);
+  }
+  return localId;
+}
+
 /** 에뮬레이터가 받아 주는 가짜 Apple ID 토큰(JSON 문자열). 같은 sub 는 같은 계정이다 */
 export function fakeAppleIdToken(email: string, sub: string): string {
   return JSON.stringify({ sub, email, email_verified: true });
