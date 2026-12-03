@@ -58,6 +58,27 @@ export function localizeAnnouncement(announcement: Announcement, locale: string)
 /** 최신순(배열 앞이 최신) */
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: '2026-12-mallang-chat',
+    date: '2026-12-04',
+    kind: 'new',
+    title: '말랑이에게 말하면 내역을 적어 줘요',
+    body: '가계부 오른쪽 아래 버튼이 「말랑이에게 말하기」로 바뀌었어요. 눌러서 "점심 김밥 5천원"처럼 말하면 바로 적어 둬요.\n영수증 사진이나 카드·계좌 내역 캡처·PDF를 올리면, 읽은 내역을 먼저 보여 드리고 저장해요. 내역 보기, 카테고리 추가, 예산 정하기도 말로 부탁할 수 있어요.\n+ 버튼으로 열던 빠른 추가 화면은 이 대화로 바뀌었어요. 적어 둔 내역을 누르면 금액과 카테고리를 고칠 수 있어요.',
+    image: {
+      src: '/announcements/mallang-chat.png',
+      alt: '말랑이 대화 화면. "점심 김치찌개 9000원"이라고 보내자 말랑이가 식비 9,000원 내역을 적어 두고 되돌리기 버튼을 보여 준다.',
+      width: 824,
+      height: 1120,
+    },
+    link: { label: '말랑이에게 말하기', href: '/inner/cashbook/assistant' },
+    en: {
+      title: 'Tell Mallang what you spent and it logs it for you',
+      body: 'The button at the bottom right of your budget is now "Ask Mallang". Tap it and say something like "lunch kimbap 5,000 won" and it\'s logged right away.\nUpload a receipt photo, or a screenshot or PDF of your card or bank activity, and Mallang shows you what it read before saving. You can also ask it to show entries, add a category or set a budget.\nThe quick-add screen that the + button used to open has been replaced by this chat. Tap a logged entry to change its amount or category.',
+      linkLabel: 'Ask Mallang',
+      imageAlt:
+        'The Mallang chat screen. After sending "점심 김치찌개 9000원", Mallang logs a ₩9,000 food entry and shows an undo button.',
+    },
+  },
+  {
     id: '2026-12-privacy-apple-login',
     date: '2026-12-02',
     kind: 'changed',
