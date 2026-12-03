@@ -1,7 +1,11 @@
 import { expect, type Page } from '@playwright/test';
-import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
-import { createTestUser, seedCashbookEntry, seedUserDocument } from '../helpers/emulator';
+import {
+  createTestUser,
+  createTestUserWithTimes,
+  seedCashbookEntry,
+  seedUserDocument,
+} from '../helpers/emulator';
 import { FIRESTORE_DOCUMENTS } from '../helpers/emulator-hosts';
 
 // .env.test 의 ADMIN_EMAILS 에 등록된 계정
@@ -98,9 +102,21 @@ test.describe('어드민 사용자 현황 (/admin)', () => {
     await expect(page.getByTestId('admin-user-row')).toHaveCount(0);
   });
 
-  test('코호트 탭에서 가입 주별 커플 연결·기록 현황을 본다', async ({ authedContext }) => {
-    const { page, uid, coupleId } = authedContext;
-    await seedCashbookEntry(coupleId, uid, { type: 'expense', amount: 12000 });
+  test('상태 필터로 쓰다가 멈춘 사람과 가입만 하고 안 온 사람을 골라 본다', async ({
+    authedContext,
+  }) => {
+    const { page } = authedContext;
+    const DAY = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    // 60일 전 가입해 30일 전까지 쓴 사람 / 60일 전 가입하고 10분 뒤가 마지막인 사람
+    await createTestUserWithTimes('lapsed@test.com', {
+      createdAt: now - 60 * DAY,
+      lastLoginAt: now - 30 * DAY,
+    });
+    await createTestUserWithTimes('bounced@test.com', {
+      createdAt: now - 60 * DAY,
+      lastLoginAt: now - 60 * DAY + 10 * 60 * 1000,
+    });
 
     const adminUid = await createTestUser(ADMIN_EMAIL, PASSWORD);
     await seedUserDocument(adminUid, ADMIN_EMAIL, null);
@@ -108,25 +124,35 @@ test.describe('어드민 사용자 현황 (/admin)', () => {
 
     await page.goto('/admin');
     await expect(page.getByTestId('admin-users-page')).toBeVisible();
-    await page.getByTestId('admin-tab-cohort').click();
 
-    // 세 계정(user1·user2·admin) 모두 방금 가입 → 이번 주 한 줄. 연결은 user1·user2, 기록은 user1 뿐
-    const rows = page.getByTestId('admin-cohort-row');
+    // 방금 가입한 user1·user2·admin 은 지금 쓰는 사람, 나머지 둘은 각각 한 명씩
+    const rows = page.getByTestId('admin-user-row');
+    const emails = page.getByTestId('admin-user-email');
+    await expect(rows).toHaveCount(5);
+    await expect(page.getByTestId('admin-status-filter-all')).toHaveText('전체 5');
+    await expect(page.getByTestId('admin-status-filter-active')).toHaveText('지금 쓰는 사람 3');
+    await expect(page.getByTestId('admin-status-filter-lapsed')).toHaveText('쓰다가 멈춘 사람 1');
+    await expect(page.getByTestId('admin-status-filter-never-returned')).toHaveText(
+      '가입만 하고 안 온 사람 1'
+    );
+
+    await page.getByTestId('admin-status-filter-lapsed').click();
     await expect(rows).toHaveCount(1);
-    await expect(rows.getByTestId('admin-cohort-signups')).toHaveText('3');
-    await expect(rows.getByTestId('admin-cohort-coupled')).toHaveText('2 (67%)');
-    await expect(rows.getByTestId('admin-cohort-recorded')).toHaveText('1 (33%)');
-    // 가입한 지 7일이 안 된 사람들이라 활동 비율을 그대로 믿으면 안 되는 줄
-    await expect(rows.getByTestId('admin-cohort-observing')).toBeVisible();
+    await expect(emails).toHaveText('lapsed@test.com');
+    await expect(page.getByTestId('admin-user-count')).toHaveText('1명 / 전체 5명');
 
-    const total = page.getByTestId('admin-cohort-total');
-    await expect(total.getByTestId('admin-cohort-signups')).toHaveText('3');
-    await expect(total.getByTestId('admin-cohort-coupled')).toHaveText('2 (67%)');
-
-    // 월별로 바꾸면 이번 달 한 줄
-    await page.getByTestId('admin-cohort-unit-month').click();
+    await page.getByTestId('admin-status-filter-never-returned').click();
     await expect(rows).toHaveCount(1);
-    await expect(rows.getByTestId('admin-cohort-period')).toContainText(dayjs().format('YYYY.MM'));
-    await expect(rows.getByTestId('admin-cohort-signups')).toHaveText('3');
+    await expect(emails).toHaveText('bounced@test.com');
+
+    // 검색과 함께 쓰면 둘 다 만족하는 사람만
+    await page.getByTestId('admin-status-filter-active').click();
+    await expect(rows).toHaveCount(3);
+    await page.getByTestId('admin-user-search').fill('lapsed');
+    await expect(rows).toHaveCount(0);
+
+    await page.getByTestId('admin-status-filter-all').click();
+    await expect(rows).toHaveCount(1);
+    await expect(emails).toHaveText('lapsed@test.com');
   });
 });
