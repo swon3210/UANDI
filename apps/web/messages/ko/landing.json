@@ -29,5 +29,17 @@
     "playStore": "Google Play에서 받기",
     "appStore": "App Store에서 받기",
     "support": "고객 지원"
+  },
+  "previewAccess": {
+    "link": "프리뷰 테스터 로그인",
+    "title": "프리뷰 테스터 로그인",
+    "description": "등록된 테스터 계정으로 로그인하면 이 프리뷰를 브라우저에서 쓸 수 있어요",
+    "deniedTitle": "이 계정은 프리뷰 테스터가 아니에요",
+    "deniedDescription": "등록된 테스터 계정으로 다시 로그인해 주세요",
+    "errorTitle": "계정을 확인하지 못했어요",
+    "errorDescription": "네트워크 상태를 확인하고 다시 시도해 주세요",
+    "retry": "다시 시도",
+    "google": "Google로 로그인",
+    "apple": "Apple로 로그인"
   }
 }
