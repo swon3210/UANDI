@@ -44,6 +44,7 @@ test.describe('말랑이 대화', () => {
       await expect(page.getByTestId('assistant-header')).toContainText('말랑이');
       await expect(assistant.welcome).toBeVisible();
       await expect(assistant.suggestion('addEntry')).toBeVisible();
+      await expect(assistant.suggestion('attachPhoto')).toBeVisible();
       await expect(assistant.suggestion('attachFile')).toBeVisible();
       await expect(assistant.suggestion('viewThisMonth')).toBeVisible();
       await expect(assistant.suggestion('setBudget')).toBeVisible();
@@ -309,6 +310,32 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.welcome).toContainText('카드·계좌 내역');
       await expect(assistant.welcome).toContainText('캡처나 PDF');
       await expect(assistant.suggestion('attachFile')).toHaveText('카드·계좌 내역 올리기');
+    });
+
+    test('첫 화면의 "사진·캡처로 내역 남기기"를 누르면 파일 선택이 열리고, 올린 사진은 확인한 뒤에 저장한다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await expect(assistant.suggestion('attachPhoto')).toHaveText('사진·캡처로 내역 남기기');
+      const chooserPromise = page.waitForEvent('filechooser');
+      await assistant.suggestion('attachPhoto').click();
+      const chooser = await chooserPromise;
+      await chooser.setFiles([tinyPng('receipt.png')]);
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
+
+      await assistant.sendButton.click();
+      const proposal = assistant.entryProposal;
+      await expect(proposal).toHaveAttribute('data-status', 'pending');
+      // 사진에서 읽은 내역은 버튼을 누르기 전에는 저장하지 않는다
+      expect(await listEntries(coupleId)).toHaveLength(0);
+
+      await assistant.confirmIn(proposal).click();
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect.poll(async () => (await listEntries(coupleId)).length).toBe(1);
     });
 
     test('직접 쓴 내역이 세 건이 되면 내역 올리기를 한 번만 권하고, 버튼을 누르면 파일 선택이 열린다', async ({

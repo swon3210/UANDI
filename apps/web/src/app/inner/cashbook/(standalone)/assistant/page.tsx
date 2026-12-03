@@ -121,6 +121,7 @@ export default function CashbookAssistantPage() {
       case 'addEntry':
         composerRef.current?.focus();
         return;
+      case 'attachPhoto':
       case 'attachFile':
         composerRef.current?.openFilePicker();
         return;

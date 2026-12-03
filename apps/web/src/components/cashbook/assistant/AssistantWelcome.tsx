@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CalendarDays, Paperclip, PencilLine, PiggyBank } from 'lucide-react';
+import { CalendarDays, Camera, Paperclip, PencilLine, PiggyBank } from 'lucide-react';
 import { Button } from '@uandi/ui';
 import { MallangAvatar } from './MallangAvatar';
 import { SuggestionChips, type SuggestionChip } from './SuggestionChips';
@@ -17,6 +17,7 @@ export function AssistantWelcome({ onSelectSuggestion, disabled = false }: Assis
   const t = useTranslations('cashbook.assistant');
   const chips: SuggestionChip<Exclude<SuggestionKey, 'howToAttach'>>[] = [
     { key: 'addEntry', label: t('suggestions.addEntry'), icon: <PencilLine aria-hidden /> },
+    { key: 'attachPhoto', label: t('suggestions.attachPhoto'), icon: <Camera aria-hidden /> },
     { key: 'attachFile', label: t('suggestions.attachFile'), icon: <Paperclip aria-hidden /> },
     {
       key: 'viewThisMonth',
