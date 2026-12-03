@@ -45,15 +45,56 @@ describe('toAssistantAction', () => {
     });
   });
 
-  it('navigate: 목록에 없는 페이지·형식이 틀린 인자는 버린다', () => {
-    assert.deepEqual(call('navigate', { ...NAV_NULLS, page: 'https://example.com' }), {
-      kind: 'invalid',
+  it('navigate: 목록에 없는 페이지는 버린다', () => {
+    const result = call('navigate', { ...NAV_NULLS, page: 'https://example.com' });
+    assert.equal(result.kind, 'invalid');
+    assert.deepEqual(result.kind === 'invalid' && result.issues, ['page: invalid_value']);
+  });
+
+  it('navigate: 형식이 틀린 조건은 그 조건만 빼고 연다', () => {
+    const destinationOf = (args: Record<string, unknown>) => {
+      const result = call('navigate', { ...NAV_NULLS, ...args });
+      return result.kind === 'action' && result.action.type === 'navigate'
+        ? result.action.destination
+        : null;
+    };
+    // 달 형식이 틀리면 달 없이(이번 달)
+    assert.deepEqual(destinationOf({ page: 'history', month: '11월', category: '식비' }), {
+      page: 'history',
+      category: '식비',
     });
-    assert.deepEqual(call('navigate', { ...NAV_NULLS, page: 'history', month: '11월' }), {
-      kind: 'invalid',
+    // 범위는 시작·끝이 함께 있고 순서가 맞을 때만
+    assert.deepEqual(destinationOf({ page: 'history', startDate: '2026-11-01' }), {
+      page: 'history',
     });
-    assert.deepEqual(call('navigate', { ...NAV_NULLS, page: 'history', startDate: '2026-11-01' }), {
-      kind: 'invalid',
+    assert.deepEqual(
+      destinationOf({ page: 'history', startDate: '2026-11-30', endDate: '2026-11-01' }),
+      { page: 'history' }
+    );
+    // 내역 화면의 "전체"는 구분 없이
+    assert.deepEqual(destinationOf({ page: 'history', group: 'all' }), { page: 'history' });
+    assert.deepEqual(destinationOf({ page: 'dashboard', year: 12, month: '2026-13' }), {
+      page: 'dashboard',
+    });
+  });
+
+  it('navigate: 꼭 필요한 구분이 없으면 지출 분석·경제 목표로 보낸다', () => {
+    const destinationOf = (args: Record<string, unknown>) => {
+      const result = call('navigate', { ...NAV_NULLS, ...args });
+      return result.kind === 'action' && result.action.type === 'navigate'
+        ? result.action.destination
+        : null;
+    };
+    // "예산 어떻게 돼 있어?"처럼 수입·지출을 가리지 않은 질문
+    assert.deepEqual(destinationOf({ page: 'planItems' }), { page: 'annualPlan' });
+    assert.deepEqual(destinationOf({ page: 'planItems', group: 'all' }), { page: 'annualPlan' });
+    assert.deepEqual(destinationOf({ page: 'planItems', group: 'income' }), {
+      page: 'planItems',
+      group: 'income',
+    });
+    assert.deepEqual(destinationOf({ page: 'analysis', group: 'all', compare: '지난달' }), {
+      page: 'analysis',
+      group: 'expense',
     });
   });
 
@@ -71,7 +112,7 @@ describe('toAssistantAction', () => {
     if (usd.kind === 'action' && usd.action.type === 'setBudget') {
       assert.deepEqual(usd.action.amount, { kind: 'monthly', value: 1250 });
     }
-    assert.deepEqual(call('propose_budget', { ...args, amount: -1 }), { kind: 'invalid' });
+    assert.equal(call('propose_budget', { ...args, amount: -1 }).kind, 'invalid');
   });
 
   it('propose_category_update: 바꿀 항목이 하나도 없으면 버린다', () => {
@@ -83,7 +124,7 @@ describe('toAssistantAction', () => {
       icon: null,
       examples: null,
     };
-    assert.deepEqual(call('propose_category_update', empty), { kind: 'invalid' });
+    assert.equal(call('propose_category_update', empty).kind, 'invalid');
     const renamed = call('propose_category_update', { ...empty, newName: '먹는 것' });
     assert.equal(renamed.kind, 'action');
   });
@@ -97,19 +138,19 @@ describe('toAssistantAction', () => {
       field: null,
       value: null,
     };
-    assert.deepEqual(
+    assert.equal(
       call('propose_ai_settings', {
         changes: [{ ...nulls, kind: 'addCategoryRule', match: '스타벅스' }],
-      }),
-      { kind: 'invalid' }
+      }).kind,
+      'invalid'
     );
-    assert.deepEqual(
+    assert.equal(
       call('propose_ai_settings', {
         changes: [
           { ...nulls, kind: 'setOption', section: 'analyzeSpending', field: 'tone', value: 'rude' },
         ],
-      }),
-      { kind: 'invalid' }
+      }).kind,
+      'invalid'
     );
     const ok = call('propose_ai_settings', {
       changes: [
@@ -130,8 +171,25 @@ describe('toAssistantAction', () => {
   });
 
   it('모르는 도구·JSON이 아닌 인자는 버린다', () => {
-    assert.deepEqual(call('delete_everything', {}), { kind: 'invalid' });
-    assert.deepEqual(toAssistantAction('navigate', '{not json', 'KRW'), { kind: 'invalid' });
+    assert.deepEqual(call('delete_everything', {}), { kind: 'invalid', issues: ['tool: unknown'] });
+    assert.deepEqual(toAssistantAction('navigate', '{not json', 'KRW'), {
+      kind: 'invalid',
+      issues: ['arguments: invalid_json'],
+    });
+  });
+
+  it('무효 사유에는 자리와 사유 코드만 담고 값은 담지 않는다', () => {
+    const result = call('propose_budget', {
+      category: '비밀스러운 이름',
+      categorySubGroup: null,
+      amountKind: 'monthly',
+      amount: -1,
+    });
+    assert.equal(result.kind, 'invalid');
+    if (result.kind === 'invalid') {
+      assert.ok(result.issues.length > 0);
+      assert.equal(result.issues.join(' ').includes('비밀스러운'), false);
+    }
   });
 });
 

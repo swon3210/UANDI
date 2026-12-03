@@ -164,41 +164,84 @@ function compact<T extends Record<string, unknown>>(value: T): Partial<T> {
   ) as Partial<T>;
 }
 
-/** 이동 인자 → 이동 대상. 그 페이지가 받는 인자만 남긴다. 형식이 틀리면 null. */
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const validMonth = (value: string | null) => (value && MONTH_RE.test(value) ? value : null);
+const validDate = (value: string | null) =>
+  value && DATE_RE.test(value) && !Number.isNaN(Date.parse(value)) ? value : null;
+const validName = (value: string | null) => {
+  const name = value?.trim() ?? '';
+  return name.length > 0 && name.length <= 60 ? name : null;
+};
+const incomeOrExpense = (value: string | null) =>
+  value === 'expense' || value === 'income' ? value : null;
+
+/**
+ * 이동 인자 → 이동 대상. 그 페이지가 받는 인자만 남긴다.
+ *
+ * 화면을 여는 일은 되돌리기 쉽고, 무엇을 열지는 카드에 그대로 보인다. 그래서 조건 하나의 형식이
+ * 틀렸다고 이동 전체를 버리지 않고 **그 조건만** 뺀다(달 형식이 틀리면 이번 달 내역이 열린다).
+ * 꼭 필요한 값이 없으면 한 단계 넓은 화면으로 보낸다. 어디로 갈 수 있는지는 끝에서
+ * `cashbookDestinationSchema`가 다시 검증하므로, 목록에 없는 페이지나 임의 주소는 여전히 null이다.
+ */
 function toDestination(args: z.infer<typeof navigateArgs>) {
-  const picked = (() => {
+  const candidate = (() => {
     switch (args.page) {
       case 'dashboard':
-        return compact({
-          period: args.period,
-          month: args.month,
-          year: args.year,
-          group: args.group,
-          subGroup: args.subGroup,
-        });
-      case 'history':
-        return compact({
-          month: args.month,
-          startDate: args.startDate,
-          endDate: args.endDate,
-          type: args.group === 'all' ? null : args.group,
-          category: args.category,
-        });
-      case 'analysis':
-        return compact({
-          group: args.group,
-          subGroup: args.subGroup,
-          month: args.month,
-          categories: args.categories && args.categories.length > 0 ? args.categories : null,
-          compare: args.compare,
-        });
-      case 'planItems':
-        return compact({ group: args.group });
+        return {
+          page: args.page,
+          ...compact({
+            period: args.period,
+            month: validMonth(args.month),
+            year: args.year !== null && args.year >= 2000 && args.year <= 2100 ? args.year : null,
+            group: args.group,
+            subGroup: args.subGroup,
+          }),
+        };
+      case 'history': {
+        const startDate = validDate(args.startDate);
+        const endDate = validDate(args.endDate);
+        // 범위는 시작·끝이 함께 있고 순서가 맞을 때만 쓴다
+        const hasRange = startDate !== null && endDate !== null && startDate <= endDate;
+        return {
+          page: args.page,
+          ...compact({
+            month: validMonth(args.month),
+            startDate: hasRange ? startDate : null,
+            endDate: hasRange ? endDate : null,
+            type: incomeOrExpense(args.group),
+            category: validName(args.category),
+          }),
+        };
+      }
+      case 'analysis': {
+        const categories = (args.categories ?? [])
+          .map(validName)
+          .filter((name): name is string => name !== null)
+          .slice(0, 20);
+        return {
+          page: args.page,
+          // 수입이라고 하지 않았으면 지출 분석으로 본다
+          group: incomeOrExpense(args.group) ?? 'expense',
+          ...compact({
+            subGroup: args.subGroup,
+            month: validMonth(args.month),
+            categories: categories.length > 0 ? categories : null,
+            compare: args.compare === 'median' ? 'median' : validMonth(args.compare),
+          }),
+        };
+      }
+      case 'planItems': {
+        // 수입·지출을 가리지 않은 예산 질문은 둘을 함께 보여 주는 경제 목표 화면으로 보낸다
+        const group = incomeOrExpense(args.group);
+        return group ? { page: args.page, group } : { page: 'annualPlan' };
+      }
       default:
-        return {};
+        return { page: args.page };
     }
   })();
-  const parsed = cashbookDestinationSchema.safeParse({ page: args.page, ...picked });
+  const parsed = cashbookDestinationSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
 }
 
@@ -207,8 +250,15 @@ export type AssistantToolResult =
   | { kind: 'action'; action: AssistantAction }
   /** 내역 파싱이 필요하다 — 호출 측이 `runParseEntries`를 돌려 entries 동작으로 만든다 */
   | { kind: 'parseEntries'; text: string }
-  /** 모르는 도구이거나 인자가 틀렸다 */
-  | { kind: 'invalid' };
+  /** 모르는 도구이거나 인자가 틀렸다. issues는 걸린 자리와 사유 코드(값은 담지 않는다) */
+  | { kind: 'invalid'; issues: string[] };
+
+/** 검증 실패를 "자리: 사유 코드"로 적는다. 로그에 남기려는 것이라 값은 담지 않는다. */
+function describeIssues(error: z.ZodError): string[] {
+  return error.issues
+    .slice(0, 5)
+    .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.code}`);
+}
 
 /**
  * 모델의 도구 호출(이름 + JSON 인자)을 동작으로 바꾼다.
@@ -223,78 +273,88 @@ export function toAssistantAction(
   try {
     json = JSON.parse(rawArguments);
   } catch {
-    return { kind: 'invalid' };
+    return { kind: 'invalid', issues: ['arguments: invalid_json'] };
   }
+
+  const issues: string[] = [];
+  /** 도구 스키마로 인자를 읽는다. 틀리면 사유를 적어 두고 null */
+  const read = <T extends z.ZodType>(schema: T): z.infer<T> | null => {
+    const parsed = schema.safeParse(json);
+    if (!parsed.success) issues.push(...describeIssues(parsed.error));
+    return parsed.success ? parsed.data : null;
+  };
 
   const candidate = ((): unknown => {
     switch (name) {
       case 'record_entries': {
-        const args = recordEntriesArgs.safeParse(json);
-        return args.success ? { parseText: args.data.text } : null;
+        const args = read(recordEntriesArgs);
+        return args ? { parseText: args.text } : null;
       }
       case 'navigate': {
-        const args = navigateArgs.safeParse(json);
-        const destination = args.success ? toDestination(args.data) : null;
+        const args = read(navigateArgs);
+        if (!args) return null;
+        const destination = toDestination(args);
+        if (!destination) issues.push('destination: invalid');
         return destination ? { type: 'navigate', destination } : null;
       }
       case 'propose_category_add': {
-        const args = categoryAddArgs.safeParse(json);
-        if (!args.success) return null;
+        const args = read(categoryAddArgs);
+        if (!args) return null;
         return {
           type: 'addCategory',
-          name: args.data.name,
-          subGroup: args.data.subGroup,
-          parentName: args.data.parentName?.trim() || null,
-          icon: args.data.icon,
-          description: args.data.description ?? '',
-          examples: args.data.examples ?? [],
+          name: args.name,
+          subGroup: args.subGroup,
+          parentName: args.parentName?.trim() || null,
+          icon: args.icon,
+          description: args.description ?? '',
+          examples: args.examples ?? [],
         };
       }
       case 'propose_category_update': {
-        const args = categoryUpdateArgs.safeParse(json);
-        if (!args.success) return null;
+        const args = read(categoryUpdateArgs);
+        if (!args) return null;
         return {
           type: 'updateCategory',
-          target: args.data.target,
-          targetSubGroup: args.data.targetSubGroup,
-          name: args.data.newName?.trim() || null,
-          description: args.data.description,
-          icon: args.data.icon,
-          examples: args.data.examples,
+          target: args.target,
+          targetSubGroup: args.targetSubGroup,
+          name: args.newName?.trim() || null,
+          description: args.description,
+          icon: args.icon,
+          examples: args.examples,
         };
       }
       case 'propose_ai_settings': {
-        const args = aiSettingsArgs.safeParse(json);
-        if (!args.success) return null;
-        return { type: 'updateAiSettings', changes: args.data.changes.map((c) => compact(c)) };
+        const args = read(aiSettingsArgs);
+        if (!args) return null;
+        return { type: 'updateAiSettings', changes: args.changes.map((c) => compact(c)) };
       }
       case 'propose_budget': {
-        const args = budgetArgs.safeParse(json);
-        if (!args.success) return null;
+        const args = read(budgetArgs);
+        if (!args) return null;
         return {
           type: 'setBudget',
-          category: args.data.category,
-          categorySubGroup: args.data.categorySubGroup,
-          amount: {
-            kind: args.data.amountKind,
-            value: toMinorUnits(args.data.amount, currency),
-          },
+          category: args.category,
+          categorySubGroup: args.categorySubGroup,
+          amount: { kind: args.amountKind, value: toMinorUnits(args.amount, currency) },
         };
       }
       case 'next_budget': {
-        const args = nextBudgetArgs.safeParse(json);
-        if (!args.success) return null;
-        return { type: 'nextBudget', skipCategory: args.data.skipCategory?.trim() || null };
+        const args = read(nextBudgetArgs);
+        if (!args) return null;
+        return { type: 'nextBudget', skipCategory: args.skipCategory?.trim() || null };
       }
       default:
+        issues.push('tool: unknown');
         return null;
     }
   })();
 
-  if (candidate === null) return { kind: 'invalid' };
+  if (candidate === null) return { kind: 'invalid', issues };
   if (typeof candidate === 'object' && 'parseText' in candidate) {
     return { kind: 'parseEntries', text: String(candidate.parseText) };
   }
   const action = assistantActionSchema.safeParse(candidate);
-  return action.success ? { kind: 'action', action: action.data } : { kind: 'invalid' };
+  return action.success
+    ? { kind: 'action', action: action.data }
+    : { kind: 'invalid', issues: describeIssues(action.error) };
 }
