@@ -19,6 +19,7 @@ import {
   sanitizeSuggestedCategories,
   validateEntryCategories,
   annotateCategorySource,
+  keepCardPaymentForAccountOnly,
   mergeSourceKinds,
   type ParsedEntry,
   type ParseResponse,
@@ -51,7 +52,7 @@ export const parseEntriesInputSchema = z
       )
       .max(3)
       .optional(),
-    // 첨부 이미지의 분류. 'account'(계좌/통장 내역)면 카드대금 일괄출금을 제외하고,
+    // 첨부 이미지의 분류. 'account'(계좌/통장 내역)면 카드대금 일괄출금을 표시하고,
     // 'card'(카드 사용 내역)면 이미지가 실제 카드 내역인지 검증한다.
     imageKind: z.enum(['account', 'card']).optional(),
     // 과거 내역 기반 "설명 → 카테고리" 힌트(클라이언트가 마지막 내역 기준 3개월에서 추출).
@@ -155,7 +156,7 @@ export async function runParseEntries(
       today
     );
     return finalize({
-      entries: mock.entries,
+      entries: keepCardPaymentForAccountOnly(mock.entries, imageKind ?? mock.sourceKind),
       imageKindMismatch: mock.imageKindMismatch,
       suggested: mock.suggestedCategories ?? [],
       failedCount: mock.failedCount,
@@ -226,7 +227,10 @@ export async function runParseEntries(
   if (results.length === 0) throw new AllParseCallsFailedError();
 
   return finalize({
-    entries: results.flatMap((r) => r.entries),
+    // 카드대금 출금 표시는 계좌 내역에서 읽은 것만 남긴다(첨부별로 판단)
+    entries: results.flatMap((r) =>
+      keepCardPaymentForAccountOnly(r.entries, imageKind ?? r.sourceKind)
+    ),
     imageKindMismatch: results.some((r) => r.imageKindMismatch),
     suggested: results.flatMap((r) => r.suggestedCategories),
     failedCount: failures.length,

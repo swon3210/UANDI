@@ -279,6 +279,28 @@ test.describe('말랑이 대화', () => {
       await expect.poll(async () => (await listEntries(coupleId)).length).toBe(2);
     });
 
+    test('카드 내역에서 읽은 내역에는 카드대금 표시가 붙지 않고 모두 기본으로 저장 대상이다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      // 목 신호: '카드대금' 줄은 모델이 카드대금 출금이라고 표시한 것으로 친다. 텍스트에 '계좌'가 없으면 카드 내역
+      await assistant.sendWithFiles('쿠팡 카드대금 5400원', [tinyPng('card-statement.png')]);
+
+      const proposal = assistant.entryProposal;
+      await expect(proposal.getByTestId('file-kind-notice')).toHaveAttribute('data-kind', 'card');
+      const cards = proposal.getByTestId('parsed-entry-card');
+      await expect(cards).toHaveCount(2);
+      await expect(proposal.getByTestId('parsed-entry-card-payment-badge')).toHaveCount(0);
+      await expect(proposal.getByTestId('entry-proposal-card-payment-notice')).toHaveCount(0);
+      await expect(cards.nth(0)).toHaveAttribute('data-selected', 'true');
+      await expect(cards.nth(1)).toHaveAttribute('data-selected', 'true');
+      await expect(assistant.confirmIn(proposal)).toHaveText('2건 저장');
+    });
+
     test('확인 카드에서 취소하면 저장하지 않는다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
