@@ -31,7 +31,7 @@
   "apps/web/src/components/admin/AdminUserPickerDialog.tsx": 17,
   "apps/web/src/components/admin/AdminUserTable.tsx": 26,
   "apps/web/src/components/AuthInit.tsx": 1,
-  "apps/web/src/content/announcements.ts": 13,
+  "apps/web/src/content/announcements.ts": 18,
   "apps/web/src/content/legal/operator.ts": 1,
   "apps/web/src/hooks/useCoupleMembers.ts": 1,
   "apps/web/src/hooks/useLocaleSetting.ts": 1,
