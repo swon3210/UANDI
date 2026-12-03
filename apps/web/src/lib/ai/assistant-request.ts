@@ -38,8 +38,10 @@ export const assistantRequestSchema = z
       .array(z.object({ name: z.string().max(200), pages: z.array(imageDataUrl).min(1) }))
       .max(3)
       .optional(),
+    // 참고 정보라 어긋난 항목은 버린다(거부하지 않음)
     categoryHints: categoryHintsSchema.optional(),
-    today: z.string().max(10).optional(),
+    // 문자열이 아니면 없는 것으로 본다(resolveToday가 형식을 검증)
+    today: z.string().optional().catch(undefined),
   })
   .refine(
     (data) =>

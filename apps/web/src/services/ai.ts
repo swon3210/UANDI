@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { getAuth } from '@/lib/firebase/config';
-import type { CashbookEntryType } from '@/types';
+import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import type { CategoryHint } from '@/utils/category-hints';
 import type { SuggestedCategory } from '@/lib/ai/parse-entries-core';
 import type { LlmPrediction } from '@/utils/cashflow';
@@ -44,6 +44,8 @@ export type ParsedEntry = {
   isTransfer?: boolean;
   /** 이 내역이 나온 첨부의 순번(0부터). 텍스트에서 나온 내역은 없다. */
   sourceIndex?: number;
+  /** 카테고리 출처. 그대로 추가하면 내역에 함께 저장되어 힌트 생성에서 구분된다. */
+  categorySource?: EntryCategorySource;
 };
 
 /** 파싱에 넘기는 카테고리. 이름만 줄 수도 있고, 구분·설명·예시를 함께 줄 수도 있다. */

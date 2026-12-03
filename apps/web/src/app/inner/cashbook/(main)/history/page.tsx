@@ -329,6 +329,7 @@ export default function CashbookPage() {
                 description: data.description,
                 date: data.date,
               },
+              categoryChanged: data.category !== entry.category,
             });
           }}
           onDelete={() => deleteMutation.mutate(entry.id)}

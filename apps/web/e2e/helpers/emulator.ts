@@ -25,6 +25,39 @@ export async function createTestUser(email: string, password: string): Promise<s
   return localId;
 }
 
+/**
+ * 가입일·마지막 로그인 시각을 지정해 계정을 만든다(로그인은 할 수 없다 — 어드민 사용자 현황의 상태 분류 테스트용).
+ * 시각은 epoch ms. Auth 가져오기 API(batchCreate)는 메타데이터를 그대로 받는다.
+ */
+export async function createTestUserWithTimes(
+  email: string,
+  times: { createdAt: number; lastLoginAt: number }
+): Promise<string> {
+  const localId = `seeded-${email.replace(/[^a-z0-9]/gi, '-')}`;
+  const res = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchCreate`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        users: [
+          {
+            localId,
+            email,
+            createdAt: String(times.createdAt),
+            lastLoginAt: String(times.lastLoginAt),
+          },
+        ],
+      }),
+    }
+  );
+  const json = (await res.json()) as { error?: unknown[] };
+  if (!res.ok || json.error?.length) {
+    throw new Error(`createTestUserWithTimes(${email}) 실패: ${JSON.stringify(json)}`);
+  }
+  return localId;
+}
+
 /** 에뮬레이터가 받아 주는 가짜 Apple ID 토큰(JSON 문자열). 같은 sub 는 같은 계정이다 */
 export function fakeAppleIdToken(email: string, sub: string): string {
   return JSON.stringify({ sub, email, email_verified: true });
@@ -529,6 +562,8 @@ export async function seedCashbookEntry(
     id?: string;
     /** 정기 발생 자동 기록 표식(docs/pages/inner/cashbook-recurring-auto-record.md) */
     autoRecord?: { categoryId: string; month: string };
+    /** AI 입력으로 추가됐고 카테고리를 바꾸지 않은 내역의 출처(docs/pages/05-ai-features.md) */
+    categorySource?: 'ai' | 'hint';
   }
 ): Promise<string> {
   const entryId =
@@ -546,6 +581,9 @@ export async function seedCashbookEntry(
     date: { timestampValue: date },
     createdAt: { timestampValue: new Date().toISOString() },
   };
+  if (options.categorySource) {
+    fields.categorySource = { stringValue: options.categorySource };
+  }
   if (options.autoRecord) {
     fields.autoRecord = {
       mapValue: {
@@ -1295,9 +1333,17 @@ export async function listCategories(
   }));
 }
 
-export async function listEntries(
-  coupleId: string
-): Promise<{ id: string; category: string; amount: number; type: string; description: string }[]> {
+export async function listEntries(coupleId: string): Promise<
+  {
+    id: string;
+    category: string;
+    amount: number;
+    type: string;
+    description: string;
+    /** 없으면 undefined(사용자가 정한 카테고리) */
+    categorySource?: string;
+  }[]
+> {
   const docs = await listCoupleSubcollection(coupleId, 'cashbookEntries');
   return docs.map((d) => ({
     id: String(d.id),
@@ -1305,6 +1351,7 @@ export async function listEntries(
     amount: Number(d.amount),
     type: String(d.type),
     description: String(d.description),
+    ...(d.categorySource === undefined ? {} : { categorySource: String(d.categorySource) }),
   }));
 }
 

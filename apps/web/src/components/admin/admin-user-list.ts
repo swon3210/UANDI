@@ -1,3 +1,4 @@
+import dayjs, { type Dayjs } from 'dayjs';
 import type { AdminUserRow } from '@/services/admin';
 
 export type AdminSortKey = 'name' | 'createdAt' | 'lastActiveAt' | 'myEntryCount' | 'lastEntryAt';
@@ -24,6 +25,55 @@ function sortValue(u: AdminUserRow, key: AdminSortKey): string | number | null {
     default:
       return u[key];
   }
+}
+
+/**
+ * 사용 상태(docs/pages/06-admin.md 「상태 필터」). 서로 겹치지 않고 합치면 전체다.
+ * - active: 지금 쓰는 사람 — 최근 활동이 7일 안
+ * - lapsed: 쓰다가 멈춘 사람 — 최근 7일 활동이 없고, 가입 24시간 뒤에도 쓴 적이 있다
+ * - never-returned: 가입만 하고 안 온 사람 — 최근 7일 활동이 없고, 마지막 활동이 가입 후 24시간 안
+ */
+export type AdminUserStatus = 'active' | 'lapsed' | 'never-returned';
+export type AdminStatusFilter = 'all' | AdminUserStatus;
+
+/** 「최근 7일 활동」 기준 일수. 요약 카드와 같다. */
+export const ADMIN_ACTIVE_DAYS = 7;
+/** 마지막 활동이 가입 후 이 시간(ms) 안이면 가입만 하고 안 온 것으로 본다. */
+const RETURN_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function adminUserStatus(u: AdminUserRow, now: Dayjs): AdminUserStatus {
+  const last = u.lastActiveAt ? dayjs(u.lastActiveAt) : null;
+  if (!last) return 'never-returned';
+  if (last.isAfter(now.subtract(ADMIN_ACTIVE_DAYS, 'day'))) return 'active';
+  // 가입일을 모르면 돌아왔는지 가릴 수 없다 — 활동 기록이 있으니 쓰다가 멈춘 쪽으로 둔다
+  if (!u.createdAt) return 'lapsed';
+  return last.valueOf() - dayjs(u.createdAt).valueOf() < RETURN_WINDOW_MS
+    ? 'never-returned'
+    : 'lapsed';
+}
+
+/** 상태별 인원수(칩에 표시). */
+export function countAdminUserStatuses(
+  users: AdminUserRow[],
+  now: Dayjs
+): Record<AdminStatusFilter, number> {
+  const counts: Record<AdminStatusFilter, number> = {
+    all: users.length,
+    active: 0,
+    lapsed: 0,
+    'never-returned': 0,
+  };
+  for (const u of users) counts[adminUserStatus(u, now)] += 1;
+  return counts;
+}
+
+export function filterAdminUsersByStatus(
+  users: AdminUserRow[],
+  status: AdminStatusFilter,
+  now: Dayjs
+): AdminUserRow[] {
+  if (status === 'all') return users;
+  return users.filter((u) => adminUserStatus(u, now) === status);
 }
 
 /** 값이 없는 행(null)은 방향과 관계없이 항상 맨 뒤로 보낸다. */

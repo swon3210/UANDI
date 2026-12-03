@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/ai/verify-auth';
 import { checkAndIncrementUsage, refundUsage } from '@/lib/ai/rate-limit';
-import { AllParseCallsFailedError } from '@/lib/ai/parse-entries-core';
+import { AllParseCallsFailedError, logRejectedParseRequest } from '@/lib/ai/parse-entries-core';
 import { parseEntriesInputSchema, runParseEntries } from '@/lib/ai/parse-entries-run';
 import { getRequestLocale } from '@/lib/ai/request-locale';
 
@@ -15,6 +15,8 @@ export async function POST(req: NextRequest) {
   const body: unknown = await req.json().catch(() => null);
   const parsed = parseEntriesInputSchema.safeParse(body);
   if (!parsed.success) {
+    // 어느 필드가 걸렸는지 남긴다(값은 제외). 앱에서는 응답 본문을 볼 수 없어 로그가 유일한 단서다.
+    logRejectedParseRequest(body === null ? undefined : parsed.error);
     return NextResponse.json(
       { error: '잘못된 요청입니다', details: parsed.error.flatten() },
       { status: 400 }

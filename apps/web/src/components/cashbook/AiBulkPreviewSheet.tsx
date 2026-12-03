@@ -13,6 +13,7 @@ import { toNewEntry } from '@/utils/cashbook-entry-draft';
 import { EntryForm } from './EntryForm';
 import { ParsedEntryCard, type ParsedEntryCardData } from './ParsedEntryCard';
 
+/** 저장할 내역. AI가 고른 카테고리를 그대로 추가할 때만 `categorySource`가 있다(사용자가 바꿨으면 없다). */
 export type ConfirmedEntry = NewCashbookEntry;
 
 /** 외부에서 받는 entry 타입 (selected/duplicate는 내부에서 계산) */
@@ -171,6 +172,10 @@ export function AiBulkPreviewSheetBody({
                       confidence: 1,
                       duplicate: null,
                       selected: true,
+                      // 카테고리를 바꿨으면 사용자가 정한 것이다. 금액·날짜·메모만 고쳤으면 출처를 유지한다
+                      ...(data.category === e.category && e.categorySource
+                        ? { categorySource: e.categorySource }
+                        : {}),
                     }
                   : e
               )

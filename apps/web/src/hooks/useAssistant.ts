@@ -49,6 +49,7 @@ import { fetchAiPreferences, saveAiPreferences } from '@/services/ai-preferences
 import { getAnnualPlan, getPlanItems, setCategoryBudget } from '@/services/annual-plan';
 import { streamAssistantTurn } from '@/services/assistant';
 import { addEntryDrafts, deleteEntry, findEntryDuplicates, updateEntry } from '@/services/cashbook';
+import type { EntryDraft } from '@/utils/cashbook-entry-draft';
 import { addCategory, getCategories, updateCategory } from '@/services/cashbook-categories';
 import {
   appendMessages,
@@ -106,6 +107,19 @@ export type OutgoingAttachments = {
 };
 
 type EntriesAction = Extract<AssistantAction, { type: 'entries' }>;
+
+/** 카드의 내역 1건을 저장용 초안으로 바꾼다. 카드 전용 값(확신도·중복 표시 등)은 뗀다. */
+function toEntryDraft(entry: EntryDraft): EntryDraft {
+  const { type, amount, category, description, date, categorySource } = entry;
+  return {
+    type,
+    amount,
+    category,
+    description,
+    date,
+    ...(categorySource ? { categorySource } : {}),
+  };
+}
 type ReplyPatch = Partial<Omit<AssistantReplyMessage, 'id' | 'role'>>;
 
 /**
@@ -235,13 +249,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       return;
     }
 
-    const drafts = action.entries.map(({ type, amount, category, description, date }) => ({
-      type,
-      amount,
-      category,
-      description,
-      date,
-    }));
+    const drafts = action.entries.map(toEntryDraft);
     const ids = await addEntryDrafts(coupleId!, uid!, drafts);
     trackEvent('entries_added', { source: 'assistant', count: ids.length });
     invalidateEntries();
@@ -589,17 +597,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     if (selected.length === 0) return;
     setProposalStatus(messageId, card.id, 'running');
     try {
-      const ids = await addEntryDrafts(
-        coupleId!,
-        uid!,
-        selected.map(({ type, amount, category, description, date }) => ({
-          type,
-          amount,
-          category,
-          description,
-          date,
-        }))
-      );
+      const ids = await addEntryDrafts(coupleId!, uid!, selected.map(toEntryDraft));
       trackEvent('entries_added', { source: 'assistant', count: ids.length });
       invalidateEntries();
       patchCard(messageId, card.id, (c) =>
@@ -800,8 +798,19 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           ? {
               ...c,
               entries: c.entries.map((entry, i) =>
-                // 사람이 직접 고쳤으니 중복·송금 표시를 떼고 포함한다
-                i === index ? { ...edited, confidence: 1, duplicate: null, selected: true } : entry
+                // 사람이 직접 고쳤으니 중복·송금 표시를 떼고 포함한다.
+                // 카테고리를 바꿨으면 AI 출처 표시도 뗀다(사용자가 정한 내역이 된다).
+                i === index
+                  ? {
+                      ...edited,
+                      confidence: 1,
+                      duplicate: null,
+                      selected: true,
+                      ...(edited.category === entry.category && entry.categorySource
+                        ? { categorySource: entry.categorySource }
+                        : {}),
+                    }
+                  : entry
               ),
             }
           : c
@@ -813,13 +822,19 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       const target = card.entries[index];
       if (!target) return;
       try {
-        await updateEntry(coupleId, target.id, {
-          type: data.type,
-          amount: data.amount,
-          category: data.category,
-          description: data.description,
-          date: data.date,
-        });
+        await updateEntry(
+          coupleId,
+          target.id,
+          {
+            type: data.type,
+            amount: data.amount,
+            category: data.category,
+            description: data.description,
+            date: data.date,
+          },
+          // 카테고리를 바꿨으면 AI 출처 표시를 지워 사용자가 정한 내역으로 만든다
+          { clearCategorySource: data.category !== target.category }
+        );
         patchCard(messageId, cardId, (c) =>
           c.kind === 'savedEntries'
             ? {

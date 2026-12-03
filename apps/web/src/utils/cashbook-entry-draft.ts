@@ -28,6 +28,11 @@ export const entryDraftSchema = z.object({
     .string()
     .regex(DATE_RE)
     .refine((value) => dayjs(value).isValid()),
+  /**
+   * AI가 고른 카테고리를 그대로 저장할 때만 있다(사용자가 바꿨으면 없다).
+   * 과거 내역 힌트가 AI의 분류를 다시 배우지 않게 한다(docs/pages/05-ai-features.md).
+   */
+  categorySource: z.enum(['ai', 'hint']).optional(),
 });
 
 export type EntryDraft = z.infer<typeof entryDraftSchema>;
@@ -41,5 +46,6 @@ export function toNewEntry(draft: EntryDraft, createdBy: string): NewCashbookEnt
     description: draft.description,
     date: Timestamp.fromDate(dayjs(draft.date).toDate()),
     createdBy,
+    ...(draft.categorySource ? { categorySource: draft.categorySource } : {}),
   };
 }

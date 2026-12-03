@@ -131,6 +131,8 @@ const actionEntrySchema = z.object({
   confidence: z.number().min(0).max(1),
   isTransfer: z.boolean().optional(),
   sourceIndex: z.number().int().min(0).optional(),
+  // 카테고리 출처(서버가 붙인다). 그대로 저장하면 내역에 남아 다음 힌트에서 'ai' 분류를 뺀다.
+  categorySource: z.enum(['ai', 'hint']).optional(),
 });
 
 export type AssistantActionEntry = z.infer<typeof actionEntrySchema>;

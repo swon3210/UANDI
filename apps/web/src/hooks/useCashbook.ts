@@ -362,10 +362,13 @@ export function useUpdateEntry(coupleId: string | null) {
     mutationFn: ({
       entryId,
       data,
+      categoryChanged,
     }: {
       entryId: string;
       data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>;
-    }) => updateEntry(coupleId!, entryId, data),
+      /** 사용자가 카테고리를 바꿨는지. true면 AI 출처 표시를 지운다(힌트가 이 카테고리를 배운다). */
+      categoryChanged?: boolean;
+    }) => updateEntry(coupleId!, entryId, data, { clearCategorySource: categoryChanged }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
     onError: () => toast.error(t('updateFailed')),
   });

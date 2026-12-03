@@ -106,7 +106,13 @@ test.describe('말랑이 대화', () => {
       // 확인 버튼 없이 이미 저장돼 있다
       const entries = await listEntries(coupleId);
       expect(entries).toHaveLength(1);
-      expect(entries[0]).toMatchObject({ category: '식비', amount: 9000, type: 'expense' });
+      // 말랑이가 고른 카테고리라 출처를 남긴다(다음 힌트에서 빠진다 — docs/pages/05-ai-features.md)
+      expect(entries[0]).toMatchObject({
+        category: '식비',
+        amount: 9000,
+        type: 'expense',
+        categorySource: 'ai',
+      });
     });
 
     test('되돌리기를 누르면 저장한 내역이 지워진다', async ({ authedContext }) => {
@@ -140,6 +146,30 @@ test.describe('말랑이 대화', () => {
       await expect(form).toHaveCount(0);
       await expect(assistant.savedCard).toContainText('12,000');
       await expect.poll(async () => (await listEntries(coupleId))[0]?.amount).toBe(12000);
+      // 금액만 고쳤으니 카테고리 출처는 그대로다
+      expect((await listEntries(coupleId))[0]?.categorySource).toBe('ai');
+    });
+
+    test('저장 카드에서 카테고리를 바꾸면 사용자가 정한 내역이 된다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      await assistant.send('점심 김치찌개 9000원');
+      await expect
+        .poll(async () => (await listEntries(coupleId)).map((e) => e.categorySource))
+        .toEqual(['ai']);
+
+      await assistant.savedCard.getByTestId('saved-entry-row').first().click();
+      const form = page.getByTestId('entry-form-sheet');
+      await expect(form).toBeVisible();
+      await form.getByTestId('category-chip-교통').click();
+      await form.getByRole('button', { name: '저장', exact: true }).click();
+
+      await expect(form).toHaveCount(0);
+      await expect(assistant.savedCard).toContainText('교통');
+      await expect.poll(async () => (await listEntries(coupleId))[0]?.category).toBe('교통');
+      expect((await listEntries(coupleId))[0]?.categorySource).toBeUndefined();
     });
 
     test('같은 내역이 이미 있으면 저장하지 않고 중복 의심을 알려 준다', async ({

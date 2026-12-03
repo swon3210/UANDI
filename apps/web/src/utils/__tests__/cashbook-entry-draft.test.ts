@@ -61,6 +61,17 @@ describe('toNewEntry', () => {
     );
     assert.equal(entry.amount, 9000);
   });
+
+  it('AI가 고른 카테고리 출처는 내역에 이어 붙이고, 없으면 필드를 만들지 않는다', () => {
+    const fromAi = toNewEntry(entryDraftSchema.parse({ ...valid, categorySource: 'ai' }), 'uid-1');
+    assert.equal(fromAi.categorySource, 'ai');
+    const byUser = toNewEntry(entryDraftSchema.parse(valid), 'uid-1');
+    assert.equal('categorySource' in byUser, false);
+  });
+
+  it('정해진 값이 아닌 카테고리 출처는 거절한다', () => {
+    assert.equal(entryDraftSchema.safeParse({ ...valid, categorySource: 'user' }).success, false);
+  });
 });
 
 describe('duplicateScopeRange', () => {

@@ -9,6 +9,7 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   doc,
   writeBatch,
   Timestamp,
@@ -83,6 +84,7 @@ function toEntryDocFields(data: NewCashbookEntry) {
     description: data.description,
     date: data.date,
     ...(data.autoRecord ? { autoRecord: data.autoRecord } : {}),
+    ...(data.categorySource ? { categorySource: data.categorySource } : {}),
   };
 }
 
@@ -137,13 +139,18 @@ export async function updateEntry(
   db: Firestore,
   coupleId: string,
   entryId: string,
-  data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>
+  data: Partial<Pick<CashbookEntry, 'type' | 'amount' | 'category' | 'description' | 'date'>>,
+  options: {
+    /** 사용자가 카테고리를 바꿨으면 true — AI 출처 표시(categorySource)를 지워 사용자가 정한 내역으로 만든다. */
+    clearCategorySource?: boolean;
+  } = {}
 ): Promise<void> {
   const ref = doc(db, `couples/${coupleId}/cashbookEntries/${entryId}`);
-  await updateDoc(
-    ref,
-    data.amount === undefined ? data : { ...data, amount: toWonAmount(data.amount) }
-  );
+  await updateDoc(ref, {
+    ...data,
+    ...(data.amount === undefined ? {} : { amount: toWonAmount(data.amount) }),
+    ...(options.clearCategorySource ? { categorySource: deleteField() } : {}),
+  });
 }
 
 export async function deleteEntry(db: Firestore, coupleId: string, entryId: string): Promise<void> {
@@ -176,6 +183,8 @@ export async function bulkUpdateEntriesCategory(
     for (const id of chunk) {
       batch.update(doc(db, `couples/${coupleId}/cashbookEntries/${id}`), {
         category: newCategoryName,
+        // 사용자가 직접 옮긴 것이므로 AI 출처 표시를 지운다(이후 힌트는 이 카테고리를 배운다)
+        categorySource: deleteField(),
       });
     }
     await batch.commit();

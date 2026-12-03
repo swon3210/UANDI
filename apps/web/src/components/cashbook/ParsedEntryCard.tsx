@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
 import { AlertTriangle } from 'lucide-react';
 import { Switch } from '@uandi/ui';
-import type { CashbookEntryType } from '@/types';
+import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import { formatAmount } from '@/utils/currency';
 import { isExcludedByDefault, type DuplicateMatch } from '@/utils/cashbook-duplicate';
 
@@ -21,6 +21,8 @@ export type ParsedEntryCardData = {
   isTransfer?: boolean;
   /** 이 내역이 나온 첨부의 순번(겹쳐 찍힌 내역 판정용). 화면에는 쓰지 않는다. */
   sourceIndex?: number;
+  /** 카테고리 출처. 사용자가 카테고리를 바꾸면 없앤다. 화면에는 쓰지 않는다. */
+  categorySource?: EntryCategorySource;
   selected: boolean;
 };
 

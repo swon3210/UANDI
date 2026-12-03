@@ -18,6 +18,7 @@ import {
   AllParseCallsFailedError,
   sanitizeSuggestedCategories,
   validateEntryCategories,
+  annotateCategorySource,
   mergeSourceKinds,
   type ParsedEntry,
   type ParseResponse,
@@ -54,11 +55,13 @@ export const parseEntriesInputSchema = z
     // 'card'(카드 사용 내역)면 이미지가 실제 카드 내역인지 검증한다.
     imageKind: z.enum(['account', 'card']).optional(),
     // 과거 내역 기반 "설명 → 카테고리" 힌트(클라이언트가 마지막 내역 기준 3개월에서 추출).
-    categoryHints: categoryHintsSchema.optional(),
+    // 카테고리와 마찬가지로 참고 정보라 어긋난 항목은 버린다(거부하지 않음).
+    categoryHints: categoryHintsSchema,
     // true면 목록에 맞는 게 없을 때 새 카테고리를 제안해도 된다(지난 내역 가져오기 전용).
     allowNewCategories: z.boolean().optional(),
     // 사용자 기기의 오늘 날짜(YYYY-MM-DD). 서버는 UTC라 이 값을 기준 날짜로 쓴다(resolveToday가 검증).
-    today: z.string().max(10).optional(),
+    // 문자열이 아니면 없는 것으로 본다.
+    today: z.string().optional().catch(undefined),
   })
   .refine(
     (data) =>
@@ -126,11 +129,13 @@ export async function runParseEntries(
     const suggestedCategories = allowNewCategories
       ? sanitizeSuggestedCategories(merged.suggested, categoryNames)
       : undefined;
-    const entries = validateEntryCategories(
+    const validated = validateEntryCategories(
       merged.entries,
       categories,
       (suggestedCategories ?? []).map((s) => s.name)
     );
+    // 카테고리 출처를 붙인다 — 클라이언트가 저장해 두고 다음 힌트에서 'ai' 내역을 뺀다.
+    const entries = annotateCategorySource(validated, categoryHints);
     return {
       entries,
       imageKindMismatch: merged.imageKindMismatch,
