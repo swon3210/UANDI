@@ -20,15 +20,26 @@ export async function addCategory(
   return _addCategory(getDb(), coupleId, data);
 }
 
+/** 수정할 수 있는 카테고리 필드. group·parentCategoryId는 만든 뒤 바꿀 수 없다. */
+export type CategoryUpdate = Partial<
+  Pick<
+    CashbookCategory,
+    | 'name'
+    | 'icon'
+    | 'color'
+    | 'subGroup'
+    | 'sortOrder'
+    | 'description'
+    | 'examples'
+    | 'recurrence'
+    | 'recurrenceSuggestionDismissed'
+  >
+>;
+
 export async function updateCategory(
   coupleId: string,
   categoryId: string,
-  data: Partial<
-    Pick<
-      CashbookCategory,
-      'name' | 'icon' | 'color' | 'subGroup' | 'sortOrder' | 'description' | 'examples'
-    >
-  >
+  data: CategoryUpdate
 ): Promise<void> {
   return _updateCategory(getDb(), coupleId, categoryId, data);
 }

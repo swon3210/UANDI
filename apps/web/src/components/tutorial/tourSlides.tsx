@@ -3,10 +3,11 @@
 import type { FC } from 'react';
 import Image, { type StaticImageData } from 'next/image';
 import { useTranslations } from 'next-intl';
-import { Camera, MessageSquareText, Plus } from 'lucide-react';
+import { Camera, MessageSquareText } from 'lucide-react';
 import { cn } from '@uandi/ui';
 import mascotSplash from '@uandi/ui/assets/mascot-splash.png';
 import mascotSuccess from '@uandi/ui/assets/mascot-success.png';
+import { AssistantFab } from '@/components/cashbook/assistant/AssistantFab';
 
 /**
  * 말랑 가계부 온보딩 투어 — "첫 행동 안내" 3장 (docs/pages/01-onboarding.md 「온보딩 투어」).
@@ -57,24 +58,20 @@ const ENTRY_EXAMPLES = [
   { Icon: MessageSquareText, key: 'sentence' },
 ] as const;
 
-/** 슬라이드 2 — + 버튼 모형(실제 CashbookFab과 같은 생김새) + 입력 예시 */
+/** 슬라이드 2 — 말랑이 버튼 모형(실제 CashbookFab과 같은 컴포넌트) + 입력 예시 */
 const FirstEntryPreview: FC = () => {
   const t = useTranslations('tour');
   return (
     <div className="flex flex-col items-center gap-5">
-      <div className="flex items-center gap-3">
-        <span
+      <div className="flex flex-col items-center gap-2">
+        {/* 모형이라 고정 위치를 풀고 누를 수 없게 한다 */}
+        <AssistantFab
           aria-hidden
-          className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
-        >
-          <Plus size={26} />
-        </span>
-        <span className="text-sm text-muted-foreground">
-          {t.rich('addButtonHint', {
-            br: () => <br />,
-            b: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>,
-          })}
-        </span>
+          tabIndex={-1}
+          data-testid="tour-fab-preview"
+          className="pointer-events-none static"
+        />
+        <span className="text-sm text-muted-foreground">{t('addButtonHint')}</span>
       </div>
       <div className="flex gap-2">
         {ENTRY_EXAMPLES.map((e) => (

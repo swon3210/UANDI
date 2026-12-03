@@ -5,6 +5,7 @@ import type { Locale } from '@/lib/locale';
 // ── 가계부 관련 타입: @uandi/cashbook-core에서 re-export ──
 export type {
   CashbookEntry,
+  NewCashbookEntry,
   CashbookEntryType,
   EntryCategorySource,
   CashbookCategory,

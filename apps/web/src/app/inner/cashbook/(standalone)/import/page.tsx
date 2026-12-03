@@ -38,6 +38,7 @@ import type {
   UsedCategoryCount,
 } from '@/components/cashbook/import-types';
 import type { CashbookCategory } from '@/types';
+import { CASHBOOK_ROUTES, buildDashboardHref } from '@/lib/cashbook-routes';
 
 type ImportStep = 'upload' | 'categories' | 'entries';
 
@@ -50,7 +51,7 @@ const FALLBACK_CATEGORY = {
   icon: 'tag',
 };
 
-const DASHBOARD = '/inner/cashbook';
+const DASHBOARD = CASHBOOK_ROUTES.dashboard;
 
 /** 저장한 내역이 가장 많은 달의 대시보드 경로. 이번 달이면 쿼리 없이. */
 function dashboardPathForEntries(entries: ConfirmedEntry[]): string {
@@ -64,7 +65,7 @@ function dashboardPathForEntries(entries: ConfirmedEntry[]): string {
     if (best === null || count > (counts.get(best) ?? 0)) best = key;
   }
   if (!best || best === dayjs().format('YYYY-MM')) return DASHBOARD;
-  return `${DASHBOARD}?at=${best}-01`;
+  return buildDashboardHref({ at: `${best}-01` });
 }
 
 function ImportPageContent() {

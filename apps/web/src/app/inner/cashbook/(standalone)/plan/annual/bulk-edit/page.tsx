@@ -19,11 +19,13 @@ import {
   useValidateAnnualPlan,
 } from '@/hooks/useAnnualPlan';
 import { totalsFromItems, ensurePlanItems } from '@/services/annual-plan';
+import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
 import { BulkEditGrid, type BulkEditRow } from '@/components/cashbook/plan-bulk-edit/BulkEditGrid';
 import { BulkEditSummaryBar } from '@/components/cashbook/plan-bulk-edit/BulkEditSummaryBar';
 import type { AnnualPlanItem, CashbookCategory } from '@/types';
 
-const ANNUAL_MAIN = '/inner/cashbook/plan/annual';
+const ANNUAL_MAIN = CASHBOOK_ROUTES.annualPlan;
+const WIZARD_INTRO = buildPlanWizardHref();
 
 export default function AnnualPlanBulkEditPage() {
   const t = useTranslations('cashbook.bulkEdit');
@@ -64,18 +66,18 @@ export default function AnnualPlanBulkEditPage() {
     if (!coupleId) return;
     if (planPending) return;
     if (!plan) {
-      router.replace(`${ANNUAL_MAIN}/wizard?step=intro`);
+      router.replace(WIZARD_INTRO);
       return;
     }
     if (itemsPending) return;
     if (!items || items.length === 0) {
-      router.replace(`${ANNUAL_MAIN}/wizard?step=intro`);
+      router.replace(WIZARD_INTRO);
       return;
     }
     const hasMissing = items.some(
       (it) => !Array.isArray(it.monthlyAmounts) || it.monthlyAmounts.length !== 12
     );
-    if (hasMissing) router.replace(`${ANNUAL_MAIN}/wizard?step=intro`);
+    if (hasMissing) router.replace(WIZARD_INTRO);
   }, [coupleId, plan, planPending, items, itemsPending, router]);
 
   return isLoading ? (

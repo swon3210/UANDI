@@ -4,6 +4,7 @@ import type { CashbookEntry } from '@/types';
 import {
   annotateDuplicates,
   isExcludedByDefault,
+  isSelectedByDefault,
   isSimilarDescription,
   type DuplicateCandidate,
 } from '@/utils/cashbook-duplicate';
@@ -170,5 +171,26 @@ describe('annotateDuplicates — 겹쳐 찍은 스크린샷(batch)', () => {
       [existing('e1', '2026-12-02', 15000, '택시')]
     );
     assert.deepEqual(kinds(result), ['existing', 'batch']);
+  });
+});
+
+describe('isSelectedByDefault', () => {
+  it('중복이 아니고 카드대금도 아니면 기본으로 넣는다', () => {
+    assert.equal(isSelectedByDefault({}, null), true);
+    assert.equal(
+      isSelectedByDefault({}, { kind: 'similar', existingId: 'e1', existingDate: '2026-12-02' }),
+      true
+    );
+  });
+
+  it('카드대금 출금은 중복이 아니어도 기본으로 뺀다', () => {
+    assert.equal(isSelectedByDefault({ isCardPayment: true }, null), false);
+  });
+
+  it('중복(기존 내역·겹쳐 찍힘)은 뺀다', () => {
+    assert.equal(
+      isSelectedByDefault({}, { kind: 'existing', existingId: 'e1', existingDate: '2026-12-02' }),
+      false
+    );
   });
 });

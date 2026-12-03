@@ -9,6 +9,8 @@
 
 - **로그인은 앱(WebView) 안에서만 받는다.** 일반 브라우저 요청은 `middleware.ts`의 앱 전용 게이트가
   인증 라우팅보다 먼저 `/get-app`(앱 설치 안내)으로 보낸다. 자세한 동작은 `pages/08-get-app.md`.
+  예외: 프리뷰 배포에서는 `PREVIEW_ALLOWED_EMAILS`에 등록한 계정만 브라우저로 로그인할 수 있다
+  (`pages/08-get-app.md` 「프리뷰 테스터 입장」).
 
 ---
 

@@ -1,75 +1,46 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import { seedCashbookCategory, seedDefaultCategories } from '../helpers/emulator';
+import { AssistantPage } from '../page-objects/AssistantPage';
 
 /**
- * 빠른 추가 시트 — 첫 주 걷기(2026-11) 반영
- * - 화살표 아이콘만으로는 수동 폼 경로를 못 찾는다 → "직접 입력" 텍스트 버튼
+ * 직접 입력 폼 — 가계부 + 버튼 → 말랑이 대화의 '직접 입력'으로 연다.
+ * 첫 주 걷기(2026-11) 반영:
  * - 추가 토스트에 "내역 보기" 액션
  * - 동명 카테고리(공통 식비 / 각자 식비)는 칩에 구분 라벨
+ * (폼을 여는 것 자체와 저장은 cashbook-assistant.spec.ts 「진입·화면」이 본다)
  */
 
-async function openQuickAddOnDashboard(page: Page) {
-  await page.goto('/inner/cashbook');
-  await expect(page.getByTestId('dashboard-header')).toBeVisible();
-  await page.getByTestId('cashbook-fab').click();
-  await expect(page.getByTestId('quick-add-sheet')).toBeVisible();
+async function openManualEntryForm(page: Page) {
+  const assistant = new AssistantPage(page);
+  await assistant.openFromDashboard();
+  await assistant.manualEntryButton.click();
+  const form = page.getByTestId('entry-form-sheet');
+  await expect(form).toBeVisible();
+  return form;
 }
 
-test.describe('빠른 추가 시트', () => {
-  test('직접 입력 버튼으로 수동 입력 폼이 열린다', async ({ authedContext }) => {
+test.describe('직접 입력 폼', () => {
+  test('저장하면 토스트의 "내역 보기"로 내역 화면에 간다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
-    await openQuickAddOnDashboard(page);
+    const form = await openManualEntryForm(page);
 
-    const manual = page.getByTestId('quick-add-manual');
-    await expect(manual).toBeVisible();
-    await expect(manual).toContainText('직접 입력');
-    await manual.click();
-    await expect(page.getByTestId('entry-form-sheet')).toBeVisible();
-  });
-
-  test('직접 입력 폼에서 저장하면 폼과 빠른 추가 시트가 함께 닫힌다', async ({ authedContext }) => {
-    const { page, coupleId } = authedContext;
-    await seedDefaultCategories(coupleId);
-    await openQuickAddOnDashboard(page);
-    await page.getByTestId('quick-add-manual').click();
-
-    const form = page.getByTestId('entry-form-sheet');
-    await expect(form).toBeVisible();
     await form.getByLabel('금액').fill('9000');
+    await form.getByLabel('메모').fill('김치찌개');
     await form.getByTestId('category-chip-식비').click();
     await form.getByRole('button', { name: '저장' }).click();
 
     await expect(page.getByText('내역을 추가했어요')).toBeVisible();
     await expect(form).toHaveCount(0);
-    // 6구간 걷기: 저장 뒤 빠른 추가 시트가 남아 한 번 더 닫아야 했다
-    await expect(page.getByTestId('quick-add-sheet')).toHaveCount(0);
-  });
-
-  test('AI 파싱 결과를 추가하면 토스트의 "내역 보기"로 내역 화면에 간다', async ({
-    authedContext,
-  }) => {
-    const { page, coupleId } = authedContext;
-    await seedDefaultCategories(coupleId);
-    await openQuickAddOnDashboard(page);
-
-    await page.getByTestId('ai-parse-input').fill('점심 김치찌개 9000원');
-    await page.getByTestId('ai-parse-submit').click();
-    // 개발 서버의 API 라우트 첫 컴파일까지 감안(가져오기 스펙과 동일)
-    await expect(page.getByTestId('ai-bulk-preview-sheet')).toBeVisible({ timeout: 20000 });
-    await page.getByTestId('ai-bulk-confirm').click();
-
-    const viewAction = page.getByRole('button', { name: '내역 보기' });
+    const viewAction = page.getByRole('button', { name: '내역 보기', exact: true });
     await expect(viewAction).toBeVisible();
     await viewAction.click();
     await page.waitForURL(/\/inner\/cashbook\/history/);
     await expect(page.getByText('김치찌개')).toBeVisible();
   });
 
-  test('직접 입력 폼에서 이름이 같은 카테고리는 공통/각자 라벨로 구분된다', async ({
-    authedContext,
-  }) => {
+  test('이름이 같은 카테고리는 공통/각자 라벨로 구분된다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId); // 변동 지출(공통) 식비 포함
     await seedCashbookCategory(coupleId, {
@@ -79,10 +50,7 @@ test.describe('빠른 추가 시트', () => {
       icon: 'fork_knife',
       sortOrder: 9,
     });
-    await openQuickAddOnDashboard(page);
-    await page.getByTestId('quick-add-manual').click();
-    const form = page.getByTestId('entry-form-sheet');
-    await expect(form).toBeVisible();
+    const form = await openManualEntryForm(page);
 
     await expect(form.getByRole('button', { name: '식비 (공통)' })).toBeVisible();
     await expect(form.getByRole('button', { name: '식비 (각자)' })).toBeVisible();
@@ -102,10 +70,7 @@ test.describe('빠른 추가 시트', () => {
       icon: 'fork_knife',
       sortOrder: 9,
     });
-    await openQuickAddOnDashboard(page);
-    await page.getByTestId('quick-add-manual').click();
-    const form = page.getByTestId('entry-form-sheet');
-    await expect(form).toBeVisible();
+    const form = await openManualEntryForm(page);
 
     const common = form.getByRole('button', { name: '식비 (공통)' });
     const personal = form.getByRole('button', { name: '식비 (각자)' });

@@ -9,8 +9,9 @@ import { toast } from 'sonner';
 import { userAtom } from '@/stores/auth.store';
 import { useCoupleMemberMap } from '@/hooks/useCoupleMembers';
 import { subscribeToLatestEntry } from '@/services/cashbook';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
-const HISTORY_PATH = '/inner/cashbook/history';
+const HISTORY_PATH = CASHBOOK_ROUTES.history;
 
 /**
  * 짝꿍이 적은 내역을 같은 화면에 머물러도 바로 반영한다 (docs/pages/02-dashboard.md).

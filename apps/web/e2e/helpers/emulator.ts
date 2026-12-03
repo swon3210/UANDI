@@ -1775,3 +1775,61 @@ export async function getCoupleMemberUids(coupleId: string): Promise<string[]> {
     .map((v) => v.stringValue)
     .filter((v): v is string => typeof v === 'string');
 }
+
+/**
+ * AI 일일 사용량 문서를 심는다(한도 테스트용). date는 서버와 같은 UTC 날짜.
+ * bucket: 'ai' = meta/aiUsage(기존 AI 기능 + 사진·PDF를 읽는 대화 턴), 'chat' = meta/aiChatUsage(말랑이 대화 턴).
+ */
+export async function seedAiUsage(
+  coupleId: string,
+  count: number,
+  bucket: 'ai' | 'chat' = 'ai'
+): Promise<void> {
+  const docName = bucket === 'chat' ? 'aiChatUsage' : 'aiUsage';
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/${docName}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          date: { stringValue: new Date().toISOString().slice(0, 10) },
+          count: { integerValue: String(count) },
+        },
+      }),
+    }
+  );
+}
+
+type RestMap = { mapValue?: { fields?: Record<string, Record<string, unknown>> } };
+type RestArray = { arrayValue?: { values?: Record<string, unknown>[] } };
+
+/** couples/{coupleId}/meta/aiPreferences 의 거래 파싱 분류 규칙. 문서가 없으면 빈 배열. */
+export async function getAiCategoryRules(
+  coupleId: string
+): Promise<{ match: string; category: string }[]> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/aiPreferences`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (res.status !== 200) return [];
+  const doc = (await res.json()) as RestDoc;
+  const parseEntries = doc.fields?.parseEntries as RestMap | undefined;
+  const rules = parseEntries?.mapValue?.fields?.categoryRules as RestArray | undefined;
+  return (rules?.arrayValue?.values ?? []).map((v) => {
+    const fields = (v as RestMap).mapValue?.fields ?? {};
+    return { match: String(restValue(fields.match)), category: String(restValue(fields.category)) };
+  });
+}
+
+/** 그 해 플랜의 예산 항목(카테고리별 연간 합계). 플랜이 없으면 빈 배열. */
+export async function listAnnualPlanItems(
+  coupleId: string,
+  year: number
+): Promise<{ categoryId: string; annualAmount: number }[]> {
+  const docs = await listCoupleSubcollection(coupleId, `annualPlans/plan-${year}/items`);
+  return docs.map((d) => ({
+    categoryId: String(d.categoryId),
+    annualAmount: Number(d.annualAmount),
+  }));
+}

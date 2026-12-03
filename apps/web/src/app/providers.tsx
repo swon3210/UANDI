@@ -19,8 +19,15 @@ import { AnalyticsTracker } from '@/components/AnalyticsTracker';
 import { ClientPlatformTracker } from '@/components/ClientPlatformTracker';
 import { AppClientCookieSync } from '@/components/AppClientCookieSync';
 import { CurrencyScope } from '@/components/CurrencyScope';
+import { PreviewAccessGuard } from '@/components/PreviewAccessGuard';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+type ProvidersProps = {
+  children: React.ReactNode;
+  /** 프리뷰 테스터 입장이 켜져 있는가(서버가 환경변수로 판단) — docs/pages/08-get-app.md */
+  previewAccess?: boolean;
+};
+
+export function Providers({ children, previewAccess = false }: ProvidersProps) {
   const [queryClient] = useState(() => createQueryClient());
 
   return (
@@ -40,6 +47,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <AnalyticsTracker />
             <ClientPlatformTracker />
             <AppClientCookieSync />
+            {previewAccess && <PreviewAccessGuard />}
             <CurrencyScope>{children}</CurrencyScope>
             <Toaster />
           </OverlayProvider>

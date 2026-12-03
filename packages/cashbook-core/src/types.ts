@@ -24,6 +24,9 @@ export type CashbookEntry = {
   categorySource?: EntryCategorySource;
 };
 
+/** 새로 저장할 내역. id·coupleId·createdAt은 서비스가 채운다. */
+export type NewCashbookEntry = Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'>;
+
 /**
  * - ai:   AI가 스스로 고른 카테고리 → 힌트로 배우지 않는다
  * - hint: AI가 과거 내역 힌트와 같은 카테고리를 고름(사용자 결정 계승) → 사용자가 정한 내역이 없을 때만 힌트가 된다

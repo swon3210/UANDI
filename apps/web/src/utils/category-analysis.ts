@@ -2,8 +2,9 @@ import dayjs, { type Dayjs } from 'dayjs';
 import type { SubGroupFilter } from '@/hooks/useDashboardData';
 import type { CategoryGroup } from '@/types';
 import { formatCurrencyMan } from '@/utils/currency';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
-export const CATEGORY_ANALYSIS_PATH = '/inner/cashbook/analysis';
+export const CATEGORY_ANALYSIS_PATH = CASHBOOK_ROUTES.analysis;
 
 /** 비교 대상: 'median' = 평소(최근 달 중위값), Dayjs = 그 달 */
 export type CategoryAnalysisCompare = Dayjs | 'median';

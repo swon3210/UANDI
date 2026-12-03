@@ -48,7 +48,7 @@ Firebase 프로젝트에 연결된 GA4 속성 하나로 웹·앱(WebView) 데이
 | 값          | 진입점                                       |
 | ----------- | -------------------------------------------- |
 | `history`   | 내역 화면에서 직접 입력                      |
-| `quick_add` | 앱 FAB으로 연 빠른 추가 시트                 |
+| `assistant` | 앱 FAB으로 연 말랑이 대화(직접 입력 폼 포함) |
 | `bubble`    | 안드로이드 플로팅 버블(`/overlay/quick-add`) |
 | `import`    | 명세 가져오기(`/inner/cashbook/import`)      |
 

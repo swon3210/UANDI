@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl';
 import { ChevronLeft } from 'lucide-react';
 import { Button } from '@uandi/ui';
 import { hasInAppPrevious, markNextAsRoot } from '@/lib/nav-history';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 /** 가계부 서비스의 루트(대시보드). 모든 하위 페이지의 뒤로가기는 결국 여기로 수렴한다. */
-export const CASHBOOK_ROOT = '/inner/cashbook';
+export const CASHBOOK_ROOT = CASHBOOK_ROUTES.dashboard;
 
 /**
  * BackButton과 같은 규칙으로 돌아간다 — 앱 안에서 왔으면 router.back(), 아니면 부모 경로로 replace.

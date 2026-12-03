@@ -199,6 +199,23 @@ export const Transfer: Story = {
   },
 };
 
+/** 계좌 내역의 카드대금 출금 — 표시는 하되 기본으로 추가에서 빠져 있다 */
+export const CardPayment: Story = {
+  args: {
+    ...commonHandlers,
+    entry: {
+      type: 'expense',
+      amount: 1234000,
+      category: '소비',
+      description: '신한카드 출금',
+      date: today,
+      confidence: 0.9,
+      isCardPayment: true,
+      selected: false,
+    },
+  },
+};
+
 export const TransferWithLongCategory: Story = {
   args: {
     ...commonHandlers,

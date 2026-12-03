@@ -29,5 +29,17 @@
     "playStore": "Get it on Google Play",
     "appStore": "Download on the App Store",
     "support": "Support"
+  },
+  "previewAccess": {
+    "link": "Preview tester sign-in",
+    "title": "Preview tester sign-in",
+    "description": "Sign in with a registered tester account to use this preview in your browser",
+    "deniedTitle": "This account isn't a preview tester",
+    "deniedDescription": "Please sign in again with a registered tester account",
+    "errorTitle": "We couldn't check your account",
+    "errorDescription": "Check your connection and try again",
+    "retry": "Try again",
+    "google": "Sign in with Google",
+    "apple": "Sign in with Apple"
   }
 }

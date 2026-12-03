@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSsrSafeLocalStorage } from './useSsrSafeLocalStorage';
 import { openServiceTour } from '@/components/tutorial/openServiceTour';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 /** 투어를 본 적 있는지 기록하는 localStorage 키(공지 시트가 투어와 겹치지 않게 확인할 때도 쓴다) */
 export const TOUR_SEEN_KEY = 'moa:tour:v1';
@@ -47,7 +48,7 @@ export function useCashbookEntryAutoOpen(coupleId: string | null, context: Cashb
       openServiceTour({
         partnerName: contextRef.current.partnerName,
         hasEntries: contextRef.current.hasEntries === true,
-        onViewEntries: () => router.push('/inner/cashbook/history'),
+        onViewEntries: () => router.push(CASHBOOK_ROUTES.history),
       });
     }, TOUR_OPEN_DELAY_MS);
     return () => clearTimeout(timer);

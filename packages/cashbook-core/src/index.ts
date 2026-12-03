@@ -1,6 +1,7 @@
 // Types
 export type {
   CashbookEntry,
+  NewCashbookEntry,
   CashbookEntryType,
   EntryCategorySource,
   CashbookCategory,
@@ -20,6 +21,7 @@ export {
   getLatestEntryDate,
   addEntry,
   addEntries,
+  addEntriesReturningIds,
   updateEntry,
   deleteEntry,
   countEntriesByCategory,
@@ -31,7 +33,9 @@ export {
   updateCategory,
   deleteCategory,
   initDefaultCategories,
+  CashbookCategoryError,
 } from './services/cashbook-categories';
+export type { CashbookCategoryErrorCode } from './services/cashbook-categories';
 export {
   getPredictionsInRange,
   getActivePredictions,

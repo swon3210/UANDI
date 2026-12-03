@@ -4,25 +4,21 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
-import { Timestamp } from 'firebase/firestore';
-import { Sparkles, AlertCircle } from 'lucide-react';
+import { Sparkles, AlertCircle, CreditCard } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, Skeleton } from '@uandi/ui';
-import type { CashbookCategory, CashbookEntryType, EntryCategorySource } from '@/types';
+import type { CashbookCategory, NewCashbookEntry } from '@/types';
 import { useDuplicateScopeEntries } from '@/hooks/useCashbook';
-import { annotateDuplicates, isExcludedByDefault } from '@/utils/cashbook-duplicate';
+import {
+  annotateDuplicates,
+  isExcludedByDefault,
+  isSelectedByDefault,
+} from '@/utils/cashbook-duplicate';
+import { toNewEntry } from '@/utils/cashbook-entry-draft';
 import { EntryForm } from './EntryForm';
 import { ParsedEntryCard, type ParsedEntryCardData } from './ParsedEntryCard';
 
-export type ConfirmedEntry = {
-  type: CashbookEntryType;
-  amount: number;
-  category: string;
-  description: string;
-  date: Timestamp;
-  createdBy: string;
-  /** AI가 고른 카테고리를 그대로 추가할 때만 있다. 사용자가 카테고리를 바꿨으면 없다. */
-  categorySource?: EntryCategorySource;
-};
+/** 저장할 내역. AI가 고른 카테고리를 그대로 추가할 때만 `categorySource`가 있다(사용자가 바꿨으면 없다). */
+export type ConfirmedEntry = NewCashbookEntry;
 
 /** 외부에서 받는 entry 타입 (selected/duplicate는 내부에서 계산) */
 export type InitialParsedEntry = Omit<ParsedEntryCardData, 'selected' | 'duplicate'>;
@@ -55,7 +51,7 @@ export function AiBulkPreviewSheet(props: AiBulkPreviewSheetProps) {
   const annotated = props.initialEntries.map<ParsedEntryCardData>((e, i) => ({
     ...e,
     duplicate: duplicates[i],
-    selected: !isExcludedByDefault(duplicates[i]),
+    selected: isSelectedByDefault(e, duplicates[i]),
   }));
 
   return (
@@ -146,6 +142,10 @@ export function AiBulkPreviewSheetBody({
   const reviewCount = entries.filter(
     (e) => !isExcludedByDefault(e.duplicate) && (e.isTransfer || e.duplicate?.kind === 'similar')
   ).length;
+  // 카드대금 출금: 카드 내역과 겹칠 수 있어 빼 뒀다고 알린다(중복으로 빠진 것은 중복 안내가 맡는다)
+  const cardPaymentCount = entries.filter(
+    (e) => e.isCardPayment && !isExcludedByDefault(e.duplicate)
+  ).length;
   const selectedCount = entries.filter((e) => e.selected).length;
 
   const handleToggle = (index: number, next: boolean) => {
@@ -201,15 +201,7 @@ export function AiBulkPreviewSheetBody({
   const handleConfirm = () => {
     const confirmed = entries
       .filter((e) => e.selected)
-      .map<ConfirmedEntry>((e) => ({
-        type: e.type,
-        amount: e.amount,
-        category: e.category,
-        description: e.description,
-        date: Timestamp.fromDate(dayjs(e.date).toDate()),
-        createdBy,
-        ...(e.categorySource ? { categorySource: e.categorySource } : {}),
-      }));
+      .map<ConfirmedEntry>((e) => toNewEntry(e, createdBy));
     onConfirm(confirmed);
     onClose();
   };
@@ -244,6 +236,15 @@ export function AiBulkPreviewSheetBody({
           >
             <AlertCircle size={14} className="mt-0.5 shrink-0" />
             <span>{t('reviewNotice', { count: reviewCount })}</span>
+          </div>
+        )}
+        {cardPaymentCount > 0 && (
+          <div
+            data-testid="ai-bulk-card-payment-banner"
+            className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-3 text-xs text-secondary-foreground"
+          >
+            <CreditCard size={14} className="mt-0.5 shrink-0" />
+            <span>{t('cardPaymentNotice', { count: cardPaymentCount })}</span>
           </div>
         )}
         <p className="mb-3 text-xs text-muted-foreground">{t('hint')}</p>

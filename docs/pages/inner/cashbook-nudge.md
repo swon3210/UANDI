@@ -131,7 +131,7 @@ recordRequest?: {
   요청을 알 수 있게, 대시보드 커플 카드 아래에 받은 `pending` 요청을 카드로 보여준다(2026-11 걷기 6구간).
   - 조회: `where('toUid', '==', 나) where('status', '==', 'pending') orderBy('createdAt', 'desc') limit(1)`
     을 `onSnapshot`으로 구독 → 짝꿍이 보내는 순간 나타난다. 복합 인덱스 `nudges (toUid ASC, status ASC, createdAt DESC)`.
-  - [내역 적기] → `status: 'seen'`, `respondedAt: now` 로 갱신하고 빠른 추가 시트(`uandi:quick-add`)를 연다.
+  - [내역 적기] → `status: 'seen'`, `respondedAt: now` 로 갱신하고 말랑이 대화(`uandi:quick-add` → `/inner/cashbook/assistant`)를 연다.
   - [나중에] → `status: 'dismissed'`, `respondedAt: now`.
   - 상태가 `pending`이 아니면 카드는 사라진다(실시간 구독이 비워 준다).
 

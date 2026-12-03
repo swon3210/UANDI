@@ -49,14 +49,17 @@ apps/web/src/app/api/ai/
 
 ### UI 위치
 
-입력 컴포넌트는 `AiParseInput`(여러 줄 textarea + 📎 첨부) 하나이고, 세 곳에서 재사용한다.
+입력 컴포넌트는 `AiParseInput`(여러 줄 textarea + 📎 첨부) 하나이고, 두 곳에서 재사용한다.
 결과 확인도 모두 `AiBulkPreviewSheet`를 쓴다.
 
 | 진입점                                  | 컴포넌트/경로            | 비고                                           |
 | --------------------------------------- | ------------------------ | ---------------------------------------------- |
-| 가계부 전역 FAB → "빠른 추가" 시트      | `QuickAddBridge`         | 과거 내역 힌트 전송. 수동 입력 버튼 병행       |
-| 모바일 플로팅 버블(다른 앱 위 오버레이) | `/overlay/quick-add`     | 위와 같은 흐름, 미리보기는 풀스크린            |
+| 모바일 플로팅 버블(다른 앱 위 오버레이) | `/overlay/quick-add`     | 과거 내역 힌트 전송. 미리보기는 풀스크린       |
 | 지난 내역 가져오기                      | `/inner/cashbook/import` | 통장/카드 선택(`imageKind`) + 새 카테고리 제안 |
+
+가계부 전역 FAB(말랑이 버튼)은 2026-12부터 빠른 추가 시트 대신 **말랑이 대화**(`/inner/cashbook/assistant`)로 간다.
+대화도 같은 파싱(`runParseEntries`)을 쓰되 입력창·확인 카드는 대화 전용이다(`pages/inner/cashbook-assistant.md`).
+첨부 처리(압축·PDF 렌더링·상한)는 `useParseAttachments` 훅을 `AiParseInput`과 대화 입력창이 함께 쓴다.
 
 첨부는 이미지·PDF 합쳐 최대 10개. 내역 페이지(`/inner/cashbook/history`)의 인라인 입력은 제거됐다.
 
@@ -188,11 +191,17 @@ Request:
 
 **imageKind (통장/카드 구분)**
 
-- `account`: 카드대금 일괄출금 행 제외(이중 집계 방지), 사람 이름 이체·송금·ATM 출금은 `isTransfer: true`, 종류 검증.
+- `account`: 카드대금 일괄출금 행은 `isCardPayment: true`로 추출, 사람 이름 이체·송금·ATM 출금은 `isTransfer: true`, 종류 검증.
+  - 카드대금 출금은 예전에는 아예 빼고 돌려줬다(카드 내역과 이중 집계 방지). 그런데 통장에는 있는 줄이 읽은 결과에
+    보이지 않아 "빠뜨린 건가?" 하고 헷갈린다. 그래서 **읽어서 표시하되 기본은 추가에서 제외**한다(2026-12-03).
+    카드 내역을 따로 적지 않는 사람은 스위치를 켜서 넣을 수 있다.
 - `card`: 카드 사용 내역 검증. `isTransfer`는 항상 false.
-- **미지정**(빠른 추가·플로팅 버블): 사용자가 종류를 고르지 않는 경로다. 프롬프트가 "이미지가 계좌 거래 내역으로 보이면
-  카드대금 제외·송금 표시 규칙을 적용하라"고 지시한다. `imageKindMismatch`는 항상 false.
+- **미지정**(말랑이 대화·플로팅 버블): 사용자가 종류를 고르지 않는 경로다. 프롬프트가 "이미지가 계좌 거래 내역으로 보이면
+  카드대금 표시·송금 표시 규칙을 적용하라"고 지시한다. `imageKindMismatch`는 항상 false.
 - 종류를 지정했는데 다른 종류로 판단되면 응답의 `imageKindMismatch`가 true가 되고, 입력 화면이 토스트로 알린다.
+- 지정 여부와 상관없이 모델은 첨부가 무엇으로 보이는지 `sourceKind`(`card` | `account` | `unknown`)로 돌려준다.
+  첨부가 여러 개면 합친다 — 한 종류로만 판별됐으면 그 종류, 카드와 계좌가 섞였거나 판별하지 못했으면 `unknown`.
+  말랑이 대화가 이 값으로 "카드 내역으로 보여요 / 계좌 내역으로 보여요"를 알려 준다.
 
 **allowNewCategories (지난 내역 가져오기, `pages/inner/cashbook-import.md`)**
 
@@ -231,6 +240,9 @@ AI가 고른 카테고리를 그대로 힌트로 되돌리면 한 번 틀린 분
   (공백·대소문자·따옴표 무시, 40자까지) 카테고리도 같은 힌트가 있으면 `'hint'`, 아니면 `'ai'`.
 - **미리보기**: 그대로 추가하면 `categorySource`를 함께 저장한다. 카드를 눌러 **카테고리를 바꾸면** 값을 버린다
   (금액·날짜·메모만 고치면 유지).
+- **말랑이 대화**(`docs/pages/inner/cashbook-assistant.md`): 같은 파싱(`runParseEntries`)을 쓰므로 규칙도 같다.
+  바로 저장한 내역과 확인 카드로 저장한 내역 모두 `categorySource`를 함께 저장하고, 확인 카드나 저장 카드에서
+  **카테고리를 바꾸면** 값을 버린다(지운다).
 - **저장된 내역**: 내역 화면에서 카테고리를 바꾸거나 일괄 카테고리 이동(미분류 정리, 정기 발생 제안)을 하면
   `categorySource`를 지운다 → 그때부터 사용자가 정한 내역으로 본다.
 - **힌트 생성**(`buildCategoryHints`): `'ai'` 내역은 세지 않는다. 설명마다 사용자가 정한 내역이 있으면 그것만으로
@@ -290,11 +302,13 @@ Response:
     date: string; // ISO 8601 (YYYY-MM-DD)
     confidence: number; // 0~1 (파싱 신뢰도). 날짜 보정·카테고리 검증에 걸리면 0.5 이하
     isTransfer?: boolean; // 통장 내역의 단순 송금으로 판단된 항목
+    isCardPayment?: boolean; // 통장 내역의 카드대금 일괄출금 행. 카드 내역과 겹칠 수 있어 기본은 추가에서 제외
     sourceIndex?: number; // 이 entry가 나온 첨부의 순번 (텍스트에서 나온 것은 없음)
     categorySource: 'ai' | 'hint'; // 카테고리 출처. 'hint' = 보낸 힌트와 같은 설명·같은 카테고리, 그 외는 'ai'
   }
   []; // 0~100개(첨부 1장당). 거래를 못 찾으면 빈 배열
   imageKindMismatch: boolean; // imageKind를 줬는데 첨부가 그 종류가 아니라고 판단됨
+  sourceKind: 'card' | 'account' | 'unknown' | null; // 첨부가 무엇으로 보이는지. 첨부가 없으면 null
   suggestedCategories?: { name: string; group: 'income' | 'expense'; subGroup: string; icon: string }[]; // allowNewCategories일 때만
   failedCount: number; // 읽지 못한 첨부(이미지·PDF 페이지) 수
   totalCount: number; // 첨부 전체 수 (텍스트만 보냈으면 0)
@@ -302,8 +316,8 @@ Response:
 ```
 
 목(`USE_AI_MOCK`)의 결정적 신호(텍스트에 포함): `내역없음` → 빈 entries, `전체실패` → 500, `일부실패` → 마지막 첨부 1개
-실패, `겹쳐찍음` → 첨부마다 같은 내역, 줄에 `송금` → 그 줄이 `isTransfer`(카드 내역 제외). 첨부에서 나온 entry에는
-`sourceIndex`가 붙는다.
+실패, `겹쳐찍음` → 첨부마다 같은 내역, 줄에 `송금` → 그 줄이 `isTransfer`, 줄에 `카드대금` → 그 줄이 `isCardPayment`(둘 다 카드 내역 제외). 첨부에서 나온 entry에는
+`sourceIndex`가 붙는다. 목의 `sourceKind`는 첨부가 있고 텍스트에 `계좌`가 있으면 `account`, 첨부만 있으면 `card`.
 
 ### UX 플로우
 
@@ -334,7 +348,10 @@ Response:
 | `batch`    | 같은 묶음의 **다른 첨부**에서 같은 내역(구분·금액·날짜·설명)이 다시 나옴          | 추가에서 제외  | 빨강 배지 "겹쳐 찍힘"         |
 | `similar`  | 기존 내역과 하루 차이·같은 구분·같은 금액이지만 설명이 다름                       | 추가 대상 유지 | 노랑 배지 "비슷한 내역 · M/D" |
 | 송금       | 응답의 `isTransfer`                                                               | 추가 대상 유지 | 노랑 배지 "송금"              |
+| 카드대금   | 응답의 `isCardPayment`                                                            | 추가에서 제외  | 회색 배지 "카드대금"          |
 
+- **카드대금**은 중복 판정과 별개다. 미리보기 시트와 말랑이의 내역 확인 카드 모두 "카드대금 출금 N건은 빼 뒀어요"
+  안내를 띄우고, 기본 선택 여부는 `isSelectedByDefault`(중복 제외 + 카드대금 제외)로 한곳에서 정한다.
 - **기존 내역 1건은 새 내역 1건하고만 짝짓는다.** 기존에 커피 1건이 있고 새로 같은 날 같은 금액 2건이 오면 1건만
   중복이고 1건은 추가된다. 같은 날 짝을 먼저 짓고, 남은 것만 하루 차이 후보를 본다.
 - 하루 차이는 카드 승인일과 매입일이 다른 경우를 잡기 위한 것이다. 설명이 비슷하면(공백·대소문자·문장부호 무시,
@@ -508,9 +525,12 @@ OPENAI_API_KEY=sk-...
 
 과도한 API 비용을 방지하기 위해 사용량을 제한한다.
 
-- **일일 제한**: 커플당 50회/일 (모든 AI API 합산). **요청 1회당 1회** 차감한다 — 파싱 요청 하나가 첨부 수만큼
-  모델을 여러 번 호출해도 1회다.
+- **일일 제한**: 커플당 50회/일 (말랑이 대화를 뺀 모든 AI API 합산). **요청 1회당 1회** 차감한다 — 파싱 요청 하나가
+  첨부 수만큼 모델을 여러 번 호출해도 1회다.
 - **저장 위치**: `couples/{coupleId}/meta/aiUsage`
+- **말랑이 대화**(`/api/ai/assistant`)는 한도를 따로 둔다: 커플당 **200턴/일**, `couples/{coupleId}/meta/aiChatUsage`.
+  사진·PDF를 읽는 턴만 위 50회 한도에서도 1회를 쓴다(`pages/inner/cashbook-assistant.md` 「사용량」).
+  두 한도는 `checkAndIncrementUsage(coupleId, bucket)`의 `bucket`(`ai` | `chat`)으로 구분한다.
 - **필드**: `{ date: string, count: number }`. `date`는 서버(UTC) 날짜라 한국 시간 오전 9시에 초기화된다.
 - 확인과 증가는 Firestore **트랜잭션**으로 묶는다(동시에 들어온 요청이 같은 값을 읽고 한도를 넘기지 않게).
 - 파싱 요청이 전부 실패해 아무것도 돌려주지 못하면 차감한 1회를 되돌린다(`refundUsage`).

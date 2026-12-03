@@ -52,6 +52,7 @@ import {
   shiftPeriod,
   type PeriodKind,
 } from '@/utils/date';
+import { CASHBOOK_ROUTES, buildHistoryHref, toLinkDate } from '@/lib/cashbook-routes';
 import { PeriodSelector } from './PeriodSelector';
 import { PeriodNavigator } from './PeriodNavigator';
 import { PeriodPicker } from './PeriodPicker';
@@ -83,18 +84,18 @@ const TOTAL_COLOR: Record<CategoryGroup, string> = {
  * 대시보드의 기간·그룹 상태를 내역 페이지 딥링크로 변환한다.
  * 월간은 월 스테퍼를 쓸 수 있도록 year/month로, 연간은 start/end(커스텀 기간)로 넘긴다.
  */
-function buildHistoryHref(period: PeriodKind, cursor: Dayjs, group: CategoryGroup): string {
-  const params = new URLSearchParams();
+function historyHrefFor(period: PeriodKind, cursor: Dayjs, group: CategoryGroup): string {
   if (period === 'monthly') {
-    params.set('year', String(cursor.year()));
-    params.set('month', String(cursor.month())); // 0-based
-  } else {
-    const { start, end } = getPeriodRange(period, cursor);
-    params.set('start', dayjs(start).format('YYYY-MM-DD'));
-    params.set('end', dayjs(end).format('YYYY-MM-DD'));
+    return buildHistoryHref({
+      month: { year: cursor.year(), month: cursor.month() },
+      type: group,
+    });
   }
-  params.set('type', group);
-  return `/inner/cashbook/history?${params.toString()}`;
+  const { start, end } = getPeriodRange(period, cursor);
+  return buildHistoryHref({
+    range: { start: toLinkDate(start), end: toLinkDate(end) },
+    type: group,
+  });
 }
 
 export function BudgetDashboard({ coupleId }: Props) {
@@ -448,7 +449,7 @@ export function BudgetDashboard({ coupleId }: Props) {
       {/* 전체 탭은 수입 대비 지출 게이지만 보여준다 (합계 카드·기간 비교 없음) */}
       {group !== 'all' ? (
         <Link
-          href={buildHistoryHref(period, cursor, group)}
+          href={historyHrefFor(period, cursor, group)}
           data-testid="dashboard-total"
           className="block rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-accent/40"
         >
@@ -478,7 +479,7 @@ export function BudgetDashboard({ coupleId }: Props) {
             description={t('empty.description')}
             action={
               <Button asChild variant="outline" size="sm">
-                <Link href="/inner/cashbook/import" data-testid="dashboard-import-link">
+                <Link href={CASHBOOK_ROUTES.import} data-testid="dashboard-import-link">
                   <Upload size={14} aria-hidden />
                   {t('empty.import')}
                 </Link>
@@ -494,9 +495,9 @@ export function BudgetDashboard({ coupleId }: Props) {
           <RecentEntriesCard
             entries={recentEntries}
             categories={categories}
-            historyHref="/inner/cashbook/history"
+            historyHref={CASHBOOK_ROUTES.history}
             authors={memberMap}
-            onSelect={() => router.push('/inner/cashbook/history')}
+            onSelect={() => router.push(CASHBOOK_ROUTES.history)}
           />
         </>
       ) : (

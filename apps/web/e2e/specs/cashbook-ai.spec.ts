@@ -101,17 +101,16 @@ async function callParseApiRaw(page: Page, body: Record<string, unknown>) {
   }>;
 }
 
-// AI 입력은 이제 가계부 전역 FAB → "빠른 추가" 시트 안에서만 노출된다.
-// (history 페이지의 인라인 입력은 제거됨)
+// 가계부 + 버튼은 이제 말랑이 대화로 간다(cashbook-assistant.spec.ts). 자연어·첨부 파싱 입력
+// (AiParseInput → 미리보기 시트)은 모바일 플로팅 버블의 빠른 추가 페이지와 지난 내역 가져오기에 남아 있어,
+// 파싱 입력·미리보기의 동작은 빠른 추가 페이지에서 검증한다.
 async function openQuickAdd(page: Page) {
-  await page.goto('/inner/cashbook/history');
-  await page.waitForSelector('[data-testid="cashbook-header"]');
-  await page.getByTestId('cashbook-fab').click();
-  await expect(page.getByTestId('quick-add-sheet')).toBeVisible();
+  await page.goto('/overlay/quick-add');
+  await expect(page.getByTestId('ai-parse-input')).toBeVisible();
 }
 
 test.describe('자연어 가계부 다건 입력', () => {
-  test('1건 입력 → 미리보기 Sheet에 카드 1개 표시 → 모두 추가하면 월간 리스트에 반영된다', async ({
+  test('1건 입력 → 미리보기 Sheet에 카드 1개 표시 → 모두 추가하면 내역에 반영된다', async ({
     authedContext,
   }) => {
     const { page, coupleId } = authedContext;
@@ -125,16 +124,18 @@ test.describe('자연어 가계부 다건 입력', () => {
     await aiInput.fill('점심 김치찌개 9000원');
     await page.getByTestId('ai-parse-submit').click();
 
-    // 미리보기 Sheet가 열리고 카드 1개 표시
+    // 미리보기 Sheet가 열리고 카드 1개 표시 (파일의 첫 테스트라 API 라우트 첫 컴파일을 감안한다)
     const previewSheet = page.getByTestId('ai-bulk-preview-sheet');
-    await expect(previewSheet).toBeVisible();
+    await expect(previewSheet).toBeVisible({ timeout: 20000 });
     const cards = page.getByTestId('parsed-entry-card');
     await expect(cards).toHaveCount(1);
 
     // 모두 추가
     await page.getByTestId('ai-bulk-confirm').click();
 
-    // 월간 리스트에 반영
+    // 미리보기가 닫히고, 내역 화면에 반영된다
+    await expect(previewSheet).not.toBeVisible();
+    await page.goto('/inner/cashbook/history');
     await expect(page.getByText('김치찌개').first()).toBeVisible();
   });
 
@@ -966,6 +967,29 @@ test.describe('송금·이미지 종류 표시', () => {
     await expect(cards.nth(1).getByTestId('parsed-entry-transfer-badge')).toHaveCount(0);
     await expect(cards.nth(0)).toHaveAttribute('data-selected', 'true');
     await expect(page.getByTestId('ai-bulk-review-banner')).toBeVisible();
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
+  });
+
+  test('카드대금 출금은 카드대금 배지와 안내가 붙고, 기본으로 추가에서 빠진다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // mock 신호: 줄에 '카드대금'이 있으면 isCardPayment
+    await page.getByTestId('ai-parse-input').fill('신한카드 카드대금 500000원\n택시 15000원');
+    await page.getByTestId('ai-parse-submit').click();
+
+    const cards = page.getByTestId('parsed-entry-card');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0).getByTestId('parsed-entry-card-payment-badge')).toBeVisible();
+    await expect(cards.nth(0)).toHaveAttribute('data-selected', 'false');
+    await expect(cards.nth(1)).toHaveAttribute('data-selected', 'true');
+    await expect(page.getByTestId('ai-bulk-card-payment-banner')).toBeVisible();
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('1건 추가');
+
+    await cards.nth(0).getByTestId('parsed-entry-toggle').click();
     await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
   });
 

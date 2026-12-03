@@ -60,8 +60,7 @@
     "emptyDescription": "Start your budget",
     "add": "Add",
     "cashflowLink": "See expected balance",
-    "filterResult": "{count} matching entries",
-    "fab": "Add entry"
+    "filterResult": "{count} matching entries"
   },
   "filterBar": {
     "year": "{year}",
@@ -210,7 +209,9 @@
     "similar": "Similar entry · {date}",
     "batchDuplicate": "Captured twice",
     "transfer": "Transfer",
-    "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out."
+    "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out.",
+    "cardPayment": "Card bill",
+    "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
   },
   "pdf": {
     "passwordRequired": "Please enter the password",
@@ -227,7 +228,6 @@
     "title": "Quick Add",
     "hint": "Type naturally or attach a receipt photo or statement PDF and the AI will organize the entries.",
     "openApp": "View entries in the app",
-    "manualEntry": "Enter amount and category",
     "signInFirst": "Sign in to use this"
   },
   "toasts": {
@@ -675,7 +675,7 @@
       },
       "account": {
         "label": "Bank statement",
-        "hint": "Card bill payments are skipped and transfers are marked separately"
+        "hint": "Card bill payments are left out by default and transfers are marked separately"
       }
     },
     "sourceGroup": "Statement type",
@@ -827,5 +827,231 @@
     "partnerAdded": "{name} added an entry",
     "partnerFallback": "Your partner",
     "viewHistory": "View entries"
+  },
+  "assistant": {
+    "title": "Mallang",
+    "avatarAlt": "Mallang",
+    "fab": "Ask Mallang",
+    "welcome": {
+      "greeting": "Tell me what you spent and I'll log it",
+      "sub": "You can also upload a screenshot or PDF of your card or bank activity.",
+      "howToAttach": "See how to upload"
+    },
+    "suggestions": {
+      "label": "Try one of these",
+      "addEntry": "Log today's spending",
+      "attachFile": "Upload card or bank activity",
+      "viewThisMonth": "See this month's entries",
+      "setBudget": "Set a budget"
+    },
+    "attachHint": {
+      "title": "Got several? Upload them all at once",
+      "description": "Send a screenshot or PDF statement of your card or bank activity and I'll log everything in one go.",
+      "action": "Upload card or bank activity",
+      "guide": "How it works"
+    },
+    "attachGuide": {
+      "title": "How to upload your activity",
+      "ways": {
+        "capture": {
+          "title": "Screenshot",
+          "description": "Take a screenshot of the transaction list in your card or bank app and upload it. Several at once is fine."
+        },
+        "pdf": {
+          "title": "PDF statement",
+          "description": "Download a statement as a PDF from your card issuer or bank and upload it. If the file is locked, I'll ask for the password."
+        },
+        "sms": {
+          "title": "Payment texts",
+          "description": "Copy your payment alert texts and paste them straight into the message box."
+        }
+      },
+      "reassureTitle": "Nothing to worry about",
+      "reassure": {
+        "review": "For uploaded files, I show you what I read before anything is saved",
+        "duplicate": "Entries you've already logged are left out",
+        "transfer": "Transfers may not be spending, so they're marked separately"
+      },
+      "limit": "Up to {files} photos or PDFs at a time — at most {pdfs} PDFs and {pages} pages.",
+      "action": "Upload card or bank activity"
+    },
+    "prompts": {
+      "viewThisMonth": "Show me this month's entries",
+      "setBudget": "I want to set budgets one by one",
+      "howToAttach": "How do I upload my card or bank activity?"
+    },
+    "message": {
+      "thinking": "Mallang is thinking",
+      "pdfPages": "{count, plural, one {# page} other {# pages}}"
+    },
+    "composer": {
+      "inputLabel": "Message to Mallang",
+      "placeholder": "e.g. Lunch 5,000",
+      "send": "Send",
+      "attach": "Attach a photo or PDF",
+      "manualEntry": "Enter amount and category yourself",
+      "responding": "Mallang is replying",
+      "attachReassure": "I'll show you what I read before saving, and leave out entries you've already logged."
+    },
+    "card": {
+      "cancel": "Cancel",
+      "retry": "Try again",
+      "running": "Working on it",
+      "dismissed": "Canceled",
+      "failed": "Couldn't do that. Please try again in a moment"
+    },
+    "saved": {
+      "title": "{count, plural, one {# entry saved} other {# entries saved}}",
+      "undo": "Undo",
+      "undoing": "Undoing",
+      "undone": "Undone",
+      "edit": "Edit {category} entry",
+      "noMemo": "No memo"
+    },
+    "entryProposal": {
+      "title": "Please check before saving",
+      "count": "{count, plural, one {# entry} other {# entries}}",
+      "done": "{count, plural, one {# entry saved} other {# entries saved}}",
+      "confirm": "Save {count, plural, one {# entry} other {# entries}}",
+      "more": "Show {count} more",
+      "less": "Show less",
+      "duplicateNotice": "{count, plural, one {# entry looks} other {# entries look}} like something already recorded, so I left them out. Turn the switch on to include them.",
+      "reviewNotice": "{count, plural, one {# entry needs} other {# entries need}} a check: a transfer, or the same amount exists a day apart.",
+      "partialFailure": "Couldn't read {failed} of {total} attachments. Please upload the missing part again.",
+      "fileKind": {
+        "card": "This looks like a card statement",
+        "account": "This looks like a bank account statement",
+        "unknown": "Couldn't tell whether this is a card or account statement",
+        "accountHint": "Transfers may not be spending, so I marked them."
+      },
+      "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
+    },
+    "navigation": {
+      "eyebrow": "Open page",
+      "go": "Open",
+      "pages": {
+        "dashboard": "Dashboard",
+        "history": "Entries",
+        "cashflow": "Cash flow",
+        "analysis": "Category AI analysis",
+        "import": "Import past entries",
+        "settings": "Cashbook settings",
+        "categories": "Categories",
+        "orphanCategories": "Uncategorized entries",
+        "notifications": "Notifications",
+        "annualPlan": "Financial goals",
+        "planWizard": "Set financial goals",
+        "planItems": "Budget items",
+        "planBulkEdit": "Monthly bulk edit",
+        "aiSettings": "AI settings"
+      },
+      "details": {
+        "yearly": "Yearly",
+        "range": "{start} – {end}",
+        "subGroup": {
+          "fixed": "Fixed",
+          "variable": "Variable"
+        },
+        "compareMedian": "vs. usual",
+        "compareMonth": "vs. {month}"
+      }
+    },
+    "category": {
+      "addTitle": "Add this category?",
+      "updateTitle": "Update this category?",
+      "addDone": "Category added",
+      "updateDone": "Category updated",
+      "confirmAdd": "Add",
+      "confirmUpdate": "Update",
+      "under": "Under {parent}",
+      "fields": {
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "examples": "Examples"
+      },
+      "empty": "None",
+      "errors": {
+        "DUPLICATE_NAME": "A category with the same name already exists",
+        "PARENT_NOT_FOUND": "Couldn't find the parent category",
+        "PARENT_IS_CHILD": "A subcategory can't have its own subcategories",
+        "PARENT_GROUP_MISMATCH": "The parent category's group doesn't match",
+        "CATEGORY_NOT_FOUND": "Couldn't find the category. It may have been deleted"
+      }
+    },
+    "aiSettings": {
+      "title": "Change AI settings?",
+      "done": "AI settings changed",
+      "confirm": "Apply",
+      "addCategoryRule": "Add sorting rule",
+      "removeCategoryRule": "Remove sorting rule",
+      "addTransferKeyword": "Add transfer keyword",
+      "removeTransferKeyword": "Remove transfer keyword",
+      "excludeCategory": "Exclude from prediction",
+      "includeCategory": "Include in prediction again",
+      "rule": "{match} → {category}",
+      "enabled": {
+        "on": "On",
+        "off": "Off"
+      },
+      "sections": {
+        "analyzeSpending": "Spending analysis",
+        "cashflowPrediction": "Cash flow prediction",
+        "parseEntries": "Reading entries"
+      },
+      "fields": {
+        "enabled": "Customization",
+        "tone": "Tone",
+        "focus": "Focus",
+        "length": "Length",
+        "stance": "Prediction stance"
+      }
+    },
+    "budget": {
+      "title": "Set the {category} budget?",
+      "done": "{category} budget set",
+      "confirm": "Set",
+      "monthly": "Per month",
+      "annual": "Per year",
+      "perMonth": "{amount} per month",
+      "perYear": "{amount} per year",
+      "previous": "Currently {amount} per month",
+      "noPrevious": "No budget set yet",
+      "progress": "{done} of {total} set",
+      "year": "{year}"
+    },
+    "notice": {
+      "rateLimited": {
+        "title": "Mallang can't answer any more today",
+        "description": "You've used up today's AI limit. It resets tomorrow, and you can still enter entries yourself."
+      },
+      "failed": {
+        "title": "Couldn't handle that request",
+        "description": "Please tell me again in a moment. You can also enter it yourself."
+      },
+      "manualEntry": "Enter manually",
+      "retry": "Try again"
+    },
+    "replies": {
+      "refusal": "I can't help with that. Tell me what to log or which screen you'd like to see.",
+      "navigate": "Opening it now.",
+      "saved": "Logged it.",
+      "review": "I found {count, plural, one {# entry} other {# entries}}. Check and save.",
+      "reviewDuplicate": "This may already be logged. Please check.",
+      "noEntries": "I couldn't find anything to log. Tell me again with the amount.",
+      "noEntriesInFile": "I couldn't find any transactions in the file. Try a photo or PDF that shows them.",
+      "categoryAdd": "Create it like this?",
+      "categoryUpdate": "Change it like this?",
+      "categoryNotFound": "I couldn't find the category “{name}”. Tell me the name again.",
+      "alreadySo": "It's already set that way.",
+      "aiSettings": "Change the AI settings like this?",
+      "budget": "Set it like this?",
+      "budgetAsk": "Let's start with the “{category}” budget. How much per month?",
+      "budgetNext": "Done. Next is the “{category}” budget. How much per month?",
+      "budgetAllDone": "All your spending budgets are set!",
+      "budgetNoCategories": "There are no spending categories to budget yet. Create one first.",
+      "attachGuide": "There are three ways to send it over."
+    }
   }
 }
