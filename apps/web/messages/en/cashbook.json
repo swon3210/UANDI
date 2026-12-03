@@ -703,9 +703,11 @@
     "testSend": "Send test push",
     "form": {
       "reminderTitle": "Logging reminder",
+      "inactivityReminder": "Missed-entry reminder",
+      "inactivityReminderHint": "We'll nudge you once in the evening after 3 and 7 days without an entry.",
+      "weeklySummary": "Weekly summary",
+      "weeklySummaryHint": "On Sunday evening, get this week's spending in one line.",
       "enable": "Notify me",
-      "time": "Time",
-      "days": "Days",
       "budgetTitle": "Budget warnings",
       "selfAlert": "Also show my own spending alerts on screen",
       "selfAlertHint": "While the app is open, show a toast for budget warnings caused by your own spending.",

@@ -75,6 +75,7 @@ type Couple = {
   memberUids: string[]; // 생성 시 1명, 커플 연결 완료 후 2명
   inviteCode?: string; // 현재 유효한 초대 코드(inviteCodes/{code}). 만료·재발급 시 갱신. 구버전 문서엔 없음
   currency?: CurrencyCode; // 가계부 통화('KRW'|'USD'|'EUR'|'JPY'|'GBP'|'CAD'|'AUD'). 없으면 KRW (docs/11-multi-currency.md)
+  lastRecordedOn?: string; // 마지막으로 가계부 내역을 추가한 날 'YYYY-MM-DD'(Asia/Seoul). Cloud Functions만 쓴다 (docs/pages/inner/cashbook-engagement-push.md)
   createdAt: Timestamp;
 };
 ```

@@ -11,7 +11,10 @@ import {
   useUpdateNotificationSettings,
 } from '@/hooks/useNotificationSettings';
 import { useFcmToken, type FcmEnableState } from '@/hooks/useFcmToken';
-import { NotificationSettingsForm } from '@/components/cashbook/NotificationSettingsForm';
+import {
+  NotificationSettingsForm,
+  type NotificationSettingsFormValues,
+} from '@/components/cashbook/NotificationSettingsForm';
 import { MascotLoader } from '@/components/MascotLoader';
 import { BackButton } from '@/components/shell/BackButton';
 
@@ -26,11 +29,12 @@ function reportFcmResult(result: FcmEnableState, t: NotiT) {
   }
 }
 
-const DEFAULT_VALUES = {
-  recordReminder: {
-    enabled: false,
-    time: '21:00',
-    days: [1, 2, 3, 4, 5],
+const DEFAULT_VALUES: NotificationSettingsFormValues = {
+  inactivityReminder: {
+    enabled: true,
+  },
+  weeklySummary: {
+    enabled: true,
   },
   budgetWarning: {
     enabled: true,
@@ -47,6 +51,18 @@ const DEFAULT_VALUES = {
   },
 };
 
+/** 푸시로 나가는 알림이 하나라도 켜져 있는가 — 켜져 있으면 이 디바이스의 FCM 토큰을 등록한다 */
+function hasAnyPushEnabled(values: NotificationSettingsFormValues): boolean {
+  return (
+    values.inactivityReminder.enabled ||
+    values.weeklySummary.enabled ||
+    values.budgetWarning.enabled ||
+    values.recurringTransaction.enabled ||
+    values.recordRequest.enabled ||
+    values.announcement.enabled
+  );
+}
+
 export default function NotificationSettingsPage() {
   const t = useTranslations('cashbook.notifications');
   const user = useAtomValue(userAtom);
@@ -57,8 +73,24 @@ export default function NotificationSettingsPage() {
   const updateMutation = useUpdateNotificationSettings(uid);
   const { enable: enableFcm } = useFcmToken();
 
-  const shouldAutoEnable =
-    !!settings && (settings.budgetWarning.enabled || settings.recordReminder.enabled);
+  // 기존 사용자 문서에는 나중에 추가된 필드가 없을 수 있어 기본값(켜짐)으로 보정한다.
+  const formValues: NotificationSettingsFormValues = settings
+    ? {
+        // 미입력 리마인더·주간 요약은 2026-12 추가(docs/pages/inner/cashbook-engagement-push.md).
+        inactivityReminder: { enabled: settings.inactivityReminder?.enabled ?? true },
+        weeklySummary: { enabled: settings.weeklySummary?.enabled ?? true },
+        budgetWarning: {
+          enabled: settings.budgetWarning.enabled,
+          selfAlertInApp: settings.budgetWarning.selfAlertInApp ?? true,
+        },
+        recurringTransaction: { enabled: settings.recurringTransaction?.enabled ?? true },
+        recordRequest: { enabled: settings.recordRequest?.enabled ?? true },
+        // 공지 알림은 2026-11 추가(docs/pages/10-announcement-push.md).
+        announcement: { enabled: settings.announcement?.enabled ?? true },
+      }
+    : DEFAULT_VALUES;
+
+  const shouldAutoEnable = !!settings && hasAnyPushEnabled(formValues);
 
   // 저장 직후 settings refetch로 shouldAutoEnable이 다시 true가 될 때 onSave 쪽 enable과 중복
   // 호출되어 SW 등록 레이스가 나는 것을 막기 위해 mount 동안 1회만 트리거한다.
@@ -79,29 +111,6 @@ export default function NotificationSettingsPage() {
 
   if (isPending) return <MascotLoader fullScreen />;
 
-  const formValues = settings
-    ? {
-        recordReminder: settings.recordReminder,
-        budgetWarning: {
-          enabled: settings.budgetWarning.enabled,
-          // 기존 사용자 문서에는 selfAlertInApp이 없을 수 있어 기본값 true 보정.
-          selfAlertInApp: settings.budgetWarning.selfAlertInApp ?? true,
-        },
-        recurringTransaction: {
-          // 기존 사용자 문서에는 recurringTransaction이 없을 수 있어 기본값 true 보정.
-          enabled: settings.recurringTransaction?.enabled ?? true,
-        },
-        recordRequest: {
-          // 기존 사용자 문서에는 recordRequest가 없을 수 있어 기본값 true 보정.
-          enabled: settings.recordRequest?.enabled ?? true,
-        },
-        announcement: {
-          // 공지 알림은 2026-11 추가 — 없으면 켜짐(docs/pages/10-announcement-push.md).
-          enabled: settings.announcement?.enabled ?? true,
-        },
-      }
-    : DEFAULT_VALUES;
-
   return (
     <div className="flex min-h-screen flex-col">
       <Header
@@ -117,7 +126,8 @@ export default function NotificationSettingsPage() {
             updateMutation.mutate(
               {
                 coupleId,
-                recordReminder: data.recordReminder,
+                inactivityReminder: data.inactivityReminder,
+                weeklySummary: data.weeklySummary,
                 budgetWarning: data.budgetWarning,
                 recurringTransaction: data.recurringTransaction,
                 recordRequest: data.recordRequest,
@@ -125,7 +135,7 @@ export default function NotificationSettingsPage() {
               },
               {
                 onSuccess: async () => {
-                  if (data.budgetWarning.enabled || data.recordReminder.enabled) {
+                  if (hasAnyPushEnabled(data)) {
                     const result = await enableFcm();
                     reportFcmResult(result, t);
                   }

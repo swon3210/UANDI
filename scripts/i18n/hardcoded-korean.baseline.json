@@ -49,6 +49,7 @@
   "apps/web/src/utils/josa.ts": 1,
   "functions/src/community/crawlSchedule.ts": 3,
   "functions/src/notifications/budgetAlert.ts": 6,
+  "functions/src/notifications/engagement-core.ts": 4,
   "functions/src/notifications/nudgeAlert.ts": 2,
   "functions/src/notifications/push-i18n.ts": 2,
   "functions/src/notifications/recurringReminder.ts": 9,

@@ -18,11 +18,12 @@ export async function updateNotificationSettings(
   userId: string,
   data: {
     coupleId: string;
-    recordReminder: NotificationSettings['recordReminder'];
     budgetWarning: NotificationSettings['budgetWarning'];
     recurringTransaction?: NotificationSettings['recurringTransaction'];
     recordRequest?: NotificationSettings['recordRequest'];
     announcement?: NotificationSettings['announcement'];
+    inactivityReminder?: NotificationSettings['inactivityReminder'];
+    weeklySummary?: NotificationSettings['weeklySummary'];
   }
 ): Promise<void> {
   await setDoc(

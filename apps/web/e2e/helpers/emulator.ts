@@ -1243,9 +1243,18 @@ export async function seedNotificationSettings(
     budgetWarningEnabled?: boolean;
     /** 공지 알림(어드민 공지 푸시) 수신 여부. 지정하지 않으면 필드를 만들지 않는다(기본 켜짐 취급) */
     announcementEnabled?: boolean;
+    /** 미입력 리마인더 수신 여부. 지정하지 않으면 필드를 만들지 않는다(기본 켜짐 취급) */
+    inactivityReminderEnabled?: boolean;
+    /** 주간 요약 수신 여부. 지정하지 않으면 필드를 만들지 않는다(기본 켜짐 취급) */
+    weeklySummaryEnabled?: boolean;
   }
 ): Promise<void> {
+  // recordReminder 는 화면에서 빠진 레거시 필드지만 기존 유저 문서 모양을 그대로 재현하려고 계속 심는다.
   const days = options.recordReminderDays ?? [1, 2, 3, 4, 5];
+  const optionalToggle = (key: string, enabled: boolean | undefined) =>
+    enabled === undefined
+      ? {}
+      : { [key]: { mapValue: { fields: { enabled: { booleanValue: enabled } } } } };
   const announcementField =
     options.announcementEnabled === undefined
       ? {}
@@ -1284,6 +1293,8 @@ export async function seedNotificationSettings(
             },
           },
           ...announcementField,
+          ...optionalToggle('inactivityReminder', options.inactivityReminderEnabled),
+          ...optionalToggle('weeklySummary', options.weeklySummaryEnabled),
           updatedAt: { timestampValue: new Date().toISOString() },
         },
       }),

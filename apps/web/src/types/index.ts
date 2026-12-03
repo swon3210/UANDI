@@ -175,10 +175,22 @@ export type FcmToken = {
 export type NotificationSettings = {
   coupleId: string;
   userId: string;
-  recordReminder: {
+  /**
+   * @deprecated 화면·저장만 있고 발송 구현이 없던 설정. 2026-12 화면에서 제거했다.
+   * 기존 유저 문서에만 남아 있고 더 이상 읽거나 쓰지 않는다(docs/pages/inner/cashbook-engagement-push.md).
+   */
+  recordReminder?: {
     enabled: boolean;
     time: string; // "21:00" (HH:mm)
     days: number[]; // [1, 2, 3, 4, 5] (1=월, 7=일)
+  };
+  // 미입력 리마인더(마지막 기록 후 3·7일째 저녁) on/off. 미지정 시 true 취급.
+  inactivityReminder?: {
+    enabled: boolean;
+  };
+  // 일요일 저녁 주간 요약 푸시 on/off. 미지정 시 true 취급.
+  weeklySummary?: {
+    enabled: boolean;
   };
   budgetWarning: {
     enabled: boolean;

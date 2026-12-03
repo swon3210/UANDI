@@ -3,20 +3,23 @@ import { type Page, type Locator } from '@playwright/test';
 export class NotificationSettingsPage {
   readonly page: Page;
   readonly header: Locator;
-  readonly recordReminderSwitch: Locator;
+  readonly inactivityReminderSwitch: Locator;
+  readonly weeklySummarySwitch: Locator;
   readonly budgetWarningSwitch: Locator;
   readonly recurringTransactionSwitch: Locator;
-  readonly timeInput: Locator;
-  readonly dayButtons: Locator;
+  /** 2026-12 제거된 레거시 「기록 알림」(시간·요일) UI — 더 이상 보이지 않는지 확인용 */
+  readonly legacyTimeInput: Locator;
+  readonly legacyDaySelector: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.header = page.getByTestId('notification-settings-header');
-    this.recordReminderSwitch = page.getByTestId('record-reminder-switch');
+    this.inactivityReminderSwitch = page.getByTestId('inactivity-reminder-switch');
+    this.weeklySummarySwitch = page.getByTestId('weekly-summary-switch');
     this.budgetWarningSwitch = page.getByTestId('budget-warning-switch');
     this.recurringTransactionSwitch = page.getByTestId('recurring-transaction-switch');
-    this.timeInput = page.getByTestId('reminder-time-input');
-    this.dayButtons = page.getByTestId('day-selector');
+    this.legacyTimeInput = page.getByTestId('reminder-time-input');
+    this.legacyDaySelector = page.getByTestId('day-selector');
   }
 
   async goto() {
@@ -24,9 +27,5 @@ export class NotificationSettingsPage {
     await this.page.waitForSelector('[data-testid="notification-settings-header"]', {
       timeout: 15000,
     });
-  }
-
-  dayButton(day: string) {
-    return this.dayButtons.getByRole('button', { name: day });
   }
 }
