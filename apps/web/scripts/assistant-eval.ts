@@ -200,6 +200,8 @@ const CASES: Case[] = [
     message: '지난 카드 내역을 한꺼번에 가져오고 싶어',
     accept: [nav(['import'])],
   },
+  // 하겠다는 말은 가져오기 화면, 방법을 묻는 말은 올리는 방법 안내(attach-*)로 간다
+  { id: 'nav-import-do', message: '예전 통장 내역 통째로 불러와줘', accept: [nav(['import'])] },
   { id: 'nav-orphans', message: '미분류 내역 정리하고 싶어', accept: [nav(['orphanCategories'])] },
   {
     id: 'nav-plan',

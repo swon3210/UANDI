@@ -118,7 +118,7 @@ export const ASSISTANT_TOOLS = [
 - history(내역 목록): month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께), group(expense|income), category(카테고리 이름 하나)
 - analysis(카테고리 AI 분석): group(expense|income, 필수), subGroup, month, categories(이름 목록), compare("median"=평소와 비교 또는 YYYY-MM=그 달과 비교)
 - planItems(예산 항목): group(expense|income, 필수)
-- cashflow(현금흐름·예상 금액), annualPlan(경제 목표), planWizard(목표 세우기), planBulkEdit(예산 일괄 수정), categories(카테고리 관리), orphanCategories(미분류 내역), settings(가계부 설정), notifications(알림 설정), import(지난 내역 가져오기), aiSettings(AI 설정): 인자 없음`,
+- cashflow(현금흐름·예상 금액), annualPlan(경제 목표), planWizard(목표 세우기), planBulkEdit(예산 일괄 수정), categories(카테고리 관리), orphanCategories(미분류 내역), settings(가계부 설정), notifications(알림 설정), import(지난 내역 가져오기 — 지난 카드·통장 내역을 한꺼번에 가져오고 싶다·가져와 달라고 할 때), aiSettings(AI 설정): 인자 없음`,
     parameters: navigateArgs,
   }),
   zodResponsesFunction({
@@ -160,7 +160,7 @@ export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'show_attach_guide',
     description:
-      '카드·계좌 내역을 사진·PDF·결제 문자로 넘기는 방법을 앱이 안내하게 한다. 사용자가 내역을 어떻게 올리는지, 어떤 파일을 받는지(캡처·PDF·엑셀 등), 문자를 붙여넣어도 되는지 물을 때 부른다. 방법을 글로 직접 설명하지 않는다 — 받는 형식과 절차는 앱이 정확히 보여 준다.',
+      '카드·계좌 내역을 사진·PDF·결제 문자로 넘기는 방법을 앱이 안내하게 한다. 사용자가 내역을 어떻게 올리는지, 어떤 파일을 받는지(캡처·PDF·엑셀 등), 문자를 붙여넣어도 되는지 **물을 때만** 부른다("어떻게 올려?", "방법이 있어?", "엑셀도 돼?"). 지난 내역을 한꺼번에 가져오고 싶다·가져와 달라처럼 하겠다는 말에는 부르지 않는다 — 그때는 navigate의 import다. 방법을 글로 직접 설명하지 않는다 — 받는 형식과 절차는 앱이 정확히 보여 준다.',
     parameters: attachGuideArgs,
   }),
 ];
