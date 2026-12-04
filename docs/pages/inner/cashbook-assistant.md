@@ -373,6 +373,10 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 - 말랑이 표정은 기존 이모티콘을 쓴다: 인사 `hello`, 생각 중 `thinking`, 완료 `ok`, 거절·실패 `sorry`,
   축하 `congrats`, 되묻기 `curious`. 완료(`ok`)는 가장 자주 나오는 표정이라 글자가 크게 박힌 'OK' 그림 대신
   미소 짓고 서 있는 '응원해' 그림(`1-10-cheer.png`)을 쓴다(2026-12-03).
+- 아바타는 **글자를 지운 판**(`public/brand/emoticons/plain/`)을 언어와 상관없이 모든 사용자에게 쓴다.
+  원본 이모티콘엔 한글("안녕!", "미안해" 등)이 박혀 있어 영어 사용자에게 어색했다. 글자가 몸에 겹쳐 지울 수
+  없던 축하·되묻기는 다른 그림으로 바꿨다: `thinking` = 공부하는 말랑이, `congrats` = 하트 눈 말랑이,
+  `curious` = 손을 턱에 댄 말랑이 (2026-12-04, 대응표는 `public/brand/emoticons/README.md`).
 
 ### 진입 버튼 (`AssistantFab`, 2026-12-03)
 

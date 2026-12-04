@@ -105,6 +105,12 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.suggestion('attachFile')).toBeVisible();
       await expect(assistant.suggestion('viewThisMonth')).toBeVisible();
       await expect(assistant.suggestion('setBudget')).toBeVisible();
+      // 아바타는 언어와 상관없이 글자 없는 그림을 쓰고, 실제로 불러와진다
+      const avatar = assistant.welcome.getByTestId('mallang-avatar');
+      await expect(avatar).toHaveAttribute('src', /\/brand\/emoticons\/plain\/hello\.png$/);
+      await expect
+        .poll(() => avatar.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
       // 대화 화면에는 + 버튼이 없다(입력창과 겹친다)
       await expect(page.getByTestId('cashbook-fab')).toHaveCount(0);
     });
