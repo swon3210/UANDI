@@ -1,5 +1,6 @@
 import { getAuth } from '@/lib/firebase/config';
 import type { AiPreferences } from '@uandi/ui';
+import { renameCategoryInAiPreferences } from '@/utils/ai-preferences-rename';
 
 // /api/ai/preferences (GET/PUT) 클라이언트. 서버가 토큰에서 coupleId 를 도출하므로 요청 바디에
 // coupleId 는 넣지 않는다(서비스 간 auth 헤더 패턴은 services/ai.ts 와 동일).
@@ -40,4 +41,16 @@ export async function saveAiPreferences(preferences: AiPreferences): Promise<AiP
   }
   const { preferences: saved } = (await res.json()) as { preferences: AiPreferences };
   return saved;
+}
+
+/**
+ * 카테고리 이름을 바꾼 뒤 AI 설정(분류 규칙·현금흐름 예측 제외 목록)의 이름도 따라 바꾼다.
+ * 따라 바꿀 것이 없으면 저장하지 않고 null을 돌려준다.
+ */
+export async function followCategoryRename(
+  from: string,
+  to: string
+): Promise<AiPreferences | null> {
+  const next = renameCategoryInAiPreferences(await fetchAiPreferences(), from, to);
+  return next ? saveAiPreferences(next) : null;
 }

@@ -89,6 +89,10 @@ export class AssistantPage {
     return this.page.getByTestId('entry-proposal-card').last();
   }
 
+  get entryEditProposal() {
+    return this.page.getByTestId('entry-edit-proposal-card').last();
+  }
+
   get navigationCard() {
     return this.page.getByTestId('navigation-card').last();
   }
@@ -99,6 +103,10 @@ export class AssistantPage {
 
   get aiSettingsProposal() {
     return this.page.getByTestId('ai-settings-proposal-card').last();
+  }
+
+  get recurrenceProposal() {
+    return this.page.getByTestId('recurrence-proposal-card').last();
   }
 
   get budgetProposal() {

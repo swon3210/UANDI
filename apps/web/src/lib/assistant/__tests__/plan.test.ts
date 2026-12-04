@@ -105,20 +105,11 @@ describe('planCategoryUpdate', () => {
 });
 
 describe('planAiSettingChanges', () => {
-  it('규칙을 더하는데 맞춤 설정이 꺼져 있으면 켜기를 앞에 넣는다', () => {
+  it('분류 규칙은 늘 적용되므로 맞춤 설정이 꺼져 있어도 켜기를 넣지 않는다', () => {
     const planned = planAiSettingChanges(PREFS, [
       { kind: 'addCategoryRule', match: '스타벅스', category: '카페' },
     ]);
-    assert.deepEqual(planned, [
-      {
-        kind: 'setOption',
-        section: 'parseEntries',
-        field: 'enabled',
-        before: 'false',
-        after: 'true',
-      },
-      { kind: 'addCategoryRule', match: '스타벅스', category: '카페' },
-    ]);
+    assert.deepEqual(planned, [{ kind: 'addCategoryRule', match: '스타벅스', category: '카페' }]);
   });
 
   it('이미 그렇게 되어 있는 변경은 뺀다', () => {
@@ -163,15 +154,15 @@ describe('planAiSettingChanges', () => {
     assert.equal(tone.length, 2);
     assert.equal(tone[0].kind === 'setOption' && tone[0].field, 'enabled');
 
-    const enabled = { ...PREFS, parseEntries: { ...PREFS.parseEntries, enabled: true } };
+    const enabled = { ...PREFS, analyzeSpending: { ...PREFS.analyzeSpending, enabled: true } };
     assert.deepEqual(
       planAiSettingChanges(enabled, [
-        { kind: 'setOption', section: 'parseEntries', field: 'enabled', value: 'false' },
+        { kind: 'setOption', section: 'analyzeSpending', field: 'enabled', value: 'false' },
       ]),
       [
         {
           kind: 'setOption',
-          section: 'parseEntries',
+          section: 'analyzeSpending',
           field: 'enabled',
           before: 'true',
           after: 'false',
@@ -190,7 +181,6 @@ describe('applyAiSettingChanges', () => {
       { kind: 'setOption', section: 'analyzeSpending', field: 'tone', value: 'strict' },
     ]);
     const next = applyAiSettingChanges(PREFS, planned);
-    assert.equal(next.parseEntries.enabled, true);
     assert.deepEqual(next.parseEntries.categoryRules, [{ match: '스타벅스', category: '카페' }]);
     assert.deepEqual(next.parseEntries.transferKeywords, ['모임통장']);
     assert.equal(next.cashflowPrediction.enabled, true);

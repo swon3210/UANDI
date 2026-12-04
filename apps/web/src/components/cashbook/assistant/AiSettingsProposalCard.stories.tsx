@@ -60,7 +60,7 @@ export const ManyChanges: Story = {
       { kind: 'excludeCategory', category: '여행' },
       {
         kind: 'setOption',
-        section: 'parseEntries',
+        section: 'cashflowPrediction',
         field: 'enabled',
         before: 'false',
         after: 'true',

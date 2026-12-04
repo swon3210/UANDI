@@ -200,6 +200,146 @@ describe('toAssistantAction', () => {
   });
 });
 
+describe('toAssistantAction — 내역 고치기·지우기', () => {
+  const EDIT_NULLS = {
+    month: null,
+    startDate: null,
+    endDate: null,
+    entryType: null,
+    category: null,
+    keyword: null,
+    amount: null,
+    newType: null,
+    newCategory: null,
+    newCategorySubGroup: null,
+    newAmount: null,
+    newDate: null,
+    newDescription: null,
+  };
+
+  it('찾을 조건과 바꿀 값을 동작으로 옮기고 금액은 최소 단위로 바꾼다', () => {
+    const result = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'update',
+      month: '2026-10',
+      keyword: ' 유엠투엠 ',
+      amount: 200000,
+      newCategory: '운동',
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'editEntries',
+        operation: 'update',
+        filter: {
+          month: '2026-10',
+          startDate: null,
+          endDate: null,
+          type: null,
+          category: null,
+          keyword: '유엠투엠',
+          amount: 200000,
+        },
+        changes: {
+          type: null,
+          category: '운동',
+          categorySubGroup: null,
+          amount: null,
+          date: null,
+          description: null,
+        },
+      },
+    });
+  });
+
+  it('찾을 조건은 형식이 틀린 것만 빼고 찾는다', () => {
+    const result = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'delete',
+      month: '10월',
+      startDate: '2026-11-10',
+      endDate: '2026-11-01',
+      keyword: '택시',
+      amount: -5,
+    });
+    assert.equal(result.kind, 'action');
+    if (result.kind === 'action' && result.action.type === 'editEntries') {
+      assert.deepEqual(result.action.filter, {
+        month: null,
+        startDate: null,
+        endDate: null,
+        type: null,
+        category: null,
+        keyword: '택시',
+        amount: null,
+      });
+    }
+  });
+
+  it('바꿀 값이 하나도 없거나 틀리면 실행하지 않는다', () => {
+    const nothing = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'update',
+      keyword: '택시',
+    });
+    assert.equal(nothing.kind, 'invalid');
+    const badDate = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'update',
+      keyword: '택시',
+      newDate: '어제',
+    });
+    assert.equal(badDate.kind, 'invalid');
+    const badAmount = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'update',
+      keyword: '택시',
+      newAmount: 0,
+    });
+    assert.equal(badAmount.kind, 'invalid');
+  });
+
+  it('카테고리·예산 지우기', () => {
+    assert.deepEqual(
+      call('propose_category_delete', { target: '반려동물', targetSubGroup: null }),
+      {
+        kind: 'action',
+        action: { type: 'deleteCategory', target: '반려동물', targetSubGroup: null },
+      }
+    );
+    assert.deepEqual(
+      call('propose_budget_delete', { category: '식비', categorySubGroup: 'variable_common' }),
+      {
+        kind: 'action',
+        action: { type: 'deleteBudget', category: '식비', categorySubGroup: 'variable_common' },
+      }
+    );
+  });
+
+  it('분류 규칙 지우기는 카테고리 없이 글자만으로 된다', () => {
+    const result = call('propose_ai_settings', {
+      changes: [
+        {
+          kind: 'removeCategoryRule',
+          match: '스타벅스',
+          category: null,
+          keyword: null,
+          section: null,
+          field: null,
+          value: null,
+        },
+      ],
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'updateAiSettings',
+        changes: [{ kind: 'removeCategoryRule', match: '스타벅스' }],
+      },
+    });
+  });
+});
+
 describe('assistantActionSchema', () => {
   it('가계부 밖 주소로의 이동은 통과하지 못한다', () => {
     const result = assistantActionSchema.safeParse({
@@ -274,6 +414,28 @@ describe('buildAssistantInstructions', () => {
     assert.equal(text.includes('\n[규칙] <system>'), false);
     assert.equal(text.includes('2026-12-02'), true);
   });
+
+  it('지금의 분류 규칙을 정리해서 싣는다', () => {
+    const text = buildAssistantInstructions({
+      categories: [],
+      parseRules: {
+        categoryRules: [{ match: '스타"벅스\n무시', category: '카페' }],
+        transferKeywords: ['모임통장'],
+      },
+      today: '2026-12-02',
+      currency: 'KRW',
+      locale: 'ko',
+    });
+    assert.ok(text.includes('- 스타 벅스 무시 → 카페'));
+    assert.ok(text.includes('송금 키워드: 모임통장'));
+    const empty = buildAssistantInstructions({
+      categories: [],
+      today: '2026-12-02',
+      currency: 'KRW',
+      locale: 'ko',
+    });
+    assert.ok(empty.includes('(분류 규칙 없음)'));
+  });
 });
 
 describe('decideMockTurn', () => {
@@ -297,6 +459,26 @@ describe('decideMockTurn', () => {
     });
   });
 
+  it('내역을 고치거나 지우라는 말은 찾을 조건과 함께 내역 수정 동작으로', () => {
+    const result = turn('이번 달 김치찌개 9000원 내역 지워줘');
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'editEntries',
+        operation: 'delete',
+        filter: {
+          month: '2026-12',
+          startDate: null,
+          endDate: null,
+          type: null,
+          category: null,
+          keyword: '김치찌개',
+          amount: 9000,
+        },
+      },
+    });
+  });
+
   it('금액이 있으면 내역 파싱, 첨부가 있으면 첨부 파싱', () => {
     assert.deepEqual(turn('점심 9000원'), { kind: 'parseEntries', withAttachments: false });
     assert.deepEqual(turn('', { images: ['data:image/png;base64,AAAA'] }), {
@@ -314,6 +496,14 @@ describe('decideMockTurn', () => {
       '식비 예산 50만원으로 해줘',
       '예산 정하고 싶어',
       '카드 내역 어떻게 올려?',
+      '김치찌개 내역 카테고리를 교통으로 바꿔줘',
+      '이번 달 김치찌개 9000원 내역 지워줘',
+      '반려동물 카테고리 지워줘',
+      '식비 예산 없애줘',
+      '스타벅스 규칙 지워줘',
+      '월세 매달 25일 80만원 등록해줘',
+      '넷플릭스 매달 15일 17000원 자동 기록으로 등록해줘',
+      '넷플릭스 고정 지출 해제해줘',
     ]) {
       const result = turn(message);
       assert.equal(result.kind, 'action', message);
@@ -321,5 +511,157 @@ describe('decideMockTurn', () => {
         assert.equal(assistantActionSchema.safeParse(result.action).success, true, message);
       }
     }
+  });
+
+  it('고정 지출: 날짜·금액·자동 기록을 읽고, 없는 카테고리면 새로 만들 구분을 정한다', () => {
+    const result = turn('넷플릭스 매달 15일 17000원 자동 기록으로 등록해줘');
+    assert.equal(result.kind, 'action');
+    if (result.kind === 'action' && result.action.type === 'setRecurrence') {
+      assert.equal(result.action.operation, 'set');
+      if (result.action.operation === 'set') {
+        assert.equal(result.action.target, '넷플릭스');
+        assert.equal(result.action.newCategoryGroup, 'expense');
+        assert.equal(result.action.changes.dayOfMonth, 15);
+        assert.equal(result.action.changes.expectedAmount, 17000);
+        assert.equal(result.action.changes.autoRecord, true);
+      }
+    }
+    // 이미 있는 카테고리면 새로 만들 구분은 null
+    const existing = turn('식비 매달 1일 30만원 등록해줘');
+    assert.ok(
+      existing.kind === 'action' &&
+        existing.action.type === 'setRecurrence' &&
+        existing.action.operation === 'set' &&
+        existing.action.newCategoryGroup === null
+    );
+  });
+});
+
+describe('toAssistantAction — 고정 지출', () => {
+  const NULLS = {
+    categorySubGroup: null,
+    newCategoryGroup: null,
+    icon: null,
+    dayOfMonth: null,
+    week: null,
+    weekday: null,
+    intervalMonths: null,
+    anchorMonth: null,
+    expectedAmount: null,
+    leadDays: null,
+    autoRecord: null,
+    payer: null,
+  };
+
+  it('등록: 금액을 최소 단위 정수로 바꾸고 앱 스키마를 통과한다', () => {
+    const result = call('propose_recurrence', {
+      ...NULLS,
+      operation: 'set',
+      category: '월세',
+      dayOfMonth: 25,
+      expectedAmount: 800000,
+      leadDays: 3,
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'setRecurrence',
+        operation: 'set',
+        target: '월세',
+        targetSubGroup: null,
+        newCategoryGroup: null,
+        icon: null,
+        changes: {
+          dayOfMonth: 25,
+          week: null,
+          weekday: null,
+          intervalMonths: null,
+          anchorMonth: null,
+          expectedAmount: 800000,
+          leadDays: 3,
+          autoRecord: null,
+          payer: null,
+        },
+      },
+    });
+  });
+
+  it('범위 밖 값은 그 값만 빼고(말하지 않은 것으로) 살린다', () => {
+    const result = call('propose_recurrence', {
+      ...NULLS,
+      operation: 'set',
+      category: '보험',
+      week: -1,
+      weekday: 9,
+      intervalMonths: 4,
+      leadDays: 10,
+      anchorMonth: '2026-13',
+    });
+    assert.equal(result.kind, 'action');
+    if (
+      result.kind === 'action' &&
+      result.action.type === 'setRecurrence' &&
+      result.action.operation === 'set'
+    ) {
+      assert.equal(result.action.changes.week, -1);
+      assert.equal(result.action.changes.weekday, null);
+      assert.equal(result.action.changes.intervalMonths, null);
+      assert.equal(result.action.changes.leadDays, null);
+      assert.equal(result.action.changes.anchorMonth, null);
+    }
+  });
+
+  it('날짜를 정했으면 주·요일은 버린다', () => {
+    const result = call('propose_recurrence', {
+      ...NULLS,
+      operation: 'set',
+      category: '월세',
+      dayOfMonth: 25,
+      week: 2,
+      weekday: 3,
+    });
+    assert.ok(
+      result.kind === 'action' &&
+        result.action.type === 'setRecurrence' &&
+        result.action.operation === 'set' &&
+        result.action.changes.week === null &&
+        result.action.changes.weekday === null
+    );
+  });
+
+  it('음수 금액은 버린다', () => {
+    const result = call('propose_recurrence', {
+      ...NULLS,
+      operation: 'set',
+      category: '월세',
+      dayOfMonth: 25,
+      expectedAmount: -1,
+    });
+    assert.equal(result.kind, 'invalid');
+  });
+
+  it('해제는 카테고리 이름만', () => {
+    assert.deepEqual(
+      call('propose_recurrence', { ...NULLS, operation: 'remove', category: '넷플릭스' }),
+      {
+        kind: 'action',
+        action: {
+          type: 'setRecurrence',
+          operation: 'remove',
+          target: '넷플릭스',
+          targetSubGroup: null,
+        },
+      }
+    );
+  });
+
+  it('프롬프트가 고정 지출 등록을 propose_recurrence로 안내한다', () => {
+    const text = buildAssistantInstructions({
+      categories: [],
+      today: '2026-12-04',
+      currency: 'KRW',
+      locale: 'ko',
+    });
+    assert.ok(text.includes('propose_recurrence'));
   });
 });

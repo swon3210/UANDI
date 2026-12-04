@@ -4,9 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
+import { Timestamp } from 'firebase/firestore';
 import { useAtomValue, useStore } from 'jotai';
 import { toast } from 'sonner';
 import { CashbookCategoryError } from '@uandi/cashbook-core';
+import { MAX_CATEGORY_RULES } from '@uandi/ui';
 import type {
   AssistantCard,
   AssistantCardAction,
@@ -14,20 +16,35 @@ import type {
   BudgetProposalCardData,
   CategoryProposalCardData,
   ChatAttachment,
+  EntryEditProposalCardData,
   EntryProposalCardData,
   ProposalStatus,
   ReadingProgress,
+  RecurrenceMember,
+  RecurrenceProposalCardData,
   SavedEntriesCardData,
 } from '@/components/cashbook/assistant/assistant-types';
-import { COLOR_PRESETS } from '@/constants/default-categories';
+import { COLOR_PRESETS, recurrenceSubGroupFor } from '@/constants/default-categories';
 import { AI_PREFERENCES_QUERY_KEY } from '@/hooks/useAiPreferences';
 import { ANNUAL_PLAN_ITEMS_QUERY_KEY, ANNUAL_PLAN_QUERY_KEY } from '@/hooks/useAnnualPlan';
 import { CASHBOOK_ENTRIES_QUERY_KEY, useResolveCategoryHints } from '@/hooks/useCashbook';
-import { CASHBOOK_CATEGORIES_QUERY_KEY } from '@/hooks/useCashbookCategories';
+import {
+  CASHBOOK_CATEGORIES_QUERY_KEY,
+  followRenameInAiPreferences,
+} from '@/hooks/useCashbookCategories';
+import { COUPLE_MEMBERS_QUERY_KEY, getCoupleMembers } from '@/hooks/useCoupleMembers';
 import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
 import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
 import { trackEvent } from '@/lib/analytics';
 import { isAttachGuideJustShown, shouldHintAttach } from '@/lib/assistant/attach-hint';
+import {
+  changesForEntry,
+  ENTRY_EDIT_MAX_ROWS,
+  entryEditRange,
+  matchEntriesForEdit,
+  type EditableEntry,
+  type ResolvedEntryChanges,
+} from '@/lib/assistant/entry-edit';
 import { messagesBeforeTurn, toAssistantHistory } from '@/lib/assistant/history';
 import { guessPendingCard } from '@/lib/assistant/pending-card';
 import {
@@ -42,15 +59,39 @@ import {
   toAssistantCategories,
 } from '@/lib/assistant/plan';
 import { assistantActionSchema, type AssistantAction } from '@/lib/assistant/protocol';
+import {
+  disableRecurrence,
+  isSameRecurrence,
+  planRecurrence,
+  recurrencePlacement,
+  type RecurrencePlanError,
+} from '@/lib/assistant/recurrence-plan';
 import { enqueueTurn } from '@/lib/assistant/turn-queue';
 import { CASHBOOK_ROUTES, hrefForDestination } from '@/lib/cashbook-routes';
 import { AI_RATE_LIMITED } from '@/services/ai';
 import { fetchAiPreferences, saveAiPreferences } from '@/services/ai-preferences';
-import { getAnnualPlan, getPlanItems, setCategoryBudget } from '@/services/annual-plan';
+import {
+  deletePlanItem,
+  getAnnualPlan,
+  getPlanItems,
+  setCategoryBudget,
+} from '@/services/annual-plan';
 import { streamAssistantTurn } from '@/services/assistant';
-import { addEntryDrafts, deleteEntry, findEntryDuplicates, updateEntry } from '@/services/cashbook';
+import {
+  addEntryDrafts,
+  countEntriesByCategory,
+  deleteEntry,
+  findEntryDuplicates,
+  getEntriesInRange,
+  updateEntry,
+} from '@/services/cashbook';
 import type { EntryDraft } from '@/utils/cashbook-entry-draft';
-import { addCategory, getCategories, updateCategory } from '@/services/cashbook-categories';
+import {
+  addCategory,
+  deleteCategory,
+  getCategories,
+  updateCategory,
+} from '@/services/cashbook-categories';
 import {
   appendMessages,
   assistantStateAtom,
@@ -69,6 +110,7 @@ import {
   placeNewCategory,
   SUB_GROUP_PARENT,
 } from '@/utils/cashbook-category-draft';
+import { categoryRenameToFollow } from '@/utils/ai-preferences-rename';
 import { isSelectedByDefault } from '@/utils/cashbook-duplicate';
 
 /** 직접 쓴 내역이라도 이보다 확신이 낮으면 바로 저장하지 않고 확인 카드로 보여 준다 */
@@ -186,7 +228,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   const setProposalStatus = (messageId: string, cardId: string, status: ProposalStatus) =>
     patchCard(messageId, cardId, (card) => {
       if (card.kind === 'savedEntries' || card.kind === 'navigation') return card;
-      if (card.kind === 'categoryProposal') return { ...card, status, errorCode: undefined };
+      if (card.kind === 'categoryProposal' || card.kind === 'recurrenceProposal') {
+        return { ...card, status, errorCode: undefined };
+      }
       return { ...card, status };
     });
 
@@ -217,6 +261,20 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   const loadPlanItems = async (year: number): Promise<AnnualPlanItem[]> => {
     const plan = await getAnnualPlan(coupleId!, year);
     return plan ? getPlanItems(coupleId!, plan.id) : [];
+  };
+
+  /** 자동 기록 작성자를 보여 주고 고르는 데 쓰는 커플 멤버(나·짝꿍) */
+  const loadMembers = async (): Promise<RecurrenceMember[]> => {
+    const members = await qc.fetchQuery({
+      queryKey: [COUPLE_MEMBERS_QUERY_KEY, coupleId],
+      queryFn: () => getCoupleMembers(coupleId!),
+      staleTime: 5 * 60 * 1000,
+    });
+    return members.map((m) => ({
+      uid: m.uid,
+      isMe: m.uid === uid,
+      ...(m.displayName ? { name: m.displayName } : {}),
+    }));
   };
 
   const invalidateEntries = () =>
@@ -377,6 +435,12 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
       return;
     }
+    // 규칙이 상한을 넘으면 저장할 때 뒤에서 잘린다. 잘리기 전에 먼저 지우라고 알린다
+    const ruleCountAfter = applyAiSettingChanges(prefs, changes).parseEntries.categoryRules.length;
+    if (ruleCountAfter > MAX_CATEGORY_RULES) {
+      finishReply(replyId, { text: t('rulesFull', { max: MAX_CATEGORY_RULES }), mood: 'curious' });
+      return;
+    }
     finishReply(replyId, {
       text: t('aiSettings'),
       mood: 'curious',
@@ -415,6 +479,294 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       status: 'pending',
     };
     finishReply(replyId, { text: t('budget'), mood: 'curious', cards: [card] });
+  };
+
+  /** 찾을 조건으로 내역을 찾아 고치거나 지울지 확인받는다. 말랑이는 내역을 못 보므로 여기서 고른다 */
+  const replyWithEntryEdit = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'editEntries' }>
+  ) => {
+    const { filter } = action;
+    const changes: ResolvedEntryChanges = {};
+    let newCategoryGroup: CashbookCategory['group'] | null = null;
+    if (action.operation === 'update') {
+      const requested = action.changes;
+      if (requested.category !== null) {
+        const categories = await loadCategories();
+        const category = findCategoryByName(
+          categories,
+          requested.category,
+          requested.categorySubGroup
+        );
+        if (!category) {
+          finishReply(replyId, {
+            text: t('categoryNotFound', { name: requested.category }),
+            mood: 'curious',
+          });
+          return;
+        }
+        changes.category = category.name;
+        newCategoryGroup = category.group;
+      }
+      if (requested.type !== null) changes.type = requested.type;
+      if (requested.amount !== null) changes.amount = requested.amount;
+      if (requested.date !== null) changes.date = requested.date;
+      if (requested.description !== null) changes.description = requested.description;
+    }
+
+    const range = entryEditRange(filter, dayjs().format('YYYY-MM-DD'));
+    const inRange = await getEntriesInRange(
+      coupleId!,
+      dayjs(range.start).startOf('day').toDate(),
+      dayjs(range.end).endOf('day').toDate()
+    );
+    const editable: EditableEntry[] = inRange.map((entry) => ({
+      id: entry.id,
+      type: entry.type,
+      amount: entry.amount,
+      category: entry.category,
+      description: entry.description ?? '',
+      date: dayjs(entry.date.toDate()).format('YYYY-MM-DD'),
+    }));
+    const matched = matchEntriesForEdit(editable, filter);
+    if (matched.length === 0) {
+      finishReply(replyId, { text: t('entryEditNoMatch'), mood: 'curious' });
+      return;
+    }
+
+    // 수입 카테고리로 옮기면 내역도 수입이 된다(반대도 같다). 유형을 따로 말하지 않았을 때만
+    if (
+      newCategoryGroup &&
+      changes.type === undefined &&
+      matched.some((entry) => entry.type !== newCategoryGroup)
+    ) {
+      changes.type = newCategoryGroup;
+    }
+    // 고칠 때는 이미 그렇게 되어 있는 내역을 뺀다
+    const targets =
+      action.operation === 'update'
+        ? matched.filter((entry) => Object.keys(changesForEntry(entry, changes)).length > 0)
+        : matched;
+    if (targets.length === 0) {
+      finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
+      return;
+    }
+
+    const card: EntryEditProposalCardData = {
+      kind: 'entryEditProposal',
+      id: newAssistantId('card'),
+      operation: action.operation,
+      changes: action.operation === 'update' ? changes : undefined,
+      entries: targets.slice(0, ENTRY_EDIT_MAX_ROWS).map((entry) => ({ ...entry, selected: true })),
+      matchedCount: targets.length,
+      range,
+      status: 'pending',
+    };
+    finishReply(replyId, {
+      text:
+        action.operation === 'update'
+          ? t('entryEditFound', { count: targets.length })
+          : t('entryDeleteFound', { count: targets.length }),
+      mood: 'curious',
+      cards: [card],
+    });
+  };
+
+  const replyWithCategoryDelete = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'deleteCategory' }>
+  ) => {
+    const categories = await loadCategories();
+    const category = findCategoryByName(categories, action.target, action.targetSubGroup);
+    if (!category) {
+      finishReply(replyId, {
+        text: t('categoryNotFound', { name: action.target }),
+        mood: 'curious',
+      });
+      return;
+    }
+    // 카테고리 설정 화면의 삭제 확인과 같은 내용: 함께 지워지는 하위 카테고리, 남는 내역 수
+    const childNames = categories
+      .filter((c) => c.parentCategoryId === category.id)
+      .map((c) => c.name);
+    const usedCount = await countEntriesByCategory(coupleId!, category.name);
+    const parent = categories.find((c) => c.id === category.parentCategoryId);
+    const card: CategoryProposalCardData = {
+      kind: 'categoryProposal',
+      id: newAssistantId('card'),
+      mode: 'delete',
+      categoryId: category.id,
+      name: category.name,
+      icon: category.icon,
+      color: category.color,
+      group: category.group,
+      subGroup: category.subGroup,
+      parentName: parent?.name ?? null,
+      changes: [],
+      childNames,
+      usedCount,
+      status: 'pending',
+    };
+    finishReply(replyId, { text: t('categoryDelete'), mood: 'curious', cards: [card] });
+  };
+
+  const replyWithBudgetDelete = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'deleteBudget' }>
+  ) => {
+    const categories = await loadCategories();
+    const category = findCategoryByName(categories, action.category, action.categorySubGroup);
+    if (!category) {
+      finishReply(replyId, {
+        text: t('categoryNotFound', { name: action.category }),
+        mood: 'curious',
+      });
+      return;
+    }
+    const year = dayjs().year();
+    const previousMonthly = currentMonthlyBudget(await loadPlanItems(year), category.id);
+    if (previousMonthly === null) {
+      finishReply(replyId, { text: t('budgetNone', { category: category.name }), mood: 'ok' });
+      return;
+    }
+    const card: BudgetProposalCardData = {
+      kind: 'budgetProposal',
+      id: newAssistantId('card'),
+      mode: 'delete',
+      categoryId: category.id,
+      categoryName: category.name,
+      icon: category.icon,
+      color: category.color,
+      year,
+      // 없앨 때는 금액을 쓰지 않는다
+      amount: { kind: 'monthly', value: previousMonthly },
+      previousMonthly,
+      status: 'pending',
+    };
+    finishReply(replyId, { text: t('budgetDelete'), mood: 'curious', cards: [card] });
+  };
+
+  /** 고정 지출·정기 수입의 정기 발생을 등록·수정·해제할지 확인받는다(설정 화면의 정기 발생과 같은 값) */
+  const replyWithRecurrence = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'setRecurrence' }>
+  ) => {
+    const categories = await loadCategories();
+    const category = findCategoryByName(categories, action.target, action.targetSubGroup);
+    const members = await loadMembers();
+    const visual = category
+      ? { name: category.name, icon: category.icon, color: category.color }
+      : null;
+
+    if (action.operation === 'remove') {
+      if (!category) {
+        finishReply(replyId, {
+          text: t('categoryNotFound', { name: action.target }),
+          mood: 'curious',
+        });
+        return;
+      }
+      if (!category.recurrence?.enabled) {
+        finishReply(replyId, {
+          text: t('recurrenceNone', { category: category.name }),
+          mood: 'ok',
+        });
+        return;
+      }
+      const card: RecurrenceProposalCardData = {
+        kind: 'recurrenceProposal',
+        id: newAssistantId('card'),
+        mode: 'remove',
+        categoryId: category.id,
+        ...visual!,
+        group: category.group,
+        subGroup: category.subGroup,
+        before: category.recurrence,
+        after: disableRecurrence(category.recurrence),
+        members,
+        status: 'pending',
+      };
+      finishReply(replyId, { text: t('recurrenceRemove'), mood: 'curious', cards: [card] });
+      return;
+    }
+
+    // 정기 발생을 둘 카테고리: 있으면 그대로(필요하면 고정 지출로 옮김), 없으면 같은 카드에서 만든다
+    let target: Pick<
+      RecurrenceProposalCardData,
+      'categoryId' | 'newCategory' | 'moveFrom' | 'name' | 'icon' | 'color' | 'group' | 'subGroup'
+    >;
+    if (category) {
+      const placement = recurrencePlacement(categories, category);
+      if (!placement.ok) {
+        finishReply(replyId, {
+          text: t('recurrenceWrongGroup', { name: category.name }),
+          mood: 'curious',
+        });
+        return;
+      }
+      target = {
+        categoryId: category.id,
+        ...visual!,
+        group: category.group,
+        subGroup: placement.moveTo ?? category.subGroup,
+        ...(placement.moveTo ? { moveFrom: category.subGroup } : {}),
+      };
+    } else {
+      const group = action.newCategoryGroup ?? 'expense';
+      const newCategory = {
+        name: action.target,
+        subGroup: recurrenceSubGroupFor(group),
+        parentCategoryId: null,
+        icon: action.icon ?? FALLBACK_CATEGORY_ICON,
+        color: COLOR_PRESETS[categories.length % COLOR_PRESETS.length],
+        description: '',
+        examples: [],
+      };
+      target = {
+        newCategory,
+        name: newCategory.name,
+        icon: newCategory.icon,
+        color: newCategory.color,
+        group,
+        subGroup: newCategory.subGroup,
+      };
+    }
+
+    const before = category?.recurrence ?? null;
+    const planned = planRecurrence(before, action.changes, {
+      thisMonth: dayjs().format('YYYY-MM'),
+      uid: uid!,
+      partnerUid: members.find((m) => !m.isMe)?.uid ?? null,
+    });
+    if (!planned.ok) {
+      const message: Record<RecurrencePlanError, string> = {
+        dayRequired: t('recurrenceDayRequired'),
+        autoRecordNeedsAmount: t('recurrenceNeedsAmount'),
+        noPartner: t('recurrenceNoPartner'),
+      };
+      finishReply(replyId, { text: message[planned.error], mood: 'curious' });
+      return;
+    }
+    if (category && !target.moveFrom && isSameRecurrence(before, planned.schedule)) {
+      finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
+      return;
+    }
+
+    const card: RecurrenceProposalCardData = {
+      kind: 'recurrenceProposal',
+      id: newAssistantId('card'),
+      mode: 'set',
+      ...target,
+      before,
+      after: planned.schedule,
+      members,
+      status: 'pending',
+    };
+    finishReply(replyId, {
+      text: before?.enabled ? t('recurrenceUpdate') : t('recurrenceRegister'),
+      mood: 'curious',
+      cards: [card],
+    });
   };
 
   /** 예산을 하나씩 정하는 흐름의 다음 질문(또는 끝 인사). */
@@ -485,6 +837,14 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         return replyWithBudget(replyId, action);
       case 'nextBudget':
         return replyWithNextBudget(replyId, action);
+      case 'editEntries':
+        return replyWithEntryEdit(replyId, action);
+      case 'deleteCategory':
+        return replyWithCategoryDelete(replyId, action);
+      case 'deleteBudget':
+        return replyWithBudgetDelete(replyId, action);
+      case 'setRecurrence':
+        return replyWithRecurrence(replyId, action);
       case 'showAttachGuide': {
         // 바로 위에 같은 안내가 있으면 또 붙이지 않고 위를 가리킨다
         const before = messagesBeforeTurn(
@@ -706,6 +1066,42 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     }
   };
 
+  const confirmEntryEdit = async (messageId: string, card: EntryEditProposalCardData) => {
+    const selected = card.entries.filter((e) => e.selected);
+    if (selected.length === 0) return;
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      if (card.operation === 'delete') {
+        await Promise.all(selected.map((entry) => deleteEntry(coupleId!, entry.id)));
+      } else {
+        await Promise.all(
+          selected.map((entry) => {
+            const { date, ...rest } = changesForEntry(entry, card.changes ?? {});
+            if (date === undefined && Object.keys(rest).length === 0) return null;
+            return updateEntry(
+              coupleId!,
+              entry.id,
+              {
+                ...rest,
+                ...(date !== undefined && { date: Timestamp.fromDate(dayjs(date).toDate()) }),
+              },
+              // 카테고리를 바꾸면 AI 출처 표시를 지워 사용자가 정한 내역으로 만든다
+              { clearCategorySource: rest.category !== undefined }
+            );
+          })
+        );
+      }
+      invalidateEntries();
+      patchCard(messageId, card.id, (c) =>
+        c.kind === 'entryEditProposal' ? { ...c, status: 'done', doneCount: selected.length } : c
+      );
+    } catch (error) {
+      console.error('[assistant] editing entries failed:', error);
+      invalidateEntries();
+      setProposalStatus(messageId, card.id, 'failed');
+    }
+  };
+
   const confirmCategory = async (messageId: string, card: CategoryProposalCardData) => {
     const fail = (errorCode?: CategoryProposalCardData['errorCode']) =>
       patchCard(messageId, card.id, (c) =>
@@ -721,6 +1117,11 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           return;
         }
         await addCategory(coupleId!, built.data);
+      } else if (card.mode === 'delete') {
+        // 이미 지워졌으면 할 일이 없다. 하위 카테고리는 함께 지워진다(설정 화면과 같다)
+        if (categories.some((c) => c.id === card.categoryId)) {
+          await deleteCategory(coupleId!, card.categoryId!);
+        }
       } else {
         const current = categories.find((c) => c.id === card.categoryId);
         if (!current || !card.update) {
@@ -735,11 +1136,49 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           return;
         }
         await updateCategory(coupleId!, current.id, card.update);
+        // 이름을 바꿨으면 그 이름을 가리키던 분류 규칙도 따라 바꾼다(카테고리 설정 화면과 같다)
+        // 규칙 따라가기는 기다리지 않는다(실패해도 카테고리 수정은 끝난 것으로 둔다)
+        const rename = categoryRenameToFollow(categories, current.id, card.update.name);
+        if (rename) void followRenameInAiPreferences(qc, coupleId, rename);
       }
       await qc.invalidateQueries({ queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId] });
       setProposalStatus(messageId, card.id, 'done');
     } catch (error) {
       // 규칙 위반(같은 이름 등)은 사유를 보여 주고, 그 밖의 오류는 다시 시도할 수 있게만 한다
+      fail(error instanceof CashbookCategoryError ? error.code : undefined);
+    }
+  };
+
+  const confirmRecurrence = async (messageId: string, card: RecurrenceProposalCardData) => {
+    const fail = (errorCode?: RecurrenceProposalCardData['errorCode']) =>
+      patchCard(messageId, card.id, (c) =>
+        c.kind === 'recurrenceProposal' ? { ...c, status: 'failed', errorCode } : c
+      );
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      const categories = await loadCategories(true);
+      if (card.newCategory) {
+        const built = buildNewCategory(categories, categoryDraftSchema.parse(card.newCategory));
+        if (!built.ok) {
+          fail(built.error);
+          return;
+        }
+        await addCategory(coupleId!, { ...built.data, recurrence: card.after });
+      } else {
+        const current = categories.find((c) => c.id === card.categoryId);
+        if (!current) {
+          fail('CATEGORY_NOT_FOUND');
+          return;
+        }
+        await updateCategory(coupleId!, current.id, {
+          recurrence: card.after,
+          ...(card.moveFrom ? { subGroup: card.subGroup } : {}),
+        });
+      }
+      await qc.invalidateQueries({ queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId] });
+      setProposalStatus(messageId, card.id, 'done');
+    } catch (error) {
+      console.error('[assistant] saving recurrence failed:', error);
       fail(error instanceof CashbookCategoryError ? error.code : undefined);
     }
   };
@@ -761,7 +1200,30 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     }
   };
 
+  const confirmBudgetDelete = async (messageId: string, card: BudgetProposalCardData) => {
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      const plan = await getAnnualPlan(coupleId!, card.year);
+      if (plan) {
+        const items = await getPlanItems(coupleId!, plan.id);
+        await Promise.all(
+          items
+            .filter((item) => item.categoryId === card.categoryId)
+            .map((item) => deletePlanItem(coupleId!, plan.id, item.id))
+        );
+      }
+      qc.invalidateQueries({ queryKey: [ANNUAL_PLAN_QUERY_KEY, coupleId] });
+      qc.invalidateQueries({ queryKey: [ANNUAL_PLAN_ITEMS_QUERY_KEY, coupleId] });
+      qc.invalidateQueries({ queryKey: [MONTHLY_BUDGET_QUERY_KEY, coupleId] });
+      setProposalStatus(messageId, card.id, 'done');
+    } catch (error) {
+      console.error('[assistant] deleting budget failed:', error);
+      setProposalStatus(messageId, card.id, 'failed');
+    }
+  };
+
   const confirmBudget = async (messageId: string, card: BudgetProposalCardData) => {
+    if (card.mode === 'delete') return confirmBudgetDelete(messageId, card);
     setProposalStatus(messageId, card.id, 'running');
     let categories: CashbookCategory[];
     let category: CashbookCategory | undefined;
@@ -842,17 +1304,29 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       setProposalStatus(messageId, cardId, 'dismissed');
       return;
     }
-    if (action.type === 'toggleEntry' && card.kind === 'entryProposal') {
-      patchCard(messageId, cardId, (c) =>
-        c.kind === 'entryProposal'
-          ? {
-              ...c,
-              entries: c.entries.map((entry, index) =>
-                index === action.index ? { ...entry, selected: action.selected } : entry
-              ),
-            }
-          : c
-      );
+    if (
+      action.type === 'toggleEntry' &&
+      (card.kind === 'entryProposal' || card.kind === 'entryEditProposal')
+    ) {
+      patchCard(messageId, cardId, (c) => {
+        if (c.kind === 'entryProposal') {
+          return {
+            ...c,
+            entries: c.entries.map((entry, index) =>
+              index === action.index ? { ...entry, selected: action.selected } : entry
+            ),
+          };
+        }
+        if (c.kind === 'entryEditProposal') {
+          return {
+            ...c,
+            entries: c.entries.map((entry, index) =>
+              index === action.index ? { ...entry, selected: action.selected } : entry
+            ),
+          };
+        }
+        return c;
+      });
       return;
     }
     if (action.type !== 'confirm') return;
@@ -860,12 +1334,16 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     switch (card.kind) {
       case 'entryProposal':
         return confirmEntries(messageId, card);
+      case 'entryEditProposal':
+        return confirmEntryEdit(messageId, card);
       case 'categoryProposal':
         return confirmCategory(messageId, card);
       case 'aiSettingsProposal':
         return confirmAiSettings(messageId, card);
       case 'budgetProposal':
         return confirmBudget(messageId, card);
+      case 'recurrenceProposal':
+        return confirmRecurrence(messageId, card);
     }
   };
 

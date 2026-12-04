@@ -1344,6 +1344,26 @@ export async function listCategories(
   }));
 }
 
+/** 카테고리를 이름으로 찾아 구분과 정기 발생(recurrence)을 읽는다(테스트 검증용). 없으면 null */
+export async function getCategoryRecurrence(
+  coupleId: string,
+  name: string
+): Promise<{ subGroup: string; recurrence: Record<string, unknown> | null } | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/cashbookCategories?pageSize=300`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  const data = (await res.json()) as { documents?: RestDoc[] };
+  const found = (data.documents ?? []).find((d) => restValue(d.fields?.name) === name);
+  if (!found) return null;
+  const map = (found.fields?.recurrence as { mapValue?: { fields?: Record<string, never> } })
+    ?.mapValue;
+  const recurrence = map
+    ? Object.fromEntries(Object.entries(map.fields ?? {}).map(([k, v]) => [k, restValue(v)]))
+    : null;
+  return { subGroup: String(restValue(found.fields?.subGroup)), recurrence };
+}
+
 export async function listEntries(coupleId: string): Promise<
   {
     id: string;
@@ -1820,6 +1840,65 @@ export async function getAiCategoryRules(
     const fields = (v as RestMap).mapValue?.fields ?? {};
     return { match: String(restValue(fields.match)), category: String(restValue(fields.category)) };
   });
+}
+
+/**
+ * couples/{coupleId}/meta/aiPreferences 에 분류 규칙을 심는다. 나머지 설정은 기본값(모두 꺼짐)이다.
+ * 거래 파싱의 enabled는 일부러 false로 둔다 — 규칙은 켜기 스위치 없이 적용돼야 한다.
+ */
+export async function seedAiCategoryRules(
+  coupleId: string,
+  rules: { match: string; category: string }[],
+  options: { excludedCategories?: string[] } = {}
+): Promise<void> {
+  const str = (v: string) => ({ stringValue: v });
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/aiPreferences`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          analyzeSpending: {
+            mapValue: {
+              fields: {
+                enabled: { booleanValue: false },
+                tone: str('friendly'),
+                focus: str('balanced'),
+                length: str('normal'),
+              },
+            },
+          },
+          cashflowPrediction: {
+            mapValue: {
+              fields: {
+                enabled: { booleanValue: false },
+                stance: str('standard'),
+                excludedCategories: {
+                  arrayValue: { values: (options.excludedCategories ?? []).map(str) },
+                },
+              },
+            },
+          },
+          parseEntries: {
+            mapValue: {
+              fields: {
+                enabled: { booleanValue: false },
+                categoryRules: {
+                  arrayValue: {
+                    values: rules.map((r) => ({
+                      mapValue: { fields: { match: str(r.match), category: str(r.category) } },
+                    })),
+                  },
+                },
+                transferKeywords: { arrayValue: { values: [] } },
+              },
+            },
+          },
+        },
+      }),
+    }
+  );
 }
 
 /** 그 해 플랜의 예산 항목(카테고리별 연간 합계). 플랜이 없으면 빈 배열. */

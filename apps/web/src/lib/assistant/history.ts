@@ -1,3 +1,4 @@
+import { formatRecurrence } from '@uandi/cashbook-core';
 import type {
   AssistantCard,
   AssistantMessage,
@@ -26,14 +27,37 @@ function describeCard(card: AssistantCard): string {
         .join(' / ')}]`;
     case 'entryProposal':
       return `[내역 ${card.entries.length}건 확인 카드 — ${STATUS_NOTE[card.status]}]`;
+    case 'entryEditProposal': {
+      const what = card.operation === 'delete' ? '삭제' : '수정';
+      const change = card.changes
+        ? ` (${Object.entries(card.changes)
+            .map(([field, value]) => `${field}→${value}`)
+            .join(', ')})`
+        : '';
+      const found = card.entries
+        .slice(0, 3)
+        .map((e) => `${e.date} ${e.category} ${e.amount} ${e.description}`.trim())
+        .join(' / ');
+      return `[내역 ${what} 제안${change}: 찾은 ${card.matchedCount}건 — ${found} — ${STATUS_NOTE[card.status]}]`;
+    }
     case 'navigation':
       return `[화면 이동: ${card.destination.page}]`;
-    case 'categoryProposal':
-      return `[카테고리 ${card.mode === 'add' ? '추가' : '수정'} 제안: ${card.name} — ${STATUS_NOTE[card.status]}]`;
+    case 'categoryProposal': {
+      const what = card.mode === 'add' ? '추가' : card.mode === 'update' ? '수정' : '삭제';
+      return `[카테고리 ${what} 제안: ${card.name} — ${STATUS_NOTE[card.status]}]`;
+    }
     case 'aiSettingsProposal':
       return `[AI 설정 변경 제안 ${card.changes.length}건 — ${STATUS_NOTE[card.status]}]`;
     case 'budgetProposal':
-      return `[예산 제안: ${card.categoryName} ${card.amount.kind === 'monthly' ? '월' : '연'} ${card.amount.value} — ${STATUS_NOTE[card.status]}]`;
+      return card.mode === 'delete'
+        ? `[예산 삭제 제안: ${card.categoryName} — ${STATUS_NOTE[card.status]}]`
+        : `[예산 제안: ${card.categoryName} ${card.amount.kind === 'monthly' ? '월' : '연'} ${card.amount.value} — ${STATUS_NOTE[card.status]}]`;
+    case 'recurrenceProposal': {
+      const what = card.mode === 'remove' ? '해제' : card.before?.enabled ? '수정' : '등록';
+      const amount = card.after.expectedAmount ? ` ${card.after.expectedAmount}` : '';
+      const auto = card.after.autoRecord ? ' 자동 기록' : '';
+      return `[정기 발생 ${what} 제안: ${card.name} ${formatRecurrence(card.after)}${amount}${auto} — ${STATUS_NOTE[card.status]}]`;
+    }
   }
 }
 

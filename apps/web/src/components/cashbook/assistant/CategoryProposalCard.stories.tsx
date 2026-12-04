@@ -102,3 +102,22 @@ export const IncomeCategory: Story = {
 export const LongName: Story = {
   args: { name: '아주 긴 이름을 가진 카테고리 이름입니다 정말로 길어서 잘려야 해요' },
 };
+
+/** "반려동물 카테고리 지워줘" — 하위 카테고리도, 적힌 내역도 없다 */
+export const Delete: Story = { args: { mode: 'delete' } };
+
+/** 하위 카테고리와 적힌 내역이 있는 카테고리를 지울 때 */
+export const DeleteWithChildrenAndEntries: Story = {
+  args: {
+    mode: 'delete',
+    name: '식비',
+    icon: 'bowl_food',
+    color: '#E8837A',
+    childNames: ['외식', '배달', '장보기'],
+    usedCount: 42,
+  },
+};
+
+export const DeleteDone: Story = { args: { mode: 'delete', status: 'done', usedCount: 3 } };
+
+export const DeleteDismissed: Story = { args: { mode: 'delete', status: 'dismissed' } };

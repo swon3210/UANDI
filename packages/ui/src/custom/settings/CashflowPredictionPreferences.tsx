@@ -41,9 +41,11 @@ export function CashflowPredictionPreferences({
     <PreferenceSection
       title={t('title')}
       description={t('description')}
-      enabled={value.enabled}
-      onEnabledChange={(enabled) => onChange({ ...value, enabled })}
-      enabledTestId="ai-predict-enabled"
+      toggle={{
+        enabled: value.enabled,
+        onEnabledChange: (enabled) => onChange({ ...value, enabled }),
+        testId: 'ai-predict-enabled',
+      }}
       disabled={disabled}
     >
       <OptionGroup

@@ -83,9 +83,7 @@ export function planCategoryUpdate(
 /** 이 변경이 효과를 내려면 켜져 있어야 하는 섹션 (끄거나 빼는 변경은 해당 없음) */
 function sectionNeeding(change: AssistantAiSettingChange): AiSettingSection | null {
   switch (change.kind) {
-    case 'addCategoryRule':
-    case 'addTransferKeyword':
-      return 'parseEntries';
+    // 분류 규칙·송금 키워드는 켜기 스위치 없이 늘 적용된다
     case 'excludeCategory':
       return 'cashflowPrediction';
     case 'setOption':

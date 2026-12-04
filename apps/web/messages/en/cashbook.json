@@ -933,6 +933,31 @@
       },
       "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
     },
+    "entryEdit": {
+      "updateTitle": "Change these entries?",
+      "deleteTitle": "Delete these entries?",
+      "updateDone": "{count, plural, one {# entry changed} other {# entries changed}}",
+      "deleteDone": "{count, plural, one {# entry deleted} other {# entries deleted}}",
+      "confirmUpdate": "Change {count, plural, one {# entry} other {# entries}}",
+      "confirmDelete": "Delete {count, plural, one {# entry} other {# entries}}",
+      "selected": "{selected}/{total}",
+      "range": "Searched {start} – {end}",
+      "more": "Showing the latest {shown} of {total}. Tell me the period or amount to narrow it down.",
+      "changeTo": "Change to",
+      "fields": {
+        "type": "Type",
+        "amount": "Amount",
+        "category": "Category",
+        "description": "Memo",
+        "date": "Date"
+      },
+      "types": {
+        "income": "Income",
+        "expense": "Expense"
+      },
+      "toggle": "Select {category} {amount}",
+      "noMemo": "No memo"
+    },
     "navigation": {
       "eyebrow": "Open page",
       "go": "Open",
@@ -985,7 +1010,12 @@
         "PARENT_IS_CHILD": "A subcategory can't have its own subcategories",
         "PARENT_GROUP_MISMATCH": "The parent category's group doesn't match",
         "CATEGORY_NOT_FOUND": "Couldn't find the category. It may have been deleted"
-      }
+      },
+      "deleteTitle": "Delete this category?",
+      "deleteDone": "Category deleted",
+      "confirmDelete": "Delete",
+      "deleteChildren": "Subcategories {names} will be deleted too",
+      "deleteUsed": "{count, plural, one {# entry} other {# entries}} in this category will stay as they are, with the category name unchanged"
     },
     "aiSettings": {
       "title": "Change AI settings?",
@@ -1026,7 +1056,11 @@
       "previous": "Currently {amount} per month",
       "noPrevious": "No budget set yet",
       "progress": "{done} of {total} set",
-      "year": "{year}"
+      "year": "{year}",
+      "deleteTitle": "Remove the {category} budget?",
+      "deleteDone": "{category} budget removed",
+      "confirmDelete": "Remove",
+      "afterDelete": "No budget"
     },
     "notice": {
       "rateLimited": {
@@ -1059,7 +1093,52 @@
       "budgetAllDone": "All your spending budgets are set!",
       "budgetNoCategories": "There are no spending categories to budget yet. Create one first.",
       "attachGuide": "There are three ways to send it over.",
-      "attachGuideAbove": "The steps are right above. Send a file or tell me what you spent."
+      "attachGuideAbove": "The steps are right above. Send a file or tell me what you spent.",
+      "entryEditFound": "I found {count, plural, one {# entry} other {# entries}}. Check which to change.",
+      "entryDeleteFound": "I found {count, plural, one {# entry} other {# entries}}. Check which to delete.",
+      "entryEditNoMatch": "I couldn't find entries matching that. Tell me the date or amount again.",
+      "categoryDelete": "Delete this category?",
+      "budgetDelete": "Remove this budget?",
+      "budgetNone": "There is no budget set for “{category}”.",
+      "rulesFull": "You can have up to {max} category rules. Delete one you no longer use first.",
+      "recurrenceRegister": "Shall I register it like this?",
+      "recurrenceUpdate": "Shall I change it like this?",
+      "recurrenceRemove": "Turn off this schedule?",
+      "recurrenceNone": "‘{category}’ has no schedule yet.",
+      "recurrenceDayRequired": "Which day of the month does it happen?",
+      "recurrenceNeedsAmount": "To record it automatically I need the expected amount. How much is it?",
+      "recurrenceNoPartner": "Your partner hasn't joined yet, so I can only record it under your name.",
+      "recurrenceWrongGroup": "‘{name}’ has subcategories or sits under another category, so it can't move to fixed expenses. Please tidy it up in category settings first."
+    },
+    "recurrence": {
+      "registerTitle": "Register as a fixed expense?",
+      "registerIncomeTitle": "Register as regular income?",
+      "updateTitle": "Change the schedule?",
+      "removeTitle": "Turn off the schedule?",
+      "registerDone": "Registered",
+      "updateDone": "Changed",
+      "removeDone": "Schedule turned off",
+      "confirmRegister": "Register",
+      "confirmUpdate": "Change",
+      "confirmRemove": "Turn off",
+      "newCategory": "New category",
+      "moveToFixed": "Moves from {from} to fixed expenses",
+      "moveToIncome": "Moves from {from} to regular income",
+      "fields": {
+        "day": "Date",
+        "amount": "Expected",
+        "leadDays": "Reminder",
+        "autoRecord": "Auto-record"
+      },
+      "noAmount": "Not set",
+      "sameDay": "Same day",
+      "daysBefore": "{n, plural, one {# day before} other {# days before}}",
+      "autoRecordOn": "On · {payer}",
+      "autoRecordOff": "Off",
+      "payerMe": "Me",
+      "payerPartner": "Partner",
+      "removeNote": "The date and amount are kept; reminders, cash-flow estimates and auto-recording stop",
+      "autoRecordNote": "If the date has passed, it starts recording from the next one"
     }
   }
 }

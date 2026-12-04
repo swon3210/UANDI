@@ -68,3 +68,18 @@ export const LargeAmountLongName: Story = {
     previousMonthly: 123456789,
   },
 };
+
+/** "식비 예산 없애줘" */
+export const Delete: Story = { args: { mode: 'delete', previousMonthly: 500000 } };
+
+export const DeleteRunning: Story = {
+  args: { mode: 'delete', previousMonthly: 500000, status: 'running' },
+};
+
+export const DeleteDone: Story = {
+  args: { mode: 'delete', previousMonthly: 500000, status: 'done' },
+};
+
+export const DeleteFailed: Story = {
+  args: { mode: 'delete', previousMonthly: 500000, status: 'failed' },
+};

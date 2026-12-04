@@ -9,9 +9,11 @@ import { AiSettingsProposalCard } from './AiSettingsProposalCard';
 import { BudgetProposalCard } from './BudgetProposalCard';
 import { CategoryProposalCard } from './CategoryProposalCard';
 import { ChatMessage } from './ChatMessage';
+import { EntryEditProposalCard } from './EntryEditProposalCard';
 import { EntryProposalCard } from './EntryProposalCard';
 import { NavigationCard } from './NavigationCard';
 import { PendingEntriesCard } from './PendingEntriesCard';
+import { RecurrenceProposalCard } from './RecurrenceProposalCard';
 import { SavedEntriesCard } from './SavedEntriesCard';
 import { useDescribeDestination } from './useDescribeDestination';
 import type { CategoryVisualSource } from './category-visual';
@@ -98,6 +100,22 @@ export function AssistantThread({
             onCancel={cancel}
           />
         );
+      case 'entryEditProposal':
+        return (
+          <EntryEditProposalCard
+            operation={card.operation}
+            changes={card.changes}
+            entries={card.entries}
+            matchedCount={card.matchedCount}
+            range={card.range}
+            status={card.status}
+            doneCount={card.doneCount}
+            categories={categories}
+            onToggleEntry={(index, selected) => act({ type: 'toggleEntry', index, selected })}
+            onConfirm={confirm}
+            onCancel={cancel}
+          />
+        );
       case 'navigation': {
         const { pageLabel, details } = describeDestination(card.destination);
         return (
@@ -119,6 +137,8 @@ export function AssistantThread({
             subGroup={card.subGroup}
             parentName={card.parentName}
             changes={card.changes}
+            childNames={card.childNames}
+            usedCount={card.usedCount}
             status={card.status}
             errorCode={card.errorCode}
             onConfirm={confirm}
@@ -137,6 +157,7 @@ export function AssistantThread({
       case 'budgetProposal':
         return (
           <BudgetProposalCard
+            mode={card.mode}
             categoryName={card.categoryName}
             icon={card.icon}
             color={card.color}
@@ -145,6 +166,26 @@ export function AssistantThread({
             previousMonthly={card.previousMonthly}
             progress={card.progress}
             status={card.status}
+            onConfirm={confirm}
+            onCancel={cancel}
+          />
+        );
+      case 'recurrenceProposal':
+        return (
+          <RecurrenceProposalCard
+            mode={card.mode}
+            name={card.name}
+            icon={card.icon}
+            color={card.color}
+            group={card.group}
+            subGroup={card.subGroup}
+            isNewCategory={card.newCategory !== undefined}
+            moveFrom={card.moveFrom}
+            before={card.before}
+            after={card.after}
+            members={card.members}
+            status={card.status}
+            errorCode={card.errorCode}
             onConfirm={confirm}
             onCancel={cancel}
           />

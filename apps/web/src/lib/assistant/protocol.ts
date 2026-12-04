@@ -75,9 +75,7 @@ export const AI_OPTION_VALUES = {
     enabled: ['true', 'false'],
     stance: ['conservative', 'standard', 'aggressive'],
   },
-  parseEntries: {
-    enabled: ['true', 'false'],
-  },
+  // 거래 파싱(분류 규칙·송금 키워드)은 켜기 스위치 없이 늘 적용되므로 바꿀 옵션이 없다
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
 export type AiOptionSection = keyof typeof AI_OPTION_VALUES;
@@ -91,9 +89,15 @@ const ruleText = (max: number) => z.string().trim().min(1).max(max);
 
 export const assistantAiSettingChangeSchema = z.discriminatedUnion('kind', [
   z.object({
-    kind: z.enum(['addCategoryRule', 'removeCategoryRule']),
+    kind: z.literal('addCategoryRule'),
     match: ruleText(40),
     category: ruleText(60),
+  }),
+  // 지울 때는 글자만으로 찾는다(카테고리는 확인 카드가 지금 저장된 값으로 보여 준다)
+  z.object({
+    kind: z.literal('removeCategoryRule'),
+    match: ruleText(40),
+    category: ruleText(60).optional(),
   }),
   z.object({
     kind: z.enum(['addTransferKeyword', 'removeTransferKeyword']),
@@ -106,7 +110,7 @@ export const assistantAiSettingChangeSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('setOption'),
-      section: z.enum(['analyzeSpending', 'cashflowPrediction', 'parseEntries']),
+      section: z.enum(['analyzeSpending', 'cashflowPrediction']),
       field: z.enum(['enabled', 'tone', 'focus', 'length', 'stance']),
       value: z.string(),
     })
@@ -138,6 +142,99 @@ const actionEntrySchema = z.object({
 });
 
 export type AssistantActionEntry = z.infer<typeof actionEntrySchema>;
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/**
+ * 고치거나 지울 내역을 찾는 조건. 말랑이는 내역을 볼 수 없으므로 조건만 정하고,
+ * 실제로 찾는 일은 브라우저가 한다(`lib/assistant/entry-edit.ts`).
+ * 기간은 month 또는 startDate+endDate. 둘 다 없으면 최근 몇 달에서 찾는다.
+ */
+export const entryEditFilterSchema = z
+  .object({
+    month: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .nullable(),
+    startDate: isoDate.nullable(),
+    endDate: isoDate.nullable(),
+    type: z.enum(['income', 'expense']).nullable(),
+    category: categoryName.nullable(),
+    /** 내역 내용(가맹점·메모)에 들어 있는 글자 */
+    keyword: z.string().trim().min(1).max(40).nullable(),
+    /** 금액(통화의 최소 단위 정수) */
+    amount: z.number().int().positive().nullable(),
+  })
+  .refine((f) => (f.startDate === null) === (f.endDate === null), {
+    message: 'startDate and endDate go together',
+  })
+  .refine((f) => f.startDate === null || f.endDate === null || f.startDate <= f.endDate, {
+    message: 'startDate after endDate',
+  });
+
+export type EntryEditFilter = z.infer<typeof entryEditFilterSchema>;
+
+/** 내역 수정으로 바꿀 값. 바꾸지 않는 값은 null */
+export const entryEditChangesSchema = z
+  .object({
+    type: z.enum(['income', 'expense']).nullable(),
+    category: categoryName.nullable(),
+    categorySubGroup: z.enum(CATEGORY_SUB_GROUPS).nullable(),
+    amount: z.number().int().positive().nullable(),
+    date: isoDate.nullable(),
+    description: z.string().trim().max(200).nullable(),
+  })
+  .refine(
+    (c) =>
+      c.type !== null ||
+      c.category !== null ||
+      c.amount !== null ||
+      c.date !== null ||
+      c.description !== null,
+    { message: 'nothing to change' }
+  );
+
+export type EntryEditChanges = z.infer<typeof entryEditChangesSchema>;
+
+/** 정기 발생 주기(개월): 매월·격월·분기·반기·매년. 설정 화면의 선택지와 같다 */
+export const RECURRENCE_INTERVALS = [1, 2, 3, 6, 12] as const;
+
+/**
+ * 고정 지출·정기 수입의 정기 발생으로 바꿀 값. 말하지 않은 값은 null(지금 값 또는 기본값을 쓴다).
+ * 발생일은 매달 며칠(dayOfMonth) 또는 몇째 주 무슨 요일(week + weekday) 가운데 하나다.
+ */
+export const recurrenceChangesSchema = z
+  .object({
+    dayOfMonth: z.number().int().min(1).max(31).nullable(),
+    /** 몇째 주(1~5, -1 = 마지막 주) */
+    week: z
+      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(-1)])
+      .nullable(),
+    /** 요일(1=월 ~ 7=일) */
+    weekday: z.number().int().min(1).max(7).nullable(),
+    intervalMonths: z
+      .number()
+      .int()
+      .refine((n) => (RECURRENCE_INTERVALS as readonly number[]).includes(n))
+      .nullable(),
+    /** 격월 이상일 때 발생하는 달의 기준(YYYY-MM) */
+    anchorMonth: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .nullable(),
+    /** 예상 금액(통화의 최소 단위 정수) */
+    expectedAmount: z.number().int().min(0).max(ASSISTANT_BUDGET_MAX).nullable(),
+    /** 며칠 전에 알릴지(0 = 당일) */
+    leadDays: z.number().int().min(0).max(7).nullable(),
+    autoRecord: z.boolean().nullable(),
+    /** 자동 기록 내역의 작성자: 말한 사람(me) 또는 짝꿍(partner) */
+    payer: z.enum(['me', 'partner']).nullable(),
+  })
+  .refine((c) => c.dayOfMonth === null || (c.week === null && c.weekday === null), {
+    message: 'dayOfMonth and week/weekday are exclusive',
+  });
+
+export type RecurrenceChanges = z.infer<typeof recurrenceChangesSchema>;
 
 /**
  * 한 턴이 돌려줄 수 있는 내역 수의 상한. 첨부는 한 장(한 쪽)마다 따로 읽어 합치므로
@@ -204,6 +301,53 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
     /** 방금 물어본 카테고리를 건너뛸 때 그 이름 */
     skipCategory: categoryName.nullable(),
   }),
+  /** 조건에 맞는 내역을 찾아 고친다(changes) 또는 지운다. 찾은 내역은 확인 카드로 보여 준다 */
+  z.discriminatedUnion('operation', [
+    z.object({
+      type: z.literal('editEntries'),
+      operation: z.literal('update'),
+      filter: entryEditFilterSchema,
+      changes: entryEditChangesSchema,
+    }),
+    z.object({
+      type: z.literal('editEntries'),
+      operation: z.literal('delete'),
+      filter: entryEditFilterSchema,
+    }),
+  ]),
+  z.object({
+    type: z.literal('deleteCategory'),
+    target: categoryName,
+    targetSubGroup: subGroupEnum.nullable(),
+  }),
+  z.object({
+    type: z.literal('deleteBudget'),
+    category: categoryName,
+    categorySubGroup: subGroupEnum.nullable(),
+  }),
+  /**
+   * 고정 지출·정기 수입의 정기 발생을 정하거나(set) 끈다(remove). 확인 카드로 보여 준다.
+   * set인데 카테고리가 없으면 같은 카드에서 새로 만든다(newCategoryGroup 쪽의 고정 지출/정기 수입).
+   */
+  z.discriminatedUnion('operation', [
+    z.object({
+      type: z.literal('setRecurrence'),
+      operation: z.literal('set'),
+      target: categoryName,
+      targetSubGroup: subGroupEnum.nullable(),
+      /** 카테고리가 없어 새로 만들 때의 수입/지출. 모르면 null(지출) */
+      newCategoryGroup: z.enum(['income', 'expense']).nullable(),
+      /** 새로 만들 때의 아이콘 */
+      icon: iconEnum.nullable(),
+      changes: recurrenceChangesSchema,
+    }),
+    z.object({
+      type: z.literal('setRecurrence'),
+      operation: z.literal('remove'),
+      target: categoryName,
+      targetSubGroup: subGroupEnum.nullable(),
+    }),
+  ]),
   /** 카드·계좌 내역을 올리는 방법 안내. 내용은 앱이 정한다(인자 없음) */
   z.object({ type: z.literal('showAttachGuide') }),
 ]);

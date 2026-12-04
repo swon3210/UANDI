@@ -13,7 +13,9 @@ function unreadableMember(uid: string, coupleId: string, couple: Couple): User {
   return { uid, email: '', displayName: '', photoURL: null, coupleId, createdAt: couple.createdAt };
 }
 
-async function getCoupleMembers(coupleId: string): Promise<User[]> {
+export const COUPLE_MEMBERS_QUERY_KEY = 'coupleMembers';
+
+export async function getCoupleMembers(coupleId: string): Promise<User[]> {
   const coupleSnap = await getDoc(doc(getDb(), 'couples', coupleId));
   if (!coupleSnap.exists()) return [];
 
@@ -38,7 +40,7 @@ async function getCoupleMembers(coupleId: string): Promise<User[]> {
 
 export function useCoupleMembers(coupleId: string | null) {
   return useQuery({
-    queryKey: ['coupleMembers', coupleId],
+    queryKey: [COUPLE_MEMBERS_QUERY_KEY, coupleId],
     queryFn: () => getCoupleMembers(coupleId!),
     enabled: !!coupleId,
     staleTime: 5 * 60 * 1000, // 멤버 정보는 자주 변하지 않음

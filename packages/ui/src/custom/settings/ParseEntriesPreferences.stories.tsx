@@ -39,15 +39,8 @@ function Demo({ initial, categories }: { initial: ParseEntriesPrefs; categories:
 }
 
 export const Default: Story = {
-  name: '기본 (꺼짐)',
+  name: '기본 (규칙 없음, 스위치 없이 늘 적용)',
   render: () => <Demo initial={DEFAULT_PARSE_ENTRIES} categories={CATEGORIES} />,
-};
-
-export const EnabledEmpty: Story = {
-  name: '켜짐 (규칙 없음)',
-  render: () => (
-    <Demo initial={{ ...DEFAULT_PARSE_ENTRIES, enabled: true }} categories={CATEGORIES} />
-  ),
 };
 
 export const WithRules: Story = {
@@ -69,5 +62,5 @@ export const WithRules: Story = {
 
 export const NoCategories: Story = {
   name: '카테고리 없음',
-  render: () => <Demo initial={{ ...DEFAULT_PARSE_ENTRIES, enabled: true }} categories={[]} />,
+  render: () => <Demo initial={DEFAULT_PARSE_ENTRIES} categories={[]} />,
 };

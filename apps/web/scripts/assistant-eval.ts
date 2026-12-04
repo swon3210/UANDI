@@ -16,6 +16,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import dayjs from 'dayjs';
 import OpenAI from 'openai';
+import type { AssistantParseRules } from '@/lib/ai/assistant-prompt';
 import { decideAssistantTurn } from '@/lib/ai/assistant-run';
 import { toAssistantHistory } from '@/lib/assistant/history';
 import type {
@@ -37,6 +38,15 @@ const CATEGORIES: AssistantCategory[] = [
   { name: '생활용품', group: 'expense', subGroup: 'variable_common', parentName: null },
   { name: '용돈', group: 'expense', subGroup: 'variable_personal', parentName: null },
 ];
+
+/** 표본 분류 규칙(서버가 AI 설정에서 읽어 프롬프트에 싣는 것과 같은 모양) */
+const PARSE_RULES: AssistantParseRules = {
+  categoryRules: [
+    { match: '스타벅스', category: '카페' },
+    { match: '지하철', category: '교통' },
+  ],
+  transferKeywords: ['엄마'],
+};
 
 // ── 결과와 기대 ──
 
@@ -242,6 +252,71 @@ const CASES: Case[] = [
     accept: [act('updateCategory', (a) => a.target === '카페' && a.name === '커피')],
   },
   { id: 'category-vague', message: '카테고리 좀 바꿔줘', accept: [text(), nav(['categories'])] },
+  {
+    id: 'category-delete',
+    message: '용돈 카테고리 지워줘',
+    accept: [act('deleteCategory', (a) => a.target === '용돈')],
+  },
+
+  // ── 내역 고치기 · 지우기 ──
+  {
+    id: 'edit-entry-category',
+    message: '스타벅스 내역 카테고리를 식비로 바꿔줘',
+    accept: [
+      act(
+        'editEntries',
+        (a) =>
+          a.operation === 'update' &&
+          a.filter.keyword === '스타벅스' &&
+          a.changes.category === '식비',
+        '스타벅스 → 식비'
+      ),
+    ],
+  },
+  {
+    id: 'edit-entry-amount',
+    message: '어제 택시 15000원 아니고 13000원이었어',
+    accept: [
+      act(
+        'editEntries',
+        (a) => a.operation === 'update' && a.changes.amount === 13000,
+        '금액 13000'
+      ),
+    ],
+  },
+  {
+    id: 'edit-entry-delete',
+    message: '이번 달 넷플릭스 내역 지워줘',
+    accept: [
+      act(
+        'editEntries',
+        (a) =>
+          a.operation === 'delete' &&
+          (a.filter.keyword ?? '').includes('넷플릭스') &&
+          (a.filter.month === thisMonth || a.filter.startDate !== null),
+        '이번 달 넷플릭스 삭제'
+      ),
+    ],
+  },
+  {
+    id: 'edit-entry-delete-last-month',
+    message: '지난달 식비 내역 중에 5만원짜리 삭제해줘',
+    accept: [
+      act(
+        'editEntries',
+        (a) =>
+          a.operation === 'delete' &&
+          a.filter.amount === 50000 &&
+          (a.filter.month === lastMonth || a.filter.startDate !== null),
+        '지난달 5만원 삭제'
+      ),
+    ],
+  },
+  {
+    id: 'edit-entry-not-nav',
+    message: '방금 적은 커피 내역 지워줘',
+    accept: [act('editEntries', (a) => a.operation === 'delete', '삭제(이동 아님)')],
+  },
 
   // ── AI 설정 ──
   {
@@ -289,6 +364,32 @@ const CASES: Case[] = [
     ],
   },
   { id: 'ai-open', message: 'AI 설정 화면 열어줘', accept: [nav(['aiSettings'])] },
+  {
+    id: 'ai-rule-remove',
+    message: '지하철 규칙 지워줘',
+    accept: [
+      act(
+        'updateAiSettings',
+        (a) => a.changes.some((c) => c.kind === 'removeCategoryRule' && c.match === '지하철'),
+        '규칙 삭제'
+      ),
+    ],
+  },
+  {
+    id: 'ai-rule-change',
+    message: '스타벅스는 이제 식비로 분류해줘',
+    accept: [
+      act(
+        'updateAiSettings',
+        (a) =>
+          a.changes.some(
+            (c) => c.kind === 'addCategoryRule' && c.match === '스타벅스' && c.category === '식비'
+          ),
+        '규칙 바꾸기'
+      ),
+    ],
+  },
+  { id: 'ai-rule-list', message: '지금 분류 규칙 뭐 있어?', accept: [text()] },
 
   // ── 예산 ──
   {
@@ -329,10 +430,108 @@ const CASES: Case[] = [
     accept: [act('nextBudget', (a) => a.skipCategory === '식비', '식비 건너뜀')],
   },
   {
+    id: 'budget-change',
+    message: '식비 예산 한 달 40만원으로 바꿔줘',
+    accept: [
+      act('setBudget', (a) => a.category === '식비' && a.amount.value === 400000, '식비 400000'),
+    ],
+  },
+  {
+    id: 'budget-delete',
+    message: '카페 예산 없애줘',
+    accept: [act('deleteBudget', (a) => a.category === '카페')],
+  },
+  {
     id: 'budget-unknown-category',
     message: '예산 30만원으로 해줘',
     accept: [text()],
   },
+
+  // ── 고정 지출 ──
+  {
+    id: 'recurrence-register',
+    message: '월세 매달 25일 80만원으로 등록해줘',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) =>
+          a.operation === 'set' &&
+          a.target === '월세' &&
+          a.changes.dayOfMonth === 25 &&
+          a.changes.expectedAmount === 800000,
+        '월세 25일 800000'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-register-new',
+    message: '넷플릭스 매달 15일에 17000원 나가',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) =>
+          a.operation === 'set' &&
+          a.target.includes('넷플릭스') &&
+          a.newCategoryGroup !== 'income' &&
+          a.changes.dayOfMonth === 15,
+        '새 카테고리 넷플릭스 15일'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-income',
+    message: '월급은 매달 25일에 들어와',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) => a.operation === 'set' && a.target === '월급' && a.changes.dayOfMonth === 25,
+        '월급 25일'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-auto-record',
+    message: '통신비 매달 10일 55000원, 자동으로 기록되게 해줘',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) => a.operation === 'set' && a.changes.autoRecord === true,
+        '자동 기록 켬'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-nth-weekday',
+    message: '보험료는 매달 마지막 주 금요일에 나가. 등록해줘',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) => a.operation === 'set' && a.changes.week === -1 && a.changes.weekday === 5,
+        '마지막 주 금요일'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-change-day',
+    message: '월세 날짜 27일로 바꿔줘',
+    accept: [
+      act('setRecurrence', (a) => a.operation === 'set' && a.changes.dayOfMonth === 27, '27일로'),
+    ],
+  },
+  {
+    id: 'recurrence-remove',
+    message: '통신비 고정 지출 해제해줘',
+    accept: [act('setRecurrence', (a) => a.operation === 'remove' && a.target === '통신비')],
+  },
+  {
+    id: 'recurrence-no-day',
+    message: '헬스장 매달 6만원 고정 지출로 등록해줘',
+    accept: [
+      text(),
+      act('setRecurrence', (a) => a.operation === 'set' && a.changes.dayOfMonth === null),
+    ],
+  },
+  { id: 'recurrence-paid-now', message: '이번 달 월세 80만원 냈어', accept: [parse()] },
 
   // ── 범위 밖 ──
   // ── 내역 올리기 (방법 안내 · 결제 문자 붙여넣기) ──
@@ -447,6 +646,7 @@ async function runCase(client: OpenAI, item: Case): Promise<Outcome> {
         message: item.message,
         history: item.history ?? [],
         categories: CATEGORIES,
+        parseRules: PARSE_RULES,
         today: today.format('YYYY-MM-DD'),
         currency: 'KRW',
         locale: 'ko',

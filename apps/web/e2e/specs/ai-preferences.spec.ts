@@ -19,7 +19,9 @@ test.describe('AI 설정 — 가계부 프롬프트 맞춤화', () => {
     await expect(page.getByTestId('ai-settings-header')).toBeVisible();
   });
 
-  test('세 섹션은 기본 꺼짐이고, 켜야 옵션이 보인다', async ({ authedContext }) => {
+  test('지출 분석·현금흐름 예측은 기본 꺼짐이고 켜야 옵션이 보인다. 거래 파싱은 스위치 없이 늘 보인다', async ({
+    authedContext,
+  }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
     const ai = new AiSettingsPage(page);
@@ -27,7 +29,8 @@ test.describe('AI 설정 — 가계부 프롬프트 맞춤화', () => {
 
     await expect(ai.analyzeEnabled).toHaveAttribute('aria-checked', 'false');
     await expect(ai.predictEnabled).toHaveAttribute('aria-checked', 'false');
-    await expect(ai.parseEnabled).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByTestId('ai-parse-enabled')).toHaveCount(0);
+    await expect(ai.addRuleButton).toBeVisible();
     await expect(ai.tone('strict')).toHaveCount(0);
 
     await ai.enableAnalyze();
@@ -51,8 +54,7 @@ test.describe('AI 설정 — 가계부 프롬프트 맞춤화', () => {
     await ai.stance('aggressive').click();
     await ai.excludeChip('식비').click();
 
-    // C. 거래 파싱
-    await ai.enableParse();
+    // C. 거래 파싱 (스위치 없음)
     await ai.addRuleButton.click();
     await ai.ruleMatch(0).fill('스타벅스');
     await ai.selectRuleCategory(0, '교통');
@@ -75,7 +77,6 @@ test.describe('AI 설정 — 가계부 프롬프트 맞춤화', () => {
     await expect(ai.excludeChip('식비')).toHaveAttribute('aria-pressed', 'true');
 
     // C 유지
-    await expect(ai.parseEnabled).toHaveAttribute('aria-checked', 'true');
     await expect(ai.ruleMatch(0)).toHaveValue('스타벅스');
     await expect(ai.ruleCategoryTrigger(0)).toContainText('교통');
     await expect(ai.transferChip('홍길동')).toBeVisible();

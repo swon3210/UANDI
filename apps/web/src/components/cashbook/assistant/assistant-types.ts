@@ -1,6 +1,12 @@
 import type { CashbookCategoryErrorCode } from '@uandi/cashbook-core';
 import type { CashbookDestination } from '@/lib/cashbook-routes';
-import type { CashbookEntryType, CategoryGroup, CategorySubGroup } from '@/types';
+import type {
+  CashbookEntryType,
+  CategoryGroup,
+  CategorySubGroup,
+  RecurringSchedule,
+} from '@/types';
+import type { ResolvedEntryChanges } from '@/lib/assistant/entry-edit';
 import type { CategoryDraft } from '@/utils/cashbook-category-draft';
 import type { ParsedEntryCardData } from '../ParsedEntryCard';
 
@@ -64,6 +70,26 @@ export type EntryProposalCardData = {
   savedCount?: number;
 };
 
+/** 내역 수정·삭제 확인 카드의 한 줄. 찾은 내역의 지금 값과 고를지 여부 */
+export type EntryEditRow = SavedEntry & { selected: boolean };
+
+/** 말랑이가 찾을 조건으로 찾은 내역을 고치거나 지우기 전에 확인받는 카드 */
+export type EntryEditProposalCardData = {
+  kind: 'entryEditProposal';
+  id: string;
+  operation: 'update' | 'delete';
+  /** 바꿀 값(update일 때). 카테고리는 목록에서 찾은 이름 */
+  changes?: ResolvedEntryChanges;
+  entries: EntryEditRow[];
+  /** 조건에 맞은 전체 건수. 카드에는 앞에서부터 상한까지만 담는다 */
+  matchedCount: number;
+  /** 찾은 기간(YYYY-MM-DD, 양 끝 포함) */
+  range: { start: string; end: string };
+  status: ProposalStatus;
+  /** done일 때 실제로 고치거나 지운 건수 */
+  doneCount?: number;
+};
+
 export type NavigationCardData = {
   kind: 'navigation';
   id: string;
@@ -89,8 +115,8 @@ export type CategoryProposalUpdate = {
 export type CategoryProposalCardData = {
   kind: 'categoryProposal';
   id: string;
-  mode: 'add' | 'update';
-  /** 수정할 카테고리 id (mode가 update일 때) */
+  mode: 'add' | 'update' | 'delete';
+  /** 수정·삭제할 카테고리 id (mode가 update·delete일 때) */
   categoryId?: string;
   /** 추가할 카테고리의 초안 (mode가 add일 때). 확정하면 이 값으로 만든다 */
   draft?: CategoryDraft;
@@ -106,6 +132,10 @@ export type CategoryProposalCardData = {
   parentName: string | null;
   /** 수정일 때 바뀌는 항목 */
   changes: CategoryFieldChange[];
+  /** 삭제일 때 함께 지워지는 하위 카테고리 이름 */
+  childNames?: string[];
+  /** 삭제일 때 이 카테고리로 적힌 내역 수(내역은 남는다) */
+  usedCount?: number;
   status: ProposalStatus;
   /** failed일 때의 사유. 규칙 위반이 아니면 없다 */
   errorCode?: CashbookCategoryErrorCode;
@@ -139,6 +169,8 @@ export type BudgetAmount = { kind: 'monthly' | 'annual'; value: number };
 export type BudgetProposalCardData = {
   kind: 'budgetProposal';
   id: string;
+  /** set: 금액을 정한다(없으면 set) / delete: 예산을 없앤다(amount는 쓰지 않는다) */
+  mode?: 'set' | 'delete';
   categoryId: string;
   categoryName: string;
   icon: string;
@@ -152,13 +184,44 @@ export type BudgetProposalCardData = {
   status: ProposalStatus;
 };
 
+/** 자동 기록 작성자를 보여 주려고 담는 커플 멤버(나·짝꿍) */
+export type RecurrenceMember = { uid: string; isMe: boolean; name?: string };
+
+/** 고정 지출·정기 수입의 정기 발생을 등록·수정(set)하거나 끄기(remove) 전에 확인받는 카드 */
+export type RecurrenceProposalCardData = {
+  kind: 'recurrenceProposal';
+  id: string;
+  mode: 'set' | 'remove';
+  /** 이미 있는 카테고리의 id. 새로 만들 때는 없다 */
+  categoryId?: string;
+  /** 카테고리가 없어 같은 카드에서 만들 때의 초안 */
+  newCategory?: CategoryDraft;
+  /** 고정 지출(정기 수입)로 옮기는 경우 옮기기 전 구분 */
+  moveFrom?: CategorySubGroup;
+  name: string;
+  icon: string;
+  color: string;
+  group: CategoryGroup;
+  /** 확정한 뒤의 구분 */
+  subGroup: CategorySubGroup;
+  /** 지금의 정기 발생. 없으면 null */
+  before: RecurringSchedule | null;
+  /** 저장할 정기 발생 */
+  after: RecurringSchedule;
+  members: RecurrenceMember[];
+  status: ProposalStatus;
+  errorCode?: CashbookCategoryErrorCode;
+};
+
 export type AssistantCard =
   | SavedEntriesCardData
   | EntryProposalCardData
+  | EntryEditProposalCardData
   | NavigationCardData
   | CategoryProposalCardData
   | AiSettingsProposalCardData
-  | BudgetProposalCardData;
+  | BudgetProposalCardData
+  | RecurrenceProposalCardData;
 
 /** 카드에서 올라오는 동작. 실행은 페이지가 한다. */
 export type AssistantCardAction =

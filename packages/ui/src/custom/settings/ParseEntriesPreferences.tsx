@@ -41,6 +41,8 @@ function normalizeKeyword(raw: string, maxLen: number): string {
 
 /**
  * C. 거래 파싱 맞춤화 — 가맹점/키워드 → 카테고리 매핑 규칙 + 이체로 볼 키워드.
+ * 켜기 스위치가 없다 — 규칙·키워드가 있으면 늘 적용된다. 분류 규칙은 서버가 파싱 결과에 확정 적용한다
+ * (`applyCategoryRules`).
  *
  * 자유 텍스트(`match`/이체 키워드)가 들어가는 유일한 섹션. 방어:
  *  - category 는 커플 카테고리에서만 선택(enum 제약)
@@ -97,14 +99,7 @@ export function ParseEntriesPreferences({
   };
 
   return (
-    <PreferenceSection
-      title={t('title')}
-      description={t('description')}
-      enabled={value.enabled}
-      onEnabledChange={(enabled) => onChange({ ...value, enabled })}
-      enabledTestId="ai-parse-enabled"
-      disabled={disabled}
-    >
+    <PreferenceSection title={t('title')} description={t('description')} disabled={disabled}>
       {/* 가맹점/키워드 → 카테고리 규칙 */}
       <fieldset className="space-y-3" disabled={disabled}>
         <legend className="text-sm font-medium">{t('rulesLegend')}</legend>

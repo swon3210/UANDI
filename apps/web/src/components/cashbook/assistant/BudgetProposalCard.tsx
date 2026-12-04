@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { ArrowRight } from 'lucide-react';
 import { Progress } from '@uandi/ui';
 import { formatCurrency } from '@/utils/currency';
 import { CategoryIcon } from '../CategoryIcon';
@@ -8,6 +9,8 @@ import { ActionCard } from './ActionCard';
 import type { BudgetAmount, ProposalStatus } from './assistant-types';
 
 type BudgetProposalCardProps = {
+  /** set: 금액을 정한다 / delete: 예산을 없앤다(amount는 쓰지 않는다) */
+  mode?: 'set' | 'delete';
   categoryName: string;
   icon: string;
   color: string;
@@ -24,10 +27,11 @@ type BudgetProposalCardProps = {
 };
 
 /**
- * 카테고리 하나의 예산 확인 카드. 말한 단위(한 달/1년)를 크게, 다른 단위를 작게 보여 준다.
+ * 카테고리 하나의 예산 확인 카드(정하기·없애기). 말한 단위(한 달/1년)를 크게, 다른 단위를 작게 보여 준다.
  * 연간 총액은 12로 나눈 값을 한 달 금액으로 보여 준다(나머지는 12월에 붙는다).
  */
 export function BudgetProposalCard({
+  mode = 'set',
   categoryName,
   icon,
   color,
@@ -43,6 +47,45 @@ export function BudgetProposalCard({
   const isMonthly = amount.kind === 'monthly';
   const monthly = isMonthly ? amount.value : Math.floor(amount.value / 12);
   const annual = isMonthly ? amount.value * 12 : amount.value;
+
+  if (mode === 'delete') {
+    return (
+      <ActionCard
+        testId="budget-proposal-card"
+        status={status}
+        title={t('deleteTitle', { category: categoryName })}
+        doneTitle={t('deleteDone', { category: categoryName })}
+        meta={t('year', { year })}
+        confirmLabel={t('confirmDelete')}
+        confirmVariant="destructive"
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      >
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg"
+            style={{ backgroundColor: `${color}20`, color }}
+          >
+            <CategoryIcon name={icon} size={22} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">{t('monthly')}</p>
+            <p
+              data-testid="budget-proposal-amount"
+              className="flex flex-wrap items-center gap-1.5 text-base font-bold tabular-nums"
+            >
+              <span className="text-muted-foreground line-through">
+                {previousMonthly !== null ? formatCurrency(previousMonthly) : t('afterDelete')}
+              </span>
+              <ArrowRight size={14} className="shrink-0 text-muted-foreground" aria-hidden />
+              <span className="text-foreground">{t('afterDelete')}</span>
+            </p>
+          </div>
+        </div>
+      </ActionCard>
+    );
+  }
 
   return (
     <ActionCard
