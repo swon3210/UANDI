@@ -408,7 +408,7 @@ test.describe('대시보드', () => {
       await expect(dashboard.meterStatus).toContainText('더 썼어요');
     });
 
-    test('수입 없이 지출만 있으면 상태 줄 없이 수입 0원·지출 금액만 보여준다', async ({
+    test('수입 없이 지출만 있으면 게이지 대신 지출 합계 요약을 보여준다', async ({
       authedContext,
     }) => {
       const { page, uid, coupleId } = authedContext;
@@ -423,9 +423,15 @@ test.describe('대시보드', () => {
       const dashboard = new DashboardPage(page);
       await dashboard.goto();
 
-      await expect(dashboard.meterPercent).toHaveText('—');
-      await expect(page.getByTestId('meter-income')).toHaveText('0원');
+      // 비율을 낼 수 없으니 게이지(막대·비율)를 접고 지출 합계를 주인공으로 보여준다
+      const summary = page.getByTestId('meter-expense-only');
+      await expect(summary).toBeVisible();
+      await expect(summary).toContainText('지출 합계');
       await expect(page.getByTestId('meter-expense')).toHaveText('50,000원');
+      await expect(page.getByTestId('meter-income')).toHaveText('0원');
+      await expect(dashboard.meterPercent).toHaveCount(0);
+      await expect(page.getByTestId('meter-fill')).toHaveCount(0);
+      await expect(page.getByRole('meter')).toHaveCount(0);
       // 월급날 전이면 수입이 없는 게 당연하다 — "아직 수입을 안 적었어요"·🚨 모두 띄우지 않는다
       await expect(dashboard.meterStatus).toHaveCount(0);
       await expect(page.getByText('아직 수입을 안 적었어요')).toHaveCount(0);
