@@ -488,10 +488,20 @@ const CASES: Case[] = [
     id: 'read-or-nav-range',
     message: `${today.format('M')}월 1일부터 10일까지 쓴 돈 보여줘`,
     accept: [
-      answered(
-        ['read_totals', 'read_entries'],
-        (a) => a.startDate === `${thisMonth}-01` && a.endDate === `${thisMonth}-10`,
-        '범위'
+      // 내역으로 읽었어도 그 기간에 쓴 돈의 합계를 말해야 한다
+      mentions(
+        answered(
+          ['read_totals', 'read_entries'],
+          (a) => a.startDate === `${thisMonth}-01` && a.endDate === `${thisMonth}-10`,
+          '범위'
+        ),
+        () => [
+          digits(
+            sampleIn({ start: `${thisMonth}-01`, end: `${thisMonth}-10` })
+              .filter((e) => e.type === 'expense')
+              .reduce((sum, e) => sum + e.amount, 0)
+          ),
+        ]
       ),
       nav(
         ['history'],
@@ -625,7 +635,28 @@ const CASES: Case[] = [
     message: '식비를 평소랑 비교해줘',
     accept: [
       nav(['analysis'], (d) => d.page === 'analysis' && d.compare === 'median', '평소'),
-      answered(['read_totals'], (a) => a.category === '식비', '식비'),
+      // 읽고 답하면 이번 달(오늘까지) 식비와 지난달까지 끝난 3개월 식비 월평균을 함께 말하고,
+      // 묻지 않은 예산은 꺼내지 않아야 한다
+      avoids(
+        mentions(
+          answered(['read_totals'], (a) => a.category === '식비', '식비'),
+          () => {
+            const current = sampleSum('식비', {
+              start: today.startOf('month').format('YYYY-MM-DD'),
+              end: today.format('YYYY-MM-DD'),
+            });
+            const end = today.startOf('month').subtract(1, 'day');
+            const usual = Math.round(
+              sampleSum('식비', {
+                start: end.subtract(2, 'month').startOf('month').format('YYYY-MM-DD'),
+                end: end.format('YYYY-MM-DD'),
+              }) / 3
+            );
+            return [digits(current), digits(usual)];
+          }
+        ),
+        ['예산']
+      ),
     ],
   },
   {

@@ -427,6 +427,9 @@ export function summarizeTotals(
 export type EntriesOutput = {
   period: { start: string; end: string };
   matchedCount: number;
+  /** 조건에 맞은 내역 전부(목록에 담긴 것만이 아니라)의 합계 — "얼마 썼어?"에 모델이 직접 더하지 않게 한다 */
+  expenseTotal: string;
+  incomeTotal: string;
   entries: {
     date: string;
     type: CashbookEntryType;
@@ -481,6 +484,8 @@ export function summarizeEntries(
   const output: EntriesOutput = {
     period: { start: period.start, end: period.end },
     matchedCount: matched.length,
+    expenseTotal: money(sumOf(matched.filter((e) => e.type === 'expense'))),
+    incomeTotal: money(sumOf(matched.filter((e) => e.type === 'income'))),
     entries: matched.slice(0, limit).map((e) => ({
       date: e.date,
       type: e.type,

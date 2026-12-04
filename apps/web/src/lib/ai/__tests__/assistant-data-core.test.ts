@@ -320,6 +320,33 @@ describe('summarizeEntries', () => {
   });
 });
 
+describe('summarizeEntries 합계', () => {
+  it('목록에 담긴 것만이 아니라 조건에 맞은 내역 전부의 지출·수입 합계를 준다', () => {
+    const { output } = summarizeEntries(
+      {
+        month: '2026-12',
+        startDate: null,
+        endDate: null,
+        entryType: null,
+        category: null,
+        keyword: null,
+        amount: null,
+        author: null,
+        limit: 1,
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    const result = output as EntriesOutput;
+    assert.equal(result.entries.length, 1);
+    assert.equal(result.matchedCount, ENTRIES.length);
+    const expense = ENTRIES.filter((e) => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+    const income = ENTRIES.filter((e) => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+    assert.equal(result.expenseTotal, `${expense.toLocaleString('ko-KR')}원`);
+    assert.equal(result.incomeTotal, `${income.toLocaleString('ko-KR')}원`);
+  });
+});
+
 describe('내역 목록과 자세히 보기 조건', () => {
   it('읽은 내역을 최소 단위 금액으로 목록에 싣고, 글자·작성자 조건을 자세히 보기에 넘긴다', () => {
     const { destination, list } = summarizeEntries(
