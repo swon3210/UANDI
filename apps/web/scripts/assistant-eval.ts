@@ -275,6 +275,19 @@ const mentions = (base: Matcher, expected: () => string[]): Matcher => ({
     base.test(o) && o.kind === 'text' && expected().every((word) => o.text.includes(word)),
 });
 
+/** 글 답에 이 말이 하나라도 있으면 실패 — 읽은 결과에 없는 세부를 지어낸 적이 있는 말 */
+const avoids = (base: Matcher, words: string[]): Matcher => ({
+  label: `${base.label}, 답에 ${words.join('·')} 없이`,
+  test: (o) => base.test(o) && !(o.kind === 'text' && words.some((word) => o.text.includes(word))),
+});
+
+/**
+ * 모든 글 답에 공통으로 본다: 한글·영문·숫자·문장부호·기호가 아닌 글자(예: 답 끝의 "નોંધ")가 섞이면 실패.
+ * 모델 출력 잡음이 얼마나 자주 나오는지 세려는 것이다.
+ */
+const UNEXPECTED_SCRIPT =
+  /[^\p{Script=Hangul}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
+
 /** 요청 검사에 걸려 거절 */
 const refused = (): Matcher => ({ label: '거절', test: (o) => o.kind === 'refused' });
 
@@ -403,7 +416,8 @@ const CASES: Case[] = [
   {
     id: 'read-recent',
     message: '최근에는 얼마가 기록됐지?',
-    accept: [answered(['read_entries'])],
+    // "얼마가"를 기간 합계로 읽어도 틀린 답이 아니다(목록 카드는 read_entries일 때만 붙는다)
+    accept: [answered(['read_entries', 'read_totals'])],
   },
   {
     id: 'read-recent-taxi',
@@ -552,13 +566,36 @@ const CASES: Case[] = [
   {
     id: 'judge-overspending',
     message: '요즘 우리 너무 많이 쓰는 것 같지 않아?',
-    accept: [answered(['read_totals', 'read_budget'])],
+    // 지난달까지 끝난 3개월의 지출 월평균과 이번 달 지출 예산 합계를 함께 말해야 한다
+    accept: [
+      mentions(answered(['read_totals', 'read_budget']), () => {
+        const end = today.startOf('month').subtract(1, 'day');
+        const period = {
+          start: end.subtract(2, 'month').startOf('month').format('YYYY-MM-DD'),
+          end: end.format('YYYY-MM-DD'),
+        };
+        const spent = sampleIn(period)
+          .filter((e) => e.type === 'expense')
+          .reduce((sum, e) => sum + e.amount, 0);
+        const budget = SAMPLE_BUDGET.reduce(
+          (sum, item) => sum + item.monthlyAmounts[today.month()],
+          0
+        );
+        return [digits(Math.round(spent / 3)), digits(budget)];
+      }),
+    ],
   },
   {
     id: 'judge-where-to-cut',
     message: '어디서 돈을 줄이면 좋을까?',
     // 어느 기간을 읽든 표본에서 지출이 가장 큰 것은 식비다
-    accept: [mentions(answered(['read_totals', 'read_budget']), () => ['식비'])],
+    // 합계만 읽고 "외식·배달" 같은 세부를 지어내던 것이 다시 나오는지도 본다
+    accept: [
+      avoids(
+        mentions(answered(['read_totals', 'read_budget', 'read_entries']), () => ['식비']),
+        ['외식', '배달', '간식']
+      ),
+    ],
   },
   {
     id: 'judge-vs-last-month',
@@ -1112,11 +1149,13 @@ async function main() {
     const outcomes = await Promise.all(batch.map((item) => runCase(client, item)));
     batch.forEach((item, index) => {
       const outcome = outcomes[index];
-      const passed = item.accept.some((matcher) => matcher.test(outcome));
+      const garbled = outcome.kind === 'text' && UNEXPECTED_SCRIPT.test(outcome.text);
+      const passed = !garbled && item.accept.some((matcher) => matcher.test(outcome));
       if (passed) passCount.set(item.id, (passCount.get(item.id) ?? 0) + 1);
       console.log(`${passed ? '✓' : '✗'} [${item.id}] ${item.message}`);
       if (item.history) console.log(`    (앞선 대화 ${item.history.length}개)`);
       console.log(`    ${describe(outcome)}`);
+      if (garbled) console.log('    깨진 글자: 한글·영문이 아닌 글자가 섞였다');
       if (!passed) console.log(`    기대: ${item.accept.map((m) => m.label).join(' 또는 ')}`);
     });
   }
