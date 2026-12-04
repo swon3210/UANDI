@@ -15,10 +15,11 @@
 | 요청 검사      | 프롬프트 인젝션 같은 악의적인 요청인지 먼저 검사하고, 그런 요청은 처리하지 않는다 |
 | 페이지 이동    | 필요한 파라미터(기간·카테고리 등)를 붙여 가계부 페이지로 이동한다                 |
 | 내역 추가      | 대화·사진·PDF에서 내역을 읽어 추가한다. 중복 의심 내역이 있으면 알려 준다         |
+| 내역 수정·삭제 | 말한 조건(기간·카테고리·내용·금액)으로 내역을 찾아 보여 주고, 고른 것만 고치거나 지운다 |
 | 파일 종류 알림 | 파일로 내역 추가를 요청하면 카드 내역인지 계좌 내역인지 판별해 알려 준다          |
-| 카테고리       | 카테고리를 추가·수정한다                                                          |
-| AI 설정        | AI 프롬프트 설정값(분류 규칙·송금 키워드 등, `/settings/ai`)을 수정한다           |
-| 예산           | 대화로 예산을 하나씩 정한다                                                       |
+| 카테고리       | 카테고리를 추가·수정·삭제한다                                                     |
+| AI 설정        | AI 프롬프트 설정값(분류 규칙·송금 키워드 등, `/settings/ai`)을 수정한다. 지금의 분류 규칙을 알고 답한다 |
+| 예산           | 대화로 예산을 하나씩 정한다. 정한 예산을 바꾸거나 없앤다                          |
 
 ## 말랑이가 쓰는 인터페이스
 
@@ -37,8 +38,13 @@
 | 내역 저장        | `entryDraftSchema`                | `addEntryDrafts`                              | `utils/cashbook-entry-draft.ts`, `services/cashbook.ts` |
 | 카테고리 추가    | `categoryDraftSchema`             | `buildNewCategory` → `addCategory`            | `utils/cashbook-category-draft.ts`                      |
 | 카테고리 수정    | `CategoryUpdate`                  | `findCategoryNameConflict` → `updateCategory` | `services/cashbook-categories.ts`                       |
+| 카테고리 삭제    | 이름(+구분)으로 찾은 id           | `deleteCategory`(하위 카테고리도 함께)        | `services/cashbook-categories.ts`                       |
+| 내역 찾기        | `entryEditFilterSchema`           | `getEntriesInRange` → `matchEntriesForEdit`   | `lib/assistant/entry-edit.ts`                           |
+| 내역 수정        | `entryEditChangesSchema`          | `changesForEntry` → `updateEntry`             | `lib/assistant/entry-edit.ts`, `services/cashbook.ts`   |
+| 내역 삭제        | 카드에서 고른 id                  | `deleteEntry`                                 | `services/cashbook.ts`                                  |
 | AI 설정 수정     | `aiPreferencesSchema`             | `fetchAiPreferences` → `saveAiPreferences`    | `services/ai-preferences.ts`                            |
 | 예산 하나 정하기 | 금액 0 ~ `BUDGET_AMOUNT_MAX` 정수 | `setCategoryBudget`                           | `services/annual-plan.ts`                               |
+| 예산 없애기      | 이름(+구분)으로 찾은 카테고리     | 그 카테고리의 항목 `deletePlanItem`           | `services/annual-plan.ts`                               |
 
 모델이 고른 동작을 지금의 가계부 상태에 맞춰 푸는 일(이름으로 카테고리 찾기, 실제로 바뀌는 항목만 고르기,
 다음에 물어볼 예산 카테고리)은 순수 함수로 `lib/assistant/plan.ts`에 둔다. 대화의 흐름(전송 → 동작 처리 →
@@ -60,6 +66,12 @@
 - **같은 이름의 카테고리**(기본 카테고리의 '식비'는 공통·각자에 하나씩 있다)는 구분(`subGroup`)으로 고른다.
   구분을 모르면 목록에서 먼저 나오는 것을 쓴다(`findCategoryByName`).
 - **카테고리 이름을 바꿔도 기존 내역의 카테고리 이름은 바꾸지 않는다** — 카테고리 설정 화면과 같은 동작이다.
+  다만 그 이름을 가리키던 **분류 규칙과 현금흐름 예측 제외 목록은 새 이름으로 따라 바꾼다**(2026-12-04,
+  `utils/ai-preferences-rename.ts`). 같은 이름의 카테고리가 다른 구분에 하나 더 있으면 옛 이름이 살아 있으므로
+  바꾸지 않는다. 설정 화면(`useUpdateCategory`)과 말랑이 모두 같은 함수를 쓰고, 이 갱신은 기다리지 않는다
+  (실패해도 카테고리 수정은 끝난 것으로 둔다).
+- **카테고리를 지워도 내역은 남는다** — 설정 화면과 같다. 확인 카드에 함께 지워지는 하위 카테고리와 그 이름으로
+  적힌 내역 수를 보여 준다.
 
 ## 대화 API (`POST /api/ai/assistant`)
 
@@ -76,6 +88,9 @@
 | `categoryHints` | 과거 내역 기반 "설명 → 카테고리" 힌트(내역 파싱과 같다)                     |
 | `today`         | 기기의 오늘 날짜(서버 날짜와 하루 넘게 다르면 무시)                         |
 
+분류 규칙은 브라우저가 싣지 않는다. 서버가 AI 설정(`getAiPreferences`)을 직접 읽어 프롬프트의
+「지금의 분류 규칙」 칸에 넣는다 — 말랑이가 "지금 규칙 뭐 있어?"에 목록을 보고 답하고, 지울 때 정확한 글자를 쓴다.
+
 응답은 한 줄에 JSON 하나씩 흘려보낸다(`application/x-ndjson`, `AssistantStreamEvent`).
 
 | 이벤트    | 뜻                                                                            |
@@ -87,8 +102,20 @@
 | `error`   | 처리 중 오류                                                                  |
 | `done`    | 정상 종료                                                                     |
 
-동작(`assistantActionSchema`, `lib/assistant/protocol.ts`): `navigate` · `entries` · `addCategory` ·
-`updateCategory` · `updateAiSettings` · `setBudget` · `nextBudget` · `showAttachGuide`(내역 올리는 방법 안내, 인자 없음).
+동작(`assistantActionSchema`, `lib/assistant/protocol.ts`): `navigate` · `entries` · `editEntries`(update/delete) ·
+`addCategory` · `updateCategory` · `deleteCategory` · `updateAiSettings` · `setBudget` · `deleteBudget` · `nextBudget` ·
+`showAttachGuide`(내역 올리는 방법 안내, 인자 없음).
+
+도구(`lib/ai/assistant-tools.ts`) 중 이번에 더한 것(2026-12-04):
+
+| 도구                      | 동작                     | 비고                                                                         |
+| ------------------------- | ------------------------ | ---------------------------------------------------------------------------- |
+| `propose_entry_edit`      | `editEntries`            | 찾을 조건 + (고칠 때) 바꿀 값. 조건 중 형식이 틀린 것은 빼고, 바꿀 값이 틀리면 버린다 |
+| `propose_category_delete` | `deleteCategory`         | 이름 + 구분                                                                  |
+| `propose_budget_delete`   | `deleteBudget`           | 이름 + 구분. 예산을 **바꾸는** 것은 기존 `propose_budget`이다                |
+
+내역을 고치거나 지워 달라는 말에 페이지 이동(`navigate`)이나 내역 적기(`record_entries`)를 고르지 않도록
+프롬프트에 못 박아 둔다(예전에는 "지워줘"에 내역 페이지로 보냈다).
 
 ### 처리 순서
 
@@ -145,7 +172,7 @@
 - 검사기는 도구가 없고 참/거짓만 답한다. 검사 대상 글은 태그로 감싸 데이터로만 준다(꺾쇠는 바꿔 넣는다).
 - 걸리면 `refusal`만 보내고 **아무 동작도 실행하지 않는다.** 이미 시작한 대화 모델 호출은 끊는다.
 - 검사 자체가 실패하면(모델 오류·빈 응답) 그 턴을 오류로 끝낸다 — 검사 없이 처리하지 않는다.
-- 검사는 방어선의 하나일 뿐이다. 검사를 통과해도 모델이 할 수 있는 일은 위 일곱 가지 동작뿐이고, 인자는 스키마로
+- 검사는 방어선의 하나일 뿐이다. 검사를 통과해도 모델이 할 수 있는 일은 위의 동작뿐이고, 인자는 스키마로
   검증되며, 쓰기는 사용자가 확인 카드의 버튼을 눌러야 일어난다(직접 쓴 내역 저장만 예외이고 되돌릴 수 있다).
 
 ### 사용량
@@ -333,6 +360,9 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 | 카테고리 추가·수정           | **카테고리 확인 카드**(추가: 이름·구분·아이콘 / 수정: 바뀌는 항목 전→후) → [추가하기]/[수정하기]   |
 | AI 설정 수정                 | **AI 설정 확인 카드**(바뀌는 항목 목록) → [적용하기]                                               |
 | 예산                         | **예산 확인 카드**(카테고리, 월 평균/연간 금액, 전 금액) → [정하기]. 정하면 다음 카테고리를 묻는다 |
+| 내역 고치기·지우기           | **내역 수정 카드**(바꿀 값 + 찾은 내역 전부, 체크박스로 고르기, 찾은 기간) → [N건 고치기]/[N건 지우기] |
+| 카테고리 삭제                | **카테고리 확인 카드**(이름 취소선, 함께 지워지는 하위 카테고리, 적힌 내역 수) → [지우기]          |
+| 예산 없애기                  | **예산 확인 카드**(지금 월 금액 취소선 → 예산 없음) → [없애기]. 다음 카테고리는 묻지 않는다        |
 | 악의적인 요청                | 처리하지 않고 거절 메시지(`sorry` 표정). 카드 없음                                                 |
 | 한도 초과·실패               | **안내**(한도 초과/일시 오류) + [직접 입력]. 일시 오류는 [다시 시도]로 같은 말을 다시 보낸다       |
 
@@ -349,8 +379,24 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
   이동 카드만 남긴다.
 - **없는 카테고리**를 가리키면(수정·예산·상위 카테고리) 카드 없이 그 이름을 찾지 못했다고 답한다.
   바꿀 것이 없으면(이미 그 값) "이미 그렇게 되어 있어요"로 답한다.
-- **AI 설정**: 규칙·키워드·옵션을 더하는데 그 기능의 맞춤 설정이 꺼져 있으면 "맞춤 설정 켜기"를 카드에 함께
-  넣는다(꺼져 있으면 효과가 없다). 적용 직전에 설정을 다시 읽어 그 위에 변경만 얹는다.
+- **AI 설정**: 옵션을 바꾸는데 그 기능(지출 분석·현금흐름 예측)의 맞춤 설정이 꺼져 있으면 "맞춤 설정 켜기"를
+  카드에 함께 넣는다(꺼져 있으면 효과가 없다). **분류 규칙·송금 키워드에는 켜기 스위치가 없다**(2026-12-04) —
+  늘 적용된다. 적용 직전에 설정을 다시 읽어 그 위에 변경만 얹는다. 규칙이 상한(20개)을 넘게 되면 카드 없이
+  먼저 지우라고 답한다. 규칙을 지울 때는 글자(`match`)만으로 찾는다(카테고리는 몰라도 된다).
+- **내역 고치기·지우기** (2026-12-04, `lib/assistant/entry-edit.ts`)
+  - 말랑이(모델)는 내역을 볼 수 없어 **찾을 조건**만 정한다: 달 또는 기간, 수입/지출, 카테고리, 내용 글자, 금액.
+    브라우저가 그 기간의 내역을 읽어 조건에 맞는 것을 고른다(글자·카테고리는 공백·대소문자 무시, 최근 날짜가 위).
+  - 기간을 말하지 않으면 **오늘까지 최근 3개월**에서 찾는다. 기간이 12개월을 넘으면 끝 날짜에서 12개월만 본다.
+    카드 아래에 찾은 기간을 적어, 어디서 찾았는지 알 수 있게 한다.
+  - 찾은 내역을 **모두 보여 주고 모두 골라 둔다**. 사용자가 체크를 풀어 뺄 수 있고, 고른 것만 바꾼다.
+    카드에는 30건까지 담고, 그보다 많으면 "N건 중 30건만 보여 줘요"라고 알린다.
+  - 고칠 때는 이미 그 값인 내역은 뺀다. 모두 이미 그 값이면 "이미 그렇게 되어 있어요". 맞는 내역이 없으면
+    카드 없이 "찾지 못했어요"라고 답한다.
+  - 카테고리를 바꾸면 AI 출처 표시(`categorySource`)를 지워 사용자가 정한 내역으로 만든다. 수입 카테고리로 옮기면
+    (유형을 따로 말하지 않았을 때) 유형도 그 카테고리를 따른다.
+- **카테고리 삭제**: 설정 화면과 같은 `deleteCategory` — 하위 카테고리도 함께 지워지고 내역은 남는다.
+- **예산 없애기**: 올해 예산에서 그 카테고리 항목을 지운다. 정한 예산이 없으면 카드 없이 "정한 예산이 없어요".
+  예산 **바꾸기**는 새 금액으로 다시 정하는 것(기존 예산 확인 카드, 전 금액 → 새 금액)이다.
 - **예산 하나씩 정하기**: 올해 예산이 대상이다. 지출 카테고리를 목록 순서대로, 아직 예산이 없는 것부터 묻는다.
   [정하기]를 누르면 저장하고 다음 카테고리를 이어서 묻는다. "건너뛸게"라고 하면 그다음으로 넘어가고,
   더 없으면 모두 정했다고 알린다. 수입 카테고리의 예산은 이름과 금액을 직접 말했을 때만 정한다.
@@ -405,10 +451,11 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 | `ActionCard`             | 확인 카드의 공통 틀(제목·본문·상태·버튼)                                      |
 | `SavedEntriesCard`       | 바로 저장한 내역 + 되돌리기                                                   |
 | `EntryProposalCard`      | 내역 확인 카드(파일 종류 안내, 중복·송금 표시, 건별 스위치)                   |
+| `EntryEditProposalCard`  | 내역 수정·삭제 확인(바꿀 값, 찾은 내역 체크박스, 찾은 기간)                   |
 | `NavigationCard`         | 페이지 이동 카드                                                              |
-| `CategoryProposalCard`   | 카테고리 추가·수정 확인                                                       |
+| `CategoryProposalCard`   | 카테고리 추가·수정·삭제 확인                                                  |
 | `AiSettingsProposalCard` | AI 설정 변경 확인                                                             |
-| `BudgetProposalCard`     | 예산 하나 확인(+ 진행 상황)                                                   |
+| `BudgetProposalCard`     | 예산 하나 확인(+ 진행 상황) / 예산 없애기 확인                                |
 | `AssistantNotice`        | 한도 초과·오류 안내 + 직접 입력                                               |
 | `AssistantThread`        | 메시지 목록 → 위 컴포넌트로 그리기, 새 메시지에 맞춰 아래로 스크롤            |
 
@@ -434,6 +481,7 @@ type AssistantMessage =
 type AssistantCard = // kind로 구분, 각자 status를 가진다
   | SavedEntriesCardData
   | EntryProposalCardData
+  | EntryEditProposalCardData // operation: 'update' | 'delete', 고른 줄은 selected
   | NavigationCardData
   | CategoryProposalCardData
   | AiSettingsProposalCardData
@@ -459,9 +507,14 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
 | `잘못된인자`                      | 가계부 밖 주소로 이동하라는 틀린 도구 인자 → 브라우저가 검증에서 버린다          |
 | `어떻게 올려`                     | 내역 올리는 방법 안내(`showAttachGuide`)                                         |
 | `내역 보여줘`                     | 내역 페이지 이동. `이번 달`이면 이번 달, 카테고리 이름이 있으면 그 카테고리      |
+| `A 내역 카테고리를 B로 바꿔`      | 내역 수정 — 내용에 A가 든 내역의 카테고리를 B로                                  |
+| `… A 내역 지워`                   | 내역 삭제 — 내용 글자 A(숫자 없는 마지막 낱말), `이번 달`이면 이번 달, `N원`이면 그 금액 |
+| `A 카테고리 지워`                 | 카테고리 삭제                                                                    |
+| `A 규칙 지워`                     | AI 설정: 글자 A의 분류 규칙 삭제                                                 |
 | `카테고리` + `만들어`             | 카테고리 추가 제안 — 이름은 "카테고리" 앞 낱말, 변동 지출(공통)                  |
 | `카테고리` + `바꿔`               | 카테고리 이름 수정 제안 — "A 카테고리 이름을 B로 바꿔줘"                         |
 | `분류해줘`                        | AI 설정: 분류 규칙 추가 — "A는 B로 분류해줘"                                     |
+| `예산` + `없애`/`지워`            | 이름이 나온 카테고리의 예산 없애기                                               |
 | `예산`                            | 금액이 있으면 그 카테고리 예산 제안, 없으면 첫 지출 카테고리부터 묻는다          |
 | 첨부가 있음                       | 파일 내역 파싱 → 확인 카드. 텍스트에 `계좌`가 있으면 계좌 내역, 아니면 카드 내역 |
 | 직전 답이 예산 질문 + 금액        | 말랑이가 방금 물어본 카테고리의 예산 제안(하나씩 정하기의 다음 답)               |
@@ -513,13 +566,28 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
 
 - 이번 달 식비 내역을 보여 달라고 하면 조건을 붙여 내역 페이지로 이동한다
 
+내역 고치기 · 지우기
+
+- 내역의 카테고리를 바꿔 달라고 하면 찾은 내역을 보여 주고, 확인하면 바꾼다 (`categorySource` 제거)
+- 여러 건이 찾아지면 모두 보여 주고, 고른 것만 지운다
+- 기간을 말하지 않으면 최근 석 달에서만 찾는다
+- 맞는 내역이 없으면 찾지 못했다고 답하고 카드를 띄우지 않는다
+- 취소하면 아무것도 바꾸지 않는다
+
 카테고리 · AI 설정 · 예산
 
 - 카테고리를 만들어 달라고 하면 확인한 뒤에 추가한다
 - 카테고리 이름을 바꿔 달라고 하면 확인한 뒤에 수정한다
 - 이미 있는 이름으로 만들려고 하면 사유를 알려 주고 추가하지 않는다
 - 분류 규칙을 말하면 확인한 뒤에 AI 설정에 추가한다
+- 카테고리를 지워 달라고 하면 하위 카테고리와 적힌 내역을 알려 주고, 확인하면 지운다
+- 분류 규칙을 지워 달라고 하면 확인한 뒤에 지운다
+- 분류 규칙은 켜기 스위치 없이도 내역을 적을 때 그대로 적용된다
+- 카테고리 이름을 바꾸면 그 이름을 가리키던 분류 규칙도 따라 바뀐다
 - 예산을 말하면 확인한 뒤에 정하고, 다음 카테고리를 이어서 묻는다
+- 예산을 없애 달라고 하면 지금 예산을 보여 주고, 확인하면 없앤다
+- 정한 예산이 없는 카테고리를 없애 달라고 하면 없다고 답한다
+- 분류 규칙이 가득 차 있으면 더 넣지 않고 먼저 지우라고 답한다
 
 안전
 
@@ -535,7 +603,10 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
 - `cashbook-keyboard-inset.spec.ts` — 가상 키보드가 뜨면 입력창·하단 시트가 그만큼 올라온다
 - 단위 테스트: `lib/assistant/__tests__/plan.test.ts`, `lib/ai/__tests__/assistant-tools.test.ts`,
   `lib/assistant/__tests__/turn-queue.test.ts`·`history.test.ts`(이어서 보내기), `lib/ai/__tests__/parse-progress.test.ts`,
-  `lib/assistant/__tests__/pending-card.test.ts`(자리 잡기 짐작 규칙)
+  `lib/assistant/__tests__/pending-card.test.ts`(자리 잡기 짐작 규칙), `lib/assistant/__tests__/entry-edit.test.ts`
+  (내역 찾기 범위·조건), `utils/__tests__/ai-preferences-rename.test.ts`(이름 따라가기)
+- `cashbook-categories.spec.ts` — 설정 화면에서 이름을 바꿔도 분류 규칙이 따라 바뀐다
+- `ai-preferences.spec.ts` — 거래 파싱 섹션에는 켜기 스위치가 없다
 
 ## 관련 문서
 

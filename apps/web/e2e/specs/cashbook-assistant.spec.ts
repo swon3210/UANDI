@@ -1230,6 +1230,23 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.lastAssistantMessage()).toContainText('정한 예산이 없어요');
       await expect(page.getByTestId('budget-proposal-card')).toHaveCount(0);
     });
+
+    test('분류 규칙이 가득 차 있으면 더 넣지 않고 먼저 지우라고 답한다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const rules = Array.from({ length: 20 }, (_, i) => ({ match: `가게${i}`, category: '식비' }));
+      await seedAiCategoryRules(coupleId, rules);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('스타벅스는 식비로 분류해줘');
+
+      await expect(assistant.lastAssistantMessage()).toContainText('20개까지');
+      await expect(assistant.aiSettingsProposal).toHaveCount(0);
+      expect(await getAiCategoryRules(coupleId)).toHaveLength(20);
+    });
   });
 
   test.describe('안전', () => {

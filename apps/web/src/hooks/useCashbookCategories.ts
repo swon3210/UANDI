@@ -53,8 +53,9 @@ export function useUpdateCategory(coupleId: string | null) {
         qc.getQueryData<CashbookCategory[]>([QUERY_KEY, coupleId]) ??
         (await getCategories(coupleId!));
       await updateCategory(coupleId!, categoryId, data);
+      // 규칙 따라가기는 기다리지 않는다: 편집 창은 카테고리 저장만 끝나면 닫는다
       const rename = categoryRenameToFollow(before, categoryId, data.name);
-      if (rename) await followRenameInAiPreferences(qc, coupleId, rename);
+      if (rename) void followRenameInAiPreferences(qc, coupleId, rename);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
     onError: () => toast.error(t('categoryUpdateFailed')),
