@@ -5,7 +5,11 @@ import { runAssistantTurn } from '@/lib/ai/assistant-run';
 import { AllParseCallsFailedError } from '@/lib/ai/parse-entries-core';
 import { checkAndIncrementUsage, refundUsage } from '@/lib/ai/rate-limit';
 import { getRequestLocale } from '@/lib/ai/request-locale';
+import { startStreamHeartbeat } from '@/lib/ai/stream-heartbeat';
 import { verifyAuth } from '@/lib/ai/verify-auth';
+
+// 사진·PDF 여러 장을 읽는 턴은 오래 걸린다. 플랫폼 기본값에 맡기지 않고 실행 시간 상한을 밝혀 둔다.
+export const maxDuration = 300;
 
 /**
  * 말랑이 대화 한 턴 (docs/pages/inner/cashbook-assistant.md 「대화 API」).
@@ -42,6 +46,8 @@ export async function POST(req: NextRequest) {
     async start(controller) {
       const push = (event: AssistantStreamEvent) =>
         controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      // 파일을 읽는 동안에는 보낼 내용이 없다 — 연결이 끊기지 않게 빈 줄을 흘려보낸다
+      const stopHeartbeat = startStreamHeartbeat(() => controller.enqueue(encoder.encode('\n')));
       try {
         const outcome = await runAssistantTurn({ coupleId, locale }, input, push);
         // 검사에 걸려 파일을 읽지 않았으면 파일 읽기 몫은 되돌린다
@@ -57,6 +63,7 @@ export async function POST(req: NextRequest) {
         if (readsFiles) await refundUsage(coupleId, 'ai');
         push({ type: 'error' });
       } finally {
+        stopHeartbeat();
         controller.close();
       }
     },
