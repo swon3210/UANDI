@@ -157,31 +157,23 @@ const NAVIGATION: AssistantMessage[] = [
 
 const DATA_ANSWER: AssistantMessage[] = [
   user('u3a', '식비 예산 얼마야?'),
-  reply(
-    'a3a',
-    '식비 이번 달 예산은 500,000원이고, 지금까지 150,000원을 써서 350,000원 남았어요.',
-    [
-      {
-        kind: 'navigation',
-        id: 'c3a',
-        variant: 'details',
-        destination: { page: 'planItems', group: 'expense' },
-      },
-    ]
-  ),
+  reply('a3a', '식비 이번 달 예산은 500,000원이고, 지금까지 150,000원을 써서 350,000원 남았어요.', [
+    {
+      kind: 'navigation',
+      id: 'c3a',
+      variant: 'details',
+      destination: { page: 'planItems', group: 'expense' },
+    },
+  ]),
   user('u3b', '최근에는 얼마가 기록됐지?'),
-  reply(
-    'a3b',
-    '최근 기록은 12월 3일 김치찌개 9,000원, 12월 1일 장보기 120,000원이에요.',
-    [
-      {
-        kind: 'navigation',
-        id: 'c3b',
-        variant: 'details',
-        destination: { page: 'history', month: thisMonth, type: 'expense', category: '식비' },
-      },
-    ]
-  ),
+  reply('a3b', '최근 기록은 12월 3일 김치찌개 9,000원, 12월 1일 장보기 120,000원이에요.', [
+    {
+      kind: 'navigation',
+      id: 'c3b',
+      variant: 'details',
+      destination: { page: 'history', month: thisMonth, type: 'expense', category: '식비' },
+    },
+  ]),
 ];
 
 const SETTINGS: AssistantMessage[] = [

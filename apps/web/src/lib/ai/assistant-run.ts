@@ -1,9 +1,6 @@
 import type { CurrencyCode } from '@uandi/cashbook-core';
 import type OpenAI from 'openai';
-import type {
-  ResponseInputItem,
-  ResponseOutputItem,
-} from 'openai/resources/responses/responses';
+import type { ResponseInputItem, ResponseOutputItem } from 'openai/resources/responses/responses';
 import type { CashbookDestination } from '@/lib/cashbook-routes';
 import type { Locale } from '@/lib/locale';
 import type { AssistantAction, AssistantStreamEvent } from '@/lib/assistant/protocol';

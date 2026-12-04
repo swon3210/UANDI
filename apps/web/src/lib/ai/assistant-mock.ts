@@ -336,7 +336,8 @@ function monthDay(date: string): string {
 
 /** 읽은 결과로 목이 내놓는 답. 실제 모델은 같은 결과(JSON)를 받아 스스로 답을 쓴다 */
 export function mockReadAnswer(tool: ReadToolName, output: Record<string, unknown>): string {
-  if (output.error === 'categoryNotFound') return `${String(output.category)} 카테고리를 찾지 못했어요.`;
+  if (output.error === 'categoryNotFound')
+    return `${String(output.category)} 카테고리를 찾지 못했어요.`;
   if (output.error) return '조회하지 못했어요.';
   switch (tool) {
     case 'read_budget': {

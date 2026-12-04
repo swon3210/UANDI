@@ -37,6 +37,10 @@ export const LongConditions: Story = {
   args: {
     page: 'history',
     pageLabel: '내역',
-    details: ['2026. 9. 6. ~ 2026. 12. 4.', '지출', '주택담보대출 이자(국민은행 고정금리 30년 상환)'],
+    details: [
+      '2026. 9. 6. ~ 2026. 12. 4.',
+      '지출',
+      '주택담보대출 이자(국민은행 고정금리 30년 상환)',
+    ],
   },
 };

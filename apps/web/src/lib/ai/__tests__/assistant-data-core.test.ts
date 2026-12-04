@@ -302,7 +302,13 @@ describe('nextOccurrence', () => {
   it('격월이면 건너뛰는 달을 넘긴다', () => {
     assert.equal(
       nextOccurrence(
-        { enabled: true, kind: 'dayOfMonth', dayOfMonth: 10, intervalMonths: 2, anchorMonth: '2026-11' },
+        {
+          enabled: true,
+          kind: 'dayOfMonth',
+          dayOfMonth: 10,
+          intervalMonths: 2,
+          anchorMonth: '2026-11',
+        },
         TODAY
       ),
       '2027-01-10'

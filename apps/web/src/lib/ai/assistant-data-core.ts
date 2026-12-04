@@ -63,7 +63,12 @@ export type ReadTotalsArgs = z.infer<typeof readTotalsArgs>;
 export type ReadEntriesArgs = z.infer<typeof readEntriesArgs>;
 export type ReadRecurringArgs = z.infer<typeof readRecurringArgs>;
 
-export const READ_TOOL_NAMES = ['read_budget', 'read_totals', 'read_entries', 'read_recurring'] as const;
+export const READ_TOOL_NAMES = [
+  'read_budget',
+  'read_totals',
+  'read_entries',
+  'read_recurring',
+] as const;
 export type ReadToolName = (typeof READ_TOOL_NAMES)[number];
 
 export function isReadTool(name: string): name is ReadToolName {
@@ -143,7 +148,11 @@ export function resolvePeriod(
       .format('YYYY-MM-DD');
     return { start: from < earliest ? earliest : from, end: to, month: null };
   }
-  const month = isMonth(args.month) ? args.month : fallback === 'thisMonth' ? today.slice(0, 7) : null;
+  const month = isMonth(args.month)
+    ? args.month
+    : fallback === 'thisMonth'
+      ? today.slice(0, 7)
+      : null;
   if (month) {
     const first = dayjs(`${month}-01`);
     return {
@@ -162,19 +171,19 @@ export function resolvePeriod(
 }
 
 /** 기간을 내역 화면의 조건으로 */
-function periodFilter(period: Period): Pick<
-  Extract<CashbookDestination, { page: 'history' }>,
-  'month' | 'startDate' | 'endDate'
-> {
-  return period.month
-    ? { month: period.month }
-    : { startDate: period.start, endDate: period.end };
+function periodFilter(
+  period: Period
+): Pick<Extract<CashbookDestination, { page: 'history' }>, 'month' | 'startDate' | 'endDate'> {
+  return period.month ? { month: period.month } : { startDate: period.start, endDate: period.end };
 }
 
 // ── 카테고리 ──
 
 /** 이름으로 카테고리를 찾는다(앞뒤 공백 무시, 상위 카테고리 우선) */
-export function resolveCategory(categories: ReadCategory[], name: string | null): ReadCategory | null {
+export function resolveCategory(
+  categories: ReadCategory[],
+  name: string | null
+): ReadCategory | null {
   const target = name?.trim();
   if (!target) return null;
   const matches = categories.filter((c) => c.name === target);
@@ -365,7 +374,13 @@ export function summarizeTotals(
 export type EntriesOutput = {
   period: { start: string; end: string };
   matchedCount: number;
-  entries: { date: string; type: CashbookEntryType; category: string; amount: string; description: string }[];
+  entries: {
+    date: string;
+    type: CashbookEntryType;
+    category: string;
+    amount: string;
+    description: string;
+  }[];
   truncated: boolean;
 };
 
@@ -465,7 +480,11 @@ export function summarizeRecurring(
         RECURRENCE_SUBGROUPS.includes(c.subGroup) &&
         (!args.group || c.group === args.group)
     )
-    .map((c) => ({ category: c, schedule: c.recurrence!, next: nextOccurrence(c.recurrence!, context.today) }))
+    .map((c) => ({
+      category: c,
+      schedule: c.recurrence!,
+      next: nextOccurrence(c.recurrence!, context.today),
+    }))
     .sort((a, b) => (a.next ?? '9999').localeCompare(b.next ?? '9999'));
 
   const remaining = active.filter((item) => item.next !== null && item.next <= monthEnd);
