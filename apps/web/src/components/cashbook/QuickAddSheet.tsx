@@ -114,7 +114,7 @@ function QuickAddSheetContent({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** 빠른 추가 시트를 연다(내역 페이지의 "내역 추가" 버튼). */
+/** 빠른 추가 시트를 연다(내역 페이지의 + 버튼 — `CashbookFab`). */
 export function openQuickAddSheet() {
   overlay.open(({ isOpen, close, unmount }) => {
     const dismiss = () => {
