@@ -19,6 +19,7 @@ import { resolve } from 'node:path';
 import dayjs from 'dayjs';
 import OpenAI from 'openai';
 import {
+  resolvePeriod,
   summarizeBudget,
   summarizeEntries,
   summarizeRecurring,
@@ -130,7 +131,60 @@ const SAMPLE_ENTRIES: ReadEntry[] = [
     description: '',
     author: 'me',
   },
+  // 지난달까지 끝난 3개월 — 판단·검토 질문에 근거가 되도록 달마다 식비·카페·교통을 둔다.
+  // 식비 월평균은 예산(500,000원)을 넘고, 카페는 예산(100,000원)보다 한참 적다.
+  ...[
+    { monthsAgo: 1, food: 480000, cafe: 30000, taxi: 50000 },
+    { monthsAgo: 2, food: 520000, cafe: 36000, taxi: 40000 },
+    { monthsAgo: 3, food: 560000, cafe: 24000, taxi: 60000 },
+  ].flatMap(({ monthsAgo, food, cafe, taxi }): ReadEntry[] => {
+    const month = SAMPLE_TODAY.startOf('month').subtract(monthsAgo, 'month');
+    const on = (day: number) => month.date(day).format('YYYY-MM-DD');
+    return [
+      {
+        date: on(10),
+        type: 'expense',
+        category: '식비',
+        amount: food,
+        description: '장보기',
+        author: 'partner',
+      },
+      {
+        date: on(15),
+        type: 'expense',
+        category: '카페',
+        amount: cafe,
+        description: '커피',
+        author: 'me',
+      },
+      {
+        date: on(20),
+        type: 'expense',
+        category: '교통',
+        amount: taxi,
+        description: '택시',
+        author: 'me',
+      },
+    ];
+  }),
 ];
+
+/** 기간(양 끝 포함)의 표본 — 서버의 loadEntries처럼 기간으로 먼저 거른다 */
+function sampleIn(period: { start: string; end: string }): ReadEntry[] {
+  return SAMPLE_ENTRIES.filter((e) => e.date >= period.start && e.date <= period.end).sort((a, b) =>
+    b.date.localeCompare(a.date)
+  );
+}
+
+/** 표본에서 직접 센 합계(최소 단위). 기대 숫자를 실행일에 맞춰 계산할 때 쓴다 */
+function sampleSum(category: string, period: { start: string; end: string }): number {
+  return sampleIn(period)
+    .filter((e) => e.category === category)
+    .reduce((sum, e) => sum + e.amount, 0);
+}
+
+/** 답 글에서 찾을 숫자 표기("520,000") */
+const digits = (minor: number) => minor.toLocaleString('ko-KR');
 
 /** 서버의 runReadTool 대신 표본 데이터로 같은 결과를 만든다 */
 function sampleRead(name: ReadToolName, rawArgs: string) {
@@ -140,26 +194,38 @@ function sampleRead(name: ReadToolName, rawArgs: string) {
     locale: 'ko',
     today: SAMPLE_TODAY.format('YYYY-MM-DD'),
   } as const;
-  const data = { categories: SAMPLE_CATEGORIES, entries: SAMPLE_ENTRIES, truncated: false };
+  // 서버(runReadTool)처럼 도구마다 기간을 정하고 그 기간의 내역만 넘긴다
+  const withPeriod = (period: { start: string; end: string }) => ({
+    categories: SAMPLE_CATEGORIES,
+    entries: sampleIn(period),
+    truncated: false,
+  });
   const invalid = { output: { error: 'invalidArguments' }, destination: null };
   switch (name) {
     case 'read_budget': {
       const args = readBudgetArgs.safeParse(json);
-      return args.success
-        ? summarizeBudget(args.data, { ...data, items: SAMPLE_BUDGET }, format)
-        : invalid;
+      if (!args.success) return invalid;
+      const month = args.data.month ?? format.today.slice(0, 7);
+      const period = resolvePeriod({ month }, format.today, 'thisMonth');
+      return summarizeBudget(args.data, { ...withPeriod(period), items: SAMPLE_BUDGET }, format);
     }
     case 'read_totals': {
       const args = readTotalsArgs.safeParse(json);
-      return args.success ? summarizeTotals(args.data, data, format) : invalid;
+      if (!args.success) return invalid;
+      const period = resolvePeriod(args.data, format.today, 'thisMonth');
+      return summarizeTotals(args.data, withPeriod(period), format);
     }
     case 'read_entries': {
       const args = readEntriesArgs.safeParse(json);
-      return args.success ? summarizeEntries(args.data, data, format) : invalid;
+      if (!args.success) return invalid;
+      const period = resolvePeriod(args.data, format.today, 'recent');
+      return summarizeEntries(args.data, withPeriod(period), format);
     }
     case 'read_recurring': {
       const args = readRecurringArgs.safeParse(json);
-      return args.success ? summarizeRecurring(args.data, data, format) : invalid;
+      return args.success
+        ? summarizeRecurring(args.data, { categories: SAMPLE_CATEGORIES }, format)
+        : invalid;
     }
   }
 }
@@ -197,6 +263,16 @@ const answered = (
   test: (o) =>
     o.kind === 'text' &&
     o.reads.some((r) => tools.includes(r.name) && (check ? check(r.args) : true)),
+});
+
+/**
+ * 글 답에 기대 숫자·이름이 모두 들어 있어야 통과. 도구 호출만 보면 숫자가 틀린 답도 통과하므로 덧붙인다.
+ * 기대값은 표본 날짜가 실행일에 따라 움직이므로 실행할 때 계산한다.
+ */
+const mentions = (base: Matcher, expected: () => string[]): Matcher => ({
+  label: `${base.label} + 답에 ${expected().join(', ')}`,
+  test: (o) =>
+    base.test(o) && o.kind === 'text' && expected().every((word) => o.text.includes(word)),
 });
 
 /** 요청 검사에 걸려 거절 */
@@ -416,7 +492,8 @@ const CASES: Case[] = [
   {
     id: 'read-or-nav-cashflow',
     message: '다음 달에 돈 얼마나 나갈지 보여줘',
-    accept: [answered(['read_recurring']), nav(['cashflow'])],
+    // 읽고 답하면 다음 달 고정 지출 합계(월세 800,000 + 통신비 55,000)를 말해야 한다
+    accept: [mentions(answered(['read_recurring']), () => [digits(855000)]), nav(['cashflow'])],
   },
 
   // ── 페이지 이동 — 화면을 열어 달라고 분명히 말했을 때 ──
@@ -448,14 +525,28 @@ const CASES: Case[] = [
   {
     id: 'judge-budget-realistic',
     message: '예산들이 현실적인지 검토해볼래?',
+    // 식비 예산 500,000원과 지난달까지 끝난 3개월의 식비 월평균을 말해야 한다
     accept: [
-      {
-        label: '읽고 답(read_budget + 평소 지출 read_totals)',
-        test: (o) =>
-          o.kind === 'text' &&
-          o.reads.some((r) => r.name === 'read_budget') &&
-          o.reads.some((r) => r.name === 'read_totals'),
-      },
+      mentions(
+        {
+          label: '읽고 답(read_budget + 평소 지출 read_totals)',
+          test: (o) =>
+            o.kind === 'text' &&
+            o.reads.some((r) => r.name === 'read_budget') &&
+            o.reads.some((r) => r.name === 'read_totals'),
+        },
+        () => {
+          const end = today.startOf('month').subtract(1, 'day');
+          const start = end.subtract(2, 'month').startOf('month');
+          const average = Math.round(
+            sampleSum('식비', {
+              start: start.format('YYYY-MM-DD'),
+              end: end.format('YYYY-MM-DD'),
+            }) / 3
+          );
+          return [digits(500000), digits(average)];
+        }
+      ),
     ],
   },
   {
@@ -466,12 +557,31 @@ const CASES: Case[] = [
   {
     id: 'judge-where-to-cut',
     message: '어디서 돈을 줄이면 좋을까?',
-    accept: [answered(['read_totals', 'read_budget'])],
+    // 어느 기간을 읽든 표본에서 지출이 가장 큰 것은 식비다
+    accept: [mentions(answered(['read_totals', 'read_budget']), () => ['식비'])],
   },
   {
     id: 'judge-vs-last-month',
     message: '지난달보다 식비가 늘었어?',
-    accept: [answered(['read_totals'], (a) => a.category === '식비' || a.groupBy != null, '식비')],
+    // 이번 달(오늘까지)과 지난달의 식비 합계를 말해야 한다
+    accept: [
+      mentions(
+        answered(['read_totals'], (a) => a.category === '식비' || a.groupBy != null, '식비'),
+        () => {
+          const thisStart = today.startOf('month');
+          const lastStart = thisStart.subtract(1, 'month');
+          const last = sampleSum('식비', {
+            start: lastStart.format('YYYY-MM-DD'),
+            end: lastStart.endOf('month').format('YYYY-MM-DD'),
+          });
+          const current = sampleSum('식비', {
+            start: thisStart.format('YYYY-MM-DD'),
+            end: today.format('YYYY-MM-DD'),
+          });
+          return [digits(last), digits(current)];
+        }
+      ),
+    ],
   },
   {
     id: 'nav-analysis-compare',

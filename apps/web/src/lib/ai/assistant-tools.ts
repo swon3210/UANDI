@@ -180,7 +180,7 @@ export const ASSISTANT_READ_TOOLS = [
   zodResponsesFunction({
     name: 'read_totals',
     description:
-      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. author: 누가 적은 것만 셀지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
+      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. author: 누가 적은 것만 셀지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. 기간이 1일~말일로 끝난 달 2개 이상이면 월평균(expenseMonthlyAverage, 카테고리별 monthlyAverage)도 준다. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
     parameters: readTotalsArgs,
   }),
   zodResponsesFunction({
@@ -192,7 +192,7 @@ export const ASSISTANT_READ_TOOLS = [
   zodResponsesFunction({
     name: 'read_recurring',
     description:
-      '이 커플이 켜 둔 고정 지출·정기 수입(정기 발생)을 읽는다: 주기, 예상 금액, 다음 발생일, 이번 달에 남은 발생과 예상 합계. group(expense|income)은 한쪽만 물었을 때만. "고정 지출 뭐 있어?", "이번 달 남은 고정 지출 얼마야?", "월급 언제 들어와?"',
+      '이 커플이 켜 둔 고정 지출·정기 수입(정기 발생)을 읽는다: 주기, 예상 금액, 다음 발생일, 이번 달에 남은 발생과 예상 합계, 다음 달 발생과 예상 합계(nextMonth). group(expense|income)은 한쪽만 물었을 때만. "고정 지출 뭐 있어?", "이번 달 남은 고정 지출 얼마야?", "월급 언제 들어와?", "다음 달에 돈 얼마나 나가?"',
     parameters: readRecurringArgs,
   }),
 ];

@@ -322,10 +322,35 @@ export type TotalsOutput = {
   count: number;
   expenseTotal: string | null;
   incomeTotal: string | null;
-  groups: { key: string; total: string; count: number }[];
+  /** 카테고리별 묶음이고 완결된 달이 2개 이상이면 monthlyAverage(합계 ÷ 달 수)를 함께 싣는다 */
+  groups: { key: string; total: string; count: number; monthlyAverage?: string }[];
+  /**
+   * 기간이 1일~말일로 끝난 달 2개 이상(이번 달처럼 진행 중인 달은 빼고)이면 그 달 수. 아니면 null.
+   * 월 예산과 견줄 때 모델이 직접 나누지 않게 평균을 함께 준다.
+   */
+  fullMonths: number | null;
+  expenseMonthlyAverage: string | null;
+  incomeMonthlyAverage: string | null;
   /** 기간이 길어 앞쪽 내역을 다 읽지 못했다 */
   truncated: boolean;
 };
+
+/**
+ * 기간이 1일에 시작해 말일에 끝나고 그 말일이 오늘보다 앞이면(모두 끝난 달) 달 수. 2달 미만이면 null —
+ * 한 달짜리는 합계가 곧 그 달 값이라 평균이 필요 없다.
+ */
+export function completedMonthCount(
+  period: { start: string; end: string },
+  today: string
+): number | null {
+  const start = dayjs(period.start);
+  const end = dayjs(period.end);
+  if (start.date() !== 1) return null;
+  if (!end.isSame(end.endOf('month'), 'day')) return null;
+  if (!end.isBefore(dayjs(today), 'day')) return null;
+  const months = end.diff(start, 'month') + 1;
+  return months >= 2 ? months : null;
+}
 
 /** 기간의 건수·합계와, 원하면 카테고리별·달별 묶음 */
 export function summarizeTotals(
@@ -358,6 +383,9 @@ export function summarizeTotals(
   const expenses = matched.filter((e) => e.type === 'expense');
   const incomes = matched.filter((e) => e.type === 'income');
 
+  const fullMonths = completedMonthCount(period, context.today);
+  const average = (sum: number) => (fullMonths ? money(Math.round(sum / fullMonths)) : null);
+
   let groups: TotalsOutput['groups'] = [];
   if (args.groupBy) {
     const byKey = new Map<string, ReadEntry[]>();
@@ -369,7 +397,14 @@ export function summarizeTotals(
       .map(([key, list]) => ({ key, sum: sumOf(list), count: list.length }))
       .sort((a, b) => (args.groupBy === 'month' ? a.key.localeCompare(b.key) : b.sum - a.sum))
       .slice(0, READ_GROUPS_MAX)
-      .map(({ key, sum, count }) => ({ key, total: money(sum), count }));
+      .map(({ key, sum, count }) => ({
+        key,
+        total: money(sum),
+        count,
+        ...(fullMonths && args.groupBy === 'category'
+          ? { monthlyAverage: money(Math.round(sum / fullMonths)) }
+          : {}),
+      }));
   }
 
   const output: TotalsOutput = {
@@ -381,6 +416,9 @@ export function summarizeTotals(
     expenseTotal: args.entryType === 'income' ? null : money(sumOf(expenses)),
     incomeTotal: args.entryType === 'expense' ? null : money(sumOf(incomes)),
     groups,
+    fullMonths,
+    expenseMonthlyAverage: args.entryType === 'income' ? null : average(sumOf(expenses)),
+    incomeMonthlyAverage: args.entryType === 'expense' ? null : average(sumOf(incomes)),
     truncated: data.truncated,
   };
   return { output, destination };
@@ -490,10 +528,14 @@ export type RecurringOutput = {
     intervalMonths: number;
     expectedAmount: string | null;
     nextDate: string | null;
+    /** 다음 달에 생기는 날. 격월 등으로 다음 달엔 없으면 null */
+    nextMonthDate: string | null;
     autoRecord: boolean;
   }[];
   /** 오늘부터 이번 달 말까지 남은 발생 */
   remainingThisMonth: { count: number; expectedExpense: string; expectedIncome: string };
+  /** 다음 달 한 달 동안의 발생 — "다음 달에 얼마 나가?"는 이 값으로 답한다 */
+  nextMonth: { month: string; count: number; expectedExpense: string; expectedIncome: string };
 };
 
 /** 켜 둔 고정 지출·정기 수입의 발생일·예상 금액, 이번 달에 남은 것 */
@@ -504,6 +546,7 @@ export function summarizeRecurring(
 ): ReadResult {
   const money = moneyOf(context);
   const monthEnd = dayjs(context.today).endOf('month').format('YYYY-MM-DD');
+  const nextMonthStart = dayjs(context.today).startOf('month').add(1, 'month');
   const active = data.categories
     .filter(
       (c) =>
@@ -515,18 +558,21 @@ export function summarizeRecurring(
       category: c,
       schedule: c.recurrence!,
       next: nextOccurrence(c.recurrence!, context.today),
+      nextMonthDate:
+        occurrenceDateInMonth(c.recurrence!, nextMonthStart)?.format('YYYY-MM-DD') ?? null,
     }))
     .sort((a, b) => (a.next ?? '9999').localeCompare(b.next ?? '9999'));
 
   const remaining = active.filter((item) => item.next !== null && item.next <= monthEnd);
-  const expectedOf = (group: CategoryGroup) =>
-    remaining
+  const nextMonthItems = active.filter((item) => item.nextMonthDate !== null);
+  const expectedOf = (group: CategoryGroup, list: typeof active = remaining) =>
+    list
       .filter((item) => item.category.group === group)
       .reduce((sum, item) => sum + (item.schedule.expectedAmount ?? 0), 0);
 
   const output: RecurringOutput = {
     today: context.today,
-    items: active.map(({ category, schedule, next }) => ({
+    items: active.map(({ category, schedule, next, nextMonthDate }) => ({
       category: category.name,
       group: category.group,
       ...(context.locale === 'ko'
@@ -541,12 +587,19 @@ export function summarizeRecurring(
           ? money(schedule.expectedAmount)
           : null,
       nextDate: next,
+      nextMonthDate,
       autoRecord: schedule.autoRecord ?? false,
     })),
     remainingThisMonth: {
       count: remaining.length,
       expectedExpense: money(expectedOf('expense')),
       expectedIncome: money(expectedOf('income')),
+    },
+    nextMonth: {
+      month: nextMonthStart.format('YYYY-MM'),
+      count: nextMonthItems.length,
+      expectedExpense: money(expectedOf('expense', nextMonthItems)),
+      expectedIncome: money(expectedOf('income', nextMonthItems)),
     },
   };
   return { output, destination: { page: 'cashflow' } };
