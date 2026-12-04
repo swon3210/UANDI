@@ -42,6 +42,8 @@ export const assistantRequestSchema = z
     categoryHints: categoryHintsSchema.optional(),
     // 문자열이 아니면 없는 것으로 본다(resolveToday가 형식을 검증)
     today: z.string().optional().catch(undefined),
+    // 데이터 읽기의 날짜 경계용. 어긋나면 없는 것으로 본다(서버가 한국 시간으로 둔다)
+    utcOffsetMinutes: z.number().int().min(-840).max(840).optional().catch(undefined),
   })
   .refine(
     (data) =>

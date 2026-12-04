@@ -774,7 +774,7 @@ test.describe('말랑이 대화', () => {
   });
 
   test.describe('페이지 이동', () => {
-    test('이번 달 식비 내역을 보여 달라고 하면 조건을 붙여 내역 페이지로 이동한다', async ({
+    test('화면을 열어 달라고 하면 조건을 붙여 내역 페이지로 바로 이동한다', async ({
       authedContext,
     }) => {
       const { page, coupleId, uid } = authedContext;
@@ -794,7 +794,7 @@ test.describe('말랑이 대화', () => {
       const assistant = new AssistantPage(page);
       await assistant.openFromDashboard();
 
-      await assistant.input.fill('이번 달 식비 내역 보여줘');
+      await assistant.input.fill('이번 달 식비 내역 화면 열어줘');
       await assistant.sendButton.click();
 
       await page.waitForURL(/\/inner\/cashbook\/history/, { timeout: 30000 });
@@ -806,6 +806,190 @@ test.describe('말랑이 대화', () => {
       await page.waitForURL(/\/inner\/cashbook\/assistant/);
       await expect(assistant.navigationCard).toContainText('내역');
       await expect(assistant.navigationCard).toContainText('식비');
+    });
+  });
+
+  test.describe('데이터로 답하기', () => {
+    /** 자세히 보기 카드는 답과 함께 붙되, 누르기 전에는 이동하지 않는다 */
+    async function expectDetailsCardWithoutMoving(page: Page, assistant: AssistantPage) {
+      await expect(assistant.navigationCard).toHaveAttribute('data-variant', 'details');
+      await expect(page).toHaveURL(/\/inner\/cashbook\/assistant/);
+    }
+
+    test('예산을 물으면 이번 달 예산과 쓴 돈을 답하고, 자세히 보기를 눌러야 예산 화면으로 간다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const year = new Date().getFullYear();
+      const planId = await seedAnnualPlan(coupleId, year, uid);
+      const food = (await listCategories(coupleId)).find((c) => c.name === '식비')!;
+      await seedAnnualPlanItem(coupleId, planId, {
+        categoryId: food.id,
+        group: 'expense',
+        subGroup: food.subGroup,
+        monthlyAmounts: Array(12).fill(500000),
+        inputMode: 'regular',
+        baseMonthlyAmount: 500000,
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 120000,
+        category: '식비',
+        description: '장보기',
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 30000,
+        category: '식비',
+        description: '김치찌개',
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 70000,
+        category: '교통',
+        description: '택시',
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('식비 예산 얼마야?');
+
+      const reply = assistant.lastAssistantMessage();
+      await expect(reply).toContainText('500,000원');
+      await expect(reply).toContainText('150,000원');
+      await expect(reply).toContainText('350,000원');
+      await expect(assistant.budgetProposal).toHaveCount(0);
+      await expectDetailsCardWithoutMoving(page, assistant);
+
+      await assistant.navigationCard.getByTestId('navigation-card-go').click();
+      await page.waitForURL(/\/inner\/cashbook\/plan\/annual\/items/);
+    });
+
+    test('기간 합계를 물으면 건수와 합계를 답하고, 자세히 보기는 같은 조건의 내역으로 간다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 9000,
+        category: '식비',
+        description: '김치찌개',
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 15000,
+        category: '식비',
+        description: '떡볶이',
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 70000,
+        category: '교통',
+        description: '택시',
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('이번 달 식비 얼마 썼어?');
+
+      const reply = assistant.lastAssistantMessage();
+      await expect(reply).toContainText('24,000원');
+      await expect(reply).toContainText('2건');
+      await expectDetailsCardWithoutMoving(page, assistant);
+      await expect(assistant.navigationCard).toContainText('식비');
+
+      await assistant.navigationCard.getByTestId('navigation-card-go').click();
+      await page.waitForURL(/\/inner\/cashbook\/history/);
+      await expect(page.getByText('김치찌개')).toBeVisible();
+      await expect(page.getByText('택시')).toHaveCount(0);
+    });
+
+    test('기록이 없는 기간이면 없다고 답한다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('이번 달 식비 얼마 썼어?');
+
+      await expect(assistant.lastAssistantMessage()).toContainText('기록이 없어요');
+      await expectDetailsCardWithoutMoving(page, assistant);
+    });
+
+    test('최근 내역을 물으면 최근 기록을 금액과 함께 답한다', async ({ authedContext }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 9000,
+        category: '식비',
+        description: '김치찌개',
+        date: new Date(`${daysAgo(1)}T12:00:00+09:00`).toISOString(),
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 6000,
+        category: '식비',
+        description: '떡볶이',
+        date: new Date(`${daysAgo(3)}T12:00:00+09:00`).toISOString(),
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 70000,
+        category: '교통',
+        description: '택시',
+        date: new Date(`${daysAgo(2)}T12:00:00+09:00`).toISOString(),
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('최근 식비 내역 알려줘');
+
+      const reply = assistant.lastAssistantMessage();
+      await expect(reply).toContainText('김치찌개');
+      await expect(reply).toContainText('9,000원');
+      await expect(reply).toContainText('떡볶이');
+      await expect(reply).not.toContainText('택시');
+      await expectDetailsCardWithoutMoving(page, assistant);
+    });
+
+    test('고정 지출을 물으면 켜 둔 것만 발생일·예상 금액과 함께 답하고, 자세히 보기는 현금흐름으로 간다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      // 기본 카테고리에도 '월세'가 있으므로 깔지 않는다
+      await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'fixed_expense',
+        name: '월세',
+        icon: 'house',
+        isDefault: false,
+        recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 25, expectedAmount: 800000 },
+      });
+      await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'fixed_expense',
+        name: '넷플릭스',
+        icon: 'film_slate',
+        isDefault: false,
+        recurrence: { enabled: false, kind: 'dayOfMonth', dayOfMonth: 10, expectedAmount: 17000 },
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('고정 지출 뭐 있어?');
+
+      const reply = assistant.lastAssistantMessage();
+      await expect(reply).toContainText('월세');
+      await expect(reply).toContainText('25일');
+      await expect(reply).toContainText('800,000원');
+      await expect(reply).not.toContainText('넷플릭스');
+      await expectDetailsCardWithoutMoving(page, assistant);
+
+      await assistant.navigationCard.getByTestId('navigation-card-go').click();
+      await page.waitForURL(/\/inner\/cashbook\/cashflow/);
     });
   });
 

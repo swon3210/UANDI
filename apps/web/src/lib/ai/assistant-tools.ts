@@ -7,13 +7,22 @@ import {
   CATEGORY_SUB_GROUPS,
   type AssistantAction,
 } from '@/lib/assistant/protocol';
+import {
+  readBudgetArgs,
+  readEntriesArgs,
+  readRecurringArgs,
+  readTotalsArgs,
+} from './assistant-data-core';
 import { CATEGORY_ICON_KEYS } from './parse-entries-core';
 
 /**
  * 말랑이가 부를 수 있는 도구(서버 전용).
  *
- * 도구는 모두 "종결 동작"이다 — 결과를 모델에 다시 넣지 않고, 브라우저가 실행하거나 확인 카드로 보여 준다.
- * 그래서 파일·내역의 글자가 다음 모델 호출의 지시로 쓰일 길이 없다.
+ * `ASSISTANT_TOOLS`는 모두 "종결 동작"이다 — 결과를 모델에 다시 넣지 않고, 브라우저가 실행하거나 확인 카드로 보여 준다.
+ * 그래서 파일의 글자가 다음 모델 호출의 지시로 쓰일 길이 없다.
+ *
+ * `ASSISTANT_READ_TOOLS`만 예외로 서버가 이 커플의 데이터를 읽어 결과를 모델에 다시 넣는다(질문에 답하려고).
+ * 읽기 결과로는 아무것도 바꾸지 않으며, 바꾸는 동작은 여전히 확인 카드를 거친다.
  *
  * Structured Outputs(strict)는 선택 필드를 허용하지 않으므로 쓰지 않는 인자는 null로 받는다.
  * 모델이 준 인자는 `toAssistantAction`이 앱의 형태로 바꾸고 `assistantActionSchema`로 검증한다.
@@ -151,6 +160,37 @@ const recurrenceArgs = z.object({
 });
 
 const attachGuideArgs = z.object({});
+
+/**
+ * 데이터 읽기 도구 — 서버가 실행해 결과를 모델에 돌려준다(`assistant-data.ts`).
+ * 금액 인자는 통화의 기본 단위 숫자, 결과 금액은 서식이 입혀진 문자열이다.
+ */
+export const ASSISTANT_READ_TOOLS = [
+  zodResponsesFunction({
+    name: 'read_budget',
+    description:
+      '이 커플의 예산을 읽는다: 그 달(month, YYYY-MM — 말하지 않았으면 null=이번 달)의 카테고리별 예산·쓴 돈·남은 돈. category(목록의 이름 그대로)를 주면 그 카테고리만, null이면 예산을 정한 카테고리 전부와 지출 예산·지출 합계. "식비 예산 얼마야?", "이번 달 예산 얼마 남았어?"',
+    parameters: readBudgetArgs,
+  }),
+  zodResponsesFunction({
+    name: 'read_totals',
+    description:
+      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
+    parameters: readTotalsArgs,
+  }),
+  zodResponsesFunction({
+    name: 'read_entries',
+    description:
+      '이 커플의 내역을 최신순으로 읽는다. 기간은 month 또는 startDate+endDate, 둘 다 null이면 최근 90일. entryType, category(목록의 이름 그대로), keyword(내용에 든 가맹점·메모 글자), amount(통화 기본 단위 숫자)는 말했을 때만. limit은 보여 줄 건수(기본 10, 최대 20). "최근에 얼마 기록됐어?", "지난주 택시 내역 알려줘"',
+    parameters: readEntriesArgs,
+  }),
+  zodResponsesFunction({
+    name: 'read_recurring',
+    description:
+      '이 커플이 켜 둔 고정 지출·정기 수입(정기 발생)을 읽는다: 주기, 예상 금액, 다음 발생일, 이번 달에 남은 발생과 예상 합계. group(expense|income)은 한쪽만 물었을 때만. "고정 지출 뭐 있어?", "이번 달 남은 고정 지출 얼마야?", "월급 언제 들어와?"',
+    parameters: readRecurringArgs,
+  }),
+];
 
 export const ASSISTANT_TOOLS = [
   zodResponsesFunction({

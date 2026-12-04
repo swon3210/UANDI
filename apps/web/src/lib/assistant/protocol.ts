@@ -59,6 +59,8 @@ export type AssistantRequest = {
   categoryHints?: { description: string; category: string }[];
   /** 기기 로컬 날짜 (YYYY-MM-DD) */
   today?: string;
+  /** 기기 시간대의 UTC 차이(분, 한국은 540). 데이터를 읽을 때 날짜 경계를 기기 기준으로 맞춘다 */
+  utcOffsetMinutes?: number;
 };
 
 // ── AI 설정 변경 ──
@@ -249,6 +251,11 @@ export const ASSISTANT_ENTRIES_MAX = MAX_ENTRIES * (10 + MAX_PDF_PAGES_PER_REQUE
  */
 export const assistantActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('navigate'), destination: cashbookDestinationSchema }),
+  /**
+   * 데이터를 읽고 답한 뒤 붙이는 "자세히 보기". 답(글)은 스트림으로 이미 받았고, 이 동작은
+   * 그 근거가 된 화면을 카드로만 붙인다 — 바로 이동하지 않는다.
+   */
+  z.object({ type: z.literal('showDetails'), destination: cashbookDestinationSchema }),
   z.object({
     type: z.literal('entries'),
     entries: z.array(actionEntrySchema).max(ASSISTANT_ENTRIES_MAX),

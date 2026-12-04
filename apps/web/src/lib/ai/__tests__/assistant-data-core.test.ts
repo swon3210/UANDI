@@ -1,0 +1,311 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  nextOccurrence,
+  resolvePeriod,
+  summarizeBudget,
+  summarizeEntries,
+  summarizeRecurring,
+  summarizeTotals,
+  type BudgetOutput,
+  type EntriesOutput,
+  type ReadCategory,
+  type ReadEntry,
+  type RecurringOutput,
+  type TotalsOutput,
+} from '@/lib/ai/assistant-data-core';
+
+const TODAY = '2026-12-04';
+const FORMAT = { currency: 'KRW', locale: 'ko', today: TODAY } as const;
+
+const food: ReadCategory = {
+  id: 'food',
+  name: '식비',
+  group: 'expense',
+  subGroup: 'variable_common',
+  parentCategoryId: null,
+};
+const cafe: ReadCategory = { ...food, id: 'cafe', name: '카페', parentCategoryId: 'food' };
+const taxi: ReadCategory = { ...food, id: 'taxi', name: '교통' };
+const salary: ReadCategory = {
+  id: 'salary',
+  name: '월급',
+  group: 'income',
+  subGroup: 'regular_income',
+  parentCategoryId: null,
+};
+const CATEGORIES = [food, cafe, taxi, salary];
+
+function entry(date: string, category: string, amount: number, description = ''): ReadEntry {
+  return {
+    date,
+    type: category === '월급' ? 'income' : 'expense',
+    category,
+    amount,
+    description,
+  };
+}
+
+const ENTRIES = [
+  entry('2026-12-01', '식비', 120000, '장보기'),
+  entry('2026-12-02', '카페', 5000, '라떼'),
+  entry('2026-12-03', '교통', 70000, '택시'),
+  entry('2026-12-03', '월급', 3000000),
+];
+
+describe('resolvePeriod', () => {
+  it('기간을 말하지 않으면 이번 달 또는 최근 90일', () => {
+    assert.deepEqual(resolvePeriod({ month: null }, TODAY, 'thisMonth'), {
+      start: '2026-12-01',
+      end: '2026-12-31',
+      month: '2026-12',
+    });
+    assert.deepEqual(resolvePeriod({ month: null }, TODAY, 'recent'), {
+      start: '2026-09-06',
+      end: TODAY,
+      month: null,
+    });
+  });
+
+  it('범위가 366일을 넘으면 끝에서 366일만 남기고, 앞뒤가 바뀌면 바로잡는다', () => {
+    assert.deepEqual(
+      resolvePeriod(
+        { month: null, startDate: '2026-12-31', endDate: '2024-01-01' },
+        TODAY,
+        'thisMonth'
+      ),
+      { start: '2025-12-31', end: '2026-12-31', month: null }
+    );
+  });
+
+  it('형식이 틀린 달은 무시한다', () => {
+    assert.equal(resolvePeriod({ month: '2026-13' }, TODAY, 'thisMonth').month, '2026-12');
+  });
+});
+
+describe('summarizeBudget', () => {
+  const items = [{ categoryId: 'food', monthlyAmounts: Array(12).fill(500000) }];
+
+  it('카테고리를 말하면 그 달 예산·쓴 돈(하위 카테고리 포함)·남은 돈을 준다', () => {
+    const { output, destination } = summarizeBudget(
+      { month: null, category: '식비' },
+      { categories: CATEGORIES, items, entries: ENTRIES },
+      FORMAT
+    );
+    const budget = output as BudgetOutput;
+    assert.deepEqual(budget.rows, [
+      {
+        category: '식비',
+        group: 'expense',
+        budget: '500,000원',
+        spent: '125,000원',
+        remaining: '375,000원',
+        overBudget: false,
+      },
+    ]);
+    assert.deepEqual(destination, { page: 'planItems', group: 'expense' });
+  });
+
+  it('예산이 없는 카테고리도 쓴 돈은 알려 준다', () => {
+    const { output } = summarizeBudget(
+      { month: null, category: '교통' },
+      { categories: CATEGORIES, items, entries: ENTRIES },
+      FORMAT
+    );
+    const budget = output as BudgetOutput;
+    assert.equal(budget.hasBudget, false);
+    assert.equal(budget.rows[0].budget, null);
+    assert.equal(budget.rows[0].spent, '70,000원');
+  });
+
+  it('카테고리를 말하지 않으면 예산을 정한 것 전부와 지출 합계', () => {
+    const { output } = summarizeBudget(
+      { month: null, category: null },
+      { categories: CATEGORIES, items, entries: ENTRIES },
+      FORMAT
+    );
+    const budget = output as BudgetOutput;
+    assert.deepEqual(
+      budget.rows.map((r) => r.category),
+      ['식비']
+    );
+    assert.equal(budget.totalExpenseBudget, '500,000원');
+    assert.equal(budget.totalExpenseSpent, '195,000원');
+  });
+
+  it('없는 카테고리면 알려 준다', () => {
+    const { output } = summarizeBudget(
+      { month: null, category: '주식' },
+      { categories: CATEGORIES, items, entries: ENTRIES },
+      FORMAT
+    );
+    assert.equal(output.error, 'categoryNotFound');
+  });
+});
+
+describe('summarizeTotals', () => {
+  it('카테고리·종류로 거른 건수와 합계, 내역 화면 조건', () => {
+    const { output, destination } = summarizeTotals(
+      {
+        month: '2026-12',
+        startDate: null,
+        endDate: null,
+        entryType: 'expense',
+        category: '식비',
+        groupBy: null,
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    const totals = output as TotalsOutput;
+    assert.equal(totals.count, 2);
+    assert.equal(totals.expenseTotal, '125,000원');
+    assert.equal(totals.incomeTotal, null);
+    assert.deepEqual(destination, {
+      page: 'history',
+      month: '2026-12',
+      type: 'expense',
+      category: '식비',
+    });
+  });
+
+  it('카테고리별로 묶으면 큰 것부터', () => {
+    const { output } = summarizeTotals(
+      {
+        month: null,
+        startDate: null,
+        endDate: null,
+        entryType: 'expense',
+        category: null,
+        groupBy: 'category',
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    assert.deepEqual(
+      (output as TotalsOutput).groups.map((g) => g.key),
+      ['식비', '교통', '카페']
+    );
+  });
+});
+
+describe('summarizeEntries', () => {
+  it('최신순으로 건수만큼, 기간을 말하지 않으면 최근 90일 범위의 내역 화면', () => {
+    const { output, destination } = summarizeEntries(
+      {
+        month: null,
+        startDate: null,
+        endDate: null,
+        entryType: 'expense',
+        category: null,
+        keyword: null,
+        amount: null,
+        limit: 2,
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    const result = output as EntriesOutput;
+    assert.equal(result.matchedCount, 3);
+    assert.deepEqual(
+      result.entries.map((e) => e.description),
+      ['택시', '라떼']
+    );
+    assert.deepEqual(destination, {
+      page: 'history',
+      startDate: '2026-09-06',
+      endDate: TODAY,
+      type: 'expense',
+    });
+  });
+
+  it('글자와 금액으로 거른다', () => {
+    const { output } = summarizeEntries(
+      {
+        month: null,
+        startDate: null,
+        endDate: null,
+        entryType: null,
+        category: null,
+        keyword: '라떼',
+        amount: 5000,
+        limit: null,
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    assert.deepEqual(
+      (output as EntriesOutput).entries.map((e) => e.amount),
+      ['5,000원']
+    );
+  });
+});
+
+describe('summarizeRecurring', () => {
+  const rent: ReadCategory = {
+    id: 'rent',
+    name: '월세',
+    group: 'expense',
+    subGroup: 'fixed_expense',
+    parentCategoryId: null,
+    recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 25, expectedAmount: 800000 },
+  };
+  const phone: ReadCategory = {
+    ...rent,
+    id: 'phone',
+    name: '통신비',
+    recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 2, expectedAmount: 50000 },
+  };
+  const netflix: ReadCategory = {
+    ...rent,
+    id: 'netflix',
+    name: '넷플릭스',
+    recurrence: { enabled: false, kind: 'dayOfMonth', dayOfMonth: 10, expectedAmount: 17000 },
+  };
+
+  it('켜 둔 것만 다음 발생일 순으로, 이번 달에 남은 것을 합친다', () => {
+    const { output, destination } = summarizeRecurring(
+      { group: null },
+      { categories: [rent, phone, netflix] },
+      FORMAT
+    );
+    const result = output as RecurringOutput;
+    assert.deepEqual(
+      result.items.map((i) => [i.category, i.schedule, i.expectedAmount, i.nextDate]),
+      [
+        ['월세', '매월 25일', '800,000원', '2026-12-25'],
+        ['통신비', '매월 2일', '50,000원', '2027-01-02'],
+      ]
+    );
+    assert.deepEqual(result.remainingThisMonth, {
+      count: 1,
+      expectedExpense: '800,000원',
+      expectedIncome: '0원',
+    });
+    assert.deepEqual(destination, { page: 'cashflow' });
+  });
+
+  it('en이면 사람이 읽는 주기 대신 값만 준다', () => {
+    const { output } = summarizeRecurring(
+      { group: null },
+      { categories: [rent] },
+      { ...FORMAT, locale: 'en' }
+    );
+    const item = (output as RecurringOutput).items[0];
+    assert.equal(item.schedule, undefined);
+    assert.equal(item.dayOfMonth, 25);
+    assert.equal(item.expectedAmount, '₩800,000');
+  });
+});
+
+describe('nextOccurrence', () => {
+  it('격월이면 건너뛰는 달을 넘긴다', () => {
+    assert.equal(
+      nextOccurrence(
+        { enabled: true, kind: 'dayOfMonth', dayOfMonth: 10, intervalMonths: 2, anchorMonth: '2026-11' },
+        TODAY
+      ),
+      '2027-01-10'
+    );
+  });
+});
