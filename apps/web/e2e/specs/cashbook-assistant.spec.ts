@@ -1312,7 +1312,7 @@ test.describe('말랑이 대화', () => {
 
     test('이미 등록된 정기 발생은 말한 값만 바꾸고 나머지는 둔다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
-      await seedDefaultCategories(coupleId);
+      // 기본 카테고리에도 '월세'가 있으므로 깔지 않는다
       await seedCashbookCategory(coupleId, {
         group: 'expense',
         subGroup: 'fixed_expense',

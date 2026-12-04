@@ -20,9 +20,11 @@ import type {
   EntryProposalCardData,
   ProposalStatus,
   ReadingProgress,
+  RecurrenceMember,
+  RecurrenceProposalCardData,
   SavedEntriesCardData,
 } from '@/components/cashbook/assistant/assistant-types';
-import { COLOR_PRESETS } from '@/constants/default-categories';
+import { COLOR_PRESETS, recurrenceSubGroupFor } from '@/constants/default-categories';
 import { AI_PREFERENCES_QUERY_KEY } from '@/hooks/useAiPreferences';
 import { ANNUAL_PLAN_ITEMS_QUERY_KEY, ANNUAL_PLAN_QUERY_KEY } from '@/hooks/useAnnualPlan';
 import { CASHBOOK_ENTRIES_QUERY_KEY, useResolveCategoryHints } from '@/hooks/useCashbook';
@@ -30,6 +32,7 @@ import {
   CASHBOOK_CATEGORIES_QUERY_KEY,
   followRenameInAiPreferences,
 } from '@/hooks/useCashbookCategories';
+import { COUPLE_MEMBERS_QUERY_KEY, getCoupleMembers } from '@/hooks/useCoupleMembers';
 import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
 import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
 import { trackEvent } from '@/lib/analytics';
@@ -56,6 +59,13 @@ import {
   toAssistantCategories,
 } from '@/lib/assistant/plan';
 import { assistantActionSchema, type AssistantAction } from '@/lib/assistant/protocol';
+import {
+  disableRecurrence,
+  isSameRecurrence,
+  planRecurrence,
+  recurrencePlacement,
+  type RecurrencePlanError,
+} from '@/lib/assistant/recurrence-plan';
 import { enqueueTurn } from '@/lib/assistant/turn-queue';
 import { CASHBOOK_ROUTES, hrefForDestination } from '@/lib/cashbook-routes';
 import { AI_RATE_LIMITED } from '@/services/ai';
@@ -218,7 +228,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   const setProposalStatus = (messageId: string, cardId: string, status: ProposalStatus) =>
     patchCard(messageId, cardId, (card) => {
       if (card.kind === 'savedEntries' || card.kind === 'navigation') return card;
-      if (card.kind === 'categoryProposal') return { ...card, status, errorCode: undefined };
+      if (card.kind === 'categoryProposal' || card.kind === 'recurrenceProposal') {
+        return { ...card, status, errorCode: undefined };
+      }
       return { ...card, status };
     });
 
@@ -249,6 +261,20 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   const loadPlanItems = async (year: number): Promise<AnnualPlanItem[]> => {
     const plan = await getAnnualPlan(coupleId!, year);
     return plan ? getPlanItems(coupleId!, plan.id) : [];
+  };
+
+  /** 자동 기록 작성자를 보여 주고 고르는 데 쓰는 커플 멤버(나·짝꿍) */
+  const loadMembers = async (): Promise<RecurrenceMember[]> => {
+    const members = await qc.fetchQuery({
+      queryKey: [COUPLE_MEMBERS_QUERY_KEY, coupleId],
+      queryFn: () => getCoupleMembers(coupleId!),
+      staleTime: 5 * 60 * 1000,
+    });
+    return members.map((m) => ({
+      uid: m.uid,
+      isMe: m.uid === uid,
+      ...(m.displayName ? { name: m.displayName } : {}),
+    }));
   };
 
   const invalidateEntries = () =>
@@ -620,6 +646,129 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     finishReply(replyId, { text: t('budgetDelete'), mood: 'curious', cards: [card] });
   };
 
+  /** 고정 지출·정기 수입의 정기 발생을 등록·수정·해제할지 확인받는다(설정 화면의 정기 발생과 같은 값) */
+  const replyWithRecurrence = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'setRecurrence' }>
+  ) => {
+    const categories = await loadCategories();
+    const category = findCategoryByName(categories, action.target, action.targetSubGroup);
+    const members = await loadMembers();
+    const visual = category
+      ? { name: category.name, icon: category.icon, color: category.color }
+      : null;
+
+    if (action.operation === 'remove') {
+      if (!category) {
+        finishReply(replyId, {
+          text: t('categoryNotFound', { name: action.target }),
+          mood: 'curious',
+        });
+        return;
+      }
+      if (!category.recurrence?.enabled) {
+        finishReply(replyId, {
+          text: t('recurrenceNone', { category: category.name }),
+          mood: 'ok',
+        });
+        return;
+      }
+      const card: RecurrenceProposalCardData = {
+        kind: 'recurrenceProposal',
+        id: newAssistantId('card'),
+        mode: 'remove',
+        categoryId: category.id,
+        ...visual!,
+        group: category.group,
+        subGroup: category.subGroup,
+        before: category.recurrence,
+        after: disableRecurrence(category.recurrence),
+        members,
+        status: 'pending',
+      };
+      finishReply(replyId, { text: t('recurrenceRemove'), mood: 'curious', cards: [card] });
+      return;
+    }
+
+    // 정기 발생을 둘 카테고리: 있으면 그대로(필요하면 고정 지출로 옮김), 없으면 같은 카드에서 만든다
+    let target: Pick<
+      RecurrenceProposalCardData,
+      'categoryId' | 'newCategory' | 'moveFrom' | 'name' | 'icon' | 'color' | 'group' | 'subGroup'
+    >;
+    if (category) {
+      const placement = recurrencePlacement(categories, category);
+      if (!placement.ok) {
+        finishReply(replyId, {
+          text: t('recurrenceWrongGroup', { name: category.name }),
+          mood: 'curious',
+        });
+        return;
+      }
+      target = {
+        categoryId: category.id,
+        ...visual!,
+        group: category.group,
+        subGroup: placement.moveTo ?? category.subGroup,
+        ...(placement.moveTo ? { moveFrom: category.subGroup } : {}),
+      };
+    } else {
+      const group = action.newCategoryGroup ?? 'expense';
+      const newCategory = {
+        name: action.target,
+        subGroup: recurrenceSubGroupFor(group),
+        parentCategoryId: null,
+        icon: action.icon ?? FALLBACK_CATEGORY_ICON,
+        color: COLOR_PRESETS[categories.length % COLOR_PRESETS.length],
+        description: '',
+        examples: [],
+      };
+      target = {
+        newCategory,
+        name: newCategory.name,
+        icon: newCategory.icon,
+        color: newCategory.color,
+        group,
+        subGroup: newCategory.subGroup,
+      };
+    }
+
+    const before = category?.recurrence ?? null;
+    const planned = planRecurrence(before, action.changes, {
+      thisMonth: dayjs().format('YYYY-MM'),
+      uid: uid!,
+      partnerUid: members.find((m) => !m.isMe)?.uid ?? null,
+    });
+    if (!planned.ok) {
+      const message: Record<RecurrencePlanError, string> = {
+        dayRequired: t('recurrenceDayRequired'),
+        autoRecordNeedsAmount: t('recurrenceNeedsAmount'),
+        noPartner: t('recurrenceNoPartner'),
+      };
+      finishReply(replyId, { text: message[planned.error], mood: 'curious' });
+      return;
+    }
+    if (category && !target.moveFrom && isSameRecurrence(before, planned.schedule)) {
+      finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
+      return;
+    }
+
+    const card: RecurrenceProposalCardData = {
+      kind: 'recurrenceProposal',
+      id: newAssistantId('card'),
+      mode: 'set',
+      ...target,
+      before,
+      after: planned.schedule,
+      members,
+      status: 'pending',
+    };
+    finishReply(replyId, {
+      text: before?.enabled ? t('recurrenceUpdate') : t('recurrenceRegister'),
+      mood: 'curious',
+      cards: [card],
+    });
+  };
+
   /** 예산을 하나씩 정하는 흐름의 다음 질문(또는 끝 인사). */
   const budgetQuestion = (
     categories: CashbookCategory[],
@@ -694,6 +843,8 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         return replyWithCategoryDelete(replyId, action);
       case 'deleteBudget':
         return replyWithBudgetDelete(replyId, action);
+      case 'setRecurrence':
+        return replyWithRecurrence(replyId, action);
       case 'showAttachGuide': {
         // 바로 위에 같은 안내가 있으면 또 붙이지 않고 위를 가리킨다
         const before = messagesBeforeTurn(
@@ -998,6 +1149,40 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     }
   };
 
+  const confirmRecurrence = async (messageId: string, card: RecurrenceProposalCardData) => {
+    const fail = (errorCode?: RecurrenceProposalCardData['errorCode']) =>
+      patchCard(messageId, card.id, (c) =>
+        c.kind === 'recurrenceProposal' ? { ...c, status: 'failed', errorCode } : c
+      );
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      const categories = await loadCategories(true);
+      if (card.newCategory) {
+        const built = buildNewCategory(categories, categoryDraftSchema.parse(card.newCategory));
+        if (!built.ok) {
+          fail(built.error);
+          return;
+        }
+        await addCategory(coupleId!, { ...built.data, recurrence: card.after });
+      } else {
+        const current = categories.find((c) => c.id === card.categoryId);
+        if (!current) {
+          fail('CATEGORY_NOT_FOUND');
+          return;
+        }
+        await updateCategory(coupleId!, current.id, {
+          recurrence: card.after,
+          ...(card.moveFrom ? { subGroup: card.subGroup } : {}),
+        });
+      }
+      await qc.invalidateQueries({ queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId] });
+      setProposalStatus(messageId, card.id, 'done');
+    } catch (error) {
+      console.error('[assistant] saving recurrence failed:', error);
+      fail(error instanceof CashbookCategoryError ? error.code : undefined);
+    }
+  };
+
   const confirmAiSettings = async (
     messageId: string,
     card: Extract<AssistantCard, { kind: 'aiSettingsProposal' }>
@@ -1157,6 +1342,8 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         return confirmAiSettings(messageId, card);
       case 'budgetProposal':
         return confirmBudget(messageId, card);
+      case 'recurrenceProposal':
+        return confirmRecurrence(messageId, card);
     }
   };
 

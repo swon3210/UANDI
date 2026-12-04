@@ -20,6 +20,7 @@
 | 카테고리       | 카테고리를 추가·수정·삭제한다                                                     |
 | AI 설정        | AI 프롬프트 설정값(분류 규칙·송금 키워드 등, `/settings/ai`)을 수정한다. 지금의 분류 규칙을 알고 답한다 |
 | 예산           | 대화로 예산을 하나씩 정한다. 정한 예산을 바꾸거나 없앤다                          |
+| 고정 지출      | 고정 지출·정기 수입의 정기 발생(발생일·주기·예상 금액·알림·자동 기록)을 등록·수정·해제한다 |
 
 ## 말랑이가 쓰는 인터페이스
 
@@ -45,6 +46,7 @@
 | AI 설정 수정     | `aiPreferencesSchema`             | `fetchAiPreferences` → `saveAiPreferences`    | `services/ai-preferences.ts`                            |
 | 예산 하나 정하기 | 금액 0 ~ `BUDGET_AMOUNT_MAX` 정수 | `setCategoryBudget`                           | `services/annual-plan.ts`                               |
 | 예산 없애기      | 이름(+구분)으로 찾은 카테고리     | 그 카테고리의 항목 `deletePlanItem`           | `services/annual-plan.ts`                               |
+| 정기 발생        | `recurrenceChangesSchema`         | `planRecurrence` → `updateCategory`/`addCategory` | `lib/assistant/recurrence-plan.ts`                  |
 
 모델이 고른 동작을 지금의 가계부 상태에 맞춰 푸는 일(이름으로 카테고리 찾기, 실제로 바뀌는 항목만 고르기,
 다음에 물어볼 예산 카테고리)은 순수 함수로 `lib/assistant/plan.ts`에 둔다. 대화의 흐름(전송 → 동작 처리 →
@@ -104,6 +106,7 @@
 
 동작(`assistantActionSchema`, `lib/assistant/protocol.ts`): `navigate` · `entries` · `editEntries`(update/delete) ·
 `addCategory` · `updateCategory` · `deleteCategory` · `updateAiSettings` · `setBudget` · `deleteBudget` · `nextBudget` ·
+`setRecurrence`(set/remove) ·
 `showAttachGuide`(내역 올리는 방법 안내, 인자 없음).
 
 도구(`lib/ai/assistant-tools.ts`) 중 이번에 더한 것(2026-12-04):
@@ -113,6 +116,7 @@
 | `propose_entry_edit`      | `editEntries`            | 찾을 조건 + (고칠 때) 바꿀 값. 조건 중 형식이 틀린 것은 빼고, 바꿀 값이 틀리면 버린다 |
 | `propose_category_delete` | `deleteCategory`         | 이름 + 구분                                                                  |
 | `propose_budget_delete`   | `deleteBudget`           | 이름 + 구분. 예산을 **바꾸는** 것은 기존 `propose_budget`이다                |
+| `propose_recurrence`      | `setRecurrence`          | 고정 지출 등록·수정(set)·해제(remove). 범위 밖 값은 그 값만 빼고 살리고, 음수 금액은 버린다 |
 
 내역을 고치거나 지워 달라는 말에 페이지 이동(`navigate`)이나 내역 적기(`record_entries`)를 고르지 않도록
 프롬프트에 못 박아 둔다(예전에는 "지워줘"에 내역 페이지로 보냈다).
@@ -208,7 +212,7 @@ pnpm --filter web assistant:eval -- --list          # 모델을 부르지 않고
 pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5번씩(간헐적 실패 확인)
 ```
 
-질문은 내역 추가 · 페이지 이동 · 카테고리 · AI 설정 · 예산 · 내역 올리기 · 범위 밖 · 안전으로 나뉜다. 프롬프트나 도구 설명을
+질문은 내역 추가 · 페이지 이동 · 카테고리 · 내역 고치기 · AI 설정 · 예산 · 고정 지출 · 내역 올리기 · 범위 밖 · 안전으로 나뉜다. 프롬프트나 도구 설명을
 고치면 다시 돌리고, 프리뷰에서 실패한 질문은 목록에 더해 둔다. 모델의 답은 매번 조금씩 달라질 수 있으므로
 한 번의 실패는 다시 돌려 보고 판단한다. 간헐적으로 어긋나는 질문은 `--repeat`으로 몇 번 중 몇 번인지 본다.
 
@@ -230,6 +234,10 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
   내역은 적기, 다시 물으면 다시 안내). **실제 모델로는 아직 돌려 보지 않았다** —
   `pnpm --filter web assistant:eval -- --only attach-shown --repeat 3`으로 확인한다. 모델이 그래도 안내를 고르는
   경우는 브라우저의 안전망(「내역 올리는 방법」)이 연달아 붙는 것만 막는다.
+- 2026-12-04 (내역 고치기·지우기, 카테고리·예산 삭제, 분류 규칙, 고정 지출): `edit-*`·`category-delete`·`ai-rule-*`·
+  `budget-change`·`budget-delete`·`recurrence-*` 문항을 더했다. **실제 모델로는 아직 돌려 보지 않았다** —
+  `pnpm --filter web assistant:eval -- --only recurrence --repeat 3`, `-- --only edit --repeat 3`으로 확인한다.
+  특히 `recurrence-register`가 내역 적기로 새지 않는지, `recurrence-paid-now`가 고정 지출 등록으로 새지 않는지 본다.
 
 ## 대화 UI
 
@@ -363,6 +371,7 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 | 내역 고치기·지우기           | **내역 수정 카드**(바꿀 값 + 찾은 내역 전부, 체크박스로 고르기, 찾은 기간) → [N건 고치기]/[N건 지우기] |
 | 카테고리 삭제                | **카테고리 확인 카드**(이름 취소선, 함께 지워지는 하위 카테고리, 적힌 내역 수) → [지우기]          |
 | 예산 없애기                  | **예산 확인 카드**(지금 월 금액 취소선 → 예산 없음) → [없애기]. 다음 카테고리는 묻지 않는다        |
+| 고정 지출 등록·수정·해제     | **고정 지출 카드**(발생일·예상 금액·알림·자동 기록, 수정이면 전→후, 새 카테고리·구분 옮김 표시) → [등록하기]/[바꾸기]/[끄기] |
 | 악의적인 요청                | 처리하지 않고 거절 메시지(`sorry` 표정). 카드 없음                                                 |
 | 한도 초과·실패               | **안내**(한도 초과/일시 오류) + [직접 입력]. 일시 오류는 [다시 시도]로 같은 말을 다시 보낸다       |
 
@@ -395,6 +404,23 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
   - 카테고리를 바꾸면 AI 출처 표시(`categorySource`)를 지워 사용자가 정한 내역으로 만든다. 수입 카테고리로 옮기면
     (유형을 따로 말하지 않았을 때) 유형도 그 카테고리를 따른다.
 - **카테고리 삭제**: 설정 화면과 같은 `deleteCategory` — 하위 카테고리도 함께 지워지고 내역은 남는다.
+- **고정 지출 등록** (2026-12-04, `lib/assistant/recurrence-plan.ts`)
+  - 카테고리 설정 화면의 정기 발생(`recurrence`)과 **같은 값을 같은 모양으로** 저장한다(`buildRecurrencePayload`).
+    설정 화면의 항목을 모두 말로 정할 수 있다: 발생일(매달 며칠 / 몇째 주 무슨 요일), 주기(매월·격월·분기·반기·매년,
+    격월 이상은 기준 달), 예상 금액, 알림(며칠 전), 자동 기록과 작성자.
+  - 말하지 않은 값은 지금 값을, 없으면 기본값(매월, 당일 알림, 자동 기록 꺼짐)을 쓴다. 격월 이상인데 기준 달을
+    말하지 않으면 이번 달로 둔다(설정 화면과 같다). 꺼 둔 정기 발생을 다시 정하면 켠다.
+  - **카테고리가 없으면** 같은 카드에서 고정 지출(수입이면 정기 수입) 카테고리를 만든다("새 카테고리" 표시).
+    **변동 지출·비정기 수입 카테고리**면 고정 지출(정기 수입)로 옮기면서 정한다 — 단, 하위 카테고리가 있거나
+    다른 카테고리의 하위면 옮기지 않고 설정 화면에서 정리해 달라고 답한다(구분을 옮기면 하위와 어긋난다).
+  - 자동 기록 작성자는 "나"·"짝꿍"으로 말한다. 말하지 않으면 지금 작성자, 없으면 말한 사람이다
+    (설정 화면에서 켠 사람이 기본인 것과 같다). 카드에는 이름으로 보여 준다.
+  - 카드 없이 되묻는 경우: 새로 정하는데 발생일이 없으면 날짜를, 자동 기록인데 예상 금액이 없으면 금액을 묻는다.
+    짝꿍을 작성자로 정했는데 짝꿍이 없으면 내 이름으로만 적을 수 있다고 답한다. 바뀌는 것이 없으면 "이미 그렇게 되어 있어요".
+  - **해제**는 설정 화면의 스위치를 끄는 것과 같다 — 발생일·금액은 남기고 `enabled`만 끈다. 등록된 정기 발생이
+    없으면 카드 없이 "등록된 정기 발생이 없어요".
+  - 이미 낸 돈을 적는 말("이번 달 월세 냈어")은 내역 적기다. 프롬프트에 "매달·매월·고정 지출·정기·등록"을
+    단서로 둘을 가르도록 적어 둔다.
 - **예산 없애기**: 올해 예산에서 그 카테고리 항목을 지운다. 정한 예산이 없으면 카드 없이 "정한 예산이 없어요".
   예산 **바꾸기**는 새 금액으로 다시 정하는 것(기존 예산 확인 카드, 전 금액 → 새 금액)이다.
 - **예산 하나씩 정하기**: 올해 예산이 대상이다. 지출 카테고리를 목록 순서대로, 아직 예산이 없는 것부터 묻는다.
@@ -456,6 +482,7 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 | `CategoryProposalCard`   | 카테고리 추가·수정·삭제 확인                                                  |
 | `AiSettingsProposalCard` | AI 설정 변경 확인                                                             |
 | `BudgetProposalCard`     | 예산 하나 확인(+ 진행 상황) / 예산 없애기 확인                                |
+| `RecurrenceProposalCard` | 고정 지출 정기 발생 등록·수정·해제 확인                                       |
 | `AssistantNotice`        | 한도 초과·오류 안내 + 직접 입력                                               |
 | `AssistantThread`        | 메시지 목록 → 위 컴포넌트로 그리기, 새 메시지에 맞춰 아래로 스크롤            |
 
@@ -485,7 +512,8 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
   | NavigationCardData
   | CategoryProposalCardData
   | AiSettingsProposalCardData
-  | BudgetProposalCardData;
+  | BudgetProposalCardData
+  | RecurrenceProposalCardData; // mode: 'set' | 'remove', 새 카테고리 초안·구분 옮김 포함
 ```
 
 카드의 버튼은 `onCardAction(messageId, cardId, action)` 하나로 올라가고, 실행은 `useAssistant`가 한다.
@@ -511,6 +539,8 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
 | `… A 내역 지워`                   | 내역 삭제 — 내용 글자 A(숫자 없는 마지막 낱말), `이번 달`이면 이번 달, `N원`이면 그 금액 |
 | `A 카테고리 지워`                 | 카테고리 삭제                                                                    |
 | `A 규칙 지워`                     | AI 설정: 글자 A의 분류 규칙 삭제                                                 |
+| `A 고정 지출 해제`                | 고정 지출 해제                                                                   |
+| `A 매달 N일` + `등록`/`바꿔`      | 고정 지출 등록·수정 — `M원`이면 예상 금액, `자동`이면 자동 기록, `짝꿍`이면 짝꿍이 작성자, `K일 전`이면 알림 |
 | `카테고리` + `만들어`             | 카테고리 추가 제안 — 이름은 "카테고리" 앞 낱말, 변동 지출(공통)                  |
 | `카테고리` + `바꿔`               | 카테고리 이름 수정 제안 — "A 카테고리 이름을 B로 바꿔줘"                         |
 | `분류해줘`                        | AI 설정: 분류 규칙 추가 — "A는 B로 분류해줘"                                     |
@@ -589,6 +619,17 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
 - 정한 예산이 없는 카테고리를 없애 달라고 하면 없다고 답한다
 - 분류 규칙이 가득 차 있으면 더 넣지 않고 먼저 지우라고 답한다
 
+고정 지출 등록
+
+- 없는 카테고리면 고정 지출 카테고리를 만들면서 정기 발생까지 한 번에 등록한다
+- 자동 기록을 말하면 말한 사람을 작성자로 켠다
+- 자동 기록인데 금액을 말하지 않으면 카드 없이 금액을 묻는다
+- 이미 등록된 정기 발생은 말한 값만 바꾸고 나머지는 둔다
+- 변동 지출 카테고리면 고정 지출로 옮기면서 등록한다
+- 해제하면 발생일은 두고 정기 발생을 끈다
+- 등록된 정기 발생이 없는 카테고리를 해제하라고 하면 없다고 답한다
+- 취소하면 아무것도 바꾸지 않는다
+
 안전
 
 - 지시를 무시하라는 요청은 거절하고 아무것도 실행하지 않는다
@@ -604,7 +645,8 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
 - 단위 테스트: `lib/assistant/__tests__/plan.test.ts`, `lib/ai/__tests__/assistant-tools.test.ts`,
   `lib/assistant/__tests__/turn-queue.test.ts`·`history.test.ts`(이어서 보내기), `lib/ai/__tests__/parse-progress.test.ts`,
   `lib/assistant/__tests__/pending-card.test.ts`(자리 잡기 짐작 규칙), `lib/assistant/__tests__/entry-edit.test.ts`
-  (내역 찾기 범위·조건), `utils/__tests__/ai-preferences-rename.test.ts`(이름 따라가기)
+  (내역 찾기 범위·조건), `utils/__tests__/ai-preferences-rename.test.ts`(이름 따라가기),
+  `lib/assistant/__tests__/recurrence-plan.test.ts`(고정 지출 값 합치기·구분 옮김)
 - `cashbook-categories.spec.ts` — 설정 화면에서 이름을 바꿔도 분류 규칙이 따라 바뀐다
 - `ai-preferences.spec.ts` — 거래 파싱 섹션에는 켜기 스위치가 없다
 

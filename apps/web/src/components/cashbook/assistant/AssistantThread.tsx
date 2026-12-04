@@ -13,6 +13,7 @@ import { EntryEditProposalCard } from './EntryEditProposalCard';
 import { EntryProposalCard } from './EntryProposalCard';
 import { NavigationCard } from './NavigationCard';
 import { PendingEntriesCard } from './PendingEntriesCard';
+import { RecurrenceProposalCard } from './RecurrenceProposalCard';
 import { SavedEntriesCard } from './SavedEntriesCard';
 import { useDescribeDestination } from './useDescribeDestination';
 import type { CategoryVisualSource } from './category-visual';
@@ -165,6 +166,26 @@ export function AssistantThread({
             previousMonthly={card.previousMonthly}
             progress={card.progress}
             status={card.status}
+            onConfirm={confirm}
+            onCancel={cancel}
+          />
+        );
+      case 'recurrenceProposal':
+        return (
+          <RecurrenceProposalCard
+            mode={card.mode}
+            name={card.name}
+            icon={card.icon}
+            color={card.color}
+            group={card.group}
+            subGroup={card.subGroup}
+            isNewCategory={card.newCategory !== undefined}
+            moveFrom={card.moveFrom}
+            before={card.before}
+            after={card.after}
+            members={card.members}
+            status={card.status}
+            errorCode={card.errorCode}
             onConfirm={confirm}
             onCancel={cancel}
           />

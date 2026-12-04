@@ -447,6 +447,92 @@ const CASES: Case[] = [
     accept: [text()],
   },
 
+  // ── 고정 지출 ──
+  {
+    id: 'recurrence-register',
+    message: '월세 매달 25일 80만원으로 등록해줘',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) =>
+          a.operation === 'set' &&
+          a.target === '월세' &&
+          a.changes.dayOfMonth === 25 &&
+          a.changes.expectedAmount === 800000,
+        '월세 25일 800000'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-register-new',
+    message: '넷플릭스 매달 15일에 17000원 나가',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) =>
+          a.operation === 'set' &&
+          a.target.includes('넷플릭스') &&
+          a.newCategoryGroup !== 'income' &&
+          a.changes.dayOfMonth === 15,
+        '새 카테고리 넷플릭스 15일'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-income',
+    message: '월급은 매달 25일에 들어와',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) => a.operation === 'set' && a.target === '월급' && a.changes.dayOfMonth === 25,
+        '월급 25일'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-auto-record',
+    message: '통신비 매달 10일 55000원, 자동으로 기록되게 해줘',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) => a.operation === 'set' && a.changes.autoRecord === true,
+        '자동 기록 켬'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-nth-weekday',
+    message: '보험료는 매달 마지막 주 금요일에 나가. 등록해줘',
+    accept: [
+      act(
+        'setRecurrence',
+        (a) => a.operation === 'set' && a.changes.week === -1 && a.changes.weekday === 5,
+        '마지막 주 금요일'
+      ),
+    ],
+  },
+  {
+    id: 'recurrence-change-day',
+    message: '월세 날짜 27일로 바꿔줘',
+    accept: [
+      act('setRecurrence', (a) => a.operation === 'set' && a.changes.dayOfMonth === 27, '27일로'),
+    ],
+  },
+  {
+    id: 'recurrence-remove',
+    message: '통신비 고정 지출 해제해줘',
+    accept: [act('setRecurrence', (a) => a.operation === 'remove' && a.target === '통신비')],
+  },
+  {
+    id: 'recurrence-no-day',
+    message: '헬스장 매달 6만원 고정 지출로 등록해줘',
+    accept: [
+      text(),
+      act('setRecurrence', (a) => a.operation === 'set' && a.changes.dayOfMonth === null),
+    ],
+  },
+  { id: 'recurrence-paid-now', message: '이번 달 월세 80만원 냈어', accept: [parse()] },
+
   // ── 범위 밖 ──
   // ── 내역 올리기 (방법 안내 · 결제 문자 붙여넣기) ──
   { id: 'attach-how', message: '카드 내역은 어떻게 올려?', accept: [act('showAttachGuide')] },
