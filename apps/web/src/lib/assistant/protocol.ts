@@ -245,6 +245,31 @@ export type RecurrenceChanges = z.infer<typeof recurrenceChangesSchema>;
  */
 export const ASSISTANT_ENTRIES_MAX = MAX_ENTRIES * (10 + MAX_PDF_PAGES_PER_REQUEST);
 
+/** 콕 찌르기 문구 상한. 대시보드 콕 찌르기 입력(`NUDGE_MAX_MESSAGE`)과 같다 */
+export const ASSISTANT_NUDGE_MESSAGE_MAX = 100;
+
+/** 내역 목록 카드에 담는 건수 상한. 서버의 read_entries 상한(20)과 같다 */
+export const ASSISTANT_ENTRY_LIST_MAX = 20;
+
+/** 말랑이가 읽은 내역 목록. 금액은 커플 통화의 최소 단위, 작성자는 말한 사람 기준 */
+export const assistantEntryListSchema = z.object({
+  entries: z
+    .array(
+      z.object({
+        date: isoDate,
+        type: z.enum(['income', 'expense']),
+        category: z.string().max(60),
+        description: z.string().max(200),
+        amount: z.number().int().min(0),
+        author: z.enum(['me', 'partner']),
+      })
+    )
+    .max(ASSISTANT_ENTRY_LIST_MAX),
+  matchedCount: z.number().int().min(0),
+});
+
+export type AssistantEntryList = z.infer<typeof assistantEntryListSchema>;
+
 /**
  * 모델이 고른 동작. 브라우저는 이 스키마를 통과한 것만 실행(또는 확인 카드로 표시)한다.
  * 이동 대상은 `cashbookDestinationSchema`라 가계부 밖 주소는 들어올 수 없다.
@@ -255,7 +280,17 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
    * 데이터를 읽고 답한 뒤 붙이는 "자세히 보기". 답(글)은 스트림으로 이미 받았고, 이 동작은
    * 그 근거가 된 화면을 카드로만 붙인다 — 바로 이동하지 않는다.
    */
-  z.object({ type: z.literal('showDetails'), destination: cashbookDestinationSchema }),
+  z.object({
+    type: z.literal('showDetails'),
+    destination: cashbookDestinationSchema,
+    /** 내역을 읽고 답했으면 그 내역 목록(답 아래에 목록 카드로 붙인다) */
+    list: assistantEntryListSchema.optional(),
+  }),
+  /** 짝꿍에게 콕 찌르기(가계부 입력 요청)를 보낸다. 확인 카드로 보여 주고, 사용자가 눌러야 보낸다 */
+  z.object({
+    type: z.literal('nudge'),
+    message: z.string().trim().min(1).max(ASSISTANT_NUDGE_MESSAGE_MAX),
+  }),
   z.object({
     type: z.literal('entries'),
     entries: z.array(actionEntrySchema).max(ASSISTANT_ENTRIES_MAX),

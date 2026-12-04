@@ -114,6 +114,22 @@ describe('cashbookDestinationSchema / hrefForDestination', () => {
     assert.equal(query.get('category'), '식비');
   });
 
+  it('내역: 글자 조건은 검색어로, 작성자 조건은 브라우저가 찾은 uid가 있을 때만 붙는다', () => {
+    const destination = cashbookDestinationSchema.parse({
+      page: 'history',
+      keyword: '택시',
+      author: 'partner',
+    });
+    const withUid = queryOf(hrefForDestination(destination, { creatorUid: 'uid-2' }));
+    assert.equal(withUid.get('keyword'), '택시');
+    assert.equal(withUid.get('creator'), 'uid-2');
+    assert.deepEqual(parseHistoryLinkParams(withUid), { keyword: '택시', creator: 'uid-2' });
+    // uid를 모르면 작성자 조건은 빠진다(다른 사람 것까지 보이는 쪽이 틀린 사람 것만 보이는 것보다 낫다)
+    assert.equal(queryOf(hrefForDestination(destination)).get('creator'), null);
+    // 형식이 틀린 작성자는 버린다
+    assert.deepEqual(parseHistoryLinkParams(new URLSearchParams('creator=a/b')), {});
+  });
+
   it('대시보드: 연도만 주면 연간 탭', () => {
     assert.equal(
       href({ page: 'dashboard', year: 2025, group: 'income' }),

@@ -97,6 +97,8 @@ function filterFromLink(link: HistoryLinkParams): CashbookFilterState {
   if (link.month) base.period = { mode: 'month', ...link.month };
   if (link.range) base.period = { mode: 'custom', ...link.range };
   if (link.type) base.selectedTypes = [link.type];
+  if (link.keyword) base.keyword = link.keyword;
+  if (link.creator) base.selectedCreatorUids = [link.creator];
   return base;
 }
 

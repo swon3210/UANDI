@@ -99,6 +99,10 @@ export type NavigationCardData = {
    * - details: 데이터로 답한 뒤 붙는 "자세히 보기" 링크(DetailsLink). 누르기 전에는 이동하지 않는다
    */
   variant?: 'details';
+  /** 작성자 조건(나/짝꿍)을 브라우저가 찾은 uid. 링크를 열 때 내역 화면의 작성자 필터로 넘긴다 */
+  creatorUid?: string;
+  /** 작성자 조건을 조건 줄에 보여 줄 이름("나" 또는 짝꿍 이름) */
+  authorName?: string;
 };
 
 /** 말랑이가 읽고 답한 내역 목록의 한 줄(읽기 전용). 금액은 커플 통화의 최소 단위 */

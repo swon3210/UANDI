@@ -176,6 +176,25 @@ describe('toAssistantAction', () => {
     });
   });
 
+  it('propose_nudge: 문구를 다듬어 콕 찌르기 동작으로, 너무 길거나 비면 버린다', () => {
+    assert.deepEqual(
+      toAssistantAction(
+        'propose_nudge',
+        JSON.stringify({ message: ' 카드값 기록 부탁해 ' }),
+        'KRW'
+      ),
+      { kind: 'action', action: { type: 'nudge', message: '카드값 기록 부탁해' } }
+    );
+    assert.equal(
+      toAssistantAction('propose_nudge', JSON.stringify({ message: 'a'.repeat(101) }), 'KRW').kind,
+      'invalid'
+    );
+    assert.equal(
+      toAssistantAction('propose_nudge', JSON.stringify({ message: '   ' }), 'KRW').kind,
+      'invalid'
+    );
+  });
+
   it('show_attach_guide는 인자 없이 올리는 방법 안내 동작이 된다', () => {
     assert.deepEqual(call('show_attach_guide', {}), {
       kind: 'action',
@@ -511,6 +530,23 @@ describe('decideMockTurn', () => {
     }
   });
 
+  it('짝꿍에게 전해 달라는 말은 콕 찌르기로, 부탁한 말을 짝꿍에게 하는 말로 옮긴다', () => {
+    assert.deepEqual(turn('그저께 네일 받은 거 내역에 넣어달라고 짝꿍한테 말해줘'), {
+      kind: 'action',
+      action: { type: 'nudge', message: '그저께 네일 받은 거 내역에 넣어줘' },
+    });
+    assert.deepEqual(turn('남편 콕 찔러줘'), {
+      kind: 'action',
+      action: { type: 'nudge', message: '가계부 입력 부탁해' },
+    });
+  });
+
+  it('"○○ 들어간 내역"은 글자 조건으로 읽는다', () => {
+    const result = turn('택시 들어간 내역 알려줘');
+    assert.equal(result.kind, 'read');
+    if (result.kind === 'read') assert.equal(result.args.keyword, '택시');
+  });
+
   it('목이 만드는 동작은 모두 앱 스키마를 통과한다', () => {
     for (const message of [
       '이번 달 식비 내역 화면 열어줘',
@@ -528,6 +564,7 @@ describe('decideMockTurn', () => {
       '월세 매달 25일 80만원 등록해줘',
       '넷플릭스 매달 15일 17000원 자동 기록으로 등록해줘',
       '넷플릭스 고정 지출 해제해줘',
+      '짝꿍 콕 찔러줘',
     ]) {
       const result = turn(message);
       assert.equal(result.kind, 'action', message);

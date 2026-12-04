@@ -3,7 +3,11 @@ import type OpenAI from 'openai';
 import type { ResponseInputItem, ResponseOutputItem } from 'openai/resources/responses/responses';
 import type { CashbookDestination } from '@/lib/cashbook-routes';
 import type { Locale } from '@/lib/locale';
-import type { AssistantAction, AssistantStreamEvent } from '@/lib/assistant/protocol';
+import type {
+  AssistantAction,
+  AssistantEntryList,
+  AssistantStreamEvent,
+} from '@/lib/assistant/protocol';
 import { checkAssistantRequest } from './assistant-guard';
 import { decideMockTurn, mockReadAnswer, mockTextEvents } from './assistant-mock';
 import {
@@ -121,7 +125,14 @@ async function runMockTurn(
       );
       mockTextEvents(mockReadAnswer(turn.tool, result.output)).forEach(push);
       if (result.destination) {
-        push({ type: 'action', action: { type: 'showDetails', destination: result.destination } });
+        push({
+          type: 'action',
+          action: {
+            type: 'showDetails',
+            destination: result.destination,
+            ...(result.list ? { list: result.list } : {}),
+          },
+        });
       }
       return { refused: false, readFiles: false };
     }
@@ -139,7 +150,7 @@ export type AssistantDecision =
    * 글로 답했다(되묻기·사양·데이터를 읽고 한 답). 글은 `push`로 이미 내보냈다.
    * 데이터를 읽고 답했으면 `details`에 마지막으로 읽은 데이터의 화면이 온다.
    */
-  | { kind: 'text'; details: CashbookDestination | null }
+  | { kind: 'text'; details: CashbookDestination | null; list?: AssistantEntryList }
   /** 브라우저에 보낼 동작 */
   | { kind: 'action'; action: AssistantAction }
   /** 내역 파싱이 필요하다 */
@@ -151,7 +162,11 @@ export const ASSISTANT_READ_ROUNDS_MAX = 3;
 type ReadTool = (
   name: ReadToolName,
   rawArgs: string
-) => Promise<{ output: Record<string, unknown>; destination: CashbookDestination | null }>;
+) => Promise<{
+  output: Record<string, unknown>;
+  destination: CashbookDestination | null;
+  list?: AssistantEntryList;
+}>;
 
 /**
  * 요청 검사와 대화 모델을 돌려 이번 턴에 무엇을 할지 정한다.
@@ -200,6 +215,7 @@ export async function decideAssistantTurn(
   });
   let input: ResponseInputItem[] = buildAssistantInput(history, message);
   let details: CashbookDestination | null = null;
+  let list: AssistantEntryList | undefined;
 
   let held = '';
   let sentText = false;
@@ -263,6 +279,8 @@ export async function decideAssistantTurn(
       }
       const result = await read(toolCall.name, toolCall.arguments);
       if (result.destination) details = result.destination;
+      // 화면은 마지막으로 읽은 것, 목록은 마지막으로 읽은 내역(합계·예산을 이어 읽어도 남긴다)
+      if (result.list) list = result.list;
       // 읽기 전에 쓴 글("확인해 볼게요")이 있으면 답과 붙지 않게 줄을 띄운다
       flush();
       if (sentText) push({ type: 'text', delta: '\n' });
@@ -294,7 +312,7 @@ export async function decideAssistantTurn(
 
     flush();
     if (!sentText) throw new Error('[assistant] empty response');
-    return { kind: 'text', details };
+    return { kind: 'text', details, ...(list ? { list } : {}) };
   }
 }
 
@@ -382,7 +400,14 @@ export async function runAssistantTurn(
       return { refused: false, readFiles: false };
     case 'text':
       if (decision.details) {
-        push({ type: 'action', action: { type: 'showDetails', destination: decision.details } });
+        push({
+          type: 'action',
+          action: {
+            type: 'showDetails',
+            destination: decision.details,
+            ...(decision.list ? { list: decision.list } : {}),
+          },
+        });
       }
       return { refused: false, readFiles: false };
   }

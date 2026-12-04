@@ -10,9 +10,11 @@ import { BudgetProposalCard } from './BudgetProposalCard';
 import { CategoryProposalCard } from './CategoryProposalCard';
 import { ChatMessage } from './ChatMessage';
 import { EntryEditProposalCard } from './EntryEditProposalCard';
+import { EntryListCard } from './EntryListCard';
 import { EntryProposalCard } from './EntryProposalCard';
 import { DetailsLink } from './DetailsLink';
 import { NavigationCard } from './NavigationCard';
+import { NudgeProposalCard } from './NudgeProposalCard';
 import { PendingEntriesCard } from './PendingEntriesCard';
 import { RecurrenceProposalCard } from './RecurrenceProposalCard';
 import { SavedEntriesCard } from './SavedEntriesCard';
@@ -124,7 +126,7 @@ export function AssistantThread({
             <DetailsLink
               page={card.destination.page}
               pageLabel={pageLabel}
-              details={details}
+              details={card.authorName ? [...details, card.authorName] : details}
               onOpen={() => act({ type: 'go' })}
             />
           );
@@ -197,6 +199,25 @@ export function AssistantThread({
             members={card.members}
             status={card.status}
             errorCode={card.errorCode}
+            onConfirm={confirm}
+            onCancel={cancel}
+          />
+        );
+      case 'entryList':
+        return (
+          <EntryListCard
+            entries={card.entries}
+            matchedCount={card.matchedCount}
+            categories={categories}
+          />
+        );
+      case 'nudgeProposal':
+        return (
+          <NudgeProposalCard
+            partnerName={card.partnerName}
+            message={card.message}
+            cooldownMinutes={card.cooldownMinutes}
+            status={card.status}
             onConfirm={confirm}
             onCancel={cancel}
           />

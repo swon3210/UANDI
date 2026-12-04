@@ -3,6 +3,7 @@ import { zodResponsesFunction } from 'openai/helpers/zod';
 import { z } from 'zod';
 import { cashbookDestinationSchema } from '@/lib/cashbook-routes';
 import {
+  ASSISTANT_NUDGE_MESSAGE_MAX,
   assistantActionSchema,
   CATEGORY_SUB_GROUPS,
   type AssistantAction,
@@ -161,6 +162,10 @@ const recurrenceArgs = z.object({
 
 const attachGuideArgs = z.object({});
 
+const nudgeArgs = z.object({
+  message: z.string().min(1).max(ASSISTANT_NUDGE_MESSAGE_MAX),
+});
+
 /**
  * 데이터 읽기 도구 — 서버가 실행해 결과를 모델에 돌려준다(`assistant-data.ts`).
  * 금액 인자는 통화의 기본 단위 숫자, 결과 금액은 서식이 입혀진 문자열이다.
@@ -272,6 +277,12 @@ category는 목록의 이름 그대로(같은 이름이 여러 구분에 있으�
 set일 때(말하지 않은 값은 null — 앱이 지금 값이나 기본값을 쓴다): 발생일은 dayOfMonth(1~31) 또는 week(1~5, 마지막 주는 -1)+weekday(1=월~7=일) 중 하나. intervalMonths는 1(매월)·2(격월)·3(분기)·6(반기)·12(매년). anchorMonth(YYYY-MM)는 격월 이상에서 발생하는 달을 말했을 때만. expectedAmount는 예상 금액(통화 기본 단위 숫자, "80만원"은 800000). leadDays는 며칠 전에 알릴지(0~7, "당일"은 0). autoRecord는 발생일에 내역을 자동으로 적을지(사용자가 말했을 때만 true/false). payer는 자동 기록 내역의 작성자 — "내 돈"·"내가"는 me, "짝꿍·남편·아내가 내"는 partner, 말하지 않으면 null.
 remove면 정기 발생 값은 모두 null.`,
     parameters: recurrenceArgs,
+  }),
+  zodResponsesFunction({
+    name: 'propose_nudge',
+    description:
+      '같은 커플의 짝꿍(상대방·남편·아내 등)에게 "콕 찌르기"를 보내는 것을 제안한다(앱이 확인 카드를 띄우고, 사용자가 눌러야 짝꿍에게 알림이 간다). 짝꿍에게 무언가를 말해 달라·전해 달라·부탁해 달라·콕 찔러 달라고 할 때 쓴다("그저께 네일 받은 거 넣어달라고 짝꿍한테 말해줘", "남편 콕 찔러줘"). message는 짝꿍이 알림으로 받을 한 줄 — 사용자의 부탁을 짝꿍에게 직접 하는 말투로 짧게 옮긴다(예: "그저께 네일 받은 거 내역에 넣어줘"). 따로 할 말이 없으면 "가계부 입력 부탁해". 날짜는 사용자가 말한 그대로 둔다.',
+    parameters: nudgeArgs,
   }),
   zodResponsesFunction({
     name: 'show_attach_guide',
@@ -577,6 +588,11 @@ export function toAssistantAction(
         const args = read(recurrenceArgs);
         if (!args) return null;
         return toRecurrenceAction(args, currency);
+      }
+      case 'propose_nudge': {
+        const args = read(nudgeArgs);
+        if (!args) return null;
+        return { type: 'nudge', message: args.message.trim() };
       }
       case 'show_attach_guide':
         return { type: 'showAttachGuide' };

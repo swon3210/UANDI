@@ -986,7 +986,8 @@
           "variable": "변동"
         },
         "compareMedian": "평소와 비교",
-        "compareMonth": "{month}과 비교"
+        "compareMonth": "{month}과 비교",
+        "keyword": "‘{keyword}’"
       }
     },
     "category": {
@@ -1109,7 +1110,10 @@
       "recurrenceDayRequired": "며칠에 나가는지(들어오는지) 알려 주세요.",
       "recurrenceNeedsAmount": "자동으로 적으려면 예상 금액이 필요해요. 얼마인지 알려 주세요.",
       "recurrenceNoPartner": "아직 짝꿍이 연결되지 않아서 내 이름으로만 적을 수 있어요.",
-      "recurrenceWrongGroup": "‘{name}’은 하위 카테고리가 있거나 다른 카테고리 아래에 있어서 고정 지출로 옮길 수 없어요. 카테고리 설정에서 먼저 정리해 주세요."
+      "recurrenceWrongGroup": "‘{name}’은 하위 카테고리가 있거나 다른 카테고리 아래에 있어서 고정 지출로 옮길 수 없어요. 카테고리 설정에서 먼저 정리해 주세요.",
+      "nudge": "짝꿍에게 이렇게 보낼까요?",
+      "nudgeNoPartner": "짝꿍이 아직 연결되지 않아 콕 찌를 수 없어요. 짝꿍을 먼저 초대해 주세요.",
+      "partnerFallback": "짝꿍"
     },
     "recurrence": {
       "registerTitle": "고정 지출로 등록할까요?",

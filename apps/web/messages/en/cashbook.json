@@ -986,7 +986,8 @@
           "variable": "Variable"
         },
         "compareMedian": "vs. usual",
-        "compareMonth": "vs. {month}"
+        "compareMonth": "vs. {month}",
+        "keyword": "“{keyword}”"
       }
     },
     "category": {
@@ -1109,7 +1110,10 @@
       "recurrenceDayRequired": "Which day of the month does it happen?",
       "recurrenceNeedsAmount": "To record it automatically I need the expected amount. How much is it?",
       "recurrenceNoPartner": "Your partner hasn't joined yet, so I can only record it under your name.",
-      "recurrenceWrongGroup": "‘{name}’ has subcategories or sits under another category, so it can't move to fixed expenses. Please tidy it up in category settings first."
+      "recurrenceWrongGroup": "‘{name}’ has subcategories or sits under another category, so it can't move to fixed expenses. Please tidy it up in category settings first.",
+      "nudge": "Send this to your partner?",
+      "nudgeNoPartner": "Your partner isn't connected yet, so I can't nudge them. Invite your partner first.",
+      "partnerFallback": "Partner"
     },
     "recurrence": {
       "registerTitle": "Register as a fixed expense?",
