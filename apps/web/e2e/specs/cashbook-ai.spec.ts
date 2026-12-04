@@ -346,16 +346,14 @@ test.describe('자연어 가계부 다건 입력', () => {
 
 // 지출 패턴 AI 분석은 월 결산 페이지로 이전됨 → cashbook-settlement.spec.ts 참고
 
-// 내역 페이지에는 대화 이전의 추가 버튼을 그대로 둔다(말랑이 대화와 나란히 쓰며 비교한다).
+// 내역 페이지에서는 말랑이 버튼 자리에 대화 이전의 + 버튼을 둔다(말랑이 대화와 나란히 쓰며 비교한다).
 test.describe('내역 페이지의 내역 추가 버튼', () => {
-  test('내역 추가 버튼으로 빠른 추가 시트를 열어 입력 → 미리보기 → 저장한다', async ({
-    authedContext,
-  }) => {
+  test('+ 버튼으로 빠른 추가 시트를 열어 입력 → 미리보기 → 저장한다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
     await page.goto('/inner/cashbook/history');
 
-    await page.getByTestId('history-add-entry-button').click();
+    await page.getByTestId('history-add-fab').click();
     const sheet = page.getByTestId('quick-add-sheet');
     await expect(sheet).toBeVisible();
 
@@ -381,7 +379,7 @@ test.describe('내역 페이지의 내역 추가 버튼', () => {
     await seedDefaultCategories(coupleId);
     await page.goto('/inner/cashbook/history');
 
-    await page.getByTestId('history-add-entry-button').click();
+    await page.getByTestId('history-add-fab').click();
     await page.getByTestId('quick-add-manual').click();
 
     const form = page.getByTestId('entry-form-sheet');

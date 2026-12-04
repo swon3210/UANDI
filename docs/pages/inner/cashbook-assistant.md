@@ -257,6 +257,9 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 (풀스크린 화면에서는 숨김)과 누른 뒤의 동작은 이전과 같다(`CashbookFab`). 튜토리얼 2장의 버튼 모형도 같은
 컴포넌트를 쓴다(`docs/pages/01-onboarding.md`).
 
+**내역 페이지만 예외다** (2026-12-04). 내역 페이지에서는 이 자리에 대화 이전의 + 버튼을 두고, 누르면 빠른 추가
+시트를 연다 — 두 방식을 나란히 쓰며 비교하기 위해서다(`docs/pages/inner/cashbook.md` 「내역 페이지의 + 버튼」).
+
 ### 제안 칩 (첫 화면)
 
 | 칩                      | 누르면                               |
@@ -528,7 +531,7 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
 
 - `cashbook-manual-entry.spec.ts` — 실패 안내의 '직접 입력' 폼(토스트의 "내역 보기", 같은 이름 카테고리 구분)
 - `cashbook-ai.spec.ts` — 파싱 입력·미리보기 시트. 가계부 버튼이 대화로 바뀌어 `/overlay/quick-add`에서 검증한다.
-  내역 페이지의 [내역 추가] 버튼(빠른 추가 시트)도 여기서 본다
+  내역 페이지의 + 버튼(빠른 추가 시트)도 여기서 본다. 버튼이 화면마다 무엇인지는 `cashbook-quick-add.spec.ts`
 - `cashbook-keyboard-inset.spec.ts` — 가상 키보드가 뜨면 입력창·하단 시트가 그만큼 올라온다
 - 단위 테스트: `lib/assistant/__tests__/plan.test.ts`, `lib/ai/__tests__/assistant-tools.test.ts`,
   `lib/assistant/__tests__/turn-queue.test.ts`·`history.test.ts`(이어서 보내기), `lib/ai/__tests__/parse-progress.test.ts`,
