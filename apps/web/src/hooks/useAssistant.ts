@@ -23,7 +23,10 @@ import { COLOR_PRESETS } from '@/constants/default-categories';
 import { AI_PREFERENCES_QUERY_KEY } from '@/hooks/useAiPreferences';
 import { ANNUAL_PLAN_ITEMS_QUERY_KEY, ANNUAL_PLAN_QUERY_KEY } from '@/hooks/useAnnualPlan';
 import { CASHBOOK_ENTRIES_QUERY_KEY, useResolveCategoryHints } from '@/hooks/useCashbook';
-import { CASHBOOK_CATEGORIES_QUERY_KEY } from '@/hooks/useCashbookCategories';
+import {
+  CASHBOOK_CATEGORIES_QUERY_KEY,
+  followRenameInAiPreferences,
+} from '@/hooks/useCashbookCategories';
 import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
 import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
 import { trackEvent } from '@/lib/analytics';
@@ -69,6 +72,7 @@ import {
   placeNewCategory,
   SUB_GROUP_PARENT,
 } from '@/utils/cashbook-category-draft';
+import { categoryRenameToFollow } from '@/utils/ai-preferences-rename';
 import { isSelectedByDefault } from '@/utils/cashbook-duplicate';
 
 /** 직접 쓴 내역이라도 이보다 확신이 낮으면 바로 저장하지 않고 확인 카드로 보여 준다 */
@@ -735,6 +739,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           return;
         }
         await updateCategory(coupleId!, current.id, card.update);
+        // 이름을 바꿨으면 그 이름을 가리키던 분류 규칙도 따라 바꾼다(카테고리 설정 화면과 같다)
+        const rename = categoryRenameToFollow(categories, current.id, card.update.name);
+        if (rename) await followRenameInAiPreferences(qc, coupleId, rename);
       }
       await qc.invalidateQueries({ queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId] });
       setProposalStatus(messageId, card.id, 'done');

@@ -89,6 +89,10 @@ export class AssistantPage {
     return this.page.getByTestId('entry-proposal-card').last();
   }
 
+  get entryEditProposal() {
+    return this.page.getByTestId('entry-edit-proposal-card').last();
+  }
+
   get navigationCard() {
     return this.page.getByTestId('navigation-card').last();
   }

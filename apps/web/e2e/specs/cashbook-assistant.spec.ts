@@ -5,7 +5,11 @@ import {
   listAnnualPlanItems,
   listCategories,
   listEntries,
+  seedAiCategoryRules,
   seedAiUsage,
+  seedAnnualPlan,
+  seedAnnualPlanItem,
+  seedCashbookCategory,
   seedCashbookEntry,
   seedDefaultCategories,
 } from '../helpers/emulator';
@@ -804,6 +808,155 @@ test.describe('말랑이 대화', () => {
     });
   });
 
+  test.describe('내역 고치기 · 지우기', () => {
+    /** 오늘에서 n일 전 정오(한국 시간)의 내역 날짜 */
+    const entryDate = (n: number) => `${daysAgo(n)}T12:00:00+09:00`;
+
+    test('내역의 카테고리를 바꿔 달라고 하면 찾은 내역을 보여 주고, 확인하면 바꾼다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 9000,
+        category: '식비',
+        description: '김치찌개',
+        date: entryDate(5),
+        categorySource: 'ai',
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 5000,
+        category: '식비',
+        description: '스타벅스',
+        date: entryDate(5),
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('김치찌개 내역 카테고리를 교통으로 바꿔줘');
+
+      const proposal = assistant.entryEditProposal;
+      await expect(proposal).toHaveAttribute('data-status', 'pending');
+      await expect(proposal.getByTestId('entry-edit-row')).toHaveCount(1);
+      await expect(proposal.getByTestId('entry-edit-row')).toContainText('김치찌개');
+      await expect(proposal.getByTestId('entry-edit-changes')).toContainText('교통');
+      // 기간을 말하지 않았으면 최근 석 달에서 찾았다고 적는다
+      await expect(proposal.getByTestId('entry-edit-range')).toBeVisible();
+      // 확인 전에는 바뀌지 않는다
+      expect(
+        (await listEntries(coupleId)).find((e) => e.description === '김치찌개')?.category
+      ).toBe('식비');
+
+      await assistant.confirmIn(proposal).click();
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => (await listEntries(coupleId)).find((e) => e.description === '김치찌개'))
+        .toMatchObject({ category: '교통' });
+      const entries = await listEntries(coupleId);
+      // 사용자가 정한 카테고리가 되어 AI 출처 표시가 지워진다
+      expect(entries.find((e) => e.description === '김치찌개')?.categorySource).toBeUndefined();
+      expect(entries.find((e) => e.description === '스타벅스')?.category).toBe('식비');
+    });
+
+    test('여러 건이 찾아지면 모두 보여 주고, 고른 것만 지운다', async ({ authedContext }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      for (const n of [3, 10, 20]) {
+        await seedCashbookEntry(coupleId, uid, {
+          type: 'expense',
+          amount: 9000 + n,
+          category: '식비',
+          description: '김치찌개',
+          date: entryDate(n),
+        });
+      }
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('김치찌개 내역 지워줘');
+
+      const proposal = assistant.entryEditProposal;
+      const rows = proposal.getByTestId('entry-edit-row');
+      await expect(rows).toHaveCount(3);
+      await expect(assistant.confirmIn(proposal)).toHaveText('3건 지우기');
+
+      // 가운데(10일 전) 내역은 빼고 지운다 — 최근 날짜가 위에 온다
+      await rows.nth(1).getByRole('checkbox').click();
+      await expect(rows.nth(1)).toHaveAttribute('data-selected', 'false');
+      await expect(assistant.confirmIn(proposal)).toHaveText('2건 지우기');
+      await assistant.confirmIn(proposal).click();
+
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => (await listEntries(coupleId)).map((e) => e.amount))
+        .toEqual([9010]);
+    });
+
+    test('기간을 말하지 않으면 최근 석 달에서만 찾는다', async ({ authedContext }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 9000,
+        category: '식비',
+        description: '김치찌개',
+        date: entryDate(7),
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 12000,
+        category: '식비',
+        description: '김치찌개',
+        date: entryDate(120),
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('김치찌개 내역 지워줘');
+
+      const rows = assistant.entryEditProposal.getByTestId('entry-edit-row');
+      await expect(rows).toHaveCount(1);
+      await expect(rows).toContainText('9,000');
+    });
+
+    test('맞는 내역이 없으면 찾지 못했다고 답하고 카드를 띄우지 않는다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('없는가게 내역 지워줘');
+
+      await expect(assistant.lastAssistantMessage()).toContainText('찾지 못했어요');
+      await expect(page.getByTestId('entry-edit-proposal-card')).toHaveCount(0);
+    });
+
+    test('취소하면 아무것도 바꾸지 않는다', async ({ authedContext }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 9000,
+        category: '식비',
+        description: '김치찌개',
+        date: entryDate(2),
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('김치찌개 내역 지워줘');
+      const proposal = assistant.entryEditProposal;
+      await assistant.cancelIn(proposal).click();
+
+      await expect(proposal).toHaveAttribute('data-status', 'dismissed');
+      expect(await listEntries(coupleId)).toHaveLength(1);
+    });
+  });
+
   test.describe('카테고리 · AI 설정 · 예산', () => {
     test('카테고리를 만들어 달라고 하면 확인한 뒤에 추가한다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
@@ -883,6 +1036,118 @@ test.describe('말랑이 대화', () => {
         .toEqual([{ match: '스타벅스', category: '식비' }]);
     });
 
+    test('카테고리를 지워 달라고 하면 하위 카테고리와 적힌 내역을 알려 주고, 확인하면 지운다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const petId = await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'variable_common',
+        name: '반려동물',
+        icon: 'paw_print',
+      });
+      await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'variable_common',
+        name: '사료',
+        icon: 'paw_print',
+        parentCategoryId: petId,
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 30000,
+        category: '반려동물',
+        description: '동물병원',
+        date: `${daysAgo(3)}T12:00:00+09:00`,
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('반려동물 카테고리 지워줘');
+
+      const proposal = assistant.categoryProposal;
+      await expect(proposal).toHaveAttribute('data-status', 'pending');
+      await expect(proposal).toContainText('반려동물');
+      const notes = proposal.getByTestId('category-delete-notes');
+      await expect(notes).toContainText('사료');
+      await expect(notes).toContainText('1건');
+
+      await assistant.confirmIn(proposal).click();
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => (await listCategories(coupleId)).map((c) => c.name))
+        .not.toContain('반려동물');
+      const names = (await listCategories(coupleId)).map((c) => c.name);
+      expect(names).not.toContain('사료');
+      // 적힌 내역은 카테고리 이름 그대로 남는다
+      expect((await listEntries(coupleId))[0]?.category).toBe('반려동물');
+    });
+
+    test('분류 규칙을 지워 달라고 하면 확인한 뒤에 지운다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedAiCategoryRules(coupleId, [
+        { match: '스타벅스', category: '식비' },
+        { match: '지하철', category: '교통' },
+      ]);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('스타벅스 규칙 지워줘');
+
+      const proposal = assistant.aiSettingsProposal;
+      await expect(proposal).toContainText('스타벅스');
+      await expect(proposal).toContainText('식비');
+      await assistant.confirmIn(proposal).click();
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => getAiCategoryRules(coupleId))
+        .toEqual([{ match: '지하철', category: '교통' }]);
+    });
+
+    test('분류 규칙은 켜기 스위치 없이도 내역을 적을 때 그대로 적용된다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      // 목은 김치찌개를 식비로 읽는다 — 규칙이 교통으로 바꿔야 한다
+      await seedAiCategoryRules(coupleId, [{ match: '김치찌개', category: '교통' }]);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send(`${daysAgo(4)} 김치찌개 9000원`);
+
+      await expect(assistant.savedCard).toContainText('교통');
+      await expect
+        .poll(async () => (await listEntries(coupleId)).map((e) => e.category))
+        .toEqual(['교통']);
+    });
+
+    test('카테고리 이름을 바꾸면 그 이름을 가리키던 분류 규칙도 따라 바뀐다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedAiCategoryRules(coupleId, [
+        { match: '지하철', category: '교통' },
+        { match: '스타벅스', category: '식비' },
+      ]);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('교통 카테고리 이름을 대중교통으로 바꿔줘');
+      await assistant.confirmIn(assistant.categoryProposal).click();
+      await expect(assistant.categoryProposal).toHaveAttribute('data-status', 'done');
+
+      await expect
+        .poll(async () => getAiCategoryRules(coupleId))
+        .toEqual([
+          { match: '지하철', category: '대중교통' },
+          { match: '스타벅스', category: '식비' },
+        ]);
+    });
+
     test('예산을 말하면 확인한 뒤에 정하고, 다음 카테고리를 이어서 묻는다', async ({
       authedContext,
     }) => {
@@ -913,6 +1178,57 @@ test.describe('말랑이 대화', () => {
         timeout: 20000,
       });
       await expect(assistant.lastAssistantMessage()).toContainText('얼마');
+    });
+
+    test('예산을 없애 달라고 하면 지금 예산을 보여 주고, 확인하면 없앤다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const year = new Date().getFullYear();
+      const planId = await seedAnnualPlan(coupleId, year, uid);
+      const categories = await listCategories(coupleId);
+      const food = categories.find((c) => c.name === '식비')!;
+      const travel = categories.find((c) => c.name === '여행')!;
+      for (const category of [food, travel]) {
+        await seedAnnualPlanItem(coupleId, planId, {
+          categoryId: category.id,
+          group: 'expense',
+          subGroup: category.subGroup,
+          monthlyAmounts: Array(12).fill(500000),
+          inputMode: 'regular',
+          baseMonthlyAmount: 500000,
+        });
+      }
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('식비 예산 없애줘');
+
+      const proposal = assistant.budgetProposal;
+      await expect(proposal).toHaveAttribute('data-status', 'pending');
+      await expect(proposal).toContainText('식비');
+      await expect(proposal.getByTestId('budget-proposal-amount')).toContainText('500,000');
+      await assistant.confirmIn(proposal).click();
+
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => (await listAnnualPlanItems(coupleId, year)).map((i) => i.categoryId))
+        .toEqual([travel.id]);
+    });
+
+    test('정한 예산이 없는 카테고리를 없애 달라고 하면 없다고 답한다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('식비 예산 없애줘');
+
+      await expect(assistant.lastAssistantMessage()).toContainText('정한 예산이 없어요');
+      await expect(page.getByTestId('budget-proposal-card')).toHaveCount(0);
     });
   });
 

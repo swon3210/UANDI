@@ -4,7 +4,12 @@ import type { Locale } from '@/lib/locale';
 import type { AssistantAction, AssistantStreamEvent } from '@/lib/assistant/protocol';
 import { checkAssistantRequest } from './assistant-guard';
 import { decideMockTurn, mockTextEvents } from './assistant-mock';
-import { buildAssistantInput, buildAssistantInstructions } from './assistant-prompt';
+import {
+  buildAssistantInput,
+  buildAssistantInstructions,
+  type AssistantParseRules,
+} from './assistant-prompt';
+import { getAiPreferences } from './preferences-store';
 import { hasAttachments, type AssistantRequestData } from './assistant-request';
 import { ASSISTANT_TOOLS, toAssistantAction } from './assistant-tools';
 import { getCoupleCurrencyAdmin } from './couple-currency';
@@ -123,6 +128,8 @@ export async function decideAssistantTurn(
     message: string;
     history: AssistantRequestData['history'];
     categories: AssistantRequestData['categories'];
+    /** 지금의 분류 규칙·송금 키워드(AI 설정) */
+    parseRules?: AssistantParseRules;
     today: string;
     currency: CurrencyCode;
     locale: Locale;
@@ -152,6 +159,7 @@ export async function decideAssistantTurn(
     reasoning: { effort: 'low' },
     instructions: buildAssistantInstructions({
       categories: options.categories,
+      parseRules: options.parseRules,
       today: options.today,
       currency,
       locale: options.locale,
@@ -245,14 +253,22 @@ export async function runAssistantTurn(
     return { refused: false, readFiles: true };
   }
 
+  const [currency, preferences] = await Promise.all([
+    getCoupleCurrencyAdmin(context.coupleId),
+    getAiPreferences(context.coupleId),
+  ]);
   const decision = await decideAssistantTurn(
     client,
     {
       message,
       history: input.history,
       categories: input.categories,
+      parseRules: {
+        categoryRules: preferences.parseEntries.categoryRules,
+        transferKeywords: preferences.parseEntries.transferKeywords,
+      },
       today: resolveToday(input.today),
-      currency: await getCoupleCurrencyAdmin(context.coupleId),
+      currency,
       locale: context.locale,
     },
     push

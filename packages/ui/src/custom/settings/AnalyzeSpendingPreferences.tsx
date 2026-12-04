@@ -30,9 +30,11 @@ export function AnalyzeSpendingPreferences({
     <PreferenceSection
       title={t('title')}
       description={t('description')}
-      enabled={value.enabled}
-      onEnabledChange={(enabled) => onChange({ ...value, enabled })}
-      enabledTestId="ai-analyze-enabled"
+      toggle={{
+        enabled: value.enabled,
+        onEnabledChange: (enabled) => onChange({ ...value, enabled }),
+        testId: 'ai-analyze-enabled',
+      }}
       disabled={disabled}
     >
       <OptionGroup

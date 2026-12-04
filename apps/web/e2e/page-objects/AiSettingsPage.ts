@@ -16,7 +16,6 @@ export class AiSettingsPage {
   readonly predictEnabled: Locator;
 
   // C. 거래 파싱
-  readonly parseEnabled: Locator;
   readonly addRuleButton: Locator;
   readonly transferInput: Locator;
   readonly transferAddButton: Locator;
@@ -31,7 +30,6 @@ export class AiSettingsPage {
     this.analyzeEnabled = page.getByTestId('ai-analyze-enabled');
     this.predictEnabled = page.getByTestId('ai-predict-enabled');
 
-    this.parseEnabled = page.getByTestId('ai-parse-enabled');
     this.addRuleButton = page.getByTestId('ai-parse-add-rule');
     this.transferInput = page.getByTestId('ai-parse-transfer-input');
     this.transferAddButton = page.getByTestId('ai-parse-transfer-add');
@@ -56,10 +54,6 @@ export class AiSettingsPage {
   enablePredict() {
     return this.ensureOn(this.predictEnabled);
   }
-  enableParse() {
-    return this.ensureOn(this.parseEnabled);
-  }
-
   // A
   tone(value: 'friendly' | 'concise' | 'strict') {
     return this.page.getByTestId(`ai-analyze-tone-${value}`);

@@ -156,7 +156,7 @@ export function buildPredictionGuidance(prefs: CashflowPredictionPrefs): {
  * 카테고리 선택에서는 과거 내역 힌트보다 앞서지만(사용자가 직접 적은 규칙), 시스템 규칙·출력 형식은 바꾸지 못한다.
  */
 export function buildParseRulesSection(prefs: ParseEntriesPrefs): string {
-  if (!prefs.enabled) return '';
+  // 켜기 스위치 없이 규칙이 있으면 늘 적용한다(enabled는 예전 저장값과의 호환을 위해 남긴 값)
   const rules = prefs.categoryRules.filter((r) => r.match && r.category);
   const keywords = prefs.transferKeywords.filter(Boolean);
   if (rules.length === 0 && keywords.length === 0) return '';

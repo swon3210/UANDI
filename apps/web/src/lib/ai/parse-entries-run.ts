@@ -20,6 +20,7 @@ import {
   sanitizeSuggestedCategories,
   validateEntryCategories,
   annotateCategorySource,
+  applyCategoryRules,
   keepCardPaymentForAccountOnly,
   mergeSourceKinds,
   type ParsedEntry,
@@ -121,6 +122,8 @@ export async function runParseEntries(
   const today = resolveToday(input.today);
   const hasImages = (images?.length ?? 0) > 0 || (pdfs?.length ?? 0) > 0;
   const categoryNames = categories.map((c) => c.name);
+  // 분류 규칙은 목에서도 확정 적용하므로 목 분기보다 먼저 읽는다
+  const preferences = await getAiPreferences(context.coupleId);
 
   /** 호출 결과를 합쳐 응답으로 만든다. 카테고리는 목록과 대조해 정리한다. */
   const finalize = (merged: {
@@ -141,7 +144,13 @@ export async function runParseEntries(
       (suggestedCategories ?? []).map((s) => s.name)
     );
     // 카테고리 출처를 붙인다 — 클라이언트가 저장해 두고 다음 힌트에서 'ai' 내역을 뺀다.
-    const entries = annotateCategorySource(validated, categoryHints);
+    const annotated = annotateCategorySource(validated, categoryHints);
+    // 사용자 지정 분류 규칙은 모델의 판단보다 앞선다 — 마지막에 확정 적용한다
+    const entries = applyCategoryRules(
+      annotated,
+      preferences.parseEntries.categoryRules,
+      categories
+    );
     return {
       entries,
       imageKindMismatch: merged.imageKindMismatch,
@@ -177,10 +186,7 @@ export async function runParseEntries(
   // PDF 페이지는 이미 이미지라 이미지 목록 뒤에 그대로 이어 붙인다.
   const pdfPageImages = (pdfs ?? []).flatMap((pdf) => pdf.pages);
 
-  const [preferences, currency] = await Promise.all([
-    getAiPreferences(context.coupleId),
-    getCoupleCurrencyAdmin(context.coupleId),
-  ]);
+  const currency = await getCoupleCurrencyAdmin(context.coupleId);
   const customRulesSection = buildParseRulesSection(preferences.parseEntries);
 
   const systemPrompt = buildSystemPrompt({

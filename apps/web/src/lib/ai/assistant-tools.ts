@@ -86,7 +86,7 @@ const aiSettingsArgs = z.object({
       match: z.string().nullable(),
       category: z.string().nullable(),
       keyword: z.string().nullable(),
-      section: z.enum(['analyzeSpending', 'cashflowPrediction', 'parseEntries']).nullable(),
+      section: z.enum(['analyzeSpending', 'cashflowPrediction']).nullable(),
       field: z.enum(['enabled', 'tone', 'focus', 'length', 'stance']).nullable(),
       value: z.string().nullable(),
     })
@@ -101,6 +101,35 @@ const budgetArgs = z.object({
 });
 
 const nextBudgetArgs = z.object({ skipCategory: z.string().nullable() });
+
+const entryEditArgs = z.object({
+  operation: z.enum(['update', 'delete']),
+  // 찾을 조건
+  month: z.string().nullable(),
+  startDate: z.string().nullable(),
+  endDate: z.string().nullable(),
+  entryType: z.enum(['income', 'expense']).nullable(),
+  category: z.string().nullable(),
+  keyword: z.string().nullable(),
+  amount: z.number().nullable(),
+  // 바꿀 값(update)
+  newType: z.enum(['income', 'expense']).nullable(),
+  newCategory: z.string().nullable(),
+  newCategorySubGroup: subGroupEnum.nullable(),
+  newAmount: z.number().nullable(),
+  newDate: z.string().nullable(),
+  newDescription: z.string().nullable(),
+});
+
+const categoryDeleteArgs = z.object({
+  target: z.string(),
+  targetSubGroup: subGroupEnum.nullable(),
+});
+
+const budgetDeleteArgs = z.object({
+  category: z.string(),
+  categorySubGroup: subGroupEnum.nullable(),
+});
 
 const attachGuideArgs = z.object({});
 
@@ -142,7 +171,7 @@ export const ASSISTANT_TOOLS = [
 - setOption: section, field, value
   · analyzeSpending(지출 분석): enabled(true|false), tone(friendly|concise|strict), focus(saving|investment|balanced), length(short|normal|detailed)
   · cashflowPrediction(현금흐름 예측): enabled(true|false), stance(conservative|standard|aggressive)
-  · parseEntries(내역 파싱): enabled(true|false)`,
+분류 규칙·송금 키워드는 켜기 스위치 없이 늘 적용된다(따로 켤 필요 없음).`,
     parameters: aiSettingsArgs,
   }),
   zodResponsesFunction({
@@ -156,6 +185,25 @@ export const ASSISTANT_TOOLS = [
     description:
       '예산을 하나씩 정하는 흐름을 시작하거나 다음 카테고리로 넘어간다 — 앱이 아직 예산이 없는 카테고리를 골라 사용자에게 묻는다. 사용자가 방금 물어본 카테고리를 건너뛰고 싶어 하면 skipCategory에 그 이름, 아니면 null.',
     parameters: nextBudgetArgs,
+  }),
+  zodResponsesFunction({
+    name: 'propose_entry_edit',
+    description: `이미 적힌 내역을 고치거나(operation=update) 지우기(delete)를 제안한다. 너는 내역을 볼 수 없다 — 사용자가 말한 단서로 찾을 조건만 채우면 앱이 찾아 확인 카드로 보여 주고, 사용자가 골라서 눌러야 실행된다.
+찾을 조건(모르면 null): month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께), entryType(expense|income), category(지금 카테고리 이름), keyword(내역 내용에 든 가맹점·메모 글자, 예: "유엠투엠"), amount(금액, 통화 기본 단위 숫자 — "20만원"은 200000). 사용자가 말한 단서는 빠짐없이 넣는다. 기간을 말하지 않았으면 기간은 null(앱이 최근 몇 달에서 찾는다).
+바꿀 값(update일 때만, 바꾸지 않는 값은 null): newCategory(목록의 이름 그대로, 같은 이름이 여러 구분에 있으면 newCategorySubGroup), newAmount, newDate(YYYY-MM-DD), newDescription, newType. delete면 바꿀 값은 모두 null.`,
+    parameters: entryEditArgs,
+  }),
+  zodResponsesFunction({
+    name: 'propose_category_delete',
+    description:
+      '카테고리 삭제를 제안한다(사용자가 확인 카드에서 눌러야 지워진다). 사용자가 카테고리를 지워 달라고 분명히 말했을 때만 쓴다. target은 목록에 있는 지금 이름 그대로, 같은 이름이 여러 구분에 있으면 targetSubGroup으로 고른다. 하위 카테고리가 있으면 함께 지워지고, 그 카테고리로 적힌 내역은 그대로 남는다(앱이 카드에 알려 준다).',
+    parameters: categoryDeleteArgs,
+  }),
+  zodResponsesFunction({
+    name: 'propose_budget_delete',
+    description:
+      '카테고리 하나의 올해 예산을 없애는 것을 제안한다("식비 예산 지워줘", "예산 없애줘"). 금액을 바꾸는 것은 propose_budget이다. category는 목록에 있는 이름 그대로.',
+    parameters: budgetDeleteArgs,
   }),
   zodResponsesFunction({
     name: 'show_attach_guide',
@@ -251,6 +299,50 @@ function toDestination(args: z.infer<typeof navigateArgs>) {
   })();
   const parsed = cashbookDestinationSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
+}
+
+/** 금액 인자 → 최소 단위 양의 정수. 0 이하·숫자가 아니면 null */
+function positiveMinor(value: number | null, currency: CurrencyCode): number | null {
+  if (value === null || !Number.isFinite(value) || value <= 0) return null;
+  const minor = toMinorUnits(value, currency);
+  return minor > 0 ? minor : null;
+}
+
+/**
+ * 내역 수정·삭제 인자 → 동작.
+ *
+ * 찾을 조건은 화면 이동처럼 너그럽게 받는다 — 형식이 틀린 조건 하나는 빼고 찾는다. 결과는 확인 카드에
+ * 그대로 보이고 사용자가 골라야 실행되므로, 조건이 하나 빠져 더 많이 찾아도 잘못 바뀌지 않는다.
+ * 바꿀 값은 너그럽게 받지 않는다 — 틀린 값을 빼면 사용자가 말하지 않은 수정이 되므로 스키마가 거른다.
+ */
+function toEntryEditAction(args: z.infer<typeof entryEditArgs>, currency: CurrencyCode) {
+  const startDate = validDate(args.startDate);
+  const endDate = validDate(args.endDate);
+  const hasRange = startDate !== null && endDate !== null && startDate <= endDate;
+  const filter = {
+    month: hasRange ? null : validMonth(args.month),
+    startDate: hasRange ? startDate : null,
+    endDate: hasRange ? endDate : null,
+    type: args.entryType,
+    category: validName(args.category),
+    keyword: args.keyword?.trim().slice(0, 40) || null,
+    amount: positiveMinor(args.amount, currency),
+  };
+  if (args.operation === 'delete') return { type: 'editEntries', operation: 'delete', filter };
+  return {
+    type: 'editEntries',
+    operation: 'update',
+    filter,
+    changes: {
+      type: args.newType,
+      category: args.newCategory?.trim() || null,
+      categorySubGroup: args.newCategorySubGroup,
+      // 0 이하 금액은 null로 바꾸지 않고 그대로 넘겨 스키마가 거르게 한다
+      amount: args.newAmount === null ? null : toMinorUnits(args.newAmount, currency),
+      date: args.newDate,
+      description: args.newDescription,
+    },
+  };
 }
 
 export type AssistantToolResult =
@@ -350,6 +442,25 @@ export function toAssistantAction(
         const args = read(nextBudgetArgs);
         if (!args) return null;
         return { type: 'nextBudget', skipCategory: args.skipCategory?.trim() || null };
+      }
+      case 'propose_entry_edit': {
+        const args = read(entryEditArgs);
+        if (!args) return null;
+        return toEntryEditAction(args, currency);
+      }
+      case 'propose_category_delete': {
+        const args = read(categoryDeleteArgs);
+        if (!args) return null;
+        return { type: 'deleteCategory', target: args.target, targetSubGroup: args.targetSubGroup };
+      }
+      case 'propose_budget_delete': {
+        const args = read(budgetDeleteArgs);
+        if (!args) return null;
+        return {
+          type: 'deleteBudget',
+          category: args.category,
+          categorySubGroup: args.categorySubGroup,
+        };
       }
       case 'show_attach_guide':
         return { type: 'showAttachGuide' };

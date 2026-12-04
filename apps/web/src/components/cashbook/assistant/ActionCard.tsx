@@ -17,6 +17,8 @@ type ActionCardProps = {
   /** 제목 옆 보조 표시(건수 등) */
   meta?: ReactNode;
   confirmLabel: string;
+  /** 지우기처럼 되돌리기 어려운 동작이면 destructive */
+  confirmVariant?: 'default' | 'destructive';
   onConfirm: () => void;
   onCancel: () => void;
   /** 확인 버튼을 막는다(고른 내역이 0건 등) */
@@ -38,6 +40,7 @@ export function ActionCard({
   doneTitle,
   meta,
   confirmLabel,
+  confirmVariant = 'default',
   onConfirm,
   onCancel,
   confirmDisabled = false,
@@ -107,6 +110,7 @@ export function ActionCard({
           <Button
             type="button"
             size="sm"
+            variant={confirmVariant}
             disabled={isRunning || confirmDisabled}
             onClick={onConfirm}
             data-testid="action-card-confirm"

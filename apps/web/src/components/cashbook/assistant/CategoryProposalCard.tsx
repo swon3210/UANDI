@@ -10,8 +10,8 @@ import { ActionCard } from './ActionCard';
 import type { CategoryFieldChange, ProposalStatus } from './assistant-types';
 
 type CategoryProposalCardProps = {
-  mode: 'add' | 'update';
-  /** 추가할 이름, 또는 수정 대상의 지금 이름 */
+  mode: 'add' | 'update' | 'delete';
+  /** 추가할 이름, 또는 수정·삭제 대상의 지금 이름 */
   name: string;
   icon: string;
   color: string;
@@ -21,6 +21,10 @@ type CategoryProposalCardProps = {
   parentName?: string | null;
   /** 수정일 때 바뀌는 항목 (전 → 후) */
   changes?: CategoryFieldChange[];
+  /** 삭제일 때 함께 지워지는 하위 카테고리 이름 */
+  childNames?: string[];
+  /** 삭제일 때 이 카테고리로 적힌 내역 수(내역은 남는다) */
+  usedCount?: number;
   status: ProposalStatus;
   /** 규칙 위반으로 실패했을 때의 사유 */
   errorCode?: CashbookCategoryErrorCode;
@@ -39,7 +43,10 @@ function Swatch({ color }: { color: string }) {
   );
 }
 
-/** 카테고리 추가·수정 확인 카드. 버튼을 눌러야 실제로 바뀐다. */
+/**
+ * 카테고리 추가·수정·삭제 확인 카드. 버튼을 눌러야 실제로 바뀐다.
+ * 삭제는 카테고리 설정 화면과 같다 — 하위 카테고리는 함께 지워지고, 적힌 내역은 이름 그대로 남는다.
+ */
 export function CategoryProposalCard({
   mode,
   name,
@@ -49,6 +56,8 @@ export function CategoryProposalCard({
   subGroup,
   parentName = null,
   changes = [],
+  childNames = [],
+  usedCount = 0,
   status,
   errorCode,
   onConfirm,
@@ -56,7 +65,12 @@ export function CategoryProposalCard({
 }: CategoryProposalCardProps) {
   const t = useTranslations('cashbook.assistant.category');
   const labels = useCategoryLabels();
-  const isAdd = mode === 'add';
+  const isDelete = mode === 'delete';
+  const copy = {
+    add: { title: t('addTitle'), done: t('addDone'), confirm: t('confirmAdd') },
+    update: { title: t('updateTitle'), done: t('updateDone'), confirm: t('confirmUpdate') },
+    delete: { title: t('deleteTitle'), done: t('deleteDone'), confirm: t('confirmDelete') },
+  }[mode];
 
   const renderValue = (change: CategoryFieldChange, value: string) => {
     if (change.field === 'color') return <Swatch color={value} />;
@@ -68,9 +82,10 @@ export function CategoryProposalCard({
     <ActionCard
       testId="category-proposal-card"
       status={status}
-      title={isAdd ? t('addTitle') : t('updateTitle')}
-      doneTitle={isAdd ? t('addDone') : t('updateDone')}
-      confirmLabel={isAdd ? t('confirmAdd') : t('confirmUpdate')}
+      title={copy.title}
+      doneTitle={copy.done}
+      confirmLabel={copy.confirm}
+      confirmVariant={isDelete ? 'destructive' : 'default'}
       errorMessage={errorCode ? t(`errors.${errorCode}`) : undefined}
       onConfirm={onConfirm}
       onCancel={onCancel}
@@ -84,13 +99,33 @@ export function CategoryProposalCard({
           <CategoryIcon name={icon} size={22} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-foreground">{name}</p>
+          <p
+            className={
+              isDelete && status !== 'dismissed'
+                ? 'truncate text-sm font-semibold text-muted-foreground line-through'
+                : 'truncate text-sm font-semibold text-foreground'
+            }
+          >
+            {name}
+          </p>
           <p className="truncate text-xs text-muted-foreground">
             {labels.group(group)} · {labels.subGroup(subGroup)}
             {parentName && ` · ${t('under', { parent: parentName })}`}
           </p>
         </div>
       </div>
+
+      {isDelete && (childNames.length > 0 || usedCount > 0) && (
+        <ul
+          data-testid="category-delete-notes"
+          className="mt-3 space-y-1 rounded-lg bg-secondary/60 p-2.5 text-xs text-muted-foreground"
+        >
+          {childNames.length > 0 && (
+            <li>{t('deleteChildren', { names: childNames.join(', ') })}</li>
+          )}
+          {usedCount > 0 && <li>{t('deleteUsed', { count: usedCount })}</li>}
+        </ul>
+      )}
 
       {changes.length > 0 && (
         <dl className="mt-3 space-y-1.5 rounded-lg bg-secondary/60 p-2.5">

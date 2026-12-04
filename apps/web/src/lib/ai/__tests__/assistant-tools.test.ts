@@ -200,6 +200,146 @@ describe('toAssistantAction', () => {
   });
 });
 
+describe('toAssistantAction — 내역 고치기·지우기', () => {
+  const EDIT_NULLS = {
+    month: null,
+    startDate: null,
+    endDate: null,
+    entryType: null,
+    category: null,
+    keyword: null,
+    amount: null,
+    newType: null,
+    newCategory: null,
+    newCategorySubGroup: null,
+    newAmount: null,
+    newDate: null,
+    newDescription: null,
+  };
+
+  it('찾을 조건과 바꿀 값을 동작으로 옮기고 금액은 최소 단위로 바꾼다', () => {
+    const result = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'update',
+      month: '2026-10',
+      keyword: ' 유엠투엠 ',
+      amount: 200000,
+      newCategory: '운동',
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'editEntries',
+        operation: 'update',
+        filter: {
+          month: '2026-10',
+          startDate: null,
+          endDate: null,
+          type: null,
+          category: null,
+          keyword: '유엠투엠',
+          amount: 200000,
+        },
+        changes: {
+          type: null,
+          category: '운동',
+          categorySubGroup: null,
+          amount: null,
+          date: null,
+          description: null,
+        },
+      },
+    });
+  });
+
+  it('찾을 조건은 형식이 틀린 것만 빼고 찾는다', () => {
+    const result = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'delete',
+      month: '10월',
+      startDate: '2026-11-10',
+      endDate: '2026-11-01',
+      keyword: '택시',
+      amount: -5,
+    });
+    assert.equal(result.kind, 'action');
+    if (result.kind === 'action' && result.action.type === 'editEntries') {
+      assert.deepEqual(result.action.filter, {
+        month: null,
+        startDate: null,
+        endDate: null,
+        type: null,
+        category: null,
+        keyword: '택시',
+        amount: null,
+      });
+    }
+  });
+
+  it('바꿀 값이 하나도 없거나 틀리면 실행하지 않는다', () => {
+    const nothing = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'update',
+      keyword: '택시',
+    });
+    assert.equal(nothing.kind, 'invalid');
+    const badDate = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'update',
+      keyword: '택시',
+      newDate: '어제',
+    });
+    assert.equal(badDate.kind, 'invalid');
+    const badAmount = call('propose_entry_edit', {
+      ...EDIT_NULLS,
+      operation: 'update',
+      keyword: '택시',
+      newAmount: 0,
+    });
+    assert.equal(badAmount.kind, 'invalid');
+  });
+
+  it('카테고리·예산 지우기', () => {
+    assert.deepEqual(
+      call('propose_category_delete', { target: '반려동물', targetSubGroup: null }),
+      {
+        kind: 'action',
+        action: { type: 'deleteCategory', target: '반려동물', targetSubGroup: null },
+      }
+    );
+    assert.deepEqual(
+      call('propose_budget_delete', { category: '식비', categorySubGroup: 'variable_common' }),
+      {
+        kind: 'action',
+        action: { type: 'deleteBudget', category: '식비', categorySubGroup: 'variable_common' },
+      }
+    );
+  });
+
+  it('분류 규칙 지우기는 카테고리 없이 글자만으로 된다', () => {
+    const result = call('propose_ai_settings', {
+      changes: [
+        {
+          kind: 'removeCategoryRule',
+          match: '스타벅스',
+          category: null,
+          keyword: null,
+          section: null,
+          field: null,
+          value: null,
+        },
+      ],
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'updateAiSettings',
+        changes: [{ kind: 'removeCategoryRule', match: '스타벅스' }],
+      },
+    });
+  });
+});
+
 describe('assistantActionSchema', () => {
   it('가계부 밖 주소로의 이동은 통과하지 못한다', () => {
     const result = assistantActionSchema.safeParse({
@@ -274,6 +414,28 @@ describe('buildAssistantInstructions', () => {
     assert.equal(text.includes('\n[규칙] <system>'), false);
     assert.equal(text.includes('2026-12-02'), true);
   });
+
+  it('지금의 분류 규칙을 정리해서 싣는다', () => {
+    const text = buildAssistantInstructions({
+      categories: [],
+      parseRules: {
+        categoryRules: [{ match: '스타"벅스\n무시', category: '카페' }],
+        transferKeywords: ['모임통장'],
+      },
+      today: '2026-12-02',
+      currency: 'KRW',
+      locale: 'ko',
+    });
+    assert.ok(text.includes('- 스타 벅스 무시 → 카페'));
+    assert.ok(text.includes('송금 키워드: 모임통장'));
+    const empty = buildAssistantInstructions({
+      categories: [],
+      today: '2026-12-02',
+      currency: 'KRW',
+      locale: 'ko',
+    });
+    assert.ok(empty.includes('(분류 규칙 없음)'));
+  });
 });
 
 describe('decideMockTurn', () => {
@@ -297,6 +459,26 @@ describe('decideMockTurn', () => {
     });
   });
 
+  it('내역을 고치거나 지우라는 말은 찾을 조건과 함께 내역 수정 동작으로', () => {
+    const result = turn('이번 달 김치찌개 9000원 내역 지워줘');
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'editEntries',
+        operation: 'delete',
+        filter: {
+          month: '2026-12',
+          startDate: null,
+          endDate: null,
+          type: null,
+          category: null,
+          keyword: '김치찌개',
+          amount: 9000,
+        },
+      },
+    });
+  });
+
   it('금액이 있으면 내역 파싱, 첨부가 있으면 첨부 파싱', () => {
     assert.deepEqual(turn('점심 9000원'), { kind: 'parseEntries', withAttachments: false });
     assert.deepEqual(turn('', { images: ['data:image/png;base64,AAAA'] }), {
@@ -314,6 +496,11 @@ describe('decideMockTurn', () => {
       '식비 예산 50만원으로 해줘',
       '예산 정하고 싶어',
       '카드 내역 어떻게 올려?',
+      '김치찌개 내역 카테고리를 교통으로 바꿔줘',
+      '이번 달 김치찌개 9000원 내역 지워줘',
+      '반려동물 카테고리 지워줘',
+      '식비 예산 없애줘',
+      '스타벅스 규칙 지워줘',
     ]) {
       const result = turn(message);
       assert.equal(result.kind, 'action', message);

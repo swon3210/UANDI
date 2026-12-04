@@ -297,6 +297,62 @@ export function annotateCategorySource<T extends { description: string; category
   });
 }
 
+/** 분류 규칙과 내역 설명을 맞대 보는 키: 공백을 지우고 소문자로 */
+const ruleMatchKey = (text: string) => text.replace(/\s+/g, '').toLowerCase();
+
+/**
+ * 사용자 지정 분류 규칙(`/settings/ai`)을 결과에 **확정** 적용한다(카테고리 우선순위 ①).
+ * 프롬프트에도 규칙을 싣지만 모델이 따르지 않을 수 있어서, 마지막에 코드로 한 번 더 못 박는다.
+ *
+ * - 설명에 규칙의 글자가 들어 있으면(공백·대소문자 무시) 그 규칙의 카테고리로 정한다.
+ *   여러 규칙이 걸리면 글자가 긴(더 구체적인) 규칙을 쓴다.
+ * - 규칙의 카테고리가 목록에 없거나 내역의 수입·지출과 맞지 않으면 건너뛴다
+ *   (지운 카테고리를 가리키는 규칙 등). 목록이 비어 있으면 대조할 기준이 없어 그대로 쓴다.
+ * - 적용한 내역은 확신도를 올리고 `categorySource`를 'hint'로 둔다 — 사용자가 정한 규칙을 따른
+ *   분류라, 다음 힌트를 만들 때 'ai' 내역처럼 빼지 않는다.
+ */
+export function applyCategoryRules<
+  T extends {
+    type: 'income' | 'expense';
+    description: string;
+    category: string;
+    confidence: number;
+    categorySource?: 'ai' | 'hint';
+  },
+>(entries: T[], rules: { match: string; category: string }[], categories: ParseCategory[]): T[] {
+  const usable = rules
+    .map((rule) => ({ key: ruleMatchKey(rule.match), category: rule.category.trim() }))
+    .filter((rule) => rule.key.length > 0 && rule.category.length > 0)
+    .sort((a, b) => b.key.length - a.key.length);
+  if (usable.length === 0) return entries;
+
+  /** 규칙의 카테고리를 이 내역에 쓸 이름으로 바꾼다. 쓸 수 없으면 null */
+  const resolve = (category: string, type: 'income' | 'expense'): string | null => {
+    if (categories.length === 0) return category;
+    const key = normalizeCategoryName(category);
+    const matches = categories.filter((c) => normalizeCategoryName(c.name) === key);
+    const fit = matches.find((c) => !c.group || c.group === type);
+    return fit?.name ?? null;
+  };
+
+  return entries.map((entry) => {
+    const description = ruleMatchKey(entry.description);
+    if (!description) return entry;
+    for (const rule of usable) {
+      if (!description.includes(rule.key)) continue;
+      const category = resolve(rule.category, entry.type);
+      if (category === null) continue;
+      return {
+        ...entry,
+        category,
+        confidence: Math.max(entry.confidence, 0.9),
+        categorySource: 'hint',
+      };
+    }
+    return entry;
+  });
+}
+
 // ── 새 카테고리 제안 (allowNewCategories, 지난 내역 가져오기 전용) ──
 // 카테고리 아이콘 키 목록. apps/web/src/constants/category-icons.tsx 의 CATEGORY_ICON_MAP 키와 동일하게 유지한다.
 export const CATEGORY_ICON_KEYS = [

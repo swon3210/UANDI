@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import {
@@ -9,7 +9,10 @@ import {
   initDefaultCategories,
   type CategoryUpdate,
 } from '@/services/cashbook-categories';
+import { AI_PREFERENCES_QUERY_KEY } from '@/hooks/useAiPreferences';
+import { followCategoryRename } from '@/services/ai-preferences';
 import type { CashbookCategory, CategoryGroup } from '@/types';
+import { categoryRenameToFollow } from '@/utils/ai-preferences-rename';
 
 export const CASHBOOK_CATEGORIES_QUERY_KEY = 'cashbookCategories';
 const QUERY_KEY = CASHBOOK_CATEGORIES_QUERY_KEY;
@@ -45,11 +48,34 @@ export function useUpdateCategory(coupleId: string | null) {
   const t = useTranslations('cashbook.toasts');
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ categoryId, data }: { categoryId: string; data: CategoryUpdate }) =>
-      updateCategory(coupleId!, categoryId, data),
+    mutationFn: async ({ categoryId, data }: { categoryId: string; data: CategoryUpdate }) => {
+      const before =
+        qc.getQueryData<CashbookCategory[]>([QUERY_KEY, coupleId]) ??
+        (await getCategories(coupleId!));
+      await updateCategory(coupleId!, categoryId, data);
+      const rename = categoryRenameToFollow(before, categoryId, data.name);
+      if (rename) await followRenameInAiPreferences(qc, coupleId, rename);
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
     onError: () => toast.error(t('categoryUpdateFailed')),
   });
+}
+
+/**
+ * 이름을 바꾼 카테고리를 가리키던 AI 설정(분류 규칙 등)도 새 이름으로 바꾼다.
+ * 카테고리 수정은 이미 끝났으므로 여기서 실패해도 수정 자체를 실패로 돌리지 않는다.
+ */
+export async function followRenameInAiPreferences(
+  qc: QueryClient,
+  coupleId: string | null,
+  rename: { from: string; to: string }
+): Promise<void> {
+  try {
+    const saved = await followCategoryRename(rename.from, rename.to);
+    if (saved) qc.setQueryData([AI_PREFERENCES_QUERY_KEY, coupleId], saved);
+  } catch (error) {
+    console.error('[categories] following rename in AI settings failed:', error);
+  }
 }
 
 export function useDeleteCategory(coupleId: string | null) {

@@ -19,6 +19,7 @@ import {
   resolveToday,
   validateEntryCategories,
   annotateCategorySource,
+  applyCategoryRules,
   categoryHintsSchema,
   describeRequestIssues,
   MAX_CATEGORY_HINTS,
@@ -485,5 +486,69 @@ describe('annotateCategorySource', () => {
       'ai'
     );
     assert.equal(annotateCategorySource([parsed('택시', '교통')], [])[0].categorySource, 'ai');
+  });
+});
+
+describe('applyCategoryRules', () => {
+  const entry = (
+    description: string,
+    category = '기타',
+    type: 'income' | 'expense' = 'expense'
+  ) => ({
+    type,
+    description,
+    category,
+    confidence: 0.6,
+    categorySource: 'ai' as const,
+  });
+  const categories = [
+    { name: '카페', group: 'expense' as const },
+    { name: '식비', group: 'expense' as const },
+    { name: '용돈', group: 'income' as const },
+  ];
+
+  it('설명에 규칙의 글자가 있으면 공백·대소문자를 무시하고 그 카테고리로 정한다', () => {
+    const [result] = applyCategoryRules(
+      [entry('STAR BUCKS 강남점')],
+      [{ match: 'starbucks', category: '카페' }],
+      categories
+    );
+    assert.equal(result.category, '카페');
+    assert.equal(result.categorySource, 'hint');
+    assert.ok(result.confidence >= 0.9);
+  });
+
+  it('여러 규칙이 걸리면 글자가 긴 규칙을 쓴다', () => {
+    const [result] = applyCategoryRules(
+      [entry('스타벅스 커피빈')],
+      [
+        { match: '스타', category: '식비' },
+        { match: '스타벅스', category: '카페' },
+      ],
+      categories
+    );
+    assert.equal(result.category, '카페');
+  });
+
+  it('목록에 없거나 수입·지출이 맞지 않는 카테고리를 가리키는 규칙은 건너뛴다', () => {
+    const [missing, mismatch] = applyCategoryRules(
+      [entry('쿠팡'), entry('아빠')],
+      [
+        { match: '쿠팡', category: '지운카테고리' },
+        { match: '아빠', category: '용돈' },
+      ],
+      categories
+    );
+    assert.equal(missing.category, '기타');
+    assert.equal(missing.categorySource, 'ai');
+    assert.equal(mismatch.category, '기타');
+  });
+
+  it('걸리는 규칙이 없으면 그대로 둔다', () => {
+    const input = [entry('편의점')];
+    assert.deepEqual(
+      applyCategoryRules(input, [{ match: '스타벅스', category: '카페' }], categories),
+      input
+    );
   });
 });

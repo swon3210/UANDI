@@ -933,6 +933,31 @@
       },
       "cardPaymentNotice": "카드대금 출금 {count}건은 빼 뒀어요. 카드로 쓴 내역과 겹칠 수 있어요. 카드 내역을 따로 적지 않는다면 스위치를 켜 주세요."
     },
+    "entryEdit": {
+      "updateTitle": "내역을 고칠까요?",
+      "deleteTitle": "내역을 지울까요?",
+      "updateDone": "{count}건 고쳤어요",
+      "deleteDone": "{count}건 지웠어요",
+      "confirmUpdate": "{count}건 고치기",
+      "confirmDelete": "{count}건 지우기",
+      "selected": "{selected}/{total}건",
+      "range": "{start} ~ {end}에서 찾았어요",
+      "more": "{total}건 중 최근 {shown}건만 보여요. 기간이나 금액을 더 알려 주면 좁혀서 찾을게요.",
+      "changeTo": "이렇게 바꿔요",
+      "fields": {
+        "type": "구분",
+        "amount": "금액",
+        "category": "카테고리",
+        "description": "내용",
+        "date": "날짜"
+      },
+      "types": {
+        "income": "수입",
+        "expense": "지출"
+      },
+      "toggle": "{category} {amount} 고르기",
+      "noMemo": "메모 없음"
+    },
     "navigation": {
       "eyebrow": "페이지 이동",
       "go": "보러 가기",
@@ -985,7 +1010,12 @@
         "PARENT_IS_CHILD": "하위 카테고리 아래에는 만들 수 없어요",
         "PARENT_GROUP_MISMATCH": "상위 카테고리와 구분이 달라요",
         "CATEGORY_NOT_FOUND": "카테고리를 찾지 못했어요. 이미 지워졌을 수 있어요"
-      }
+      },
+      "deleteTitle": "카테고리를 지울까요?",
+      "deleteDone": "카테고리를 지웠어요",
+      "confirmDelete": "지우기",
+      "deleteChildren": "하위 카테고리 {names}도 함께 지워져요",
+      "deleteUsed": "이 카테고리로 적힌 내역 {count}건은 그대로 남고, 카테고리 이름도 바뀌지 않아요"
     },
     "aiSettings": {
       "title": "AI 설정을 바꿀까요?",
@@ -1026,7 +1056,11 @@
       "previous": "지금은 한 달 {amount}",
       "noPrevious": "아직 정한 예산이 없어요",
       "progress": "{total}개 중 {done}개 정했어요",
-      "year": "{year}년"
+      "year": "{year}년",
+      "deleteTitle": "{category} 예산을 없앨까요?",
+      "deleteDone": "{category} 예산을 없앴어요",
+      "confirmDelete": "없애기",
+      "afterDelete": "예산 없음"
     },
     "notice": {
       "rateLimited": {
@@ -1059,7 +1093,14 @@
       "budgetAllDone": "지출 예산을 모두 정했어요!",
       "budgetNoCategories": "예산을 정할 지출 카테고리가 아직 없어요. 카테고리를 먼저 만들어 주세요.",
       "attachGuide": "세 가지 방법으로 넘겨줄 수 있어요.",
-      "attachGuideAbove": "올리는 방법은 바로 위에 적어 뒀어요. 파일을 올리거나 쓴 돈을 말해 주세요."
+      "attachGuideAbove": "올리는 방법은 바로 위에 적어 뒀어요. 파일을 올리거나 쓴 돈을 말해 주세요.",
+      "entryEditFound": "{count}건을 찾았어요. 고칠 내역을 확인해 주세요.",
+      "entryDeleteFound": "{count}건을 찾았어요. 지울 내역을 확인해 주세요.",
+      "entryEditNoMatch": "말한 조건에 맞는 내역을 찾지 못했어요. 날짜나 금액을 다시 알려 주세요.",
+      "categoryDelete": "이 카테고리를 지울까요?",
+      "budgetDelete": "이 예산을 없앨까요?",
+      "budgetNone": "‘{category}’에는 정한 예산이 없어요.",
+      "rulesFull": "분류 규칙은 {max}개까지 둘 수 있어요. 안 쓰는 규칙을 먼저 지워 주세요."
     }
   }
 }

@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import {
+  getAiCategoryRules,
+  seedAiCategoryRules,
   seedDefaultCategories,
   seedCashbookEntry,
   seedCashbookCategory,
@@ -73,6 +75,23 @@ test.describe('카테고리 설정', () => {
 
       await expect(categoriesPage.categoryItem('성과급')).toBeVisible();
       await expect(categoriesPage.categoryItem('상여')).not.toBeVisible();
+    });
+
+    test('카테고리 이름을 바꾸면 그 이름을 가리키던 AI 분류 규칙도 따라 바뀐다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedAiCategoryRules(coupleId, [{ match: '보너스', category: '상여' }]);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.editCategory('상여', '성과급');
+      await expect(categoriesPage.categoryItem('성과급')).toBeVisible();
+
+      await expect
+        .poll(async () => getAiCategoryRules(coupleId))
+        .toEqual([{ match: '보너스', category: '성과급' }]);
     });
   });
 
