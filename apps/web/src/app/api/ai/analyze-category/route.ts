@@ -10,7 +10,7 @@ import { formatMoney, formatMoneyCompact } from '@uandi/cashbook-core';
 import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
 import { getRequestLocale, responseLanguageRule } from '@/lib/ai/request-locale';
 
-const ANALYZE_MODEL = 'gpt-5.6-luna';
+const ANALYZE_MODEL = 'gpt-6-luna';
 const MAX_ENTRIES = 100;
 const MAX_CATEGORIES = 30;
 const MAX_HISTORY = 12;

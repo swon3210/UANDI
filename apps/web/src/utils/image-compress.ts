@@ -16,6 +16,7 @@ const PARSE_MIN_SHORT_SIDE = 1080;
 /**
  * 긴 변 절대 상한(px). OpenAI 이미지 입력 문서의 detail: 'original' 한도(gpt-5.4·5.5 기준 최대 변 6000px,
  * 32px 패치 10,000개)에 맞춘 보수적인 값이다. 넘기면 모델 쪽에서 다시 줄어들 수 있다.
+ * 지금 쓰는 gpt-6-luna도 이 크기 안이면 문제없다고 보고 그대로 둔다.
  * 짧은 변 1080 × 긴 변 6000은 패치 예산 안에 들어간다.
  */
 const PARSE_HARD_MAX_LONG_SIDE = 6000;

@@ -15,7 +15,7 @@ import { getOpenAIClient } from '@/lib/ai/openai';
 import { verifyAuth } from '@/lib/ai/verify-auth';
 import { checkAndIncrementUsage } from '@/lib/ai/rate-limit';
 
-const FOREX_MODEL = 'gpt-5.6-luna';
+const FOREX_MODEL = 'gpt-6-luna';
 
 // Structured Outputs(strict) 출력 스키마
 const outlookSchema = z.object({
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
       model: FOREX_MODEL,
       store: false,
       max_output_tokens: 2000,
-      // gpt-5.6 계열은 'minimal' 미지원 → 'none'
+      // 'minimal'은 지원하지 않는다 → 'none'
       reasoning: { effort: 'none' },
       text: { format: zodTextFormat(outlookSchema, 'forex_outlook') },
       instructions: `당신은 외환 시장 분석 어시스턴트입니다.

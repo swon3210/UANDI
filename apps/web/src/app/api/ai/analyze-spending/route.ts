@@ -9,7 +9,7 @@ import { formatMoney } from '@uandi/cashbook-core';
 import { getCoupleCurrencyAdmin } from '@/lib/ai/couple-currency';
 import { getRequestLocale, responseLanguageRule } from '@/lib/ai/request-locale';
 
-const ANALYZE_MODEL = 'gpt-5.6-luna';
+const ANALYZE_MODEL = 'gpt-6-luna';
 
 const entrySchema = z.object({
   type: z.enum(['income', 'expense']),

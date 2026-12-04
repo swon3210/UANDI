@@ -2,11 +2,11 @@ import { DEFAULT_CURRENCY, toMinorUnits, type CurrencyCode } from '@uandi/cashbo
 import dayjs from 'dayjs';
 import { z } from 'zod';
 
-// OCR·자연어 파싱 모델. 거래 내역 스크린샷의 행 누락을 줄이기 위해 GPT-5 계열 사용.
-// gpt-5.6-luna는 vision 입력을 지원하는 추론 모델이라 max_tokens 대신
-// max_completion_tokens / reasoning_effort 를 사용한다.
-// (reasoning_effort는 'none'|'low'|'medium'|'high'|'xhigh'만 지원 — 'minimal' 불가)
-export const PARSE_MODEL = 'gpt-5.6-luna';
+// OCR·자연어 파싱과 말랑이 대화(요청 검사 포함) 모델.
+// gpt-6-luna는 이미지 입력을 지원하는 추론 모델이라 max_tokens 대신
+// max_output_tokens / reasoning.effort 를 사용한다.
+// (reasoning.effort는 'none'|'low'|'medium'|'high'|'xhigh'|'max'만 지원 — 'minimal' 불가, 기본값 medium)
+export const PARSE_MODEL = 'gpt-6-luna';
 
 // 한 요청에서 추출 가능한 최대 entry 수.
 // 거래 내역 목록 스크린샷은 한 화면에 수십 건이 들어갈 수 있어 넉넉히 잡는다.
