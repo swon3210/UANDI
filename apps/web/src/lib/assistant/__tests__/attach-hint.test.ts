@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { AssistantMessage, SavedEntry } from '@/components/cashbook/assistant/assistant-types';
-import { shouldHintAttach } from '../attach-hint';
+import { isAttachGuideJustShown, shouldHintAttach } from '../attach-hint';
 
 const entry = (id: string): SavedEntry => ({
   id,
@@ -68,5 +68,34 @@ describe('shouldHintAttach', () => {
       cards: [{ kind: 'entryProposal', id: 'c1', entries: [], fileKind: null, status: 'pending' }],
     };
     assert.equal(shouldHintAttach([user('u1'), proposal, user('u2')], 2), false);
+  });
+});
+
+describe('isAttachGuideJustShown', () => {
+  const guide = (id: string): AssistantMessage => ({
+    id,
+    role: 'assistant',
+    text: '세 가지 방법으로 넘겨줄 수 있어요.',
+    state: 'done',
+    mood: 'ok',
+    tone: 'default',
+    cards: [],
+    hint: 'attachGuide',
+  });
+
+  it('바로 앞의 답이 올리는 방법 안내면 참', () => {
+    assert.equal(isAttachGuideJustShown([user('u1'), guide('a1')]), true);
+  });
+
+  it('그 뒤에 다른 답이 끼어 있으면 거짓', () => {
+    assert.equal(
+      isAttachGuideJustShown([user('u1'), guide('a1'), user('u2'), saved('a2', 1)]),
+      false
+    );
+  });
+
+  it('안내를 본 적이 없거나 대화가 비어 있으면 거짓', () => {
+    assert.equal(isAttachGuideJustShown([]), false);
+    assert.equal(isAttachGuideJustShown([user('u1'), saved('a1', 1)]), false);
   });
 });

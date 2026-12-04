@@ -45,9 +45,6 @@ export const WithAttachments: Story = {
 /** 첨부를 압축·렌더링하는 중 */
 export const ProcessingFiles: Story = { args: { processingFiles: true } };
 
-/** 말랑이가 답하는 중 — 글은 쓸 수 있지만 보낼 수 없다 */
-export const Responding: Story = { args: { value: '다음 질문', responding: true } };
-
 export const MultilineText: Story = {
   args: {
     value:

@@ -16,6 +16,7 @@ import type {
   ChatAttachment,
   EntryProposalCardData,
   ProposalStatus,
+  ReadingProgress,
   SavedEntriesCardData,
 } from '@/components/cashbook/assistant/assistant-types';
 import { COLOR_PRESETS } from '@/constants/default-categories';
@@ -26,8 +27,9 @@ import { CASHBOOK_CATEGORIES_QUERY_KEY } from '@/hooks/useCashbookCategories';
 import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
 import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
 import { trackEvent } from '@/lib/analytics';
-import { shouldHintAttach } from '@/lib/assistant/attach-hint';
-import { toAssistantHistory } from '@/lib/assistant/history';
+import { isAttachGuideJustShown, shouldHintAttach } from '@/lib/assistant/attach-hint';
+import { messagesBeforeTurn, toAssistantHistory } from '@/lib/assistant/history';
+import { guessPendingCard } from '@/lib/assistant/pending-card';
 import {
   applyAiSettingChanges,
   budgetProgress,
@@ -39,11 +41,8 @@ import {
   planCategoryUpdate,
   toAssistantCategories,
 } from '@/lib/assistant/plan';
-import {
-  assistantActionSchema,
-  type AssistantAction,
-  type AssistantHistoryItem,
-} from '@/lib/assistant/protocol';
+import { assistantActionSchema, type AssistantAction } from '@/lib/assistant/protocol';
+import { enqueueTurn } from '@/lib/assistant/turn-queue';
 import { CASHBOOK_ROUTES, hrefForDestination } from '@/lib/cashbook-routes';
 import { AI_RATE_LIMITED } from '@/services/ai';
 import { fetchAiPreferences, saveAiPreferences } from '@/services/ai-preferences';
@@ -75,13 +74,29 @@ import { isSelectedByDefault } from '@/utils/cashbook-duplicate';
 /** 직접 쓴 내역이라도 이보다 확신이 낮으면 바로 저장하지 않고 확인 카드로 보여 준다 */
 const REVIEW_CONFIDENCE = 0.7;
 
-/** 한 턴의 요청에서 다시 보낼 때 필요한 부분 */
+/**
+ * 한 턴의 요청에서 다시 보낼 때 필요한 부분.
+ * 지난 대화는 여기 담지 않고 턴의 차례가 왔을 때 만든다(`messagesBeforeTurn`).
+ */
 type TurnRequest = {
   message: string;
-  history: AssistantHistoryItem[];
   images?: string[];
   pdfs?: { name: string; pages: string[] }[];
 };
+
+const pdfPageCountOf = (request: TurnRequest) =>
+  (request.pdfs ?? []).reduce((sum, pdf) => sum + pdf.pages.length, 0);
+
+/** 읽을 첨부 수: 사진 수 + PDF 쪽수 */
+const attachmentCountOf = (request: TurnRequest) =>
+  (request.images?.length ?? 0) + pdfPageCountOf(request);
+
+/** 첨부를 읽는 턴이면 처음 보여 줄 진행 상황(아직 0장). 첨부가 없으면 undefined */
+function initialProgress(request: TurnRequest): ReadingProgress | undefined {
+  const total = attachmentCountOf(request);
+  if (total === 0) return undefined;
+  return { done: 0, total, unit: pdfPageCountOf(request) > 0 ? 'page' : 'photo' };
+}
 
 /**
  * 실패한 턴의 요청(다시 시도용). 첨부 원본이 들어 있어 대화 상태에는 넣지 않고,
@@ -129,6 +144,7 @@ type ReplyPatch = Partial<Omit<AssistantReplyMessage, 'id' | 'role'>>;
  * 서버에는 모델 호출만 맡기고, 모델이 고른 동작은 여기서 검증해 기존 서비스로 실행한다.
  * - 직접 쓴 내역은 바로 저장하고, 그 밖의 쓰기는 확인 카드의 버튼(`handleCardAction`)으로만 실행한다.
  * - 상태는 Jotai 스토어에 직접 쓴다. 답을 기다리는 중에 다른 페이지로 가도 끝까지 반영된다.
+ * - 답을 기다리는 중에도 다음 말을 보낼 수 있다. 턴은 보낸 순서대로 하나씩 처리한다(`enqueueTurn`).
  */
 export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: string | null }) {
   const t = useTranslations('cashbook.assistant.replies');
@@ -140,7 +156,6 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   const resolveCategoryHints = useResolveCategoryHints(coupleId);
 
   const messages = selectMessages(state, uid);
-  const responding = messages.some((m) => m.role === 'assistant' && m.state !== 'done');
 
   // ── 상태 쓰기 ──
 
@@ -153,7 +168,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   };
 
   const finishReply = (replyId: string, patch: ReplyPatch) =>
-    patchReply(replyId, { ...patch, state: 'done' });
+    patchReply(replyId, { ...patch, state: 'done', progress: undefined, pending: undefined });
 
   const failReply = (replyId: string, notice: 'rateLimited' | 'failed' = 'failed') =>
     finishReply(replyId, { text: '', mood: 'sorry', cards: [], notice });
@@ -470,9 +485,20 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         return replyWithBudget(replyId, action);
       case 'nextBudget':
         return replyWithNextBudget(replyId, action);
-      case 'showAttachGuide':
-        finishReply(replyId, attachGuideReply());
+      case 'showAttachGuide': {
+        // 바로 위에 같은 안내가 있으면 또 붙이지 않고 위를 가리킨다
+        const before = messagesBeforeTurn(
+          selectMessages(store.get(assistantStateAtom), uid),
+          replyId
+        );
+        finishReply(
+          replyId,
+          isAttachGuideJustShown(before)
+            ? { text: t('attachGuideAbove'), mood: 'ok' }
+            : attachGuideReply()
+        );
         return;
+      }
     }
   };
 
@@ -492,6 +518,10 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       await streamAssistantTurn(
         {
           ...request,
+          // 차례가 온 지금의 대화로 만든다 — 앞서 보낸 말의 결과가 들어 있다
+          history: toAssistantHistory(
+            messagesBeforeTurn(selectMessages(store.get(assistantStateAtom), uid), replyId)
+          ),
           categories: toAssistantCategories(categories),
           categoryHints,
           // 기기 로컬 날짜. 서버(UTC)의 오늘은 한국 시간 0~9시에 하루 늦다
@@ -501,6 +531,26 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           if (event.type === 'text') {
             text += event.delta;
             patchReply(replyId, { text, state: 'streaming', mood: 'ok' });
+          } else if (event.type === 'progress') {
+            // 몇 장을 보냈는지는 브라우저가 안다. 서버가 알려 주는 것은 읽은 장수뿐이다
+            if (uid) {
+              write((prev) =>
+                updateReply(prev, uid, replyId, (reply) =>
+                  reply.progress && reply.state === 'thinking'
+                    ? {
+                        ...reply,
+                        progress: {
+                          ...reply.progress,
+                          done: Math.max(
+                            reply.progress.done,
+                            Math.min(event.done, reply.progress.total)
+                          ),
+                        },
+                      }
+                    : reply
+                )
+              );
+            }
           } else if (event.type === 'action') {
             action = { raw: event.action };
           } else if (event.type === 'refusal') {
@@ -549,7 +599,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     failReply(replyId);
   };
 
-  /** 메시지를 보낸다. 말랑이가 답하는 중이면 보내지 않는다. */
+  /**
+   * 메시지를 보낸다. 말랑이가 답하는 중이어도 바로 대화에 올리고, 앞의 답이 끝나면 차례로 처리한다.
+   */
   const send = async (text: string, attachments?: OutgoingAttachments) => {
     if (!uid || !coupleId) return;
     const message = text.trim();
@@ -557,15 +609,12 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       !!attachments && (attachments.images.length > 0 || attachments.pdfs.length > 0);
     if (!message && !hasFiles) return;
 
-    const current = selectMessages(store.get(assistantStateAtom), uid);
-    if (current.some((m) => m.role === 'assistant' && m.state !== 'done')) return;
-
     const replyId = newAssistantId('reply');
     const request: TurnRequest = {
       message,
-      history: toAssistantHistory(current),
       ...(hasFiles ? { images: attachments.images, pdfs: attachments.pdfs } : {}),
     };
+    const current = selectMessages(store.get(assistantStateAtom), uid);
     write((prev) =>
       appendMessages(prev, uid, [
         {
@@ -582,10 +631,17 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           mood: 'thinking',
           tone: 'default',
           cards: [],
+          progress: initialProgress(request),
+          // 답이 오기 전에 카드 자리를 먼저 잡아 둔다(글만 보고 짐작한 것)
+          pending: guessPendingCard({
+            message,
+            attachmentCount: attachmentCountOf(request),
+            previous: current[current.length - 1],
+          }),
         },
       ])
     );
-    await runTurn(replyId, request);
+    await enqueueTurn(uid, () => runTurn(replyId, request));
   };
 
   /**
@@ -594,7 +650,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
    * `question`은 대화에 남길 사용자 말이다.
    */
   const showAttachGuide = (question: string) => {
-    if (!uid || responding) return;
+    if (!uid) return;
     write((prev) =>
       appendMessages(prev, uid, [
         { id: newAssistantId('user'), role: 'user', text: question, attachments: [] },
@@ -613,15 +669,22 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   /** 실패한 답을 같은 요청으로 다시 받는다. */
   const retry = async (replyId: string) => {
     const request = failedRequests.get(replyId);
-    if (!uid || !coupleId || !request || responding) return;
+    if (!uid || !coupleId || !request) return;
+    // 다시 받는 중인 답을 또 누르지 않게 요청을 꺼내 둔다(실패하면 runTurn이 다시 기억한다)
+    failedRequests.delete(replyId);
     patchReply(replyId, {
       text: '',
       state: 'thinking',
       mood: 'thinking',
       cards: [],
       notice: undefined,
+      progress: initialProgress(request),
+      pending: guessPendingCard({
+        message: request.message,
+        attachmentCount: attachmentCountOf(request),
+      }),
     });
-    await runTurn(replyId, request);
+    await enqueueTurn(uid, () => runTurn(replyId, request));
   };
 
   // ── 카드 버튼 ──
@@ -889,7 +952,6 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
 
   return {
     messages,
-    responding,
     send,
     retry,
     showAttachGuide,

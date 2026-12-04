@@ -1,6 +1,7 @@
 import type {
   AssistantCard,
   AssistantMessage,
+  AssistantReplyMessage,
 } from '@/components/cashbook/assistant/assistant-types';
 import { ASSISTANT_HISTORY_MAX, type AssistantHistoryItem } from './protocol';
 
@@ -37,6 +38,32 @@ function describeCard(card: AssistantCard): string {
 }
 
 /**
+ * 답 아래에 앱이 붙여 보여 준 안내. 말풍선의 글("세 가지 방법으로 넘겨줄 수 있어요.")만 보면 모델은
+ * 방법을 아직 설명하지 않은 줄 알고, 다음 말이 무엇이든 안내를 한 번 더 띄운다. 이미 보여 줬다고 적어 준다.
+ */
+const HINT_NOTE: Record<NonNullable<AssistantReplyMessage['hint']>, string> = {
+  attachGuide:
+    '[앱이 내역 올리는 방법(화면 캡처·내역서 PDF·결제 문자)을 화면에 이미 보여 줌 — 사용자가 다시 묻지 않으면 또 보여 주지 않는다]',
+  attachStatement: '[앱이 카드·계좌 내역을 파일로 올릴 수 있다고 한 번 알려 줌]',
+};
+
+/**
+ * 답(`replyId`)이 받은 사용자 말보다 앞선 대화.
+ *
+ * 턴은 차례가 왔을 때 지난 대화를 만든다. 답을 기다리지 않고 이어서 보낸 말이라도, 자기 차례에는
+ * 앞 턴의 결과가 이미 대화에 들어 있다. 그 뒤에 보낸 말은 아직 일어나지 않은 일이라 넣지 않는다.
+ */
+export function messagesBeforeTurn(
+  messages: AssistantMessage[],
+  replyId: string
+): AssistantMessage[] {
+  const index = messages.findIndex((m) => m.id === replyId);
+  if (index < 0) return messages;
+  const hasOwnQuestion = index > 0 && messages[index - 1].role === 'user';
+  return messages.slice(0, hasOwnQuestion ? index - 1 : index);
+}
+
+/**
  * 지난 대화를 모델에 보낼 형태로 줄인다. 말랑이의 답에는 카드 요약을 덧붙여
  * "아니 60만원으로" 같은 이어지는 말이 무엇을 가리키는지 알 수 있게 한다.
  */
@@ -45,7 +72,7 @@ export function toAssistantHistory(messages: AssistantMessage[]): AssistantHisto
     .filter((m) => m.role === 'user' || m.state === 'done')
     .map((m): AssistantHistoryItem => {
       if (m.role === 'user') return { role: 'user', text: m.text };
-      const notes = m.cards.map(describeCard);
+      const notes = [...m.cards.map(describeCard), ...(m.hint ? [HINT_NOTE[m.hint]] : [])];
       return { role: 'assistant', text: [m.text, ...notes].filter(Boolean).join('\n') };
     })
     .filter((item) => item.text.trim().length > 0)

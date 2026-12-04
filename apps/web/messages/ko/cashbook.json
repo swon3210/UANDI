@@ -60,7 +60,8 @@
     "emptyDescription": "가계부를 시작해보세요",
     "add": "추가하기",
     "cashflowLink": "예상금액 조회하기",
-    "filterResult": "필터 결과 {count}건"
+    "filterResult": "필터 결과 {count}건",
+    "quickAdd": "내역 추가"
   },
   "filterBar": {
     "year": "{year}년",
@@ -228,7 +229,8 @@
     "title": "빠른 추가",
     "hint": "자연어로 입력하거나 영수증 사진·이용내역서 PDF를 첨부하면 AI가 내역을 정리해드려요.",
     "openApp": "앱에서 내역 보기",
-    "signInFirst": "로그인 후 이용할 수 있어요"
+    "signInFirst": "로그인 후 이용할 수 있어요",
+    "manualEntry": "금액·카테고리 직접 입력"
   },
   "toasts": {
     "viewHistory": "내역 보기",
@@ -883,14 +885,17 @@
     },
     "message": {
       "thinking": "말랑이가 생각하고 있어요",
-      "pdfPages": "{count}쪽"
+      "pdfPages": "{count}쪽",
+      "readingPhotos": "{total, plural, =1 {사진을 읽고 있어요} other {사진 #장을 읽고 있어요}}",
+      "readPhotos": "사진 {total}장 중 {done}장을 읽었어요",
+      "readingPages": "{total, plural, =1 {파일을 읽고 있어요} other {#쪽을 읽고 있어요}}",
+      "readPages": "{total}쪽 중 {done}쪽을 읽었어요"
     },
     "composer": {
       "inputLabel": "말랑이에게 보낼 메시지",
       "placeholder": "예: 점심 김밥 5천원",
       "send": "보내기",
       "attach": "사진·PDF 첨부",
-      "responding": "말랑이가 답하고 있어요",
       "attachReassure": "보내면 읽은 내역을 먼저 보여 드려요. 이미 적은 내역은 빼 둘게요."
     },
     "card": {
@@ -899,6 +904,10 @@
       "running": "처리하고 있어요",
       "dismissed": "취소했어요",
       "failed": "처리하지 못했어요. 잠시 후 다시 시도해 주세요"
+    },
+    "pending": {
+      "writing": "적는 중이에요",
+      "reading": "내역을 읽는 중이에요"
     },
     "saved": {
       "title": "{count}건 적어 뒀어요",
@@ -1049,7 +1058,8 @@
       "budgetNext": "정했어요. 다음은 ‘{category}’ 예산이에요. 한 달에 얼마로 할까요?",
       "budgetAllDone": "지출 예산을 모두 정했어요!",
       "budgetNoCategories": "예산을 정할 지출 카테고리가 아직 없어요. 카테고리를 먼저 만들어 주세요.",
-      "attachGuide": "세 가지 방법으로 넘겨줄 수 있어요."
+      "attachGuide": "세 가지 방법으로 넘겨줄 수 있어요.",
+      "attachGuideAbove": "올리는 방법은 바로 위에 적어 뒀어요. 파일을 올리거나 쓴 돈을 말해 주세요."
     }
   }
 }

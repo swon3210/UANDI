@@ -183,6 +183,23 @@ export type AssistantUserMessage = {
   attachments: ChatAttachment[];
 };
 
+/**
+ * 첨부를 읽는 진행 상황. 전체 `total`장(쪽) 중 `done`장을 읽었다.
+ * PDF가 섞여 있으면 쪽(`page`)으로, 사진뿐이면 장(`photo`)으로 센다.
+ */
+export type ReadingProgress = {
+  done: number;
+  total: number;
+  unit: 'photo' | 'page';
+};
+
+/**
+ * 답이 오기 전에 먼저 띄워 두는 카드(보낸 즉시 자리 잡기). 글만 보고 짐작한 것이라 실제 답과 다를 수 있다.
+ * - writing: 글로 적은 내역을 적는 중 — `rows`줄을 뼈대로 그린다
+ * - reading: 첨부를 읽는 중 — 진행 상황(`progress`)을 함께 보여 준다
+ */
+export type PendingCard = { kind: 'writing'; rows: number } | { kind: 'reading' };
+
 export type AssistantReplyMessage = {
   id: string;
   role: 'assistant';
@@ -196,6 +213,10 @@ export type AssistantReplyMessage = {
   notice?: AssistantNoticeVariant;
   /** 이 답 아래에 붙이는 안내 */
   hint?: AssistantHint;
+  /** 첨부를 읽는 턴에서, 답을 기다리는 동안 보여 줄 진행 상황 */
+  progress?: ReadingProgress;
+  /** 답을 기다리는 동안 먼저 띄워 두는 카드 */
+  pending?: PendingCard;
 };
 
 export type AssistantMessage = AssistantUserMessage | AssistantReplyMessage;

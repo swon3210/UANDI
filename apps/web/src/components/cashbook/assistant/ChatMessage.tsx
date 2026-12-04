@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { FileText, ImageIcon } from 'lucide-react';
 import { cn } from '@uandi/ui';
 import { MallangAvatar } from './MallangAvatar';
-import type { ChatAttachment, MallangMood } from './assistant-types';
+import type { ChatAttachment, MallangMood, ReadingProgress } from './assistant-types';
 
 type UserProps = {
   role: 'user';
@@ -22,6 +22,8 @@ type AssistantProps = {
   state?: 'thinking' | 'streaming' | 'done';
   /** refusal: 처리하지 않은 요청 */
   tone?: 'default' | 'refusal';
+  /** 첨부를 읽는 중이면 점 세 개 옆에 몇 장을 읽었는지 적는다(thinking일 때만) */
+  progress?: ReadingProgress;
   /** 말풍선 아래에 붙는 카드·안내 */
   children?: ReactNode;
 };
@@ -73,8 +75,19 @@ export function ChatMessage(props: ChatMessageProps) {
     );
   }
 
-  const { text, mood = 'ok', state = 'done', tone = 'default', children } = props;
+  const { text, mood = 'ok', state = 'done', tone = 'default', progress, children } = props;
   const isThinking = state === 'thinking';
+  const progressText =
+    isThinking && progress && progress.total > 0
+      ? progress.done > 0 && progress.total > 1
+        ? t(progress.unit === 'page' ? 'readPages' : 'readPhotos', {
+            done: Math.min(progress.done, progress.total),
+            total: progress.total,
+          })
+        : t(progress.unit === 'page' ? 'readingPages' : 'readingPhotos', {
+            total: progress.total,
+          })
+      : null;
 
   return (
     <div
@@ -89,17 +102,29 @@ export function ChatMessage(props: ChatMessageProps) {
         {isThinking ? (
           <div
             role="status"
-            aria-label={t('thinking')}
-            className="inline-flex items-center gap-1 rounded-2xl rounded-tl-md bg-secondary px-3.5 py-3.5"
+            aria-label={progressText ?? t('thinking')}
+            className={cn(
+              'inline-flex items-center rounded-2xl rounded-tl-md bg-secondary px-3.5',
+              progressText ? 'gap-2.5 py-2.5' : 'py-3.5'
+            )}
           >
-            {[0, 1, 2].map((dot) => (
+            <span className="inline-flex items-center gap-1" aria-hidden>
+              {[0, 1, 2].map((dot) => (
+                <span
+                  key={dot}
+                  className="size-1.5 animate-bounce rounded-full bg-muted-foreground/70"
+                  style={{ animationDelay: `${dot * 150}ms` }}
+                />
+              ))}
+            </span>
+            {progressText && (
               <span
-                key={dot}
-                aria-hidden
-                className="size-1.5 animate-bounce rounded-full bg-muted-foreground/70"
-                style={{ animationDelay: `${dot * 150}ms` }}
-              />
-            ))}
+                data-testid="chat-reading-progress"
+                className="text-sm leading-relaxed text-secondary-foreground"
+              >
+                {progressText}
+              </span>
+            )}
           </div>
         ) : (
           text && (

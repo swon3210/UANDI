@@ -49,6 +49,46 @@ export const AssistantThinking: Story = {
   args: { role: 'assistant', text: '', state: 'thinking' },
 };
 
+/** 사진을 막 보냈다 — 아직 한 장도 읽지 못했다 */
+export const ReadingPhotosStarted: Story = {
+  args: {
+    role: 'assistant',
+    text: '',
+    state: 'thinking',
+    progress: { done: 0, total: 4, unit: 'photo' },
+  },
+};
+
+/** 사진 네 장 중 두 장을 읽었다 */
+export const ReadingPhotosHalfway: Story = {
+  args: {
+    role: 'assistant',
+    text: '',
+    state: 'thinking',
+    progress: { done: 2, total: 4, unit: 'photo' },
+  },
+};
+
+/** 사진 한 장 — 장수를 세지 않는다 */
+export const ReadingSinglePhoto: Story = {
+  args: {
+    role: 'assistant',
+    text: '',
+    state: 'thinking',
+    progress: { done: 0, total: 1, unit: 'photo' },
+  },
+};
+
+/** PDF가 섞여 있으면 쪽으로 센다 */
+export const ReadingPdfPages: Story = {
+  args: {
+    role: 'assistant',
+    text: '',
+    state: 'thinking',
+    progress: { done: 5, total: 12, unit: 'page' },
+  },
+};
+
 /** 글자가 흘러나오는 중 */
 export const AssistantStreaming: Story = {
   args: {

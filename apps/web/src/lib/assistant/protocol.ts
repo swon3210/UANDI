@@ -217,6 +217,8 @@ export type AssistantStreamEvent =
   | { type: 'text'; delta: string }
   /** 모델이 고른 동작. 브라우저가 `assistantActionSchema`로 검증한다 */
   | { type: 'action'; action: unknown }
+  /** 첨부를 읽는 중: 전체 `total`장(쪽) 중 `done`장을 마쳤다. 결과(`action`)보다 먼저 온다 */
+  | { type: 'progress'; done: number; total: number }
   /** 요청 검사에 걸려 처리하지 않았다 */
   | { type: 'refusal' }
   /** 처리 중 오류 */

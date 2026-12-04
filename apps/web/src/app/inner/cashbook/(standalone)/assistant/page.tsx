@@ -92,7 +92,7 @@ export default function CashbookAssistantPage() {
   const openManualEntry = () => openEntryForm({ onSubmit: (data) => addEntry.mutate(data) });
 
   const handleSubmit = () => {
-    if (assistant.responding || files.isProcessing) return;
+    if (files.isProcessing) return;
     const message = text.trim();
     if (!message && files.attachments.length === 0) return;
     if (message.length > ASSISTANT_MESSAGE_MAX) {
@@ -178,14 +178,13 @@ export default function CashbookAssistantPage() {
             onSelectSuggestion={handleSuggestion}
             onManualEntry={openManualEntry}
             onRetry={(messageId) => void assistant.retry(messageId)}
-            responding={assistant.responding}
             attachLimits={ATTACH_LIMITS}
           />
         </div>
       </main>
 
       <div className="border-t border-border bg-background">
-        <div className="mx-auto w-full max-w-md px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="mx-auto w-full max-w-md px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-2">
           <ChatComposer
             ref={composerRef}
             value={text}
@@ -199,7 +198,6 @@ export default function CashbookAssistantPage() {
             onAttachFiles={(selected) => void files.addFiles(selected)}
             onRemoveAttachment={files.remove}
             processingFiles={files.isProcessing}
-            responding={assistant.responding}
             attachDisabled={files.isFull}
             maxLength={ASSISTANT_MESSAGE_MAX}
           />

@@ -33,8 +33,6 @@ type ChatComposerProps = {
   onRemoveAttachment: (id: string) => void;
   /** 첨부를 처리하는 중(압축·PDF 렌더링) */
   processingFiles?: boolean;
-  /** 말랑이가 답하는 중 — 전송을 막는다 */
-  responding?: boolean;
   /** 첨부 상한에 닿았는지 */
   attachDisabled?: boolean;
   maxLength?: number;
@@ -44,6 +42,9 @@ type ChatComposerProps = {
 /**
  * 대화 입력창. 텍스트 + 첨부(사진·PDF) + 전송.
  * Enter로 보내고 Shift+Enter로 줄을 바꾼다.
+ *
+ * 말랑이가 답하는 중에도 보낼 수 있다(차례로 처리하는 것은 `useAssistant`의 일).
+ * 전송 버튼을 눌러도 입력창의 포커스를 유지해, 이어서 적을 때 키보드가 내려가지 않게 한다.
  */
 export function ChatComposer({
   value,
@@ -53,7 +54,6 @@ export function ChatComposer({
   onAttachFiles,
   onRemoveAttachment,
   processingFiles = false,
-  responding = false,
   attachDisabled = false,
   maxLength,
   ref,
@@ -69,7 +69,7 @@ export function ChatComposer({
   }));
 
   const hasInput = value.trim().length > 0 || attachments.length > 0;
-  const canSubmit = hasInput && !responding && !processingFiles;
+  const canSubmit = hasInput && !processingFiles;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -130,7 +130,7 @@ export function ChatComposer({
           size="icon"
           aria-label={t('attach')}
           className="size-9 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-          disabled={responding || processingFiles || attachDisabled}
+          disabled={processingFiles || attachDisabled}
           onClick={() => fileInputRef.current?.click()}
           data-testid="assistant-attach"
         >
@@ -151,13 +151,18 @@ export function ChatComposer({
         <Button
           type="button"
           size="icon"
-          aria-label={responding ? t('responding') : t('send')}
+          aria-label={t('send')}
           className="size-9 shrink-0 rounded-full"
           disabled={!canSubmit}
-          onClick={onSubmit}
+          // 누르는 순간 포커스가 버튼으로 옮겨 가면 모바일 키보드가 내려간다
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            onSubmit();
+            textareaRef.current?.focus();
+          }}
           data-testid="assistant-send"
         >
-          {responding ? <Loader2 className="animate-spin" /> : <ArrowUp />}
+          <ArrowUp />
         </Button>
       </div>
     </div>

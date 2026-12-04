@@ -60,7 +60,8 @@
     "emptyDescription": "Start your budget",
     "add": "Add",
     "cashflowLink": "See expected balance",
-    "filterResult": "{count} matching entries"
+    "filterResult": "{count} matching entries",
+    "quickAdd": "Add entry"
   },
   "filterBar": {
     "year": "{year}",
@@ -228,7 +229,8 @@
     "title": "Quick Add",
     "hint": "Type naturally or attach a receipt photo or statement PDF and the AI will organize the entries.",
     "openApp": "View entries in the app",
-    "signInFirst": "Sign in to use this"
+    "signInFirst": "Sign in to use this",
+    "manualEntry": "Enter amount and category"
   },
   "toasts": {
     "viewHistory": "View entries",
@@ -883,14 +885,17 @@
     },
     "message": {
       "thinking": "Mallang is thinking",
-      "pdfPages": "{count, plural, one {# page} other {# pages}}"
+      "pdfPages": "{count, plural, one {# page} other {# pages}}",
+      "readingPhotos": "Reading {total, plural, one {# photo} other {# photos}}",
+      "readPhotos": "Read {done} of {total} photos",
+      "readingPages": "Reading {total, plural, one {# page} other {# pages}}",
+      "readPages": "Read {done} of {total} pages"
     },
     "composer": {
       "inputLabel": "Message to Mallang",
       "placeholder": "e.g. Lunch 5,000",
       "send": "Send",
       "attach": "Attach a photo or PDF",
-      "responding": "Mallang is replying",
       "attachReassure": "I'll show you what I read before saving, and leave out entries you've already logged."
     },
     "card": {
@@ -899,6 +904,10 @@
       "running": "Working on it",
       "dismissed": "Canceled",
       "failed": "Couldn't do that. Please try again in a moment"
+    },
+    "pending": {
+      "writing": "Writing it down",
+      "reading": "Reading your entries"
     },
     "saved": {
       "title": "{count, plural, one {# entry saved} other {# entries saved}}",
@@ -1049,7 +1058,8 @@
       "budgetNext": "Done. Next is the “{category}” budget. How much per month?",
       "budgetAllDone": "All your spending budgets are set!",
       "budgetNoCategories": "There are no spending categories to budget yet. Create one first.",
-      "attachGuide": "There are three ways to send it over."
+      "attachGuide": "There are three ways to send it over.",
+      "attachGuideAbove": "The steps are right above. Send a file or tell me what you spent."
     }
   }
 }
