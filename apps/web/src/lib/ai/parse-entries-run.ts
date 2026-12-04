@@ -5,6 +5,7 @@ import { parseEntriesWithModel } from './parse-entries-llm';
 import { getAiPreferences } from './preferences-store';
 import { getCoupleCurrencyAdmin } from './couple-currency';
 import { buildParseRulesSection } from './preferences';
+import { reportSettled, type ParseProgressListener } from './parse-progress';
 import {
   imageDataUrlRegex,
   MAX_PARSE_TEXT_LENGTH,
@@ -110,7 +111,11 @@ const logFailure = (error: unknown) => console.error('[parse-entries] AI 호출 
  */
 export async function runParseEntries(
   context: ParseEntriesContext,
-  input: ParseEntriesInput
+  input: ParseEntriesInput,
+  options: {
+    /** 첨부를 한 장(쪽) 읽을 때마다 불린다. 첨부가 없으면 불리지 않는다 */
+    onProgress?: ParseProgressListener;
+  } = {}
 ): Promise<ParseEntriesOutput> {
   const { text, categories, images, pdfs, imageKind, categoryHints, allowNewCategories } = input;
   const today = resolveToday(input.today);
@@ -155,6 +160,10 @@ export async function runParseEntries(
       allowNewCategories,
       today
     );
+    // 목은 한 번에 다 읽는다. 진행 이벤트의 모양만 실제와 같게 맞춘다
+    const mockTotal =
+      (images?.length ?? 0) + (pdfs ?? []).reduce((sum, pdf) => sum + pdf.pages.length, 0);
+    for (let done = 1; done <= mockTotal; done += 1) options.onProgress?.(done, mockTotal);
     return finalize({
       entries: keepCardPaymentForAccountOnly(mock.entries, imageKind ?? mock.sourceKind),
       imageKindMismatch: mock.imageKindMismatch,
@@ -196,17 +205,20 @@ export async function runParseEntries(
   // (buildAttachmentUserText). 첨부가 없으면 텍스트 단독 호출.
   const attachments = [...(images ?? []), ...pdfPageImages];
   const jobs = hasImages
-    ? attachments.map((imageUrl, index) =>
-        parseEntriesWithModel({
-          client,
-          systemPrompt,
-          imageUrl,
-          text: buildAttachmentUserText(userText, index),
-          tag: 'parse-entries',
-          currency,
-          today,
-          sourceIndex: index,
-        })
+    ? reportSettled(
+        attachments.map((imageUrl, index) =>
+          parseEntriesWithModel({
+            client,
+            systemPrompt,
+            imageUrl,
+            text: buildAttachmentUserText(userText, index),
+            tag: 'parse-entries',
+            currency,
+            today,
+            sourceIndex: index,
+          })
+        ),
+        options.onProgress
       )
     : [
         parseEntriesWithModel({

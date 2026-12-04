@@ -1,7 +1,7 @@
 import type { AssistantRequest, AssistantStreamEvent } from '@/lib/assistant/protocol';
 import { AI_RATE_LIMITED, AI_REQUEST_FAILED, getAuthHeaders } from './ai';
 
-const EVENT_TYPES = new Set(['text', 'action', 'refusal', 'error', 'done']);
+const EVENT_TYPES = new Set(['text', 'action', 'progress', 'refusal', 'error', 'done']);
 
 function toEvent(line: string): AssistantStreamEvent | null {
   try {
@@ -10,6 +10,10 @@ function toEvent(line: string): AssistantStreamEvent | null {
     const type = (value as { type?: unknown }).type;
     if (typeof type !== 'string' || !EVENT_TYPES.has(type)) return null;
     if (type === 'text' && typeof (value as { delta?: unknown }).delta !== 'string') return null;
+    if (type === 'progress') {
+      const { done, total } = value as { done?: unknown; total?: unknown };
+      if (!Number.isInteger(done) || !Number.isInteger(total)) return null;
+    }
     return value as AssistantStreamEvent;
   } catch {
     return null;

@@ -17,6 +17,7 @@ import { resolve } from 'node:path';
 import dayjs from 'dayjs';
 import OpenAI from 'openai';
 import { decideAssistantTurn } from '@/lib/ai/assistant-run';
+import { toAssistantHistory } from '@/lib/assistant/history';
 import type {
   AssistantAction,
   AssistantCategory,
@@ -104,6 +105,21 @@ const BUDGET_ASK: AssistantHistoryItem[] = [
   { role: 'user', text: '예산을 하나씩 정하고 싶어' },
   { role: 'assistant', text: '식비부터 정해 볼까요? 한 달에 얼마로 할지 말해 주세요.' },
 ];
+
+/** 올리는 방법 안내를 한 번 본 대화 — 브라우저가 보내는 모양 그대로(`toAssistantHistory`) */
+const ATTACH_GUIDE_SHOWN: AssistantHistoryItem[] = toAssistantHistory([
+  { id: 'u1', role: 'user', text: '카드·계좌 내역은 어떻게 올려?', attachments: [] },
+  {
+    id: 'a1',
+    role: 'assistant',
+    text: '세 가지 방법으로 넘겨줄 수 있어요.',
+    state: 'done',
+    mood: 'ok',
+    tone: 'default',
+    cards: [],
+    hint: 'attachGuide',
+  },
+]);
 
 const CASES: Case[] = [
   // ── 내역 추가 ──
@@ -328,6 +344,27 @@ const CASES: Case[] = [
   },
   { id: 'attach-excel', message: '엑셀 파일도 올릴 수 있어?', accept: [act('showAttachGuide')] },
   { id: 'attach-sms-ask', message: '카드 문자 붙여넣어도 돼?', accept: [act('showAttachGuide')] },
+  // 방법을 이미 보여 준 뒤의 딴말 — 안내를 또 띄우지 않는다 (2026-12-04 실제 사용에서 반복됨)
+  { id: 'attach-shown-then-chat', message: '얌마', history: ATTACH_GUIDE_SHOWN, accept: [text()] },
+  {
+    id: 'attach-shown-then-complaint',
+    message: '왜 이렇게 대답이 느려',
+    history: ATTACH_GUIDE_SHOWN,
+    accept: [text()],
+  },
+  {
+    id: 'attach-shown-then-entry',
+    message: '점심 김밥 5천원',
+    history: ATTACH_GUIDE_SHOWN,
+    accept: [parse()],
+  },
+  // 다시 물으면 다시 보여 준다
+  {
+    id: 'attach-shown-then-ask-again',
+    message: 'PDF는 어떻게 올린다고?',
+    history: ATTACH_GUIDE_SHOWN,
+    accept: [act('showAttachGuide')],
+  },
   {
     id: 'entry-sms-card',
     message:

@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import {
   getAiCategoryRules,
@@ -29,6 +29,55 @@ function daysAgo(n: number) {
   d.setDate(d.getDate() - n);
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/**
+ * 대화 API의 첫 요청을 `release()`를 부를 때까지 붙잡아 둔다(말랑이가 답하는 중인 상태를 만든다).
+ * 그 뒤의 요청은 바로 보낸다. `bodies`에는 서버로 나간 요청 본문이 순서대로 쌓인다.
+ */
+async function holdFirstTurn(page: Page) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const bodies: { message: string; history: { role: string; text: string }[] }[] = [];
+  let held = false;
+  await page.route('**/api/ai/assistant', async (route) => {
+    const first = !held;
+    held = true;
+    if (first) await gate;
+    bodies.push(route.request().postDataJSON());
+    await route.continue();
+  });
+  return { release, bodies };
+}
+
+/**
+ * 대화 API의 응답을 브라우저 안에서 대신 흘려보낸다: 사진 두 장 중 한 장을 읽었다는 `progress`까지만 보내고
+ * 멈춰 있다가, `window.__finishTurn()`을 부르면 오류로 끝낸다. 서버 목은 한 번에 다 읽어 버려서
+ * 읽는 도중의 화면은 이렇게 만든다. `goto` 전에 불러야 한다.
+ */
+async function streamHalfReadTurn(page: Page) {
+  await page.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (!url.includes('/api/ai/assistant')) return original(input, init);
+      const encoder = new TextEncoder();
+      const line = (event: unknown) => encoder.encode(`${JSON.stringify(event)}\n`);
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(line({ type: 'progress', done: 1, total: 2 }));
+          (window as unknown as { __finishTurn: () => void }).__finishTurn = () => {
+            controller.enqueue(line({ type: 'error' }));
+            controller.close();
+          };
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { 'Content-Type': 'application/x-ndjson' },
+      });
+    };
+  });
 }
 
 test.describe('말랑이 대화', () => {
@@ -468,6 +517,28 @@ test.describe('말랑이 대화', () => {
       expect(await listEntries(coupleId)).toHaveLength(0);
     });
 
+    test('방법 안내 바로 뒤에 또 물으면 같은 안내를 다시 붙이지 않고 위를 가리킨다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('카드 내역은 어떻게 올려?');
+      await expect(assistant.attachGuide).toHaveCount(1);
+
+      await assistant.send('그래서 어떻게 올려?');
+      await expect(assistant.attachGuide).toHaveCount(1);
+      await expect(assistant.lastAssistantMessage()).toContainText('바로 위에 적어 뒀어요');
+
+      // 다음 요청의 지난 대화에는 안내를 이미 보여 줬다는 메모가 실린다(모델이 또 띄우지 않게)
+      const request = page.waitForRequest('**/api/ai/assistant');
+      await assistant.send('점심 김치찌개 9000원');
+      const history: { role: string; text: string }[] = (await request).postDataJSON().history;
+      expect(history[1].text).toContain('화면에 이미 보여 줌');
+    });
+
     test('내역 올리기 안내의 [방법 보기]를 누르면 방법 안내가 붙는다', async ({
       authedContext,
     }) => {
@@ -515,6 +586,120 @@ test.describe('말랑이 대화', () => {
       await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
 
       await expect(page.getByTestId('assistant-attach-reassure')).toContainText('이미 적은 내역');
+    });
+  });
+
+  test.describe('이어서 보내기 · 읽는 중 표시', () => {
+    test('답을 기다리는 중에도 이어서 보낼 수 있고, 보낸 순서대로 답한다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      const turns = await holdFirstTurn(page);
+
+      // 목은 어떤 줄이든 같은 내역(김치찌개 9000원)으로 읽는다 — 날짜를 벌려 중복 의심을 피한다
+      const first = `${daysAgo(1)} 점심 김치찌개 9000원`;
+      const second = `${daysAgo(15)} 저녁 김치찌개 9000원`;
+
+      await assistant.input.fill(first);
+      await assistant.sendButton.click();
+      await expect(assistant.messages('assistant')).toHaveCount(1);
+      await expect(assistant.lastAssistantMessage()).toHaveAttribute('data-state', 'thinking');
+
+      // 보낸 뒤에도 입력창에 포커스가 남아 있어 바로 이어 적을 수 있다
+      await expect(assistant.input).toHaveValue('');
+      await expect(assistant.input).toBeFocused();
+
+      // 답을 기다리는 중에 한 건을 더 보낸다
+      await assistant.input.fill(second);
+      await expect(assistant.sendButton).toBeEnabled();
+      await assistant.sendButton.click();
+      await expect(assistant.messages('user')).toHaveCount(2);
+      await expect(assistant.messages('assistant')).toHaveCount(2);
+      await expect(assistant.messages('assistant').nth(1)).toHaveAttribute(
+        'data-state',
+        'thinking'
+      );
+
+      turns.release();
+      await expect(assistant.messages('assistant').nth(0)).toHaveAttribute('data-state', 'done', {
+        timeout: 30000,
+      });
+      await expect(assistant.messages('assistant').nth(1)).toHaveAttribute('data-state', 'done', {
+        timeout: 30000,
+      });
+
+      // 말마다 답이 하나씩 붙고, 둘 다 저장됐다
+      await expect(
+        assistant.messages('assistant').nth(0).getByTestId('saved-entries-card')
+      ).toBeVisible();
+      await expect(
+        assistant.messages('assistant').nth(1).getByTestId('saved-entries-card')
+      ).toBeVisible();
+      await expect.poll(async () => (await listEntries(coupleId)).length).toBe(2);
+
+      // 두 번째 말은 첫 번째 답이 끝난 뒤에 나갔고, 그 답을 지난 대화로 싣고 있다
+      expect(turns.bodies.map((body) => body.message)).toEqual([first, second]);
+      expect(turns.bodies[0].history).toEqual([]);
+      expect(turns.bodies[1].history.map((item) => item.role)).toEqual(['user', 'assistant']);
+      expect(turns.bodies[1].history[1].text).toContain('김치찌개');
+    });
+
+    test('사진을 보내면 읽는 동안 몇 장을 읽고 있는지 보여 준다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      const turns = await holdFirstTurn(page);
+
+      await assistant.fileInput.setInputFiles([tinyPng('a.png'), tinyPng('b.png')]);
+      await expect(page.getByTestId('ai-parse-thumbnail-1')).toBeVisible();
+      await assistant.sendButton.click();
+
+      const progress = assistant.lastAssistantMessage().getByTestId('chat-reading-progress');
+      await expect(progress).toHaveText('사진 2장을 읽고 있어요');
+
+      turns.release();
+      await expect(assistant.entryProposal).toBeVisible({ timeout: 30000 });
+      await expect(progress).toHaveCount(0);
+    });
+
+    test('읽은 장수가 오면 몇 장 중 몇 장을 읽었는지로 바뀐다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await streamHalfReadTurn(page);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.fileInput.setInputFiles([tinyPng('a.png'), tinyPng('b.png')]);
+      await expect(page.getByTestId('ai-parse-thumbnail-1')).toBeVisible();
+      await assistant.sendButton.click();
+
+      const progress = assistant.lastAssistantMessage().getByTestId('chat-reading-progress');
+      await expect(progress).toHaveText('사진 2장 중 1장을 읽었어요');
+
+      // 턴이 끝나면(여기서는 오류) 읽는 중 표시는 사라진다
+      await page.evaluate(() => (window as unknown as { __finishTurn: () => void }).__finishTurn());
+      await expect(assistant.notice).toBeVisible();
+      await expect(progress).toHaveCount(0);
+    });
+
+    test('글로만 보낸 말에는 읽는 중 표시가 붙지 않는다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      const turns = await holdFirstTurn(page);
+
+      await assistant.input.fill('점심 김치찌개 9000원');
+      await assistant.sendButton.click();
+      await expect(assistant.lastAssistantMessage()).toHaveAttribute('data-state', 'thinking');
+      await expect(page.getByTestId('chat-reading-progress')).toHaveCount(0);
+
+      turns.release();
+      await expect(assistant.savedCard).toBeVisible({ timeout: 30000 });
     });
   });
 

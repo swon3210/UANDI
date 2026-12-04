@@ -183,6 +183,16 @@ export type AssistantUserMessage = {
   attachments: ChatAttachment[];
 };
 
+/**
+ * 첨부를 읽는 진행 상황. 전체 `total`장(쪽) 중 `done`장을 읽었다.
+ * PDF가 섞여 있으면 쪽(`page`)으로, 사진뿐이면 장(`photo`)으로 센다.
+ */
+export type ReadingProgress = {
+  done: number;
+  total: number;
+  unit: 'photo' | 'page';
+};
+
 export type AssistantReplyMessage = {
   id: string;
   role: 'assistant';
@@ -196,6 +206,8 @@ export type AssistantReplyMessage = {
   notice?: AssistantNoticeVariant;
   /** 이 답 아래에 붙이는 안내 */
   hint?: AssistantHint;
+  /** 첨부를 읽는 턴에서, 답을 기다리는 동안 보여 줄 진행 상황 */
+  progress?: ReadingProgress;
 };
 
 export type AssistantMessage = AssistantUserMessage | AssistantReplyMessage;

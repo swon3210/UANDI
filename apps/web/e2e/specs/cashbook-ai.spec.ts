@@ -346,6 +346,57 @@ test.describe('자연어 가계부 다건 입력', () => {
 
 // 지출 패턴 AI 분석은 월 결산 페이지로 이전됨 → cashbook-settlement.spec.ts 참고
 
+// 내역 페이지에는 대화 이전의 추가 버튼을 그대로 둔다(말랑이 대화와 나란히 쓰며 비교한다).
+test.describe('내역 페이지의 내역 추가 버튼', () => {
+  test('내역 추가 버튼으로 빠른 추가 시트를 열어 입력 → 미리보기 → 저장한다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await page.goto('/inner/cashbook/history');
+
+    await page.getByTestId('history-add-entry-button').click();
+    const sheet = page.getByTestId('quick-add-sheet');
+    await expect(sheet).toBeVisible();
+
+    await sheet.getByTestId('ai-parse-input').fill('점심 김치찌개 9000원');
+    await sheet.getByTestId('ai-parse-submit').click();
+
+    // 파싱이 끝나면 입력 시트가 닫히고 미리보기 시트가 열린다
+    await expect(page.getByTestId('ai-bulk-preview-sheet')).toBeVisible({ timeout: 20000 });
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByTestId('parsed-entry-card')).toHaveCount(1);
+    await page.getByTestId('ai-bulk-confirm').click();
+
+    // 대화로 넘어가지 않고 내역 페이지에 남아, 저장한 내역이 목록에 보인다
+    await expect(page).toHaveURL(/\/inner\/cashbook\/history/);
+    await expect.poll(async () => (await listEntries(coupleId)).length).toBe(1);
+    await expect(page.getByText('김치찌개').first()).toBeVisible();
+  });
+
+  test('빠른 추가 시트의 직접 입력 버튼으로 수동 입력 폼을 열어 저장한다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await page.goto('/inner/cashbook/history');
+
+    await page.getByTestId('history-add-entry-button').click();
+    await page.getByTestId('quick-add-manual').click();
+
+    const form = page.getByTestId('entry-form-sheet');
+    await expect(form).toBeVisible();
+    await form.getByLabel('금액').fill('12000');
+    await form.getByTestId('category-chip-식비').click();
+    await form.getByRole('button', { name: '저장' }).click();
+
+    // 저장하면 폼과 빠른 추가 시트가 함께 닫힌다
+    await expect(form).toHaveCount(0);
+    await expect(page.getByTestId('quick-add-sheet')).toHaveCount(0);
+    await expect.poll(async () => (await listEntries(coupleId)).length).toBe(1);
+  });
+});
+
 test.describe('과거 내역 기반 카테고리 힌트', () => {
   test('마지막 내역 날짜 기준 3개월 안의 "설명 → 카테고리"만 힌트로 전송된다', async ({
     authedContext,

@@ -31,8 +31,6 @@ type AssistantThreadProps = {
   onManualEntry: () => void;
   /** 실패한 답을 다시 요청한다 */
   onRetry?: (messageId: string) => void;
-  /** 말랑이가 답하는 중 — 제안 칩을 막는다 */
-  responding?: boolean;
   /** 한 번에 받는 첨부의 상한 — 올리는 방법 안내에 적는다 */
   attachLimits?: AttachLimits;
 };
@@ -50,7 +48,6 @@ export function AssistantThread({
   onSelectSuggestion,
   onManualEntry,
   onRetry,
-  responding = false,
   attachLimits = DEFAULT_ATTACH_LIMITS,
 }: AssistantThreadProps) {
   const describeDestination = useDescribeDestination();
@@ -156,9 +153,7 @@ export function AssistantThread({
 
   return (
     <div data-testid="assistant-thread" className="flex flex-col gap-4">
-      {messages.length === 0 && (
-        <AssistantWelcome onSelectSuggestion={onSelectSuggestion} disabled={responding} />
-      )}
+      {messages.length === 0 && <AssistantWelcome onSelectSuggestion={onSelectSuggestion} />}
       {messages.map((message) =>
         message.role === 'user' ? (
           <ChatMessage
@@ -175,6 +170,7 @@ export function AssistantThread({
             mood={message.mood}
             state={message.state}
             tone={message.tone}
+            progress={message.progress}
           >
             {message.cards.map((card) => (
               <div key={card.id}>{renderCard(message.id, card)}</div>
@@ -183,14 +179,12 @@ export function AssistantThread({
               <AttachHint
                 onAttach={() => onSelectSuggestion('attachFile')}
                 onShowGuide={() => onSelectSuggestion('howToAttach')}
-                disabled={responding}
               />
             )}
             {message.hint === 'attachGuide' && (
               <AttachGuide
                 limits={attachLimits}
                 onAttach={() => onSelectSuggestion('attachFile')}
-                disabled={responding}
               />
             )}
             {message.notice && (

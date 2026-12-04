@@ -273,7 +273,6 @@ export const Refusal: Story = { args: { messages: REFUSAL } };
 /** 답을 기다리는 중 */
 export const Thinking: Story = {
   args: {
-    responding: true,
     messages: [
       user('u1', '어제 택시 15000원, 오늘 점심 9000원'),
       reply('a1', '', [], { state: 'thinking', mood: 'thinking' }),
@@ -281,9 +280,39 @@ export const Thinking: Story = {
   },
 };
 
+/** 사진을 읽는 중 — 몇 장을 읽었는지 보여 준다 */
+export const ReadingPhotos: Story = {
+  args: {
+    messages: [
+      user('u1', '', [
+        { id: 'f1', kind: 'image', name: 'Screenshot_1.png' },
+        { id: 'f2', kind: 'image', name: 'Screenshot_2.png' },
+        { id: 'f3', kind: 'image', name: 'Screenshot_3.png' },
+        { id: 'f4', kind: 'image', name: 'Screenshot_4.png' },
+      ]),
+      reply('a1', '', [], {
+        state: 'thinking',
+        mood: 'thinking',
+        progress: { done: 2, total: 4, unit: 'photo' },
+      }),
+    ],
+  },
+};
+
+/** 답을 기다리지 않고 이어서 보낸 말 — 앞의 답이 끝나면 차례로 답한다 */
+export const QueuedMessages: Story = {
+  args: {
+    messages: [
+      user('u1', '어제 택시 15000원'),
+      reply('a1', '', [], { state: 'thinking', mood: 'thinking' }),
+      user('u2', '오늘 점심 9000원'),
+      reply('a2', '', [], { state: 'thinking', mood: 'thinking' }),
+    ],
+  },
+};
+
 export const Streaming: Story = {
   args: {
-    responding: true,
     messages: [
       user('u1', '이거 넣어줘', [
         { id: 'f1', kind: 'pdf', name: '12월 이용내역서.pdf', pageCount: 3 },

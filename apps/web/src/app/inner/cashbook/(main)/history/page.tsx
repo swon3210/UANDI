@@ -8,7 +8,7 @@ import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
-import { BookOpen, CalendarRange } from 'lucide-react';
+import { BookOpen, CalendarRange, Plus } from 'lucide-react';
 import { Button, Sheet, EmptyState, Skeleton } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import {
@@ -49,6 +49,7 @@ import { MonthlySummary } from '@/components/cashbook/MonthlySummary';
 import { EntryList } from '@/components/cashbook/EntryList';
 import { EntryCard } from '@/components/cashbook/EntryCard';
 import { EntryForm } from '@/components/cashbook/EntryForm';
+import { openQuickAddSheet } from '@/components/cashbook/QuickAddSheet';
 import { PredictionPromptList } from '@/components/cashbook/PredictionPromptList';
 import type { PredictionPromptView } from '@/components/cashbook/PredictionPromptBox';
 import { formatAmount } from '@/utils/currency';
@@ -446,8 +447,18 @@ export default function CashbookPage() {
 
   return (
     <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4 pb-20">
-      {/* 현금흐름(앞으로의 잔액 예측) 진입점 — 상단 탭 대신 내역 안에서 들어간다 */}
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        {/* 빠른 추가 시트(입력 → 미리보기 → 저장). 말랑이 대화와 나란히 두고 쓴다 */}
+        <Button
+          size="sm"
+          className="gap-1.5"
+          onClick={openQuickAddSheet}
+          data-testid="history-add-entry-button"
+        >
+          <Plus size={15} aria-hidden />
+          {t('history.quickAdd')}
+        </Button>
+        {/* 현금흐름(앞으로의 잔액 예측) 진입점 — 상단 탭 대신 내역 안에서 들어간다 */}
         <Button asChild variant="outline" size="sm" className="gap-1.5">
           <Link href={CASHBOOK_ROUTES.cashflow} data-testid="history-cashflow-link">
             <CalendarRange size={15} aria-hidden />

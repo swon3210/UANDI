@@ -28,3 +28,14 @@ export function shouldHintAttach(messages: AssistantMessage[], newlySaved: numbe
   }
   return savedBefore + newlySaved >= ATTACH_HINT_AFTER_ENTRIES;
 }
+
+/**
+ * 바로 앞의 답이 이미 올리는 방법 안내인지. `messages`는 이번 턴보다 앞선 대화다(`messagesBeforeTurn`).
+ *
+ * 모델이 안내를 또 고르더라도 같은 카드를 연달아 붙이지 않기 위한 마지막 안전망이다 — 긴 카드가 두 번
+ * 쌓이면 대화가 통째로 밀려난다. 그 사이에 다른 답이 끼어 있으면 화면에서 멀어졌으니 다시 보여 준다.
+ */
+export function isAttachGuideJustShown(messages: AssistantMessage[]): boolean {
+  const last = messages[messages.length - 1];
+  return last?.role === 'assistant' && last.hint === 'attachGuide';
+}

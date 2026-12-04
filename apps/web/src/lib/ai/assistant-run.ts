@@ -29,12 +29,16 @@ type Push = (event: AssistantStreamEvent) => void;
 /**
  * 내역 파싱을 돌려 `entries` 동작으로 만든다. 화면의 빠른 추가와 같은 `runParseEntries`를 쓴다.
  * 아무것도 읽지 못하면(모든 호출 실패) 던진다.
+ *
+ * 첨부를 읽는 동안에는 한 장(쪽)을 마칠 때마다 `progress`를 내보낸다 — 여러 장이면 결과가 나올 때까지
+ * 오래 걸려, 얼마나 읽었는지 보여 주지 않으면 멈춘 것처럼 보인다.
  */
 async function buildEntriesAction(
   context: AssistantTurnContext,
   input: AssistantRequestData,
   text: string,
-  withAttachments: boolean
+  withAttachments: boolean,
+  push: Push
 ): Promise<AssistantAction> {
   const parseInput = parseEntriesInputSchema.safeParse({
     text,
@@ -50,7 +54,9 @@ async function buildEntriesAction(
   });
   if (!parseInput.success) throw new Error('[assistant] 내역 파싱 입력이 올바르지 않습니다');
 
-  const output = await runParseEntries(context, parseInput.data);
+  const output = await runParseEntries(context, parseInput.data, {
+    onProgress: (done, total) => push({ type: 'progress', done, total }),
+  });
   return {
     type: 'entries',
     // 저장 스키마(메모 200자, 양의 정수 금액, 빈 카테고리 불가)에 맞지 않는 건은 여기서 뺀다
@@ -85,7 +91,7 @@ async function runMockTurn(
     case 'parseEntries':
       push({
         type: 'action',
-        action: await buildEntriesAction(context, input, input.message, turn.withAttachments),
+        action: await buildEntriesAction(context, input, input.message, turn.withAttachments, push),
       });
       return { refused: false, readFiles: turn.withAttachments };
     case 'text':
@@ -235,7 +241,7 @@ export async function runAssistantTurn(
         return { refused: true, readFiles: false };
       }
     }
-    push({ type: 'action', action: await buildEntriesAction(context, input, message, true) });
+    push({ type: 'action', action: await buildEntriesAction(context, input, message, true, push) });
     return { refused: false, readFiles: true };
   }
 
@@ -258,7 +264,13 @@ export async function runAssistantTurn(
     case 'parseEntries':
       push({
         type: 'action',
-        action: await buildEntriesAction(context, input, decision.text.trim() || message, false),
+        action: await buildEntriesAction(
+          context,
+          input,
+          decision.text.trim() || message,
+          false,
+          push
+        ),
       });
       return { refused: false, readFiles: false };
     case 'action':
