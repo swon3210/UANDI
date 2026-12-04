@@ -1,3 +1,4 @@
+import { formatRecurrence } from '@uandi/cashbook-core';
 import type {
   AssistantCard,
   AssistantMessage,
@@ -51,6 +52,12 @@ function describeCard(card: AssistantCard): string {
       return card.mode === 'delete'
         ? `[예산 삭제 제안: ${card.categoryName} — ${STATUS_NOTE[card.status]}]`
         : `[예산 제안: ${card.categoryName} ${card.amount.kind === 'monthly' ? '월' : '연'} ${card.amount.value} — ${STATUS_NOTE[card.status]}]`;
+    case 'recurrenceProposal': {
+      const what = card.mode === 'remove' ? '해제' : card.before?.enabled ? '수정' : '등록';
+      const amount = card.after.expectedAmount ? ` ${card.after.expectedAmount}` : '';
+      const auto = card.after.autoRecord ? ' 자동 기록' : '';
+      return `[정기 발생 ${what} 제안: ${card.name} ${formatRecurrence(card.after)}${amount}${auto} — ${STATUS_NOTE[card.status]}]`;
+    }
   }
 }
 

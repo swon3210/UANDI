@@ -196,6 +196,46 @@ export const entryEditChangesSchema = z
 
 export type EntryEditChanges = z.infer<typeof entryEditChangesSchema>;
 
+/** 정기 발생 주기(개월): 매월·격월·분기·반기·매년. 설정 화면의 선택지와 같다 */
+export const RECURRENCE_INTERVALS = [1, 2, 3, 6, 12] as const;
+
+/**
+ * 고정 지출·정기 수입의 정기 발생으로 바꿀 값. 말하지 않은 값은 null(지금 값 또는 기본값을 쓴다).
+ * 발생일은 매달 며칠(dayOfMonth) 또는 몇째 주 무슨 요일(week + weekday) 가운데 하나다.
+ */
+export const recurrenceChangesSchema = z
+  .object({
+    dayOfMonth: z.number().int().min(1).max(31).nullable(),
+    /** 몇째 주(1~5, -1 = 마지막 주) */
+    week: z
+      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(-1)])
+      .nullable(),
+    /** 요일(1=월 ~ 7=일) */
+    weekday: z.number().int().min(1).max(7).nullable(),
+    intervalMonths: z
+      .number()
+      .int()
+      .refine((n) => (RECURRENCE_INTERVALS as readonly number[]).includes(n))
+      .nullable(),
+    /** 격월 이상일 때 발생하는 달의 기준(YYYY-MM) */
+    anchorMonth: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .nullable(),
+    /** 예상 금액(통화의 최소 단위 정수) */
+    expectedAmount: z.number().int().min(0).max(ASSISTANT_BUDGET_MAX).nullable(),
+    /** 며칠 전에 알릴지(0 = 당일) */
+    leadDays: z.number().int().min(0).max(7).nullable(),
+    autoRecord: z.boolean().nullable(),
+    /** 자동 기록 내역의 작성자: 말한 사람(me) 또는 짝꿍(partner) */
+    payer: z.enum(['me', 'partner']).nullable(),
+  })
+  .refine((c) => c.dayOfMonth === null || (c.week === null && c.weekday === null), {
+    message: 'dayOfMonth and week/weekday are exclusive',
+  });
+
+export type RecurrenceChanges = z.infer<typeof recurrenceChangesSchema>;
+
 /**
  * 한 턴이 돌려줄 수 있는 내역 수의 상한. 첨부는 한 장(한 쪽)마다 따로 읽어 합치므로
  * 호출 하나의 상한(MAX_ENTRIES)이 아니라 첨부 수(이미지 10장 + PDF 쪽수)만큼 곱한 값이다.
@@ -285,6 +325,29 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
     category: categoryName,
     categorySubGroup: subGroupEnum.nullable(),
   }),
+  /**
+   * 고정 지출·정기 수입의 정기 발생을 정하거나(set) 끈다(remove). 확인 카드로 보여 준다.
+   * set인데 카테고리가 없으면 같은 카드에서 새로 만든다(newCategoryGroup 쪽의 고정 지출/정기 수입).
+   */
+  z.discriminatedUnion('operation', [
+    z.object({
+      type: z.literal('setRecurrence'),
+      operation: z.literal('set'),
+      target: categoryName,
+      targetSubGroup: subGroupEnum.nullable(),
+      /** 카테고리가 없어 새로 만들 때의 수입/지출. 모르면 null(지출) */
+      newCategoryGroup: z.enum(['income', 'expense']).nullable(),
+      /** 새로 만들 때의 아이콘 */
+      icon: iconEnum.nullable(),
+      changes: recurrenceChangesSchema,
+    }),
+    z.object({
+      type: z.literal('setRecurrence'),
+      operation: z.literal('remove'),
+      target: categoryName,
+      targetSubGroup: subGroupEnum.nullable(),
+    }),
+  ]),
   /** 카드·계좌 내역을 올리는 방법 안내. 내용은 앱이 정한다(인자 없음) */
   z.object({ type: z.literal('showAttachGuide') }),
 ]);

@@ -1344,6 +1344,26 @@ export async function listCategories(
   }));
 }
 
+/** 카테고리를 이름으로 찾아 구분과 정기 발생(recurrence)을 읽는다(테스트 검증용). 없으면 null */
+export async function getCategoryRecurrence(
+  coupleId: string,
+  name: string
+): Promise<{ subGroup: string; recurrence: Record<string, unknown> | null } | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/cashbookCategories?pageSize=300`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  const data = (await res.json()) as { documents?: RestDoc[] };
+  const found = (data.documents ?? []).find((d) => restValue(d.fields?.name) === name);
+  if (!found) return null;
+  const map = (found.fields?.recurrence as { mapValue?: { fields?: Record<string, never> } })
+    ?.mapValue;
+  const recurrence = map
+    ? Object.fromEntries(Object.entries(map.fields ?? {}).map(([k, v]) => [k, restValue(v)]))
+    : null;
+  return { subGroup: String(restValue(found.fields?.subGroup)), recurrence };
+}
+
 export async function listEntries(coupleId: string): Promise<
   {
     id: string;

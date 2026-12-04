@@ -501,6 +501,9 @@ describe('decideMockTurn', () => {
       '반려동물 카테고리 지워줘',
       '식비 예산 없애줘',
       '스타벅스 규칙 지워줘',
+      '월세 매달 25일 80만원 등록해줘',
+      '넷플릭스 매달 15일 17000원 자동 기록으로 등록해줘',
+      '넷플릭스 고정 지출 해제해줘',
     ]) {
       const result = turn(message);
       assert.equal(result.kind, 'action', message);
@@ -508,5 +511,157 @@ describe('decideMockTurn', () => {
         assert.equal(assistantActionSchema.safeParse(result.action).success, true, message);
       }
     }
+  });
+
+  it('고정 지출: 날짜·금액·자동 기록을 읽고, 없는 카테고리면 새로 만들 구분을 정한다', () => {
+    const result = turn('넷플릭스 매달 15일 17000원 자동 기록으로 등록해줘');
+    assert.equal(result.kind, 'action');
+    if (result.kind === 'action' && result.action.type === 'setRecurrence') {
+      assert.equal(result.action.operation, 'set');
+      if (result.action.operation === 'set') {
+        assert.equal(result.action.target, '넷플릭스');
+        assert.equal(result.action.newCategoryGroup, 'expense');
+        assert.equal(result.action.changes.dayOfMonth, 15);
+        assert.equal(result.action.changes.expectedAmount, 17000);
+        assert.equal(result.action.changes.autoRecord, true);
+      }
+    }
+    // 이미 있는 카테고리면 새로 만들 구분은 null
+    const existing = turn('식비 매달 1일 30만원 등록해줘');
+    assert.ok(
+      existing.kind === 'action' &&
+        existing.action.type === 'setRecurrence' &&
+        existing.action.operation === 'set' &&
+        existing.action.newCategoryGroup === null
+    );
+  });
+});
+
+describe('toAssistantAction — 고정 지출', () => {
+  const NULLS = {
+    categorySubGroup: null,
+    newCategoryGroup: null,
+    icon: null,
+    dayOfMonth: null,
+    week: null,
+    weekday: null,
+    intervalMonths: null,
+    anchorMonth: null,
+    expectedAmount: null,
+    leadDays: null,
+    autoRecord: null,
+    payer: null,
+  };
+
+  it('등록: 금액을 최소 단위 정수로 바꾸고 앱 스키마를 통과한다', () => {
+    const result = call('propose_recurrence', {
+      ...NULLS,
+      operation: 'set',
+      category: '월세',
+      dayOfMonth: 25,
+      expectedAmount: 800000,
+      leadDays: 3,
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'setRecurrence',
+        operation: 'set',
+        target: '월세',
+        targetSubGroup: null,
+        newCategoryGroup: null,
+        icon: null,
+        changes: {
+          dayOfMonth: 25,
+          week: null,
+          weekday: null,
+          intervalMonths: null,
+          anchorMonth: null,
+          expectedAmount: 800000,
+          leadDays: 3,
+          autoRecord: null,
+          payer: null,
+        },
+      },
+    });
+  });
+
+  it('범위 밖 값은 그 값만 빼고(말하지 않은 것으로) 살린다', () => {
+    const result = call('propose_recurrence', {
+      ...NULLS,
+      operation: 'set',
+      category: '보험',
+      week: -1,
+      weekday: 9,
+      intervalMonths: 4,
+      leadDays: 10,
+      anchorMonth: '2026-13',
+    });
+    assert.equal(result.kind, 'action');
+    if (
+      result.kind === 'action' &&
+      result.action.type === 'setRecurrence' &&
+      result.action.operation === 'set'
+    ) {
+      assert.equal(result.action.changes.week, -1);
+      assert.equal(result.action.changes.weekday, null);
+      assert.equal(result.action.changes.intervalMonths, null);
+      assert.equal(result.action.changes.leadDays, null);
+      assert.equal(result.action.changes.anchorMonth, null);
+    }
+  });
+
+  it('날짜를 정했으면 주·요일은 버린다', () => {
+    const result = call('propose_recurrence', {
+      ...NULLS,
+      operation: 'set',
+      category: '월세',
+      dayOfMonth: 25,
+      week: 2,
+      weekday: 3,
+    });
+    assert.ok(
+      result.kind === 'action' &&
+        result.action.type === 'setRecurrence' &&
+        result.action.operation === 'set' &&
+        result.action.changes.week === null &&
+        result.action.changes.weekday === null
+    );
+  });
+
+  it('음수 금액은 버린다', () => {
+    const result = call('propose_recurrence', {
+      ...NULLS,
+      operation: 'set',
+      category: '월세',
+      dayOfMonth: 25,
+      expectedAmount: -1,
+    });
+    assert.equal(result.kind, 'invalid');
+  });
+
+  it('해제는 카테고리 이름만', () => {
+    assert.deepEqual(
+      call('propose_recurrence', { ...NULLS, operation: 'remove', category: '넷플릭스' }),
+      {
+        kind: 'action',
+        action: {
+          type: 'setRecurrence',
+          operation: 'remove',
+          target: '넷플릭스',
+          targetSubGroup: null,
+        },
+      }
+    );
+  });
+
+  it('프롬프트가 고정 지출 등록을 propose_recurrence로 안내한다', () => {
+    const text = buildAssistantInstructions({
+      categories: [],
+      today: '2026-12-04',
+      currency: 'KRW',
+      locale: 'ko',
+    });
+    assert.ok(text.includes('propose_recurrence'));
   });
 });

@@ -1,6 +1,11 @@
 import type { CashbookCategoryErrorCode } from '@uandi/cashbook-core';
 import type { CashbookDestination } from '@/lib/cashbook-routes';
-import type { CashbookEntryType, CategoryGroup, CategorySubGroup } from '@/types';
+import type {
+  CashbookEntryType,
+  CategoryGroup,
+  CategorySubGroup,
+  RecurringSchedule,
+} from '@/types';
 import type { ResolvedEntryChanges } from '@/lib/assistant/entry-edit';
 import type { CategoryDraft } from '@/utils/cashbook-category-draft';
 import type { ParsedEntryCardData } from '../ParsedEntryCard';
@@ -179,6 +184,35 @@ export type BudgetProposalCardData = {
   status: ProposalStatus;
 };
 
+/** 자동 기록 작성자를 보여 주려고 담는 커플 멤버(나·짝꿍) */
+export type RecurrenceMember = { uid: string; isMe: boolean; name?: string };
+
+/** 고정 지출·정기 수입의 정기 발생을 등록·수정(set)하거나 끄기(remove) 전에 확인받는 카드 */
+export type RecurrenceProposalCardData = {
+  kind: 'recurrenceProposal';
+  id: string;
+  mode: 'set' | 'remove';
+  /** 이미 있는 카테고리의 id. 새로 만들 때는 없다 */
+  categoryId?: string;
+  /** 카테고리가 없어 같은 카드에서 만들 때의 초안 */
+  newCategory?: CategoryDraft;
+  /** 고정 지출(정기 수입)로 옮기는 경우 옮기기 전 구분 */
+  moveFrom?: CategorySubGroup;
+  name: string;
+  icon: string;
+  color: string;
+  group: CategoryGroup;
+  /** 확정한 뒤의 구분 */
+  subGroup: CategorySubGroup;
+  /** 지금의 정기 발생. 없으면 null */
+  before: RecurringSchedule | null;
+  /** 저장할 정기 발생 */
+  after: RecurringSchedule;
+  members: RecurrenceMember[];
+  status: ProposalStatus;
+  errorCode?: CashbookCategoryErrorCode;
+};
+
 export type AssistantCard =
   | SavedEntriesCardData
   | EntryProposalCardData
@@ -186,7 +220,8 @@ export type AssistantCard =
   | NavigationCardData
   | CategoryProposalCardData
   | AiSettingsProposalCardData
-  | BudgetProposalCardData;
+  | BudgetProposalCardData
+  | RecurrenceProposalCardData;
 
 /** 카드에서 올라오는 동작. 실행은 페이지가 한다. */
 export type AssistantCardAction =

@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import {
   getAiCategoryRules,
+  getCategoryRecurrence,
   listAnnualPlanItems,
   listCategories,
   listEntries,
@@ -1246,6 +1247,182 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.lastAssistantMessage()).toContainText('20개까지');
       await expect(assistant.aiSettingsProposal).toHaveCount(0);
       expect(await getAiCategoryRules(coupleId)).toHaveLength(20);
+    });
+  });
+
+  test.describe('고정 지출 등록', () => {
+    test('없는 카테고리면 고정 지출 카테고리를 만들면서 정기 발생까지 한 번에 등록한다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('넷플릭스 매달 15일 17000원 등록해줘');
+
+      const card = assistant.recurrenceProposal;
+      await expect(card).toHaveAttribute('data-status', 'pending');
+      await expect(card).toContainText('넷플릭스');
+      await expect(card.getByTestId('recurrence-new-category')).toBeVisible();
+      await expect(card).toContainText('15일');
+      await expect(card).toContainText('17,000원');
+      expect(await getCategoryRecurrence(coupleId, '넷플릭스')).toBeNull();
+
+      await assistant.confirmIn(card).click();
+      await expect(card).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => getCategoryRecurrence(coupleId, '넷플릭스'))
+        .toEqual({
+          subGroup: 'fixed_expense',
+          recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 15, expectedAmount: 17000 },
+        });
+    });
+
+    test('자동 기록을 말하면 말한 사람을 작성자로 켠다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('넷플릭스 매달 15일 17000원 자동 기록으로 등록해줘');
+      const card = assistant.recurrenceProposal;
+      await expect(card.getByTestId('recurrence-field-autoRecord')).toBeVisible();
+      await assistant.confirmIn(card).click();
+      await expect(card).toHaveAttribute('data-status', 'done');
+
+      await expect
+        .poll(async () => (await getCategoryRecurrence(coupleId, '넷플릭스'))?.recurrence)
+        .toMatchObject({ autoRecord: true, payerUid: uid, expectedAmount: 17000 });
+    });
+
+    test('자동 기록인데 금액을 말하지 않으면 카드 없이 금액을 묻는다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('넷플릭스 매달 15일 자동 기록으로 등록해줘');
+
+      await expect(assistant.lastAssistantMessage()).toContainText('예상 금액');
+      await expect(page.getByTestId('recurrence-proposal-card')).toHaveCount(0);
+    });
+
+    test('이미 등록된 정기 발생은 말한 값만 바꾸고 나머지는 둔다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'fixed_expense',
+        name: '월세',
+        icon: 'house',
+        isDefault: false,
+        recurrence: {
+          enabled: true,
+          kind: 'dayOfMonth',
+          dayOfMonth: 25,
+          expectedAmount: 800000,
+          leadDays: 3,
+        },
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('월세 매달 27일로 바꿔줘');
+
+      const card = assistant.recurrenceProposal;
+      await expect(card).toHaveAttribute('data-status', 'pending');
+      await expect(card.getByTestId('recurrence-field-day')).toContainText('25일');
+      await expect(card.getByTestId('recurrence-field-day')).toContainText('27일');
+      await expect(card.getByTestId('recurrence-new-category')).toHaveCount(0);
+
+      await assistant.confirmIn(card).click();
+      await expect(card).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => (await getCategoryRecurrence(coupleId, '월세'))?.recurrence)
+        .toEqual({
+          enabled: true,
+          kind: 'dayOfMonth',
+          dayOfMonth: 27,
+          expectedAmount: 800000,
+          leadDays: 3,
+        });
+    });
+
+    test('변동 지출 카테고리면 고정 지출로 옮기면서 등록한다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'variable_common',
+        name: '헬스',
+        icon: 'barbell',
+        isDefault: false,
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('헬스 매달 5일 6만원 등록해줘');
+
+      const card = assistant.recurrenceProposal;
+      await expect(card.getByTestId('recurrence-move')).toBeVisible();
+      await assistant.confirmIn(card).click();
+      await expect(card).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => (await getCategoryRecurrence(coupleId, '헬스'))?.subGroup)
+        .toBe('fixed_expense');
+    });
+
+    test('해제하면 발생일은 두고 정기 발생을 끈다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'fixed_expense',
+        name: '넷플릭스',
+        icon: 'film_slate',
+        isDefault: false,
+        recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 15, expectedAmount: 17000 },
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('넷플릭스 고정 지출 해제해줘');
+
+      const card = assistant.recurrenceProposal;
+      await expect(card).toHaveAttribute('data-status', 'pending');
+      await assistant.confirmIn(card).click();
+      await expect(card).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => (await getCategoryRecurrence(coupleId, '넷플릭스'))?.recurrence)
+        .toEqual({ enabled: false, kind: 'dayOfMonth', dayOfMonth: 15, expectedAmount: 17000 });
+    });
+
+    test('등록된 정기 발생이 없는 카테고리를 해제하라고 하면 없다고 답한다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('식비 고정 지출 해제해줘');
+
+      await expect(assistant.lastAssistantMessage()).toContainText('등록된 정기 발생이 없어요');
+      await expect(page.getByTestId('recurrence-proposal-card')).toHaveCount(0);
+    });
+
+    test('취소하면 아무것도 바꾸지 않는다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('넷플릭스 매달 15일 17000원 등록해줘');
+      const card = assistant.recurrenceProposal;
+      await assistant.cancelIn(card).click();
+      await expect(card).toHaveAttribute('data-status', 'dismissed');
+      expect(await getCategoryRecurrence(coupleId, '넷플릭스')).toBeNull();
     });
   });
 

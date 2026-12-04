@@ -105,6 +105,10 @@ export class AssistantPage {
     return this.page.getByTestId('ai-settings-proposal-card').last();
   }
 
+  get recurrenceProposal() {
+    return this.page.getByTestId('recurrence-proposal-card').last();
+  }
+
   get budgetProposal() {
     return this.page.getByTestId('budget-proposal-card').last();
   }

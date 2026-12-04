@@ -131,6 +131,25 @@ const budgetDeleteArgs = z.object({
   categorySubGroup: subGroupEnum.nullable(),
 });
 
+const recurrenceArgs = z.object({
+  operation: z.enum(['set', 'remove']),
+  category: z.string(),
+  categorySubGroup: subGroupEnum.nullable(),
+  // 카테고리가 없어 새로 만들 때
+  newCategoryGroup: z.enum(['income', 'expense']).nullable(),
+  icon: iconEnum.nullable(),
+  // 정기 발생(set일 때만, 말하지 않은 값은 null)
+  dayOfMonth: z.number().nullable(),
+  week: z.number().nullable(),
+  weekday: z.number().nullable(),
+  intervalMonths: z.number().nullable(),
+  anchorMonth: z.string().nullable(),
+  expectedAmount: z.number().nullable(),
+  leadDays: z.number().nullable(),
+  autoRecord: z.boolean().nullable(),
+  payer: z.enum(['me', 'partner']).nullable(),
+});
+
 const attachGuideArgs = z.object({});
 
 export const ASSISTANT_TOOLS = [
@@ -204,6 +223,15 @@ export const ASSISTANT_TOOLS = [
     description:
       '카테고리 하나의 올해 예산을 없애는 것을 제안한다("식비 예산 지워줘", "예산 없애줘"). 금액을 바꾸는 것은 propose_budget이다. category는 목록에 있는 이름 그대로.',
     parameters: budgetDeleteArgs,
+  }),
+  zodResponsesFunction({
+    name: 'propose_recurrence',
+    description: `고정 지출·정기 수입의 정기 발생(매달 나가거나 들어오는 날짜·금액)을 등록·수정하거나(operation=set) 해제한다(remove). 앱이 확인 카드로 보여 주고, 사용자가 눌러야 저장된다. 정기 발생은 알림·현금흐름 예상·자동 기록에 쓰인다.
+"월세 매달 25일 80만원 등록해줘", "넷플릭스 매달 15일 17000원 나가", "월급 25일에 들어와", "보험료 날짜 27일로 바꿔줘", "넷플릭스 고정 지출 해제해줘"가 이 도구다. 이미 낸 돈을 적는 말("이번 달 월세 냈어")은 record_entries다.
+category는 목록의 이름 그대로(같은 이름이 여러 구분에 있으면 categorySubGroup). 목록에 없으면 사용자가 말한 이름을 짧게 넣는다 — 앱이 같은 카드에서 고정 지출(수입이면 정기 수입) 카테고리로 만든다. 그때 newCategoryGroup(expense|income)과 icon을 채운다. 목록에 있으면 둘 다 null.
+set일 때(말하지 않은 값은 null — 앱이 지금 값이나 기본값을 쓴다): 발생일은 dayOfMonth(1~31) 또는 week(1~5, 마지막 주는 -1)+weekday(1=월~7=일) 중 하나. intervalMonths는 1(매월)·2(격월)·3(분기)·6(반기)·12(매년). anchorMonth(YYYY-MM)는 격월 이상에서 발생하는 달을 말했을 때만. expectedAmount는 예상 금액(통화 기본 단위 숫자, "80만원"은 800000). leadDays는 며칠 전에 알릴지(0~7, "당일"은 0). autoRecord는 발생일에 내역을 자동으로 적을지(사용자가 말했을 때만 true/false). payer는 자동 기록 내역의 작성자 — "내 돈"·"내가"는 me, "짝꿍·남편·아내가 내"는 partner, 말하지 않으면 null.
+remove면 정기 발생 값은 모두 null.`,
+    parameters: recurrenceArgs,
   }),
   zodResponsesFunction({
     name: 'show_attach_guide',
@@ -345,6 +373,49 @@ function toEntryEditAction(args: z.infer<typeof entryEditArgs>, currency: Curren
   };
 }
 
+/** 정수가 아니거나 범위 밖이면 null로 둬 그 값만 빼고(말하지 않은 것으로) 나머지는 살린다 */
+const intIn = (value: number | null, min: number, max: number) =>
+  value !== null && Number.isInteger(value) && value >= min && value <= max ? value : null;
+
+function toRecurrenceAction(args: z.infer<typeof recurrenceArgs>, currency: CurrencyCode) {
+  const target = args.category.trim();
+  if (args.operation === 'remove') {
+    return {
+      type: 'setRecurrence',
+      operation: 'remove',
+      target,
+      targetSubGroup: args.categorySubGroup,
+    };
+  }
+  const dayOfMonth = intIn(args.dayOfMonth, 1, 31);
+  const week = args.week === -1 ? -1 : intIn(args.week, 1, 5);
+  const weekday = intIn(args.weekday, 1, 7);
+  return {
+    type: 'setRecurrence',
+    operation: 'set',
+    target,
+    targetSubGroup: args.categorySubGroup,
+    newCategoryGroup: args.newCategoryGroup,
+    icon: args.icon,
+    changes: {
+      dayOfMonth,
+      // 날짜를 정했으면 주·요일은 버린다(둘 중 하나만)
+      week: dayOfMonth === null ? week : null,
+      weekday: dayOfMonth === null ? weekday : null,
+      intervalMonths: [1, 2, 3, 6, 12].includes(args.intervalMonths ?? 0)
+        ? args.intervalMonths
+        : null,
+      anchorMonth: validMonth(args.anchorMonth),
+      // 음수 금액은 그대로 넘겨 스키마가 거르게 한다
+      expectedAmount:
+        args.expectedAmount === null ? null : toMinorUnits(args.expectedAmount, currency),
+      leadDays: intIn(args.leadDays, 0, 7),
+      autoRecord: args.autoRecord,
+      payer: args.payer,
+    },
+  };
+}
+
 export type AssistantToolResult =
   /** 브라우저에 그대로 보낼 동작 */
   | { kind: 'action'; action: AssistantAction }
@@ -461,6 +532,11 @@ export function toAssistantAction(
           category: args.category,
           categorySubGroup: args.categorySubGroup,
         };
+      }
+      case 'propose_recurrence': {
+        const args = read(recurrenceArgs);
+        if (!args) return null;
+        return toRecurrenceAction(args, currency);
       }
       case 'show_attach_guide':
         return { type: 'showAttachGuide' };

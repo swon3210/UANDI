@@ -1100,7 +1100,45 @@
       "categoryDelete": "Delete this category?",
       "budgetDelete": "Remove this budget?",
       "budgetNone": "There is no budget set for “{category}”.",
-      "rulesFull": "You can have up to {max} category rules. Delete one you no longer use first."
+      "rulesFull": "You can have up to {max} category rules. Delete one you no longer use first.",
+      "recurrenceRegister": "Shall I register it like this?",
+      "recurrenceUpdate": "Shall I change it like this?",
+      "recurrenceRemove": "Turn off this schedule?",
+      "recurrenceNone": "‘{category}’ has no schedule yet.",
+      "recurrenceDayRequired": "Which day of the month does it happen?",
+      "recurrenceNeedsAmount": "To record it automatically I need the expected amount. How much is it?",
+      "recurrenceNoPartner": "Your partner hasn't joined yet, so I can only record it under your name.",
+      "recurrenceWrongGroup": "‘{name}’ has subcategories or sits under another category, so it can't move to fixed expenses. Please tidy it up in category settings first."
+    },
+    "recurrence": {
+      "registerTitle": "Register as a fixed expense?",
+      "registerIncomeTitle": "Register as regular income?",
+      "updateTitle": "Change the schedule?",
+      "removeTitle": "Turn off the schedule?",
+      "registerDone": "Registered",
+      "updateDone": "Changed",
+      "removeDone": "Schedule turned off",
+      "confirmRegister": "Register",
+      "confirmUpdate": "Change",
+      "confirmRemove": "Turn off",
+      "newCategory": "New category",
+      "moveToFixed": "Moves from {from} to fixed expenses",
+      "moveToIncome": "Moves from {from} to regular income",
+      "fields": {
+        "day": "Date",
+        "amount": "Expected",
+        "leadDays": "Reminder",
+        "autoRecord": "Auto-record"
+      },
+      "noAmount": "Not set",
+      "sameDay": "Same day",
+      "daysBefore": "{n, plural, one {# day before} other {# days before}}",
+      "autoRecordOn": "On · {payer}",
+      "autoRecordOff": "Off",
+      "payerMe": "Me",
+      "payerPartner": "Partner",
+      "removeNote": "The date and amount are kept; reminders, cash-flow estimates and auto-recording stop",
+      "autoRecordNote": "If the date has passed, it starts recording from the next one"
     }
   }
 }

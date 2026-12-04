@@ -65,6 +65,50 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
     };
   }
 
+  // 고정 지출 해제: "넷플릭스 고정 지출 해제해줘"
+  const recurrenceRemove = text.match(/(\S+)\s*고정\s*지출\s*해제/);
+  if (recurrenceRemove) {
+    return {
+      kind: 'action',
+      action: {
+        type: 'setRecurrence',
+        operation: 'remove',
+        target: recurrenceRemove[1],
+        targetSubGroup: null,
+      },
+    };
+  }
+
+  // 고정 지출 등록·수정: "월세 매달 25일 80만원 등록해줘", "월세 매달 27일로 바꿔줘"
+  const recurrenceSet = text.match(/(\S+)\s*(?:매달|매월)\s*(\d{1,2})일/);
+  if (recurrenceSet && (text.includes('등록') || text.includes('바꿔'))) {
+    const target = recurrenceSet[1];
+    const income = text.includes('들어와') || text.includes('수입');
+    const leadDays = text.match(/(\d)일\s*전/);
+    return {
+      kind: 'action',
+      action: {
+        type: 'setRecurrence',
+        operation: 'set',
+        target,
+        targetSubGroup: null,
+        newCategoryGroup: names.includes(target) ? null : income ? 'income' : 'expense',
+        icon: null,
+        changes: {
+          dayOfMonth: Number(recurrenceSet[2]),
+          week: null,
+          weekday: null,
+          intervalMonths: null,
+          anchorMonth: null,
+          expectedAmount: findAmountOrNull(text),
+          leadDays: leadDays ? Number(leadDays[1]) : null,
+          autoRecord: text.includes('자동') ? true : null,
+          payer: text.includes('짝꿍') ? 'partner' : null,
+        },
+      },
+    };
+  }
+
   // 내역 고치기: "김치찌개 내역 카테고리를 교통으로 바꿔줘" / 지우기: "김치찌개 내역 지워줘"
   const entryUpdate = text.match(/(\S+)\s*내역\s*카테고리를\s*(\S+?)(?:으로|로)\s*바꿔/);
   const entryDelete = text.match(/(\S+)\s*내역\s*지워/);
