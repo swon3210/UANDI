@@ -35,7 +35,7 @@ const requestSchema = z.object({
   categories: z.array(z.string()).optional().default([]),
 });
 
-const MODEL = 'gpt-5.6-luna';
+const MODEL = 'gpt-6-luna';
 const MAX_PREDICTIONS = 30;
 
 // Structured Outputs(strict) 출력 스키마 — optional/default 불가, 모든 필드 필수

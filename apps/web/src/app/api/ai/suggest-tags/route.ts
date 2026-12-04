@@ -6,7 +6,7 @@ import { verifyAuth } from '@/lib/ai/verify-auth';
 import { checkAndIncrementUsage } from '@/lib/ai/rate-limit';
 import { getRequestLocale } from '@/lib/ai/request-locale';
 
-const TAG_MODEL = 'gpt-5.6-luna';
+const TAG_MODEL = 'gpt-6-luna';
 
 const requestSchema = z.object({
   imageBase64: z.string().min(1),
