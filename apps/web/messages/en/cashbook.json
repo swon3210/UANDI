@@ -1140,6 +1140,20 @@
       "payerPartner": "Partner",
       "removeNote": "The date and amount are kept; reminders, cash-flow estimates and auto-recording stop",
       "autoRecordNote": "If the date has passed, it starts recording from the next one"
+    },
+    "entryList": {
+      "title": "{count, plural, one {# entry} other {# entries}}",
+      "more": "{count} more",
+      "noMemo": "No memo",
+      "me": "Me"
+    },
+    "nudge": {
+      "title": "Nudge {name}?",
+      "done": "Nudged {name}",
+      "confirm": "Send",
+      "hint": "{name} will get a notification",
+      "cooldown": "You can send again in about {minutes} min",
+      "fallbackName": "your partner"
     }
   }
 }

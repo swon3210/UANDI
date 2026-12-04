@@ -32,6 +32,16 @@ export const Cashflow: Story = {
   args: { page: 'cashflow', pageLabel: '현금흐름' },
 };
 
+/** "최근 상대방 내역 알려줘" → 작성자 조건이 붙는다 */
+export const Partner: Story = {
+  args: { page: 'history', pageLabel: '내역', details: ['2026. 9. 6. ~ 2026. 12. 4.', '현우'] },
+};
+
+/** "택시 들어간 내역 알려줘" → 글자 조건이 붙는다 */
+export const Keyword: Story = {
+  args: { page: 'history', pageLabel: '내역', details: ['2026. 9. 6. ~ 2026. 12. 4.', '‘택시’'] },
+};
+
 /** "최근에 얼마 기록됐지?" → 최근 90일 범위 + 긴 카테고리 이름(두 줄에서 자른다) */
 export const LongConditions: Story = {
   args: {

@@ -1316,6 +1316,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       }
       return;
     }
+    if (card.kind === 'entryList') return;
 
     // 확인 카드: 대기 중이거나 실패한(다시 시도) 카드만 움직인다
     const actionable = card.status === 'pending' || card.status === 'failed';

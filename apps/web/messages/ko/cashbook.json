@@ -1140,6 +1140,20 @@
       "payerPartner": "짝꿍",
       "removeNote": "발생일과 금액은 남겨 두고 알림·현금흐름 예상·자동 기록만 멈춰요",
       "autoRecordNote": "발생일이 지났으면 다음 발생일부터 자동으로 적어요"
+    },
+    "entryList": {
+      "title": "내역 {count}건",
+      "more": "{count}건 더 있어요",
+      "noMemo": "메모 없음",
+      "me": "나"
+    },
+    "nudge": {
+      "title": "{name}님을 콕 찌를까요?",
+      "done": "{name}님을 콕 찔렀어요",
+      "confirm": "보내기",
+      "hint": "{name}님에게 알림으로 가요",
+      "cooldown": "약 {minutes}분 후에 다시 보낼 수 있어요",
+      "fallbackName": "짝꿍"
     }
   }
 }
