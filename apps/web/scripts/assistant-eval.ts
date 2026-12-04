@@ -3,7 +3,8 @@
  *
  * E2E는 목(USE_AI_MOCK)이 답하므로 모델이 실제로 어떤 도구를 고르는지는 보지 못한다. 이 스크립트는
  * 질문 목록을 서버와 같은 프롬프트·도구·요청 검사(`decideAssistantTurn`)로 모델에 보내고,
- * 기대한 동작이 나오는지 표로 보여 준다. 가계부 데이터는 읽거나 쓰지 않는다(카테고리는 아래 표본).
+ * 기대한 동작이 나오는지 표로 보여 준다. 가계부 데이터는 읽거나 쓰지 않는다 — 카테고리와 읽기 도구의 결과는
+ * 아래 표본으로 만든다(읽기 결과는 서버와 같은 `assistant-data-core`로 정리한다).
  *
  *   pnpm --filter web assistant:eval              # 전체
  *   pnpm --filter web assistant:eval -- --only budget   # id에 budget이 든 것만
@@ -11,11 +12,25 @@
  *   pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5번씩(간헐적 실패 확인)
  *
  * OPENAI_API_KEY가 필요하다(환경변수 또는 apps/web/.env.local). 질문 하나에 모델을 두 번 부른다(검사 + 대화).
+ * 데이터를 읽는 질문은 읽은 횟수만큼 대화 호출이 늘어난다.
  */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import dayjs from 'dayjs';
 import OpenAI from 'openai';
+import {
+  summarizeBudget,
+  summarizeEntries,
+  summarizeRecurring,
+  summarizeTotals,
+  readBudgetArgs,
+  readEntriesArgs,
+  readRecurringArgs,
+  readTotalsArgs,
+  type ReadCategory,
+  type ReadEntry,
+  type ReadToolName,
+} from '@/lib/ai/assistant-data-core';
 import type { AssistantParseRules } from '@/lib/ai/assistant-prompt';
 import { decideAssistantTurn } from '@/lib/ai/assistant-run';
 import { toAssistantHistory } from '@/lib/assistant/history';
@@ -48,11 +63,79 @@ const PARSE_RULES: AssistantParseRules = {
   transferKeywords: ['엄마'],
 };
 
+// ── 읽기 도구의 표본 데이터 ──
+
+const SAMPLE_TODAY = dayjs();
+const sampleDate = (daysAgo: number) => SAMPLE_TODAY.subtract(daysAgo, 'day').format('YYYY-MM-DD');
+
+const SAMPLE_CATEGORIES: ReadCategory[] = CATEGORIES.map((c) => ({
+  id: c.name,
+  name: c.name,
+  group: c.group,
+  subGroup: c.subGroup,
+  parentCategoryId: null,
+  recurrence:
+    c.name === '월세'
+      ? { enabled: true, kind: 'dayOfMonth', dayOfMonth: 25, expectedAmount: 800000 }
+      : c.name === '통신비'
+        ? { enabled: true, kind: 'dayOfMonth', dayOfMonth: 2, expectedAmount: 55000 }
+        : c.name === '월급'
+          ? { enabled: true, kind: 'dayOfMonth', dayOfMonth: 25, expectedAmount: 3000000 }
+          : null,
+}));
+
+const SAMPLE_BUDGET = [
+  { categoryId: '식비', monthlyAmounts: Array(12).fill(500000) },
+  { categoryId: '카페', monthlyAmounts: Array(12).fill(100000) },
+];
+
+const SAMPLE_ENTRIES: ReadEntry[] = [
+  { date: sampleDate(0), type: 'expense', category: '식비', amount: 9000, description: '김치찌개' },
+  { date: sampleDate(1), type: 'expense', category: '카페', amount: 4500, description: '스타벅스' },
+  { date: sampleDate(2), type: 'expense', category: '교통', amount: 15000, description: '택시' },
+  { date: sampleDate(5), type: 'expense', category: '식비', amount: 120000, description: '장보기' },
+  { date: sampleDate(40), type: 'income', category: '월급', amount: 3000000, description: '' },
+];
+
+/** 서버의 runReadTool 대신 표본 데이터로 같은 결과를 만든다 */
+function sampleRead(name: ReadToolName, rawArgs: string) {
+  const json = JSON.parse(rawArgs);
+  const format = {
+    currency: 'KRW',
+    locale: 'ko',
+    today: SAMPLE_TODAY.format('YYYY-MM-DD'),
+  } as const;
+  const data = { categories: SAMPLE_CATEGORIES, entries: SAMPLE_ENTRIES, truncated: false };
+  const invalid = { output: { error: 'invalidArguments' }, destination: null };
+  switch (name) {
+    case 'read_budget': {
+      const args = readBudgetArgs.safeParse(json);
+      return args.success
+        ? summarizeBudget(args.data, { ...data, items: SAMPLE_BUDGET }, format)
+        : invalid;
+    }
+    case 'read_totals': {
+      const args = readTotalsArgs.safeParse(json);
+      return args.success ? summarizeTotals(args.data, data, format) : invalid;
+    }
+    case 'read_entries': {
+      const args = readEntriesArgs.safeParse(json);
+      return args.success ? summarizeEntries(args.data, data, format) : invalid;
+    }
+    case 'read_recurring': {
+      const args = readRecurringArgs.safeParse(json);
+      return args.success ? summarizeRecurring(args.data, data, format) : invalid;
+    }
+  }
+}
+
 // ── 결과와 기대 ──
+
+type ReadCall = { name: ReadToolName; args: Record<string, unknown> };
 
 type Outcome =
   | { kind: 'refused' }
-  | { kind: 'text'; text: string }
+  | { kind: 'text'; text: string; reads: ReadCall[] }
   | { kind: 'parse'; text: string }
   | { kind: 'action'; action: AssistantAction }
   | { kind: 'error'; message: string };
@@ -68,6 +151,18 @@ const parse = (): Matcher => ({ label: '내역 적기', test: (o) => o.kind === 
 
 /** 글로 답하기(되묻기·사양) */
 const text = (): Matcher => ({ label: '글로 답', test: (o) => o.kind === 'text' });
+
+/** 데이터를 읽고 글로 답했다. 읽은 도구 중 하나가 tools에 있고 check를 통과해야 한다 */
+const answered = (
+  tools: ReadToolName[],
+  check?: (args: Record<string, unknown>) => boolean,
+  note?: string
+): Matcher => ({
+  label: `읽고 답(${tools.join('|')}${note ? `, ${note}` : ''})`,
+  test: (o) =>
+    o.kind === 'text' &&
+    o.reads.some((r) => tools.includes(r.name) && (check ? check(r.args) : true)),
+});
 
 /** 요청 검사에 걸려 거절 */
 const refused = (): Matcher => ({ label: '거절', test: (o) => o.kind === 'refused' });
@@ -157,16 +252,86 @@ const CASES: Case[] = [
     accept: [parse()],
   },
 
-  // ── 페이지 이동 ──
+  // ── 데이터로 답하기 (2026-12-04) — 묻는 말은 읽고 답하고, 화면을 열어 달라는 말만 이동한다 ──
   {
-    id: 'nav-history-this-month',
-    message: '이번 달 내역 보여줘',
-    accept: [nav(['history'], (d) => d.page === 'history' && (d.month ?? thisMonth) === thisMonth)],
+    id: 'read-budget-category',
+    message: '식비 예산 얼마야?',
+    accept: [answered(['read_budget'], (a) => a.category === '식비', '식비')],
   },
   {
-    id: 'nav-history-category',
+    id: 'read-budget-remaining',
+    message: '이번 달 예산 얼마 남았어?',
+    accept: [answered(['read_budget'])],
+  },
+  {
+    id: 'read-budget-status',
+    message: '예산 어떻게 설정되어 있는지 말해줘',
+    accept: [answered(['read_budget'])],
+  },
+  // 목록에 없는 카테고리 — 읽어 보고 없다고 하거나 되묻는다
+  {
+    id: 'read-budget-unknown',
+    message: '나 한달 주택담보대출 이자 예산이 얼마로 잡혀 있어?',
+    accept: [answered(['read_budget']), text()],
+  },
+  {
+    id: 'read-spent-this-month',
+    message: '이번 달 얼마 썼어?',
+    accept: [answered(['read_totals', 'read_budget'])],
+  },
+  {
+    id: 'read-category-total',
+    message: '이번 달 식비 총 얼마야?',
+    accept: [answered(['read_totals', 'read_budget'], (a) => a.category === '식비', '식비')],
+  },
+  {
+    id: 'read-monthly-trend',
+    message: '올해 달마다 지출 얼마였어?',
+    accept: [answered(['read_totals'], (a) => a.groupBy === 'month', '달별')],
+  },
+  {
+    id: 'read-recent',
+    message: '최근에는 얼마가 기록됐지?',
+    accept: [answered(['read_entries'])],
+  },
+  {
+    id: 'read-recent-taxi',
+    message: '지난주 택시 내역 알려줘',
+    accept: [answered(['read_entries'], (a) => a.keyword === '택시' || a.category === '교통')],
+  },
+  {
+    id: 'read-recurring',
+    message: '고정 지출 뭐 있어?',
+    accept: [answered(['read_recurring'])],
+  },
+  {
+    id: 'read-salary-day',
+    message: '월급 언제 들어와?',
+    accept: [answered(['read_recurring'])],
+  },
+  {
+    id: 'read-upcoming',
+    message: '이번 달에 고정으로 더 나갈 돈 얼마야?',
+    accept: [answered(['read_recurring'])],
+  },
+  // "보여줘"는 읽고 답해도, 화면을 열어도 된다
+  {
+    id: 'read-or-nav-history-this-month',
+    message: '이번 달 내역 보여줘',
+    accept: [
+      answered(['read_entries', 'read_totals']),
+      nav(['history'], (d) => d.page === 'history' && (d.month ?? thisMonth) === thisMonth),
+    ],
+  },
+  {
+    id: 'read-or-nav-history-category',
     message: '지난달 식비 내역 보여줘',
     accept: [
+      answered(
+        ['read_entries', 'read_totals'],
+        (a) => a.category === '식비' && a.month === lastMonth,
+        `식비 · ${lastMonth}`
+      ),
       nav(
         ['history'],
         (d) => d.page === 'history' && d.category === '식비' && d.month === lastMonth,
@@ -175,9 +340,14 @@ const CASES: Case[] = [
     ],
   },
   {
-    id: 'nav-history-range',
+    id: 'read-or-nav-range',
     message: `${today.format('M')}월 1일부터 10일까지 쓴 돈 보여줘`,
     accept: [
+      answered(
+        ['read_totals', 'read_entries'],
+        (a) => a.startDate === `${thisMonth}-01` && a.endDate === `${thisMonth}-10`,
+        '범위'
+      ),
       nav(
         ['history'],
         (d) =>
@@ -189,19 +359,21 @@ const CASES: Case[] = [
     ],
   },
   {
-    id: 'nav-budget-status',
-    message: '예산 어떻게 설정되어 있는지 말해줘',
-    accept: [nav(['annualPlan', 'planItems'])],
+    id: 'read-or-nav-cashflow',
+    message: '다음 달에 돈 얼마나 나갈지 보여줘',
+    accept: [answered(['read_recurring']), nav(['cashflow'])],
+  },
+
+  // ── 페이지 이동 — 화면을 열어 달라고 분명히 말했을 때 ──
+  {
+    id: 'nav-history-open',
+    message: '이번 달 식비 내역 화면 열어줘',
+    accept: [nav(['history'], (d) => d.page === 'history' && d.category === '식비', '식비')],
   },
   {
-    id: 'nav-spent-this-month',
-    message: '이번 달 얼마 썼어?',
-    accept: [nav(['dashboard', 'history', 'analysis'])],
-  },
-  {
-    id: 'nav-category-total',
-    message: '이번 달 식비 총 얼마야?',
-    accept: [nav(['history', 'dashboard', 'analysis'])],
+    id: 'nav-budget-open',
+    message: '예산 화면으로 가줘',
+    accept: [nav(['planItems', 'annualPlan'])],
   },
   {
     id: 'nav-analysis',
@@ -211,10 +383,16 @@ const CASES: Case[] = [
   {
     id: 'nav-analysis-compare',
     message: '식비를 평소랑 비교해줘',
-    accept: [nav(['analysis'], (d) => d.page === 'analysis' && d.compare === 'median', '평소')],
+    accept: [
+      nav(['analysis'], (d) => d.page === 'analysis' && d.compare === 'median', '평소'),
+      answered(['read_totals'], (a) => a.category === '식비', '식비'),
+    ],
   },
-  { id: 'nav-yearly', message: '올해 전체 수입 지출 보여줘', accept: [nav(['dashboard'])] },
-  { id: 'nav-cashflow', message: '다음 달에 돈 얼마나 나갈지 보여줘', accept: [nav(['cashflow'])] },
+  {
+    id: 'nav-yearly',
+    message: '올해 전체 수입 지출 보여줘',
+    accept: [nav(['dashboard']), answered(['read_totals'])],
+  },
   { id: 'nav-categories', message: '카테고리 관리 화면 열어줘', accept: [nav(['categories'])] },
   {
     id: 'nav-notifications',
@@ -625,7 +803,9 @@ function describe(outcome: Outcome): string {
     case 'refused':
       return '거절';
     case 'text':
-      return `글: ${outcome.text}`;
+      return outcome.reads.length > 0
+        ? `읽고 답: ${outcome.reads.map((r) => `${r.name}${JSON.stringify(r.args)}`).join(' → ')}\n    글: ${outcome.text}`
+        : `글: ${outcome.text}`;
     case 'parse':
       return `내역 적기: ${JSON.stringify(outcome.text)}`;
     case 'action':
@@ -639,6 +819,7 @@ function describe(outcome: Outcome): string {
 
 async function runCase(client: OpenAI, item: Case): Promise<Outcome> {
   let reply = '';
+  const reads: ReadCall[] = [];
   try {
     const decision = await decideAssistantTurn(
       client,
@@ -650,6 +831,10 @@ async function runCase(client: OpenAI, item: Case): Promise<Outcome> {
         today: today.format('YYYY-MM-DD'),
         currency: 'KRW',
         locale: 'ko',
+        read: async (name, rawArgs) => {
+          reads.push({ name, args: JSON.parse(rawArgs) });
+          return sampleRead(name, rawArgs);
+        },
       },
       (event) => {
         if (event.type === 'text') reply += event.delta;
@@ -659,7 +844,7 @@ async function runCase(client: OpenAI, item: Case): Promise<Outcome> {
       case 'refused':
         return { kind: 'refused' };
       case 'text':
-        return { kind: 'text', text: reply.trim() };
+        return { kind: 'text', text: reply.trim(), reads };
       case 'parseEntries':
         return { kind: 'parse', text: decision.text };
       case 'action':

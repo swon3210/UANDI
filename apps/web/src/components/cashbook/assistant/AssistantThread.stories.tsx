@@ -155,6 +155,27 @@ const NAVIGATION: AssistantMessage[] = [
   ]),
 ];
 
+const DATA_ANSWER: AssistantMessage[] = [
+  user('u3a', '식비 예산 얼마야?'),
+  reply('a3a', '식비 이번 달 예산은 500,000원이고, 지금까지 150,000원을 써서 350,000원 남았어요.', [
+    {
+      kind: 'navigation',
+      id: 'c3a',
+      variant: 'details',
+      destination: { page: 'planItems', group: 'expense' },
+    },
+  ]),
+  user('u3b', '최근에는 얼마가 기록됐지?'),
+  reply('a3b', '최근 기록은 12월 3일 김치찌개 9,000원, 12월 1일 장보기 120,000원이에요.', [
+    {
+      kind: 'navigation',
+      id: 'c3b',
+      variant: 'details',
+      destination: { page: 'history', month: thisMonth, type: 'expense', category: '식비' },
+    },
+  ]),
+];
+
 const SETTINGS: AssistantMessage[] = [
   user('u4', '반려동물 카테고리 만들어줘'),
   reply('a4', '변동 지출(공통)에 만들까요?', [
@@ -260,6 +281,9 @@ export const FileProposal: Story = { args: { messages: FILE } };
 
 /** 페이지 이동 */
 export const Navigation: Story = { args: { messages: NAVIGATION } };
+
+/** 데이터를 읽고 답한 뒤 "자세히 보기" 링크가 붙는다(누르기 전에는 이동하지 않음) */
+export const DataAnswer: Story = { args: { messages: DATA_ANSWER } };
 
 /** 카테고리 추가(완료) + AI 설정 변경(확인 대기) */
 export const CategoryAndAiSettings: Story = { args: { messages: SETTINGS } };

@@ -11,6 +11,7 @@ import { CategoryProposalCard } from './CategoryProposalCard';
 import { ChatMessage } from './ChatMessage';
 import { EntryEditProposalCard } from './EntryEditProposalCard';
 import { EntryProposalCard } from './EntryProposalCard';
+import { DetailsLink } from './DetailsLink';
 import { NavigationCard } from './NavigationCard';
 import { PendingEntriesCard } from './PendingEntriesCard';
 import { RecurrenceProposalCard } from './RecurrenceProposalCard';
@@ -118,6 +119,16 @@ export function AssistantThread({
         );
       case 'navigation': {
         const { pageLabel, details } = describeDestination(card.destination);
+        if (card.variant === 'details') {
+          return (
+            <DetailsLink
+              page={card.destination.page}
+              pageLabel={pageLabel}
+              details={details}
+              onOpen={() => act({ type: 'go' })}
+            />
+          );
+        }
         return (
           <NavigationCard
             pageLabel={pageLabel}

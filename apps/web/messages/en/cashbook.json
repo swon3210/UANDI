@@ -961,6 +961,7 @@
     "navigation": {
       "eyebrow": "Open page",
       "go": "Open",
+      "detailsTitle": "View details in {page}",
       "pages": {
         "dashboard": "Dashboard",
         "history": "Entries",

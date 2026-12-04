@@ -804,7 +804,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   };
 
   /** 서버가 보낸 동작을 검증해 답(카드)으로 만든다. 검증에 걸리면 아무것도 실행하지 않는다. */
-  const applyAction = async (replyId: string, raw: unknown) => {
+  const applyAction = async (replyId: string, raw: unknown, streamedText: string) => {
     const parsed = assistantActionSchema.safeParse(raw);
     if (!parsed.success) {
       failReply(replyId);
@@ -824,6 +824,25 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         if (window.location.pathname === CASHBOOK_ROUTES.assistant) {
           router.push(hrefForDestination(action.destination));
         }
+        return;
+      case 'showDetails':
+        // 답은 말랑이가 데이터를 읽고 쓴 글(스트림)이다. 화면은 링크로만 붙이고 이동하지 않는다
+        if (!streamedText.trim()) {
+          failReply(replyId);
+          return;
+        }
+        finishReply(replyId, {
+          text: streamedText,
+          mood: 'ok',
+          cards: [
+            {
+              kind: 'navigation',
+              id: newAssistantId('card'),
+              destination: action.destination,
+              variant: 'details',
+            },
+          ],
+        });
         return;
       case 'entries':
         return replyWithEntries(replyId, action);
@@ -886,6 +905,8 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           categoryHints,
           // 기기 로컬 날짜. 서버(UTC)의 오늘은 한국 시간 0~9시에 하루 늦다
           today: dayjs().format('YYYY-MM-DD'),
+          // 데이터를 읽을 때 "이번 달"의 경계를 기기 시간대로 맞춘다
+          utcOffsetMinutes: -new Date().getTimezoneOffset(),
         },
         (event) => {
           if (event.type === 'text') {
@@ -941,7 +962,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     const received = action as { raw: unknown } | null;
     if (received) {
       try {
-        await applyAction(replyId, received.raw);
+        await applyAction(replyId, received.raw, text);
         failedRequests.delete(replyId);
       } catch (error) {
         console.error('[assistant] action handling failed:', error);

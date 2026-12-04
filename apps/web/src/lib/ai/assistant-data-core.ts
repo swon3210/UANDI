@@ -1,0 +1,522 @@
+import dayjs from 'dayjs';
+import { z } from 'zod';
+import {
+  formatMoney,
+  formatRecurrence,
+  KO_RECURRENCE_LABELS,
+  occurrenceDateInMonth,
+  toMinorUnits,
+  type CashbookEntryType,
+  type CategoryGroup,
+  type CategorySubGroup,
+  type CurrencyCode,
+  type RecurringSchedule,
+} from '@uandi/cashbook-core';
+import { RECURRENCE_SUBGROUPS } from '@/constants/default-categories';
+import type { CashbookDestination } from '@/lib/cashbook-routes';
+import type { Locale } from '@/lib/locale';
+
+/**
+ * 말랑이의 데이터 읽기 — 읽어 온 값을 모델에 줄 결과로 정리하는 순수 함수들
+ * (docs/pages/inner/cashbook-assistant.md 「데이터로 답하기」).
+ *
+ * 읽기는 이 커플의 데이터만, 읽기 전용으로 한다(`assistant-data.ts`가 Firestore에서 읽는다).
+ * 결과의 금액은 커플 통화로 서식을 입혀 넘긴다 — 모델이 최소 단위를 잘못 읽지 않게 한다.
+ * 결과마다 답의 근거가 된 화면(`destination`)을 함께 정해, 답 아래 "자세히 보기" 카드로 붙인다.
+ */
+
+// ── 모델이 주는 인자 (Structured Outputs strict라 쓰지 않는 인자는 null) ──
+
+const entryTypeArg = z.enum(['expense', 'income']).nullable();
+
+export const readBudgetArgs = z.object({
+  month: z.string().nullable(),
+  category: z.string().nullable(),
+});
+
+export const readTotalsArgs = z.object({
+  month: z.string().nullable(),
+  startDate: z.string().nullable(),
+  endDate: z.string().nullable(),
+  entryType: entryTypeArg,
+  category: z.string().nullable(),
+  groupBy: z.enum(['category', 'month']).nullable(),
+});
+
+export const readEntriesArgs = z.object({
+  month: z.string().nullable(),
+  startDate: z.string().nullable(),
+  endDate: z.string().nullable(),
+  entryType: entryTypeArg,
+  category: z.string().nullable(),
+  keyword: z.string().nullable(),
+  amount: z.number().nullable(),
+  limit: z.number().int().nullable(),
+});
+
+export const readRecurringArgs = z.object({
+  group: entryTypeArg,
+});
+
+export type ReadBudgetArgs = z.infer<typeof readBudgetArgs>;
+export type ReadTotalsArgs = z.infer<typeof readTotalsArgs>;
+export type ReadEntriesArgs = z.infer<typeof readEntriesArgs>;
+export type ReadRecurringArgs = z.infer<typeof readRecurringArgs>;
+
+export const READ_TOOL_NAMES = [
+  'read_budget',
+  'read_totals',
+  'read_entries',
+  'read_recurring',
+] as const;
+export type ReadToolName = (typeof READ_TOOL_NAMES)[number];
+
+export function isReadTool(name: string): name is ReadToolName {
+  return (READ_TOOL_NAMES as readonly string[]).includes(name);
+}
+
+/** 기간 합계에서 한 번에 볼 수 있는 가장 긴 기간(일) */
+export const READ_RANGE_MAX_DAYS = 366;
+/** 기간을 말하지 않은 내역 조회는 최근 이만큼(일)에서 찾는다 */
+export const READ_RECENT_DAYS = 90;
+export const READ_ENTRIES_DEFAULT = 10;
+export const READ_ENTRIES_MAX = 20;
+/** 결과에 넣는 묶음(카테고리·달) 수의 상한 */
+const READ_GROUPS_MAX = 15;
+/** 결과에 넣는 예산 줄 수의 상한 */
+const READ_BUDGET_ROWS_MAX = 30;
+const DESCRIPTION_MAX = 80;
+
+// ── 읽어 온 값의 형태 ──
+
+export type ReadEntry = {
+  /** 기기 시간대 기준 날짜 (YYYY-MM-DD) */
+  date: string;
+  type: CashbookEntryType;
+  category: string;
+  /** 최소 단위 */
+  amount: number;
+  description: string;
+};
+
+export type ReadCategory = {
+  id: string;
+  name: string;
+  group: CategoryGroup;
+  subGroup: CategorySubGroup;
+  parentCategoryId: string | null;
+  recurrence?: RecurringSchedule | null;
+};
+
+export type ReadBudgetItem = {
+  categoryId: string;
+  /** 길이 12 (1월 = 0), 최소 단위 */
+  monthlyAmounts: number[];
+};
+
+export type ReadFormat = { currency: CurrencyCode; locale: Locale };
+
+export type Period = { start: string; end: string; month: string | null };
+
+// ── 기간 ──
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function isDate(value: string | null): value is string {
+  return !!value && DATE_RE.test(value) && dayjs(value).isValid();
+}
+
+export function isMonth(value: string | null): value is string {
+  return !!value && MONTH_RE.test(value);
+}
+
+/**
+ * 인자의 기간을 정한다. startDate+endDate가 있으면 그 범위(최대 READ_RANGE_MAX_DAYS일 — 넘으면 끝에서 자른다),
+ * 없으면 month, 그것도 없으면 `fallback`(이번 달 또는 최근 READ_RECENT_DAYS일).
+ */
+export function resolvePeriod(
+  args: { month: string | null; startDate?: string | null; endDate?: string | null },
+  today: string,
+  fallback: 'thisMonth' | 'recent'
+): Period {
+  const { startDate = null, endDate = null } = args;
+  if (isDate(startDate) && isDate(endDate)) {
+    const [from, to] = startDate <= endDate ? [startDate, endDate] : [endDate, startDate];
+    const earliest = dayjs(to)
+      .subtract(READ_RANGE_MAX_DAYS - 1, 'day')
+      .format('YYYY-MM-DD');
+    return { start: from < earliest ? earliest : from, end: to, month: null };
+  }
+  const month = isMonth(args.month)
+    ? args.month
+    : fallback === 'thisMonth'
+      ? today.slice(0, 7)
+      : null;
+  if (month) {
+    const first = dayjs(`${month}-01`);
+    return {
+      start: first.format('YYYY-MM-DD'),
+      end: first.endOf('month').format('YYYY-MM-DD'),
+      month,
+    };
+  }
+  return {
+    start: dayjs(today)
+      .subtract(READ_RECENT_DAYS - 1, 'day')
+      .format('YYYY-MM-DD'),
+    end: today,
+    month: null,
+  };
+}
+
+/** 기간을 내역 화면의 조건으로 */
+function periodFilter(
+  period: Period
+): Pick<Extract<CashbookDestination, { page: 'history' }>, 'month' | 'startDate' | 'endDate'> {
+  return period.month ? { month: period.month } : { startDate: period.start, endDate: period.end };
+}
+
+// ── 카테고리 ──
+
+/** 이름으로 카테고리를 찾는다(앞뒤 공백 무시, 상위 카테고리 우선) */
+export function resolveCategory(
+  categories: ReadCategory[],
+  name: string | null
+): ReadCategory | null {
+  const target = name?.trim();
+  if (!target) return null;
+  const matches = categories.filter((c) => c.name === target);
+  return matches.find((c) => c.parentCategoryId === null) ?? matches[0] ?? null;
+}
+
+/** 내역은 카테고리 이름으로 적힌다 — 상위 카테고리면 하위 이름까지 함께 센다 */
+function categoryNames(categories: ReadCategory[], category: ReadCategory): Set<string> {
+  return new Set([
+    category.name,
+    ...categories.filter((c) => c.parentCategoryId === category.id).map((c) => c.name),
+  ]);
+}
+
+function categoryNotFound(name: string, categories: ReadCategory[]) {
+  return {
+    error: 'categoryNotFound',
+    category: name,
+    knownCategories: categories.map((c) => c.name).slice(0, 80),
+  };
+}
+
+// ── 결과 ──
+
+export type ReadResult = {
+  /** 모델에 그대로 넘길 결과(JSON) */
+  output: Record<string, unknown>;
+  /** 답 아래 "자세히 보기"로 붙일 화면 */
+  destination: CashbookDestination;
+};
+
+function moneyOf(format: ReadFormat) {
+  return (minor: number) => formatMoney(minor, format);
+}
+
+function sumOf(entries: ReadEntry[]): number {
+  return entries.reduce((sum, e) => sum + e.amount, 0);
+}
+
+export type BudgetRow = {
+  category: string;
+  group: CategoryGroup;
+  budget: string | null;
+  spent: string;
+  remaining: string | null;
+  overBudget: boolean;
+};
+
+export type BudgetOutput = {
+  month: string;
+  hasBudget: boolean;
+  rows: BudgetRow[];
+  totalExpenseBudget: string;
+  totalExpenseSpent: string;
+};
+
+/**
+ * 그 달의 예산과 쓴 돈. 카테고리를 말했으면 그 카테고리만(예산이 없어도 쓴 돈은 알려 준다),
+ * 아니면 예산을 정한 카테고리 전부와 지출 예산·지출 합계.
+ */
+export function summarizeBudget(
+  args: ReadBudgetArgs,
+  data: { categories: ReadCategory[]; items: ReadBudgetItem[]; entries: ReadEntry[] },
+  context: { today: string } & ReadFormat
+): ReadResult {
+  const money = moneyOf(context);
+  const month = isMonth(args.month) ? args.month : context.today.slice(0, 7);
+  const monthIndex = Number(month.slice(5, 7)) - 1;
+  const { categories, items, entries } = data;
+  const target = resolveCategory(categories, args.category);
+  if (args.category?.trim() && !target) {
+    return {
+      output: { month, ...categoryNotFound(args.category, categories) },
+      destination: { page: 'planItems', group: 'expense' },
+    };
+  }
+
+  const budgetOf = (categoryId: string) => {
+    const amount = items.find((i) => i.categoryId === categoryId)?.monthlyAmounts[monthIndex] ?? 0;
+    return amount > 0 ? amount : null;
+  };
+  const spentOf = (category: ReadCategory) => {
+    const names = categoryNames(categories, category);
+    return sumOf(entries.filter((e) => e.type === category.group && names.has(e.category)));
+  };
+  const rowOf = (category: ReadCategory): BudgetRow => {
+    const budget = budgetOf(category.id);
+    const spent = spentOf(category);
+    return {
+      category: category.name,
+      group: category.group,
+      budget: budget === null ? null : money(budget),
+      spent: money(spent),
+      remaining: budget === null ? null : money(budget - spent),
+      overBudget: budget !== null && category.group === 'expense' && spent > budget,
+    };
+  };
+
+  const budgeted = categories.filter((c) => budgetOf(c.id) !== null);
+  const rows = target
+    ? [rowOf(target)]
+    : [...budgeted]
+        .sort((a, b) => (a.group === b.group ? 0 : a.group === 'expense' ? -1 : 1))
+        .slice(0, READ_BUDGET_ROWS_MAX)
+        .map(rowOf);
+  const expenseBudget = budgeted
+    .filter((c) => c.group === 'expense')
+    .reduce((sum, c) => sum + (budgetOf(c.id) ?? 0), 0);
+  const output: BudgetOutput = {
+    month,
+    hasBudget: target ? budgetOf(target.id) !== null : budgeted.length > 0,
+    rows,
+    totalExpenseBudget: money(expenseBudget),
+    totalExpenseSpent: money(sumOf(entries.filter((e) => e.type === 'expense'))),
+  };
+  return {
+    output,
+    destination: { page: 'planItems', group: target?.group ?? 'expense' },
+  };
+}
+
+export type TotalsOutput = {
+  period: { start: string; end: string };
+  entryType: CashbookEntryType | null;
+  category: string | null;
+  count: number;
+  expenseTotal: string | null;
+  incomeTotal: string | null;
+  groups: { key: string; total: string; count: number }[];
+  /** 기간이 길어 앞쪽 내역을 다 읽지 못했다 */
+  truncated: boolean;
+};
+
+/** 기간의 건수·합계와, 원하면 카테고리별·달별 묶음 */
+export function summarizeTotals(
+  args: ReadTotalsArgs,
+  data: { categories: ReadCategory[]; entries: ReadEntry[]; truncated: boolean },
+  context: { today: string } & ReadFormat
+): ReadResult {
+  const money = moneyOf(context);
+  const period = resolvePeriod(args, context.today, 'thisMonth');
+  const { categories } = data;
+  const target = resolveCategory(categories, args.category);
+  const destination: CashbookDestination = {
+    page: 'history',
+    ...periodFilter(period),
+    ...(args.entryType ? { type: args.entryType } : {}),
+    ...(target ? { category: target.name } : {}),
+  };
+  if (args.category?.trim() && !target) {
+    return { output: categoryNotFound(args.category, categories), destination };
+  }
+
+  const names = target ? categoryNames(categories, target) : null;
+  const matched = data.entries.filter(
+    (e) => (!args.entryType || e.type === args.entryType) && (!names || names.has(e.category))
+  );
+  const expenses = matched.filter((e) => e.type === 'expense');
+  const incomes = matched.filter((e) => e.type === 'income');
+
+  let groups: TotalsOutput['groups'] = [];
+  if (args.groupBy) {
+    const byKey = new Map<string, ReadEntry[]>();
+    for (const entry of matched) {
+      const key = args.groupBy === 'category' ? entry.category : entry.date.slice(0, 7);
+      byKey.set(key, [...(byKey.get(key) ?? []), entry]);
+    }
+    groups = [...byKey.entries()]
+      .map(([key, list]) => ({ key, sum: sumOf(list), count: list.length }))
+      .sort((a, b) => (args.groupBy === 'month' ? a.key.localeCompare(b.key) : b.sum - a.sum))
+      .slice(0, READ_GROUPS_MAX)
+      .map(({ key, sum, count }) => ({ key, total: money(sum), count }));
+  }
+
+  const output: TotalsOutput = {
+    period: { start: period.start, end: period.end },
+    entryType: args.entryType,
+    category: target?.name ?? null,
+    count: matched.length,
+    expenseTotal: args.entryType === 'income' ? null : money(sumOf(expenses)),
+    incomeTotal: args.entryType === 'expense' ? null : money(sumOf(incomes)),
+    groups,
+    truncated: data.truncated,
+  };
+  return { output, destination };
+}
+
+export type EntriesOutput = {
+  period: { start: string; end: string };
+  matchedCount: number;
+  entries: {
+    date: string;
+    type: CashbookEntryType;
+    category: string;
+    amount: string;
+    description: string;
+  }[];
+  truncated: boolean;
+};
+
+/** 조건에 맞는 최근 내역(최신순) */
+export function summarizeEntries(
+  args: ReadEntriesArgs,
+  data: { categories: ReadCategory[]; entries: ReadEntry[]; truncated: boolean },
+  context: { today: string } & ReadFormat
+): ReadResult {
+  const money = moneyOf(context);
+  const period = resolvePeriod(args, context.today, 'recent');
+  const { categories } = data;
+  const target = resolveCategory(categories, args.category);
+  const destination: CashbookDestination = {
+    page: 'history',
+    ...periodFilter(period),
+    ...(args.entryType ? { type: args.entryType } : {}),
+    ...(target ? { category: target.name } : {}),
+  };
+  if (args.category?.trim() && !target) {
+    return { output: categoryNotFound(args.category, categories), destination };
+  }
+
+  const names = target ? categoryNames(categories, target) : null;
+  const keyword = args.keyword?.trim().toLowerCase() || null;
+  const amount =
+    args.amount !== null && Number.isFinite(args.amount) && args.amount > 0
+      ? toMinorUnits(args.amount, context.currency)
+      : null;
+  const limit = Math.min(Math.max(args.limit ?? READ_ENTRIES_DEFAULT, 1), READ_ENTRIES_MAX);
+  const matched = data.entries
+    .filter(
+      (e) =>
+        (!args.entryType || e.type === args.entryType) &&
+        (!names || names.has(e.category)) &&
+        (!keyword || e.description.toLowerCase().includes(keyword)) &&
+        (amount === null || e.amount === amount)
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const output: EntriesOutput = {
+    period: { start: period.start, end: period.end },
+    matchedCount: matched.length,
+    entries: matched.slice(0, limit).map((e) => ({
+      date: e.date,
+      type: e.type,
+      category: e.category,
+      amount: money(e.amount),
+      description: e.description.slice(0, DESCRIPTION_MAX),
+    })),
+    truncated: data.truncated,
+  };
+  return { output, destination };
+}
+
+/** 오늘이거나 그 뒤의 가장 가까운 발생일(1년 안에 없으면 null) */
+export function nextOccurrence(schedule: RecurringSchedule, today: string): string | null {
+  const day = dayjs(today);
+  for (let offset = 0; offset <= 12; offset += 1) {
+    const date = occurrenceDateInMonth(schedule, day.startOf('month').add(offset, 'month'));
+    if (date && !date.isBefore(day, 'day')) return date.format('YYYY-MM-DD');
+  }
+  return null;
+}
+
+export type RecurringOutput = {
+  today: string;
+  items: {
+    category: string;
+    group: CategoryGroup;
+    /** 사람이 읽는 주기("매월 25일"). ko에서만 넣는다 — en은 아래 값으로 말한다 */
+    schedule?: string;
+    dayOfMonth: number | null;
+    week: number | null;
+    weekday: number | null;
+    intervalMonths: number;
+    expectedAmount: string | null;
+    nextDate: string | null;
+    autoRecord: boolean;
+  }[];
+  /** 오늘부터 이번 달 말까지 남은 발생 */
+  remainingThisMonth: { count: number; expectedExpense: string; expectedIncome: string };
+};
+
+/** 켜 둔 고정 지출·정기 수입의 발생일·예상 금액, 이번 달에 남은 것 */
+export function summarizeRecurring(
+  args: ReadRecurringArgs,
+  data: { categories: ReadCategory[] },
+  context: { today: string } & ReadFormat
+): ReadResult {
+  const money = moneyOf(context);
+  const monthEnd = dayjs(context.today).endOf('month').format('YYYY-MM-DD');
+  const active = data.categories
+    .filter(
+      (c) =>
+        c.recurrence?.enabled &&
+        RECURRENCE_SUBGROUPS.includes(c.subGroup) &&
+        (!args.group || c.group === args.group)
+    )
+    .map((c) => ({
+      category: c,
+      schedule: c.recurrence!,
+      next: nextOccurrence(c.recurrence!, context.today),
+    }))
+    .sort((a, b) => (a.next ?? '9999').localeCompare(b.next ?? '9999'));
+
+  const remaining = active.filter((item) => item.next !== null && item.next <= monthEnd);
+  const expectedOf = (group: CategoryGroup) =>
+    remaining
+      .filter((item) => item.category.group === group)
+      .reduce((sum, item) => sum + (item.schedule.expectedAmount ?? 0), 0);
+
+  const output: RecurringOutput = {
+    today: context.today,
+    items: active.map(({ category, schedule, next }) => ({
+      category: category.name,
+      group: category.group,
+      ...(context.locale === 'ko'
+        ? { schedule: formatRecurrence({ ...schedule, leadDays: 0 }, KO_RECURRENCE_LABELS) }
+        : {}),
+      dayOfMonth: schedule.kind === 'dayOfMonth' ? (schedule.dayOfMonth ?? null) : null,
+      week: schedule.kind === 'nthWeekday' ? (schedule.week ?? null) : null,
+      weekday: schedule.kind === 'nthWeekday' ? (schedule.weekday ?? null) : null,
+      intervalMonths: schedule.intervalMonths ?? 1,
+      expectedAmount:
+        schedule.expectedAmount != null && schedule.expectedAmount > 0
+          ? money(schedule.expectedAmount)
+          : null,
+      nextDate: next,
+      autoRecord: schedule.autoRecord ?? false,
+    })),
+    remainingThisMonth: {
+      count: remaining.length,
+      expectedExpense: money(expectedOf('expense')),
+      expectedIncome: money(expectedOf('income')),
+    },
+  };
+  return { output, destination: { page: 'cashflow' } };
+}

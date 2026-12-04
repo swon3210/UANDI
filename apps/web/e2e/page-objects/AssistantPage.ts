@@ -97,6 +97,11 @@ export class AssistantPage {
     return this.page.getByTestId('navigation-card').last();
   }
 
+  /** 데이터로 답한 뒤 붙는 "자세히 보기" 링크 */
+  get detailsLink() {
+    return this.page.getByTestId('details-link').last();
+  }
+
   get categoryProposal() {
     return this.page.getByTestId('category-proposal-card').last();
   }

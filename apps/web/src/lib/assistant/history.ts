@@ -41,7 +41,9 @@ function describeCard(card: AssistantCard): string {
       return `[내역 ${what} 제안${change}: 찾은 ${card.matchedCount}건 — ${found} — ${STATUS_NOTE[card.status]}]`;
     }
     case 'navigation':
-      return `[화면 이동: ${card.destination.page}]`;
+      return card.variant === 'details'
+        ? `[자세히 보기 링크: ${card.destination.page}]`
+        : `[화면 이동: ${card.destination.page}]`;
     case 'categoryProposal': {
       const what = card.mode === 'add' ? '추가' : card.mode === 'update' ? '수정' : '삭제';
       return `[카테고리 ${what} 제안: ${card.name} — ${STATUS_NOTE[card.status]}]`;

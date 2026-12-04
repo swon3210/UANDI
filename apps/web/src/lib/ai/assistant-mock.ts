@@ -1,4 +1,11 @@
 import type { AssistantAction, AssistantStreamEvent } from '@/lib/assistant/protocol';
+import type {
+  BudgetOutput,
+  EntriesOutput,
+  ReadToolName,
+  RecurringOutput,
+  TotalsOutput,
+} from './assistant-data-core';
 import type { AssistantRequestData } from './assistant-request';
 
 /**
@@ -13,6 +20,8 @@ export type MockTurn =
   | { kind: 'action'; action: AssistantAction }
   /** 내역 파싱(파싱 목)이 필요하다 */
   | { kind: 'parseEntries'; withAttachments: boolean }
+  /** 데이터를 읽고 답한다 — 서버가 실제로 읽고(`runReadTool`), 답은 `mockReadAnswer`가 만든다 */
+  | { kind: 'read'; tool: ReadToolName; args: Record<string, unknown> }
   | { kind: 'text'; text: string };
 
 /** "50만원" → 500000, "9,000원" → 9000. 못 찾으면 null */
@@ -50,7 +59,8 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
 
   if (text.includes('어떻게 올려')) return { kind: 'action', action: { type: 'showAttachGuide' } };
 
-  if (text.includes('내역 보여줘')) {
+  // 화면을 열어 달라는 말만 바로 이동한다: "이번 달 식비 내역 화면 열어줘"
+  if (text.includes('화면') && (text.includes('열어') || text.includes('보여'))) {
     const category = findCategoryName(text, names);
     return {
       kind: 'action',
@@ -61,6 +71,58 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
           ...(text.includes('이번 달') ? { month: today.slice(0, 7) } : {}),
           ...(category ? { category } : {}),
         },
+      },
+    };
+  }
+
+  // 데이터를 묻는 말
+  const thisMonth = text.includes('이번 달') ? today.slice(0, 7) : null;
+  if (
+    text.includes('고정 지출') &&
+    /뭐|알려|얼마|언제|\?/.test(text) &&
+    !/해제|등록|바꿔/.test(text)
+  ) {
+    return { kind: 'read', tool: 'read_recurring', args: { group: null } };
+  }
+  if (
+    text.includes('예산') &&
+    /얼마|남았|\?/.test(text) &&
+    !/없애|지워/.test(text) &&
+    findAmountOrNull(text) === null
+  ) {
+    return {
+      kind: 'read',
+      tool: 'read_budget',
+      args: { month: thisMonth, category: findCategoryName(text, names) },
+    };
+  }
+  if (text.includes('최근') || (text.includes('내역') && /알려|보여/.test(text))) {
+    return {
+      kind: 'read',
+      tool: 'read_entries',
+      args: {
+        month: thisMonth,
+        startDate: null,
+        endDate: null,
+        entryType: null,
+        category: findCategoryName(text, names),
+        keyword: null,
+        amount: null,
+        limit: null,
+      },
+    };
+  }
+  if (text.includes('얼마') && /썼|벌었|나갔|들어왔|합계/.test(text)) {
+    return {
+      kind: 'read',
+      tool: 'read_totals',
+      args: {
+        month: thisMonth,
+        startDate: null,
+        endDate: null,
+        entryType: /벌었|들어왔/.test(text) ? 'income' : 'expense',
+        category: findCategoryName(text, names),
+        groupBy: null,
       },
     };
   }
@@ -265,6 +327,53 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
   if (/\d/.test(text)) return { kind: 'parseEntries', withAttachments: false };
 
   return { kind: 'text', text: '가계부 일을 도와드려요. 쓴 돈을 말하거나 사진을 올려 보세요.' };
+}
+
+/** "2026-12-03" → "12월 3일" */
+function monthDay(date: string): string {
+  return `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
+}
+
+/** 읽은 결과로 목이 내놓는 답. 실제 모델은 같은 결과(JSON)를 받아 스스로 답을 쓴다 */
+export function mockReadAnswer(tool: ReadToolName, output: Record<string, unknown>): string {
+  if (output.error === 'categoryNotFound')
+    return `${String(output.category)} 카테고리를 찾지 못했어요.`;
+  if (output.error) return '조회하지 못했어요.';
+  switch (tool) {
+    case 'read_budget': {
+      const budget = output as BudgetOutput;
+      const row = budget.rows.length === 1 ? budget.rows[0] : null;
+      if (!row) {
+        return `이번 달 지출 예산은 ${budget.totalExpenseBudget}이고, 지금까지 ${budget.totalExpenseSpent}를 썼어요.`;
+      }
+      return row.budget === null
+        ? `${row.category}에 정한 예산이 없어요. 이번 달에는 ${row.spent}를 썼어요.`
+        : `${row.category} 이번 달 예산은 ${row.budget}이고, 지금까지 ${row.spent}를 써서 ${row.remaining} 남았어요.`;
+    }
+    case 'read_totals': {
+      const totals = output as TotalsOutput;
+      const label = `${totals.category ? `${totals.category} ` : ''}${totals.entryType === 'income' ? '수입' : '지출'}`;
+      if (totals.count === 0) return `${label} 기록이 없어요.`;
+      const total = totals.entryType === 'income' ? totals.incomeTotal : totals.expenseTotal;
+      return `${label}은 ${totals.count}건, 합계 ${total}이에요.`;
+    }
+    case 'read_entries': {
+      const { entries } = output as EntriesOutput;
+      if (entries.length === 0) return '찾는 기간에 기록이 없어요.';
+      const lines = entries
+        .slice(0, 3)
+        .map((e) => `${monthDay(e.date)} ${e.description || e.category} ${e.amount}`);
+      return `최근 기록이에요. ${lines.join(', ')}`;
+    }
+    case 'read_recurring': {
+      const { items } = output as RecurringOutput;
+      if (items.length === 0) return '켜 둔 고정 지출이 없어요.';
+      const lines = items.map((i) =>
+        [i.category, i.schedule, i.expectedAmount].filter(Boolean).join(' ')
+      );
+      return `등록된 고정 지출은 ${lines.join(', ')}이에요.`;
+    }
+  }
 }
 
 /** 글자가 흘러나오는 것처럼 두 번에 나눠 보낸다 */
