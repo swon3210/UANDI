@@ -301,6 +301,23 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.confirmIn(proposal)).toHaveText('2건 저장');
     });
 
+    test('확인할 내역이 많아도 접지 않고 모두 보여 준다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      // 목: 줄마다 1건 + 첨부에서 1건 = 8건
+      await assistant.sendWithFiles(
+        '점심 9000원, 커피 4500원, 택시 15000원, 마트 32000원, 약국 8000원, 저녁 21000원, 빵 6000원',
+        [tinyPng('card-statement.png')]
+      );
+
+      const proposal = assistant.entryProposal;
+      await expect(proposal.getByTestId('parsed-entry-card')).toHaveCount(8);
+      await expect(proposal.getByTestId('entry-proposal-toggle-more')).toHaveCount(0);
+    });
+
     test('확인 카드에서 취소하면 저장하지 않는다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);

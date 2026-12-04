@@ -913,8 +913,6 @@
       "count": "{count}건",
       "done": "{count}건 저장했어요",
       "confirm": "{count}건 저장",
-      "more": "{count}건 더 보기",
-      "less": "접기",
       "duplicateNotice": "이미 있는 내역으로 보이는 {count}건은 빼 뒀어요. 넣으려면 스위치를 켜 주세요.",
       "reviewNotice": "확인이 필요한 {count}건이 있어요. 송금이거나, 하루 차이로 같은 금액의 내역이 있어요.",
       "partialFailure": "첨부 {total}장 중 {failed}장은 읽지 못했어요. 빠진 부분은 다시 올려 주세요.",

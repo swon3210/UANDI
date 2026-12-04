@@ -122,7 +122,7 @@ export const MixedWarnings: Story = {
   },
 };
 
-/** 6건부터는 5건만 보이고 나머지는 접힌다 */
+/** 건수가 많아도 접지 않고 모두 보여 준다 */
 export const ManyEntries: Story = { args: { fileKind: 'card', entries: MANY_ENTRIES } };
 
 /** 첨부 일부를 읽지 못했다 */
