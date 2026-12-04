@@ -438,6 +438,28 @@ export const parsedEntrySchema = z.object({
 
 export type ParsedEntry = z.infer<typeof parsedEntrySchema>;
 
+/**
+ * 카드대금 출금 표시는 **계좌(통장) 내역에서 읽은 내역에만** 남긴다.
+ *
+ * 카드대금 출금은 통장에서 카드사로 한 번에 빠져나간 돈이라 계좌 내역에만 있을 수 있다. 그런데 모델이 카드 이용내역서
+ * (제목에 "이용대금"이 들어간다)의 가맹점 결제 줄에 전부 이 표시를 붙여, 한 건도 추가되지 않은 일이 있었다(2026-12-04).
+ * 그래서 프롬프트에만 맡기지 않고 여기서 한 번 더 거른다.
+ *
+ * @param kind 그 내역이 나온 첨부의 종류 — 사용자가 고른 종류(imageKind)가 있으면 그것, 없으면 모델의 판별(sourceKind).
+ *             첨부 없이 글로만 적은 내역은 null.
+ */
+export function keepCardPaymentForAccountOnly<T extends { isCardPayment?: boolean }>(
+  entries: T[],
+  kind: SourceKind | null | undefined
+): T[] {
+  if (kind === 'account') return entries;
+  return entries.map((entry) => {
+    if (!entry.isCardPayment) return entry;
+    const { isCardPayment: _dropped, ...rest } = entry;
+    return rest as T;
+  });
+}
+
 /** parse-entries 라우트가 클라이언트에 돌려주는 파싱 결과. */
 export type ParseResponse = {
   // 거래를 찾지 못한 페이지(안내문·표지 등)는 빈 배열이다.
@@ -504,9 +526,12 @@ function buildImageKindSection(imageKind: ImageKind | undefined, hasImages: bool
     // 빠른 추가처럼 사용자가 종류를 고르지 않는 경로. 통장 내역이면 같은 규칙을 스스로 적용하게 한다.
     return `
 [첨부 이미지가 은행 계좌(통장) 거래 내역일 때]
-이미지가 입출금·잔액이 나열된 계좌/통장 거래 내역으로 보이면 아래를 적용한다. 영수증이나 카드 사용 내역이면 적용하지 않는다.
-- 신용카드 청구대금이 한 번에 빠져나가는 출금 행("OO카드", "카드대금", "신용카드", "체크카드 정산", 카드사명으로 표시된 자동이체·출금)은
+이미지가 입출금·잔액이 나열된 계좌/통장 거래 내역으로 보이면(sourceKind가 "account") 아래를 적용한다.
+영수증, 카드 사용(승인) 내역, 카드사가 보낸 이용내역서·이용대금 명세서면 적용하지 않는다 — 그 안의 줄은 모두 가맹점에서 쓴
+개별 소비이므로 "isCardPayment"와 "isTransfer"를 모두 false로 둔다. 문서 제목에 "이용대금"·"결제대금"이 있어도 마찬가지다.
+- 통장에서 **카드사로** 청구대금이 한 번에 빠져나간 출금 행(받는 곳이 "OO카드", "카드대금", 카드사명으로 표시된 자동이체·출금)은
   entry로 추출하되 "isCardPayment"를 true로 설정해라. 개별 소비가 아니라 카드 내역과 겹칠 수 있어 앱이 따로 표시한다. 그 외에는 false.
+- 가맹점·상호명(예: 쿠팡, 넷플릭스, 카카오택시, Apple)이 적힌 줄은 체크카드로 결제했더라도 개별 소비다 — "isCardPayment"는 false.
 - 가맹점/상호명이 아니라 사람 이름으로의 이체·"이체"·"송금"·카카오페이/토스 송금·ATM 현금 출금처럼 단순 자금 이동으로 보이는 거래는
   entry로 추출하되 "isTransfer"를 true로 설정해라(소비가 아닐 수 있어 사용자 확인 대상). 그 외에는 false.
 - 카드대금 출금 행은 송금이 아니다 — "isCardPayment"만 true로 하고 "isTransfer"는 false로 둔다.
@@ -519,8 +544,9 @@ function buildImageKindSection(imageKind: ImageKind | undefined, hasImages: bool
 일반 소비·이체·급여·이자 등 모든 거래를 추출한다.
 
 [카드대금 출금 표시]
-신용카드 청구대금이 한 번에 빠져나가는 출금 행("OO카드", "카드대금", "신용카드", "체크카드 정산", 카드사명(예: 신한/삼성/현대/국민 등)으로 표시된 자동이체·출금)은
+통장에서 **카드사로** 청구대금이 한 번에 빠져나간 출금 행(받는 곳이 "OO카드", "카드대금", 카드사명(예: 신한/삼성/현대/국민 등)으로 표시된 자동이체·출금)은
 entry로 추출하되 그 entry의 "isCardPayment"를 true로 설정해라. 개별 소비가 아니라 카드 내역과 겹칠 수 있어 앱이 따로 표시한다.
+가맹점·상호명(예: 쿠팡, 넷플릭스, 카카오택시, Apple)이 적힌 줄은 체크카드로 결제했더라도 개별 소비다 — "isCardPayment"는 false.
 카드대금 출금 행의 "isTransfer"는 false로 두고, 그 외 거래의 "isCardPayment"는 false로 둔다.
 
 [단순 송금 표시]
@@ -534,7 +560,7 @@ entry로 추출하되 그 entry의 "isCardPayment"를 true로 설정해라. 개�
   return `
 [이미지 분류 — 신용/체크카드 사용 내역]
 첨부된 이미지는 신용/체크카드 사용(승인) 내역이어야 한다. 화면에 보이는 카드 사용 한 건마다 개별 entry로 추출한다.
-카드 사용 내역은 단순 송금이 아니므로 isTransfer는 항상 false. isCardPayment도 항상 false.
+카드 사용 내역은 단순 송금이 아니므로 isTransfer는 항상 false. isCardPayment도 항상 false(카드대금 출금은 통장 내역에만 있다).
 
 [이미지 종류 검증]
 첨부 이미지가 카드 사용 내역이 아니라 명백히 다른 종류(예: 계좌/통장 거래 내역, 일반 사진)면 응답 JSON 최상위의 "imageKindMismatch"를 true로 설정해라. 일치하거나 판단이 애매하면 false.`;
@@ -760,7 +786,8 @@ export class MockParseFailure extends Error {}
  * - '일부실패'  → 마지막 첨부 1개 실패 (failedCount 1)
  * - '겹쳐찍음'  → 첨부마다 같은 내역 (겹쳐 찍은 스크린샷)
  * - 줄에 '송금' → 그 줄의 entry가 isTransfer (카드 내역 제외)
- * - 줄에 '카드대금' → 그 줄의 entry가 isCardPayment (카드 내역 제외)
+ * - 줄에 '카드대금' → 그 줄의 entry가 isCardPayment. 첨부 종류와 상관없이 붙인다(모델이 잘못 붙인 경우를
+ *   흉내 낸다) — 계좌 내역이 아니면 runParseEntries가 keepCardPaymentForAccountOnly로 지운다
  * - 줄에 '지난달' / YYYY-MM-DD / '반려동물' → 날짜·새 카테고리 (아래 주석)
  */
 export function buildMockParseResponse(
@@ -829,7 +856,7 @@ export function buildMockParseResponse(
     return {
       ...base,
       isTransfer: imageKind !== 'card' && !!segment?.includes('송금'),
-      ...(imageKind !== 'card' && segment?.includes('카드대금') ? { isCardPayment: true } : {}),
+      ...(segment?.includes('카드대금') ? { isCardPayment: true } : {}),
     };
   });
   // 실제 경로와 같은 날짜 보정을 거친다(금액은 mock 값 그대로)

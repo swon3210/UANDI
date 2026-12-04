@@ -913,8 +913,6 @@
       "count": "{count, plural, one {# entry} other {# entries}}",
       "done": "{count, plural, one {# entry saved} other {# entries saved}}",
       "confirm": "Save {count, plural, one {# entry} other {# entries}}",
-      "more": "Show {count} more",
-      "less": "Show less",
       "duplicateNotice": "{count, plural, one {# entry looks} other {# entries look}} like something already recorded, so I left them out. Turn the switch on to include them.",
       "reviewNotice": "{count, plural, one {# entry needs} other {# entries need}} a check: a transfer, or the same amount exists a day apart.",
       "partialFailure": "Couldn't read {failed} of {total} attachments. Please upload the missing part again.",

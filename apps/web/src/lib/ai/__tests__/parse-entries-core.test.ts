@@ -9,6 +9,7 @@ import {
   buildAttachmentUserText,
   buildCategoryListSection,
   buildMockParseResponse,
+  keepCardPaymentForAccountOnly,
   buildSystemPrompt,
   mergeSourceKinds,
   normalizeEntryDates,
@@ -336,9 +337,13 @@ describe('buildSystemPrompt', () => {
     // 카드대금 출금은 빼지 않고 표시해서 돌려준다(앱이 기본으로 추가에서 뺀다)
     assert.match(auto, /"isCardPayment"를 true로 설정해라/);
     assert.doesNotMatch(auto, /entry로 만들지 마라/);
+    // 카드 이용내역서의 가맹점 결제 줄을 카드대금으로 잘못 표시하지 않게 한다(2026-12-04)
+    assert.match(auto, /이용내역서·이용대금 명세서면 적용하지 않는다/);
+    assert.match(auto, /체크카드로 결제했더라도 개별 소비다/);
 
     const account = buildSystemPrompt({ ...base, imageKind: 'account' });
     assert.match(account, /\[카드대금 출금 표시\]/);
+    assert.match(account, /체크카드로 결제했더라도 개별 소비다/);
     assert.doesNotMatch(account, /entry로 만들지 마라/);
 
     const textOnly = buildSystemPrompt({ ...base, hasImages: false });
@@ -382,7 +387,7 @@ describe('buildMockParseResponse — 테스트 신호', () => {
     assert.equal(buildMockParseResponse('엄마 송금 5만원', 0, 'card').entries[0].isTransfer, false);
   });
 
-  it("'카드대금' 줄은 isCardPayment이고, 카드 내역이면 붙지 않는다", () => {
+  it("'카드대금' 줄은 첨부 종류와 상관없이 isCardPayment다(거르는 것은 runParseEntries의 몫)", () => {
     const [bill, taxi] = buildMockParseResponse(
       '신한카드 카드대금 50만원\n택시 15000원',
       0
@@ -391,8 +396,36 @@ describe('buildMockParseResponse — 테스트 신호', () => {
     assert.equal(taxi.isCardPayment, undefined);
     assert.equal(
       buildMockParseResponse('신한카드 카드대금 50만원', 0, 'card').entries[0].isCardPayment,
-      undefined
+      true
     );
+  });
+});
+
+describe('keepCardPaymentForAccountOnly', () => {
+  const entries = [
+    { description: '쿠팡', isCardPayment: true },
+    { description: '넷플릭스', isCardPayment: true },
+    { description: '택시' },
+  ];
+
+  it('계좌 내역이면 카드대금 표시를 그대로 둔다', () => {
+    assert.deepEqual(keepCardPaymentForAccountOnly(entries, 'account'), entries);
+  });
+
+  it('카드 내역·그 밖의 사진·글로만 적은 내역이면 카드대금 표시를 지운다', () => {
+    for (const kind of ['card', 'unknown', null, undefined] as const) {
+      const kept = keepCardPaymentForAccountOnly(entries, kind);
+      assert.deepEqual(
+        kept.map((e) => e.isCardPayment),
+        [undefined, undefined, undefined],
+        String(kind)
+      );
+      // 표시만 지우고 내역은 그대로 남긴다
+      assert.deepEqual(
+        kept.map((e) => e.description),
+        ['쿠팡', '넷플릭스', '택시']
+      );
+    }
   });
 });
 

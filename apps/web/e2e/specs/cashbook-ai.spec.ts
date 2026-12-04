@@ -977,19 +977,40 @@ test.describe('송금·이미지 종류 표시', () => {
     await seedDefaultCategories(coupleId);
     await openQuickAdd(page);
 
-    // mock 신호: 줄에 '카드대금'이 있으면 isCardPayment
-    await page.getByTestId('ai-parse-input').fill('신한카드 카드대금 500000원\n택시 15000원');
+    // mock 신호: 줄에 '카드대금'이 있으면 isCardPayment. 카드대금 표시는 계좌 내역에서만 남으므로
+    // 첨부를 올리고 텍스트에 '계좌'를 넣어 계좌 내역으로 만든다(첨부에서 1건이 더 나온다)
+    await page.getByTestId('ai-parse-file-input').setInputFiles([tinyPng('account.png')]);
+    await page.getByTestId('ai-parse-input').fill('계좌 신한카드 카드대금 500000원\n택시 15000원');
     await page.getByTestId('ai-parse-submit').click();
 
     const cards = page.getByTestId('parsed-entry-card');
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(3);
     await expect(cards.nth(0).getByTestId('parsed-entry-card-payment-badge')).toBeVisible();
     await expect(cards.nth(0)).toHaveAttribute('data-selected', 'false');
     await expect(cards.nth(1)).toHaveAttribute('data-selected', 'true');
     await expect(page.getByTestId('ai-bulk-card-payment-banner')).toBeVisible();
-    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('1건 추가');
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
 
     await cards.nth(0).getByTestId('parsed-entry-toggle').click();
+    await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('3건 추가');
+  });
+
+  test('계좌 내역이 아니면 카드대금 표시가 붙지 않고 기본으로 추가된다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    // 글로만 적은 내역 — 모델이 카드대금이라고 표시해도 계좌 내역이 아니라 표시를 지운다
+    await page.getByTestId('ai-parse-input').fill('쿠팡 카드대금 5400원\n택시 15000원');
+    await page.getByTestId('ai-parse-submit').click();
+
+    const cards = page.getByTestId('parsed-entry-card');
+    await expect(cards).toHaveCount(2);
+    await expect(page.getByTestId('parsed-entry-card-payment-badge')).toHaveCount(0);
+    await expect(page.getByTestId('ai-bulk-card-payment-banner')).toHaveCount(0);
+    await expect(cards.nth(0)).toHaveAttribute('data-selected', 'true');
     await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
   });
 

@@ -5,6 +5,9 @@ import { AllParseCallsFailedError, logRejectedParseRequest } from '@/lib/ai/pars
 import { parseEntriesInputSchema, runParseEntries } from '@/lib/ai/parse-entries-run';
 import { getRequestLocale } from '@/lib/ai/request-locale';
 
+// 사진·PDF 여러 장을 읽으면 오래 걸린다. 플랫폼 기본값에 맡기지 않고 실행 시간 상한을 밝혀 둔다.
+export const maxDuration = 300;
+
 export async function POST(req: NextRequest) {
   const authResult = await verifyAuth(req);
   if (authResult instanceof NextResponse) return authResult;

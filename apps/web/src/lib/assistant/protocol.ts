@@ -4,6 +4,7 @@ import {
   CATEGORY_ICON_KEYS,
   MAX_ENTRIES,
   MAX_PARSE_TEXT_LENGTH,
+  MAX_PDF_PAGES_PER_REQUEST,
   SOURCE_KINDS,
 } from '@/lib/ai/parse-entries-core';
 
@@ -139,6 +140,13 @@ const actionEntrySchema = z.object({
 export type AssistantActionEntry = z.infer<typeof actionEntrySchema>;
 
 /**
+ * 한 턴이 돌려줄 수 있는 내역 수의 상한. 첨부는 한 장(한 쪽)마다 따로 읽어 합치므로
+ * 호출 하나의 상한(MAX_ENTRIES)이 아니라 첨부 수(이미지 10장 + PDF 쪽수)만큼 곱한 값이다.
+ * MAX_ENTRIES로 묶어 두면 빽빽한 내역을 여러 장 올렸을 때 읽은 결과를 통째로 버리게 된다.
+ */
+export const ASSISTANT_ENTRIES_MAX = MAX_ENTRIES * (10 + MAX_PDF_PAGES_PER_REQUEST);
+
+/**
  * 모델이 고른 동작. 브라우저는 이 스키마를 통과한 것만 실행(또는 확인 카드로 표시)한다.
  * 이동 대상은 `cashbookDestinationSchema`라 가계부 밖 주소는 들어올 수 없다.
  */
@@ -146,7 +154,7 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('navigate'), destination: cashbookDestinationSchema }),
   z.object({
     type: z.literal('entries'),
-    entries: z.array(actionEntrySchema).max(MAX_ENTRIES),
+    entries: z.array(actionEntrySchema).max(ASSISTANT_ENTRIES_MAX),
     /** 파일에서 읽었으면 그 종류, 직접 쓴 내역이면 null */
     fileKind: z.enum(SOURCE_KINDS).nullable(),
     failedCount: z.number().int().min(0),
