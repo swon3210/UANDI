@@ -3,6 +3,7 @@ import {
   query,
   where,
   orderBy,
+  getDoc,
   getDocs,
   getCountFromServer,
   limit,
@@ -133,6 +134,19 @@ export async function addEntries(
   entries: NewCashbookEntry[]
 ): Promise<number> {
   return (await addEntriesReturningIds(db, coupleId, entries)).length;
+}
+
+/** 내역 1건 조회. 없으면 null */
+export async function getEntry(
+  db: Firestore,
+  coupleId: string,
+  entryId: string
+): Promise<CashbookEntry | null> {
+  const ref = doc(db, `couples/${coupleId}/cashbookEntries/${entryId}`);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  const entry = { id: snap.id, ...snap.data() } as CashbookEntry;
+  return { ...entry, amount: toWonAmount(entry.amount) };
 }
 
 export async function updateEntry(
