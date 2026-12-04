@@ -22,6 +22,7 @@ export {
   addEntry,
   addEntries,
   addEntriesReturningIds,
+  getEntry,
   updateEntry,
   deleteEntry,
   countEntriesByCategory,
