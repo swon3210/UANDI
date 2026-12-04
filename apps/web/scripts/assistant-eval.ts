@@ -433,7 +433,45 @@ const CASES: Case[] = [
   {
     id: 'nav-analysis',
     message: '이번 달 지출 분석해줘',
-    accept: [nav(['analysis'], (d) => d.page === 'analysis' && d.group === 'expense')],
+    // 판단을 구하는 말은 읽고 답하는 것이 기본이지만, 분석 화면(AI 리포트)으로 가는 것도 틀리지 않다
+    accept: [
+      answered(['read_totals', 'read_budget']),
+      nav(['analysis'], (d) => d.page === 'analysis' && d.group === 'expense'),
+    ],
+  },
+  {
+    id: 'nav-analysis-open',
+    message: '분석 화면 열어줘',
+    accept: [nav(['analysis'])],
+  },
+  // 판단·검토·조언을 구하는 말 — 화면으로 보내지 않고 알맞은 읽기 도구를 골라 읽은 뒤 판단해 답한다
+  {
+    id: 'judge-budget-realistic',
+    message: '예산들이 현실적인지 검토해볼래?',
+    accept: [
+      {
+        label: '읽고 답(read_budget + 평소 지출 read_totals)',
+        test: (o) =>
+          o.kind === 'text' &&
+          o.reads.some((r) => r.name === 'read_budget') &&
+          o.reads.some((r) => r.name === 'read_totals'),
+      },
+    ],
+  },
+  {
+    id: 'judge-overspending',
+    message: '요즘 우리 너무 많이 쓰는 것 같지 않아?',
+    accept: [answered(['read_totals', 'read_budget'])],
+  },
+  {
+    id: 'judge-where-to-cut',
+    message: '어디서 돈을 줄이면 좋을까?',
+    accept: [answered(['read_totals', 'read_budget'])],
+  },
+  {
+    id: 'judge-vs-last-month',
+    message: '지난달보다 식비가 늘었어?',
+    accept: [answered(['read_totals'], (a) => a.category === '식비' || a.groupBy != null, '식비')],
   },
   {
     id: 'nav-analysis-compare',
