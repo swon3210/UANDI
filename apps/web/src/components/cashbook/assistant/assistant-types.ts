@@ -94,6 +94,11 @@ export type NavigationCardData = {
   kind: 'navigation';
   id: string;
   destination: CashbookDestination;
+  /**
+   * - 없음: 화면을 열어 달라는 말에 바로 이동하고 대화에 남는 카드(NavigationCard)
+   * - details: 데이터로 답한 뒤 붙는 "자세히 보기" 링크(DetailsLink). 누르기 전에는 이동하지 않는다
+   */
+  variant?: 'details';
 };
 
 export type CategoryChangeField = 'name' | 'description' | 'icon' | 'color' | 'examples';

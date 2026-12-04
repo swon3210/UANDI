@@ -810,9 +810,10 @@ test.describe('말랑이 대화', () => {
   });
 
   test.describe('데이터로 답하기', () => {
-    /** 자세히 보기 카드는 답과 함께 붙되, 누르기 전에는 이동하지 않는다 */
+    /** 자세히 보기 링크는 답과 함께 붙되, 누르기 전에는 이동하지 않는다 */
     async function expectDetailsCardWithoutMoving(page: Page, assistant: AssistantPage) {
-      await expect(assistant.navigationCard).toHaveAttribute('data-variant', 'details');
+      await expect(assistant.detailsLink).toBeVisible();
+      await expect(assistant.navigationCard).toHaveCount(0);
       await expect(page).toHaveURL(/\/inner\/cashbook\/assistant/);
     }
 
@@ -862,7 +863,7 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.budgetProposal).toHaveCount(0);
       await expectDetailsCardWithoutMoving(page, assistant);
 
-      await assistant.navigationCard.getByTestId('navigation-card-go').click();
+      await assistant.detailsLink.click();
       await page.waitForURL(/\/inner\/cashbook\/plan\/annual\/items/);
     });
 
@@ -898,9 +899,9 @@ test.describe('말랑이 대화', () => {
       await expect(reply).toContainText('24,000원');
       await expect(reply).toContainText('2건');
       await expectDetailsCardWithoutMoving(page, assistant);
-      await expect(assistant.navigationCard).toContainText('식비');
+      await expect(assistant.detailsLink).toContainText('식비');
 
-      await assistant.navigationCard.getByTestId('navigation-card-go').click();
+      await assistant.detailsLink.click();
       await page.waitForURL(/\/inner\/cashbook\/history/);
       await expect(page.getByText('김치찌개')).toBeVisible();
       await expect(page.getByText('택시')).toHaveCount(0);
@@ -988,7 +989,7 @@ test.describe('말랑이 대화', () => {
       await expect(reply).not.toContainText('넷플릭스');
       await expectDetailsCardWithoutMoving(page, assistant);
 
-      await assistant.navigationCard.getByTestId('navigation-card-go').click();
+      await assistant.detailsLink.click();
       await page.waitForURL(/\/inner\/cashbook\/cashflow/);
     });
   });

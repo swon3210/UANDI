@@ -961,8 +961,7 @@
     "navigation": {
       "eyebrow": "페이지 이동",
       "go": "보러 가기",
-      "detailsEyebrow": "자세히 확인하기",
-      "detailsGo": "자세히 보기",
+      "detailsTitle": "{page}에서 자세히 보기",
       "pages": {
         "dashboard": "대시보드",
         "history": "내역",
