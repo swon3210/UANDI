@@ -60,6 +60,13 @@ function describeCard(card: AssistantCard): string {
       const auto = card.after.autoRecord ? ' 자동 기록' : '';
       return `[정기 발생 ${what} 제안: ${card.name} ${formatRecurrence(card.after)}${amount}${auto} — ${STATUS_NOTE[card.status]}]`;
     }
+    case 'entryList':
+      return `[내역 목록 ${card.matchedCount}건: ${card.entries
+        .slice(0, 3)
+        .map((e) => `${e.date} ${e.description || e.category} ${e.amount}`)
+        .join(' / ')}]`;
+    case 'nudgeProposal':
+      return `[짝꿍에게 콕 찌르기 제안: "${card.message}" — ${card.status === 'done' ? '보냄' : STATUS_NOTE[card.status]}]`;
   }
 }
 

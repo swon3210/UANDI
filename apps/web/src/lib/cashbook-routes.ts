@@ -57,10 +57,23 @@ export type HistoryLinkParams = {
   /** 조회 범위 (YYYY-MM-DD) */
   range?: { start: string; end: string };
   type?: CashbookEntryType;
+  /** 내용(가맹점·메모)에 든 글자 — 검색어 필터 */
+  keyword?: string;
+  /** 이 사람이 적은 것만 (uid) — 작성자 필터 */
+  creator?: string;
 };
 
 /** 내역 페이지가 초기 필터로 읽는 쿼리 키. 읽은 뒤 URL에서 지운다. */
-export const HISTORY_LINK_KEYS = ['category', 'year', 'month', 'start', 'end', 'type'] as const;
+export const HISTORY_LINK_KEYS = [
+  'category',
+  'year',
+  'month',
+  'start',
+  'end',
+  'type',
+  'keyword',
+  'creator',
+] as const;
 
 export function buildHistoryHref(params: HistoryLinkParams = {}): string {
   const query = new URLSearchParams();
@@ -73,6 +86,8 @@ export function buildHistoryHref(params: HistoryLinkParams = {}): string {
     query.set('month', String(params.month.month));
   }
   if (params.type) query.set('type', params.type);
+  if (params.keyword) query.set('keyword', params.keyword);
+  if (params.creator) query.set('creator', params.creator);
   return withQuery(CASHBOOK_ROUTES.history, query);
 }
 
@@ -103,6 +118,11 @@ export function parseHistoryLinkParams(query: {
   if (type && (ENTRY_TYPES as readonly string[]).includes(type)) {
     result.type = type as CashbookEntryType;
   }
+
+  const keyword = query.get('keyword')?.trim();
+  if (keyword) result.keyword = keyword.slice(0, 40);
+  const creator = query.get('creator');
+  if (creator && /^[\w-]{1,128}$/.test(creator)) result.creator = creator;
   return result;
 }
 
@@ -204,6 +224,10 @@ export const cashbookDestinationSchema = z.discriminatedUnion('page', [
       endDate: dateString.optional(),
       type: groupEnum.optional(),
       category: z.string().min(1).max(60).optional(),
+      /** 내용(가맹점·메모)에 든 글자 */
+      keyword: z.string().trim().min(1).max(40).optional(),
+      /** 누가 적은 것만 볼지: 말한 사람(me) / 같은 커플의 상대(partner). 브라우저가 uid로 바꾼다 */
+      author: z.enum(['me', 'partner']).optional(),
     })
     .refine((v) => (v.startDate === undefined) === (v.endDate === undefined), {
       message: 'startDate and endDate must be given together',
@@ -231,7 +255,14 @@ export const cashbookDestinationSchema = z.discriminatedUnion('page', [
 
 export type CashbookDestination = z.infer<typeof cashbookDestinationSchema>;
 
-export function hrefForDestination(destination: CashbookDestination): string {
+/**
+ * 이동 대상의 주소. 내역의 작성자 조건(`author`)은 uid가 있어야 거를 수 있어,
+ * 브라우저가 커플 멤버에서 찾은 uid를 `creatorUid`로 넘긴다(없으면 작성자 조건은 빠진다).
+ */
+export function hrefForDestination(
+  destination: CashbookDestination,
+  options: { creatorUid?: string } = {}
+): string {
   switch (destination.page) {
     case 'dashboard': {
       const period = destination.period ?? (destination.year !== undefined ? 'yearly' : 'monthly');
@@ -260,6 +291,8 @@ export function hrefForDestination(destination: CashbookDestination): string {
           destination.startDate && destination.endDate
             ? { start: destination.startDate, end: destination.endDate }
             : undefined,
+        keyword: destination.keyword,
+        creator: destination.author ? options.creatorUid : undefined,
       });
     }
     case 'analysis':

@@ -66,6 +66,15 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
 
   if (text.includes('어떻게 올려')) return { kind: 'action', action: { type: 'showAttachGuide' } };
 
+  // 짝꿍에게 콕 찌르기: "그저께 네일 받은 거 넣어달라고 짝꿍한테 말해줘", "짝꿍 콕 찔러줘"
+  if (findAuthor(text) === 'partner' && /콕\s*찔러|말해\s*줘|전해\s*줘|부탁해\s*줘/.test(text)) {
+    const quoted = text.match(/^(.*?)(달라고|라고)\s/);
+    const message = quoted
+      ? `${quoted[1].trim()}${quoted[2] === '달라고' ? '줘' : ''}`
+      : '가계부 입력 부탁해';
+    return { kind: 'action', action: { type: 'nudge', message } };
+  }
+
   // 화면을 열어 달라는 말만 바로 이동한다: "이번 달 식비 내역 화면 열어줘"
   if (text.includes('화면') && (text.includes('열어') || text.includes('보여'))) {
     const category = findCategoryName(text, names);
@@ -113,7 +122,7 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
         endDate: null,
         entryType: null,
         category: findCategoryName(text, names),
-        keyword: null,
+        keyword: text.match(/(\S+)\s*(?:들어간|있는)\s*내역/)?.[1] ?? null,
         amount: null,
         author: findAuthor(text),
         limit: null,
@@ -338,11 +347,6 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
   return { kind: 'text', text: '가계부 일을 도와드려요. 쓴 돈을 말하거나 사진을 올려 보세요.' };
 }
 
-/** "2026-12-03" → "12월 3일" */
-function monthDay(date: string): string {
-  return `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
-}
-
 /** 읽은 결과로 목이 내놓는 답. 실제 모델은 같은 결과(JSON)를 받아 스스로 답을 쓴다 */
 export function mockReadAnswer(tool: ReadToolName, output: Record<string, unknown>): string {
   if (output.error === 'categoryNotFound')
@@ -367,12 +371,10 @@ export function mockReadAnswer(tool: ReadToolName, output: Record<string, unknow
       return `${label}은 ${totals.count}건, 합계 ${total}이에요.`;
     }
     case 'read_entries': {
-      const { entries } = output as EntriesOutput;
-      if (entries.length === 0) return '찾는 기간에 기록이 없어요.';
-      const lines = entries
-        .slice(0, 3)
-        .map((e) => `${monthDay(e.date)} ${e.description || e.category} ${e.amount}`);
-      return `최근 기록이에요. ${lines.join(', ')}`;
+      // 내역은 앱이 목록 카드로 보여 주므로 글은 건수만 말한다
+      const { matchedCount } = output as EntriesOutput;
+      if (matchedCount === 0) return '찾는 기간에 기록이 없어요.';
+      return `최근 기록 ${matchedCount}건이에요.`;
     }
     case 'read_recurring': {
       const { items } = output as RecurringOutput;

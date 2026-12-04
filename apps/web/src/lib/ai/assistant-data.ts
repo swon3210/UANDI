@@ -142,7 +142,11 @@ export async function runReadTool(
   context: ReadContext,
   name: ReadToolName,
   rawArgs: string
-): Promise<{ output: Record<string, unknown>; destination: ReadResult['destination'] | null }> {
+): Promise<{
+  output: Record<string, unknown>;
+  destination: ReadResult['destination'] | null;
+  list?: ReadResult['list'];
+}> {
   const json = parseArgs(rawArgs);
   const invalid = { output: { error: 'invalidArguments' }, destination: null };
   switch (name) {

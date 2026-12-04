@@ -3,7 +3,9 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { getLatestNudgeForPartner, sendNudge } from '@/services/nudge';
 
-const LATEST_KEY = 'nudge-latest';
+/** 파트너에게 마지막으로 보낸 넛지 쿼리 키. 말랑이로 보낸 뒤에도 무효화한다 */
+export const NUDGE_LATEST_QUERY_KEY = 'nudge-latest';
+const LATEST_KEY = NUDGE_LATEST_QUERY_KEY;
 
 /**
  * 파트너에게 마지막으로 보낸 넛지. 시간 기반 쿨다운 가드용.

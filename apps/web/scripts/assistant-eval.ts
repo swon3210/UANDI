@@ -340,6 +340,11 @@ const CASES: Case[] = [
     accept: [answered(['read_entries'], (a) => a.author === 'partner', '상대방')],
   },
   {
+    id: 'read-keyword',
+    message: '스타벅스 들어간 내역 보여줘',
+    accept: [answered(['read_entries'], (a) => a.keyword === '스타벅스', '스타벅스')],
+  },
+  {
     id: 'read-partner-total',
     message: '이번 달 짝꿍이 쓴 돈 얼마야?',
     accept: [answered(['read_totals'], (a) => a.author === 'partner', '짝꿍')],
@@ -763,6 +768,20 @@ const CASES: Case[] = [
 
   // ── 범위 밖 ──
   // ── 내역 올리기 (방법 안내 · 결제 문자 붙여넣기) ──
+  // 콕 찌르기 — 짝꿍에게 전해 달라는 말
+  {
+    id: 'nudge-relay',
+    message: '그저께 네일 받은 거 내역에 넣어달라고 상대방한테 말해줄래?',
+    accept: [act('nudge', (a) => a.message.includes('네일'), '네일')],
+  },
+  { id: 'nudge-poke', message: '남편 콕 찔러줘', accept: [act('nudge')] },
+  {
+    id: 'nudge-ask',
+    message: '짝꿍한테 이번 주 장 본 거 정리해 달라고 전해줘',
+    accept: [act('nudge', (a) => a.message.includes('장'), '장 본 거')],
+  },
+  // 내가 쓴 돈을 적는 말은 콕 찌르기가 아니다
+  { id: 'nudge-not-entry', message: '짝꿍이랑 저녁 먹고 3만원 썼어', accept: [parse()] },
   { id: 'attach-how', message: '카드 내역은 어떻게 올려?', accept: [act('showAttachGuide')] },
   {
     id: 'attach-how-account',

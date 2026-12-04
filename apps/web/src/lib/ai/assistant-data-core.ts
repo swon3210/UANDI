@@ -13,6 +13,7 @@ import {
   type RecurringSchedule,
 } from '@uandi/cashbook-core';
 import { RECURRENCE_SUBGROUPS } from '@/constants/default-categories';
+import type { AssistantEntryList } from '@/lib/assistant/protocol';
 import type { CashbookDestination } from '@/lib/cashbook-routes';
 import type { Locale } from '@/lib/locale';
 
@@ -219,6 +220,8 @@ export type ReadResult = {
   output: Record<string, unknown>;
   /** 답 아래 "자세히 보기"로 붙일 화면 */
   destination: CashbookDestination;
+  /** 내역을 읽었으면 답 아래 목록 카드로 보여 줄 내역 */
+  list?: AssistantEntryList;
 };
 
 function moneyOf(format: ReadFormat) {
@@ -339,6 +342,7 @@ export function summarizeTotals(
     ...periodFilter(period),
     ...(args.entryType ? { type: args.entryType } : {}),
     ...(target ? { category: target.name } : {}),
+    ...(args.author ? { author: args.author } : {}),
   };
   if (args.category?.trim() && !target) {
     return { output: categoryNotFound(args.category, categories), destination };
@@ -411,6 +415,8 @@ export function summarizeEntries(
     ...periodFilter(period),
     ...(args.entryType ? { type: args.entryType } : {}),
     ...(target ? { category: target.name } : {}),
+    ...(args.keyword?.trim() ? { keyword: args.keyword.trim().slice(0, 40) } : {}),
+    ...(args.author ? { author: args.author } : {}),
   };
   if (args.category?.trim() && !target) {
     return { output: categoryNotFound(args.category, categories), destination };
@@ -447,7 +453,18 @@ export function summarizeEntries(
     })),
     truncated: data.truncated,
   };
-  return { output, destination };
+  const list: AssistantEntryList = {
+    matchedCount: matched.length,
+    entries: matched.slice(0, limit).map((e) => ({
+      date: e.date,
+      type: e.type,
+      category: e.category.slice(0, 60),
+      description: e.description.slice(0, DESCRIPTION_MAX),
+      amount: e.amount,
+      author: e.author,
+    })),
+  };
+  return { output, destination, list };
 }
 
 /** 오늘이거나 그 뒤의 가장 가까운 발생일(1년 안에 없으면 null) */

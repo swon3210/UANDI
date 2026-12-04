@@ -20,6 +20,7 @@ import type {
   EntryProposalCardData,
   ProposalStatus,
   ReadingProgress,
+  NudgeProposalCardData,
   RecurrenceMember,
   RecurrenceProposalCardData,
   SavedEntriesCardData,
@@ -34,6 +35,7 @@ import {
 } from '@/hooks/useCashbookCategories';
 import { COUPLE_MEMBERS_QUERY_KEY, getCoupleMembers } from '@/hooks/useCoupleMembers';
 import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
+import { NUDGE_LATEST_QUERY_KEY } from '@/hooks/useSendNudge';
 import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
 import { trackEvent } from '@/lib/analytics';
 import { isAttachGuideJustShown, shouldHintAttach } from '@/lib/assistant/attach-hint';
@@ -85,6 +87,7 @@ import {
   getEntriesInRange,
   updateEntry,
 } from '@/services/cashbook';
+import { getLatestNudgeForPartner, nudgeCooldownRemainingMs, sendNudge } from '@/services/nudge';
 import type { EntryDraft } from '@/utils/cashbook-entry-draft';
 import {
   addCategory,
@@ -191,6 +194,7 @@ type ReplyPatch = Partial<Omit<AssistantReplyMessage, 'id' | 'role'>>;
 export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: string | null }) {
   const t = useTranslations('cashbook.assistant.replies');
   const tToast = useTranslations('cashbook.toasts');
+  const tList = useTranslations('cashbook.assistant.entryList');
   const store = useStore();
   const state = useAtomValue(assistantStateAtom);
   const qc = useQueryClient();
@@ -227,7 +231,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   /** 확인 카드의 상태를 바꾼다. 다시 시도할 때는 지난 실패 사유를 지운다. */
   const setProposalStatus = (messageId: string, cardId: string, status: ProposalStatus) =>
     patchCard(messageId, cardId, (card) => {
-      if (card.kind === 'savedEntries' || card.kind === 'navigation') return card;
+      if (card.kind === 'savedEntries' || card.kind === 'navigation' || card.kind === 'entryList') {
+        return card;
+      }
       if (card.kind === 'categoryProposal' || card.kind === 'recurrenceProposal') {
         return { ...card, status, errorCode: undefined };
       }
@@ -803,6 +809,117 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     finishReply(replyId, budgetQuestion(categories, items, skipped?.id ?? null, 'budgetAsk'));
   };
 
+  /** 말한 사람 기준의 작성자(나 / 짝꿍)를 커플 멤버에서 찾는다. 짝꿍이 없으면 partner는 null */
+  const resolvePeople = async () => {
+    const members = await loadMembers().catch(() => [] as RecurrenceMember[]);
+    const me = members.find((m) => m.isMe) ?? null;
+    const partner = members.find((m) => !m.isMe) ?? null;
+    return { me, partner };
+  };
+
+  /**
+   * 데이터를 읽고 쓴 답. 글은 말랑이가 쓴 그대로(스트림)이고, 내역을 읽었으면 목록 카드를,
+   * 그 아래에 근거 화면의 "자세히 보기" 링크를 붙인다. 이동은 링크를 눌러야 한다.
+   * 작성자 조건은 uid가 있어야 거를 수 있어 여기서 커플 멤버의 uid·이름으로 바꿔 둔다.
+   */
+  const replyWithDetails = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'showDetails' }>,
+    streamedText: string
+  ) => {
+    const { destination, list } = action;
+    const author = destination.page === 'history' ? destination.author : undefined;
+    const needsPeople = !!author || (list?.entries.length ?? 0) > 0;
+    const { me, partner } = needsPeople ? await resolvePeople() : { me: null, partner: null };
+    const partnerName = partner?.name || t('partnerFallback');
+    const nameOf = (who: 'me' | 'partner') => (who === 'me' ? tList('me') : partnerName);
+    const creator = author === 'me' ? me : author === 'partner' ? partner : null;
+
+    const cards: AssistantCard[] = [];
+    if (list && list.entries.length > 0) {
+      cards.push({
+        kind: 'entryList',
+        id: newAssistantId('card'),
+        matchedCount: list.matchedCount,
+        entries: list.entries.map((e) => ({
+          type: e.type,
+          amount: e.amount,
+          category: e.category,
+          description: e.description,
+          date: e.date,
+          // 짝꿍이 없는 커플이면 작성자는 늘 나라 굳이 적지 않는다
+          ...(partner ? { authorName: nameOf(e.author) } : {}),
+        })),
+      });
+    }
+    cards.push({
+      kind: 'navigation',
+      id: newAssistantId('card'),
+      destination,
+      variant: 'details',
+      ...(creator ? { creatorUid: creator.uid } : {}),
+      ...(author ? { authorName: nameOf(author) } : {}),
+    });
+    finishReply(replyId, { text: streamedText, mood: 'ok', cards });
+  };
+
+  /** 콕 찌르기 확인 카드. 짝꿍이 없으면 카드 없이 글로 답하고, 쿨다운이 남았으면 카드에 알린다 */
+  const replyWithNudge = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'nudge' }>
+  ) => {
+    const { partner } = await resolvePeople();
+    if (!partner) {
+      finishReply(replyId, { text: t('nudgeNoPartner'), mood: 'sorry' });
+      return;
+    }
+    const latest = await getLatestNudgeForPartner(coupleId!, uid!, partner.uid).catch(() => null);
+    const remaining = nudgeCooldownRemainingMs(latest, Date.now());
+    finishReply(replyId, {
+      text: t('nudge'),
+      mood: 'ok',
+      cards: [
+        {
+          kind: 'nudgeProposal',
+          id: newAssistantId('card'),
+          partnerUid: partner.uid,
+          ...(partner.name ? { partnerName: partner.name } : {}),
+          message: action.message,
+          cooldownMinutes: Math.ceil(remaining / 60_000),
+          status: 'pending',
+        },
+      ],
+    });
+  };
+
+  const confirmNudge = async (messageId: string, card: NudgeProposalCardData) => {
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      // 카드를 띄운 뒤 대시보드에서 먼저 보냈을 수 있어 보내기 직전에 다시 확인한다
+      const latest = await getLatestNudgeForPartner(coupleId!, uid!, card.partnerUid);
+      const remaining = nudgeCooldownRemainingMs(latest, Date.now());
+      if (remaining > 0) {
+        patchCard(messageId, card.id, (c) =>
+          c.kind === 'nudgeProposal'
+            ? { ...c, status: 'pending', cooldownMinutes: Math.ceil(remaining / 60_000) }
+            : c
+        );
+        return;
+      }
+      await sendNudge({
+        coupleId: coupleId!,
+        fromUid: uid!,
+        toUid: card.partnerUid,
+        message: card.message,
+      });
+      qc.invalidateQueries({ queryKey: [NUDGE_LATEST_QUERY_KEY] });
+      setProposalStatus(messageId, card.id, 'done');
+    } catch (error) {
+      console.error('[assistant] sending nudge failed:', error);
+      setProposalStatus(messageId, card.id, 'failed');
+    }
+  };
+
   /** 서버가 보낸 동작을 검증해 답(카드)으로 만든다. 검증에 걸리면 아무것도 실행하지 않는다. */
   const applyAction = async (replyId: string, raw: unknown, streamedText: string) => {
     const parsed = assistantActionSchema.safeParse(raw);
@@ -831,21 +948,11 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           failReply(replyId);
           return;
         }
-        finishReply(replyId, {
-          text: streamedText,
-          mood: 'ok',
-          cards: [
-            {
-              kind: 'navigation',
-              id: newAssistantId('card'),
-              destination: action.destination,
-              variant: 'details',
-            },
-          ],
-        });
-        return;
+        return replyWithDetails(replyId, action, streamedText);
       case 'entries':
         return replyWithEntries(replyId, action);
+      case 'nudge':
+        return replyWithNudge(replyId, action);
       case 'addCategory':
         return replyWithCategoryAdd(replyId, action);
       case 'updateCategory':
@@ -1307,7 +1414,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     if (!card) return;
 
     if (card.kind === 'navigation') {
-      if (action.type === 'go') router.push(hrefForDestination(card.destination));
+      if (action.type === 'go') {
+        router.push(hrefForDestination(card.destination, { creatorUid: card.creatorUid }));
+      }
       return;
     }
     if (card.kind === 'savedEntries') {
@@ -1316,6 +1425,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       }
       return;
     }
+    if (card.kind === 'entryList') return;
 
     // 확인 카드: 대기 중이거나 실패한(다시 시도) 카드만 움직인다
     const actionable = card.status === 'pending' || card.status === 'failed';
@@ -1365,6 +1475,8 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         return confirmBudget(messageId, card);
       case 'recurrenceProposal':
         return confirmRecurrence(messageId, card);
+      case 'nudgeProposal':
+        return confirmNudge(messageId, card);
     }
   };
 

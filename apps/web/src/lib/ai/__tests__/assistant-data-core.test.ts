@@ -252,6 +252,41 @@ describe('summarizeEntries', () => {
   });
 });
 
+describe('내역 목록과 자세히 보기 조건', () => {
+  it('읽은 내역을 최소 단위 금액으로 목록에 싣고, 글자·작성자 조건을 자세히 보기에 넘긴다', () => {
+    const { destination, list } = summarizeEntries(
+      {
+        month: null,
+        startDate: null,
+        endDate: null,
+        entryType: null,
+        category: null,
+        keyword: '라떼',
+        amount: null,
+        author: 'partner',
+        limit: null,
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    assert.deepEqual(list, {
+      matchedCount: 1,
+      entries: [
+        {
+          date: '2026-12-02',
+          type: 'expense',
+          category: '카페',
+          description: '라떼',
+          amount: 5000,
+          author: 'partner',
+        },
+      ],
+    });
+    assert.equal(destination.page === 'history' && destination.keyword, '라떼');
+    assert.equal(destination.page === 'history' && destination.author, 'partner');
+  });
+});
+
 describe('작성자 조건', () => {
   it('상대방이 적은 것만 거르고, 내역마다 누가 적었는지 싣는다', () => {
     const { output } = summarizeEntries(

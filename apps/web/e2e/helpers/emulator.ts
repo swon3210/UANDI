@@ -1104,6 +1104,22 @@ export async function seedNudge(
   return nudgeId;
 }
 
+/** 커플의 멤버 목록을 바꾼다(짝꿍이 아직 없는 커플 재현 등). */
+export async function setCoupleMembers(coupleId: string, memberUids: string[]): Promise<void> {
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}?updateMask.fieldPaths=memberUids`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          memberUids: { arrayValue: { values: memberUids.map((uid) => ({ stringValue: uid })) } },
+        },
+      }),
+    }
+  );
+}
+
 type EmulatorNudge = {
   fromUid: string;
   toUid: string;

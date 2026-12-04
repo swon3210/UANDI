@@ -114,6 +114,14 @@ export class AssistantPage {
     return this.page.getByTestId('recurrence-proposal-card').last();
   }
 
+  get entryListCard() {
+    return this.page.getByTestId('entry-list-card').last();
+  }
+
+  get nudgeCard() {
+    return this.page.getByTestId('nudge-proposal-card').last();
+  }
+
   get budgetProposal() {
     return this.page.getByTestId('budget-proposal-card').last();
   }

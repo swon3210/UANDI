@@ -6,6 +6,7 @@ import {
   listAnnualPlanItems,
   listCategories,
   listEntries,
+  listNudges,
   seedAiCategoryRules,
   seedAiUsage,
   seedAnnualPlan,
@@ -13,6 +14,8 @@ import {
   seedCashbookCategory,
   seedCashbookEntry,
   seedDefaultCategories,
+  seedNudge,
+  setCoupleMembers,
 } from '../helpers/emulator';
 import { AssistantPage } from '../page-objects/AssistantPage';
 
@@ -102,6 +105,12 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.suggestion('attachFile')).toBeVisible();
       await expect(assistant.suggestion('viewThisMonth')).toBeVisible();
       await expect(assistant.suggestion('setBudget')).toBeVisible();
+      // 아바타는 언어와 상관없이 글자 없는 그림을 쓰고, 실제로 불러와진다
+      const avatar = assistant.welcome.getByTestId('mallang-avatar');
+      await expect(avatar).toHaveAttribute('src', /\/brand\/emoticons\/plain\/hello\.png$/);
+      await expect
+        .poll(() => avatar.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
       // 대화 화면에는 + 버튼이 없다(입력창과 겹친다)
       await expect(page.getByTestId('cashbook-fab')).toHaveCount(0);
     });
@@ -948,27 +957,32 @@ test.describe('말랑이 대화', () => {
 
       await assistant.send('최근 식비 내역 알려줘');
 
+      // 글은 한 줄 요약, 내역은 날짜·내용·금액이 줄 맞춰 보이는 목록 카드로 보여 준다
       const reply = assistant.lastAssistantMessage();
-      await expect(reply).toContainText('김치찌개');
-      await expect(reply).toContainText('9,000원');
-      await expect(reply).toContainText('떡볶이');
-      await expect(reply).not.toContainText('택시');
+      await expect(reply).toContainText('2건');
+      const list = assistant.entryListCard;
+      const rows = list.getByTestId('entry-list-row');
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(0)).toContainText('김치찌개');
+      await expect(rows.nth(0)).toContainText('9,000원');
+      await expect(rows.nth(1)).toContainText('떡볶이');
+      await expect(list).not.toContainText('택시');
       await expectDetailsCardWithoutMoving(page, assistant);
     });
 
-    test('상대방이 올린 내역을 물으면 상대방이 적은 것만 답한다', async ({ authedContext }) => {
-      const { page, coupleId, uid } = authedContext;
+    test('상대방이 올린 내역을 물으면 상대방이 적은 것만 답하고, 자세히 보기도 상대방 것만 보여 준다', async ({
+      twoUserAuthedContext,
+    }) => {
+      const { page, coupleId, uid1, uid2 } = twoUserAuthedContext;
       await seedDefaultCategories(coupleId);
-      // 작성자가 내가 아니면 상대방이다(같은 커플의 가계부)
-      const partnerUid = 'partner-uid';
-      await seedCashbookEntry(coupleId, partnerUid, {
+      await seedCashbookEntry(coupleId, uid2, {
         type: 'expense',
         amount: 32000,
         category: '식비',
         description: '마라탕',
         date: new Date(`${daysAgo(1)}T12:00:00+09:00`).toISOString(),
       });
-      await seedCashbookEntry(coupleId, uid, {
+      await seedCashbookEntry(coupleId, uid1, {
         type: 'expense',
         amount: 9000,
         category: '식비',
@@ -982,10 +996,52 @@ test.describe('말랑이 대화', () => {
 
       const reply = assistant.lastAssistantMessage();
       await expect(reply).toHaveAttribute('data-tone', 'default');
-      await expect(reply).toContainText('마라탕');
-      await expect(reply).toContainText('32,000원');
-      await expect(reply).not.toContainText('김치찌개');
+      const list = assistant.entryListCard;
+      await expect(list.getByTestId('entry-list-row')).toHaveCount(1);
+      await expect(list).toContainText('마라탕');
+      await expect(list).toContainText('32,000원');
+      await expect(list).not.toContainText('김치찌개');
       await expectDetailsCardWithoutMoving(page, assistant);
+      // 조건 줄에 누가 적은 것만 보는지 보인다
+      await expect(assistant.detailsLink).toContainText('User 2');
+
+      await assistant.detailsLink.click();
+      await expect(page).toHaveURL(/\/inner\/cashbook\/history/);
+      await expect(page.getByText('마라탕').first()).toBeVisible();
+      await expect(page.getByText('김치찌개')).toHaveCount(0);
+    });
+
+    test('글자로 찾은 내역은 자세히 보기에서도 그 글자로 거른다', async ({ authedContext }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 15000,
+        category: '교통',
+        description: '택시',
+        date: new Date(`${daysAgo(1)}T12:00:00+09:00`).toISOString(),
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 9000,
+        category: '식비',
+        description: '김치찌개',
+        date: new Date(`${daysAgo(2)}T12:00:00+09:00`).toISOString(),
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('택시 들어간 내역 알려줘');
+
+      const list = assistant.entryListCard;
+      await expect(list.getByTestId('entry-list-row')).toHaveCount(1);
+      await expect(list).toContainText('택시');
+      await expect(assistant.detailsLink).toContainText('택시');
+
+      await assistant.detailsLink.click();
+      await expect(page).toHaveURL(/\/inner\/cashbook\/history/);
+      await expect(page.getByText('15,000원').first()).toBeVisible();
+      await expect(page.getByText('김치찌개')).toHaveCount(0);
     });
 
     test('고정 지출을 물으면 켜 둔 것만 발생일·예상 금액과 함께 답하고, 자세히 보기는 현금흐름으로 간다', async ({
@@ -1640,6 +1696,88 @@ test.describe('말랑이 대화', () => {
       await assistant.cancelIn(card).click();
       await expect(card).toHaveAttribute('data-status', 'dismissed');
       expect(await getCategoryRecurrence(coupleId, '넷플릭스')).toBeNull();
+    });
+  });
+
+  test.describe('콕 찌르기', () => {
+    test('짝꿍에게 전해 달라고 하면 콕 찌르기 카드를 띄우고, 보내기를 눌러야 보낸다', async ({
+      twoUserAuthedContext,
+    }) => {
+      const { page, coupleId, uid1, uid2 } = twoUserAuthedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('그저께 네일 받은 거 내역에 넣어달라고 짝꿍한테 말해줘');
+
+      const card = assistant.nudgeCard;
+      await expect(card).toBeVisible();
+      await expect(card).toHaveAttribute('data-status', 'pending');
+      await expect(card).toContainText('User 2');
+      await expect(card.getByTestId('nudge-proposal-message')).toContainText('네일');
+      // 누르기 전에는 보내지 않는다
+      expect(await listNudges(coupleId)).toHaveLength(0);
+
+      await assistant.confirmIn(card).click();
+      await expect(card).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () => (await listNudges(coupleId)).length, { timeout: 10000 })
+        .toBe(1);
+      const [nudge] = await listNudges(coupleId);
+      expect(nudge.fromUid).toBe(uid1);
+      expect(nudge.toUid).toBe(uid2);
+      expect(nudge.type).toBe('record-request');
+      expect(nudge.message).toContain('네일');
+    });
+
+    test('취소하면 보내지 않는다', async ({ twoUserAuthedContext }) => {
+      const { page, coupleId } = twoUserAuthedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('짝꿍 콕 찔러줘');
+
+      const card = assistant.nudgeCard;
+      await expect(card).toBeVisible();
+      await assistant.cancelIn(card).click();
+      await expect(card).toHaveAttribute('data-status', 'dismissed');
+      expect(await listNudges(coupleId)).toHaveLength(0);
+    });
+
+    test('30분 안에 보낸 적이 있으면 보내기를 막고 남은 시간을 알려 준다', async ({
+      twoUserAuthedContext,
+    }) => {
+      const { page, coupleId, uid1, uid2 } = twoUserAuthedContext;
+      await seedDefaultCategories(coupleId);
+      await seedNudge(coupleId, uid1, uid2, {
+        message: '카드값 기록 부탁해',
+        createdAt: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('짝꿍 콕 찔러줘');
+
+      const card = assistant.nudgeCard;
+      await expect(card).toBeVisible();
+      await expect(card.getByTestId('nudge-proposal-cooldown')).toContainText('20분');
+      await expect(assistant.confirmIn(card)).toBeDisabled();
+      expect(await listNudges(coupleId)).toHaveLength(1);
+    });
+
+    test('짝꿍이 아직 없으면 카드 없이 보낼 수 없다고 답한다', async ({ authedContext }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await setCoupleMembers(coupleId, [uid]);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('짝꿍 콕 찔러줘');
+
+      await expect(assistant.lastAssistantMessage()).toContainText('짝꿍');
+      await expect(assistant.nudgeCard).toHaveCount(0);
+      expect(await listNudges(coupleId)).toHaveLength(0);
     });
   });
 

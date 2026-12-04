@@ -58,6 +58,9 @@ export function useDescribeDestination(): (destination: CashbookDestination) => 
           }
           if (destination.type) details.push(labels.group(destination.type));
           if (destination.category) details.push(destination.category);
+          if (destination.keyword) {
+            details.push(t('details.keyword', { keyword: destination.keyword }));
+          }
           break;
         case 'analysis':
           if (destination.month) details.push(month(destination.month));

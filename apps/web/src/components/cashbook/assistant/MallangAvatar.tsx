@@ -4,13 +4,15 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@uandi/ui';
 import type { MallangMood } from './assistant-types';
 
+// 글자 없는 아바타(`public/brand/emoticons/plain`). 원본 이모티콘엔 한글이 들어 있어
+// 영어 사용자에게 어색하므로, 언어와 상관없이 모두 이 그림을 쓴다.
 const MOOD_IMAGE: Record<MallangMood, string> = {
-  hello: '/brand/emoticons/1-03-hello.png',
-  thinking: '/brand/emoticons/1-12-thinking.png',
-  ok: '/brand/emoticons/1-10-cheer.png',
-  sorry: '/brand/emoticons/1-09-sorry.png',
-  congrats: '/brand/emoticons/3-03-congrats.png',
-  curious: '/brand/emoticons/3-06-curious.png',
+  hello: '/brand/emoticons/plain/hello.png',
+  thinking: '/brand/emoticons/plain/thinking.png',
+  ok: '/brand/emoticons/plain/ok.png',
+  sorry: '/brand/emoticons/plain/sorry.png',
+  congrats: '/brand/emoticons/plain/congrats.png',
+  curious: '/brand/emoticons/plain/curious.png',
 };
 
 type MallangAvatarProps = {
@@ -22,7 +24,7 @@ type MallangAvatarProps = {
   className?: string;
 };
 
-/** 표정별 말랑이 아바타. 이미지는 기존 이모티콘(`public/brand/emoticons`)을 쓴다. */
+/** 표정별 말랑이 아바타. 이미지는 이모티콘에서 글자를 지운 판(`public/brand/emoticons/plain`)을 쓴다. */
 export function MallangAvatar({
   mood = 'hello',
   size = 36,

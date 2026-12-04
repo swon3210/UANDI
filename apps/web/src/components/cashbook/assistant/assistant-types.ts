@@ -99,6 +99,43 @@ export type NavigationCardData = {
    * - details: 데이터로 답한 뒤 붙는 "자세히 보기" 링크(DetailsLink). 누르기 전에는 이동하지 않는다
    */
   variant?: 'details';
+  /** 작성자 조건(나/짝꿍)을 브라우저가 찾은 uid. 링크를 열 때 내역 화면의 작성자 필터로 넘긴다 */
+  creatorUid?: string;
+  /** 작성자 조건을 조건 줄에 보여 줄 이름("나" 또는 짝꿍 이름) */
+  authorName?: string;
+};
+
+/** 말랑이가 읽고 답한 내역 목록의 한 줄(읽기 전용). 금액은 커플 통화의 최소 단위 */
+export type EntryListRow = {
+  type: CashbookEntryType;
+  amount: number;
+  category: string;
+  description: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** 누가 적었는지(나 / 짝꿍 이름). 커플 멤버를 모르면 없다 */
+  authorName?: string;
+};
+
+/** 내역을 묻는 말에 답할 때 답 아래에 붙는 목록 */
+export type EntryListCardData = {
+  kind: 'entryList';
+  id: string;
+  entries: EntryListRow[];
+  /** 조건에 맞은 전체 건수 */
+  matchedCount: number;
+};
+
+/** 짝꿍에게 콕 찌르기(가계부 입력 요청)를 보내기 전에 확인받는 카드 */
+export type NudgeProposalCardData = {
+  kind: 'nudgeProposal';
+  id: string;
+  partnerUid: string;
+  partnerName?: string;
+  message: string;
+  /** 카드를 띄울 때 남아 있던 쿨다운(분). 0이면 바로 보낼 수 있다 */
+  cooldownMinutes: number;
+  status: ProposalStatus;
 };
 
 export type CategoryChangeField = 'name' | 'description' | 'icon' | 'color' | 'examples';
@@ -226,7 +263,9 @@ export type AssistantCard =
   | CategoryProposalCardData
   | AiSettingsProposalCardData
   | BudgetProposalCardData
-  | RecurrenceProposalCardData;
+  | RecurrenceProposalCardData
+  | EntryListCardData
+  | NudgeProposalCardData;
 
 /** 카드에서 올라오는 동작. 실행은 페이지가 한다. */
 export type AssistantCardAction =

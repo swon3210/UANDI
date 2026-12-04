@@ -39,3 +39,18 @@
 | `3-12-rainy.png` | 3번 / 비온다 |
 | `3-13-study-hard-2.png` | 3번 / 열공 |
 | `3-14-rest.png` | 3번 / 휴식 |
+
+## 글자 없는 판 (`plain/`)
+
+앱 안 말랑이 채팅 아바타(`MallangAvatar`)용. 원본에는 한글이 들어 있어 영어 사용자에게 어색하므로,
+글자를 지우고 남은 그림을 가운데로 모아 360×360으로 다시 맞췄다. 언어와 상관없이 모든 사용자에게 같은 그림을 쓴다.
+글자가 몸에 겹쳐 지울 수 없는 표정(축하해·궁금해)은 다른 그림으로 대신했다.
+
+| 파일 | 표정 | 바탕 원본 |
+| --- | --- | --- |
+| `plain/hello.png` | 인사 | `1-03-hello.png` |
+| `plain/thinking.png` | 생각 중 | `1-04-studying.png` |
+| `plain/ok.png` | 완료 | `1-10-cheer.png` |
+| `plain/sorry.png` | 거절·실패 | `1-09-sorry.png` |
+| `plain/congrats.png` | 축하 | `2-08-heartbeat.png` |
+| `plain/curious.png` | 되묻기 | `1-12-thinking.png` |
