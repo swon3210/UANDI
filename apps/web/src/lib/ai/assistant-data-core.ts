@@ -28,6 +28,8 @@ import type { Locale } from '@/lib/locale';
 // ── 모델이 주는 인자 (Structured Outputs strict라 쓰지 않는 인자는 null) ──
 
 const entryTypeArg = z.enum(['expense', 'income']).nullable();
+/** 누가 적었는지 — 커플은 가계부 하나를 함께 쓴다. me=말하는 사람, partner=같은 커플의 상대 */
+const authorArg = z.enum(['me', 'partner']).nullable();
 
 export const readBudgetArgs = z.object({
   month: z.string().nullable(),
@@ -40,6 +42,7 @@ export const readTotalsArgs = z.object({
   endDate: z.string().nullable(),
   entryType: entryTypeArg,
   category: z.string().nullable(),
+  author: authorArg,
   groupBy: z.enum(['category', 'month']).nullable(),
 });
 
@@ -51,6 +54,7 @@ export const readEntriesArgs = z.object({
   category: z.string().nullable(),
   keyword: z.string().nullable(),
   amount: z.number().nullable(),
+  author: authorArg,
   limit: z.number().int().nullable(),
 });
 
@@ -97,6 +101,8 @@ export type ReadEntry = {
   /** 최소 단위 */
   amount: number;
   description: string;
+  /** 적은 사람 — 말하는 사람이면 me, 같은 커플의 상대면 partner */
+  author: 'me' | 'partner';
 };
 
 export type ReadCategory = {
@@ -309,6 +315,7 @@ export type TotalsOutput = {
   period: { start: string; end: string };
   entryType: CashbookEntryType | null;
   category: string | null;
+  author: 'me' | 'partner' | null;
   count: number;
   expenseTotal: string | null;
   incomeTotal: string | null;
@@ -339,7 +346,10 @@ export function summarizeTotals(
 
   const names = target ? categoryNames(categories, target) : null;
   const matched = data.entries.filter(
-    (e) => (!args.entryType || e.type === args.entryType) && (!names || names.has(e.category))
+    (e) =>
+      (!args.entryType || e.type === args.entryType) &&
+      (!names || names.has(e.category)) &&
+      (!args.author || e.author === args.author)
   );
   const expenses = matched.filter((e) => e.type === 'expense');
   const incomes = matched.filter((e) => e.type === 'income');
@@ -362,6 +372,7 @@ export function summarizeTotals(
     period: { start: period.start, end: period.end },
     entryType: args.entryType,
     category: target?.name ?? null,
+    author: args.author,
     count: matched.length,
     expenseTotal: args.entryType === 'income' ? null : money(sumOf(expenses)),
     incomeTotal: args.entryType === 'expense' ? null : money(sumOf(incomes)),
@@ -380,6 +391,7 @@ export type EntriesOutput = {
     category: string;
     amount: string;
     description: string;
+    author: 'me' | 'partner';
   }[];
   truncated: boolean;
 };
@@ -417,7 +429,8 @@ export function summarizeEntries(
         (!args.entryType || e.type === args.entryType) &&
         (!names || names.has(e.category)) &&
         (!keyword || e.description.toLowerCase().includes(keyword)) &&
-        (amount === null || e.amount === amount)
+        (amount === null || e.amount === amount) &&
+        (!args.author || e.author === args.author)
     )
     .sort((a, b) => b.date.localeCompare(a.date));
 
@@ -430,6 +443,7 @@ export function summarizeEntries(
       category: e.category,
       amount: money(e.amount),
       description: e.description.slice(0, DESCRIPTION_MAX),
+      author: e.author,
     })),
     truncated: data.truncated,
   };

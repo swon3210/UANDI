@@ -250,3 +250,18 @@ Apple은 Apple 로그인을 쓰는 앱이 계정을 삭제할 때 **이용자의
 - 생성은 `createUserDocumentIfAbsent`(트랜잭션 get → 없을 때만 set)로만 한다.
 - `sign_up` 이벤트는 실제로 문서를 새로 만들었을 때만 보낸다.
 
+## 서버 API의 커플 권한 (`lib/ai/verify-auth.ts`, 2026-12)
+
+AI API(`/api/ai/*`, 말랑이 포함)는 Admin SDK로 Firestore를 읽고 쓴다. Admin SDK는 **보안 규칙을 거치지 않으므로**
+커플 범위는 서버 코드가 지켜야 한다.
+
+- `verifyAuth`가 ① Bearer ID 토큰을 검증해 uid를 얻고, ② `users/{uid}.coupleId`를 읽은 뒤,
+  ③ `couples/{coupleId}.memberUids`에 uid가 있는지 확인한다. 없으면 403(`커플 멤버가 아닙니다`).
+  ③은 보안 규칙의 `isCoupleMember`와 같은 기준이다.
+- ③이 필요한 이유: `users/{uid}.coupleId`는 본인이 다른 값으로 바꿀 수 있다(규칙은 null로 지우는 것만 막는다).
+  ③ 없이 ②만 믿으면 남의 커플 id를 써 넣은 사용자가 서버를 통해 그 커플의 데이터를 읽을 수 있었다
+  (커플 id는 추측하기 어려운 무작위 값이지만 그것만으로는 권한이 아니다).
+- 서버가 읽는 경로는 모두 `couples/{verifyAuth가 돌려준 coupleId}/...`이고, 말랑이의 읽기 도구 인자에는 커플 id가 없다.
+  모델은 다른 커플을 고를 수 없다.
+- E2E: `e2e/specs/api-couple-membership.spec.ts` — 내 문서의 coupleId를 다른 커플로 바꾸고 말랑이·파싱 API를 부르면
+  403이고 그 커플의 내역이 응답에 없다.

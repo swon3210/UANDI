@@ -36,19 +36,26 @@ const salary: ReadCategory = {
 };
 const CATEGORIES = [food, cafe, taxi, salary];
 
-function entry(date: string, category: string, amount: number, description = ''): ReadEntry {
+function entry(
+  date: string,
+  category: string,
+  amount: number,
+  description = '',
+  author: ReadEntry['author'] = 'me'
+): ReadEntry {
   return {
     date,
     type: category === '월급' ? 'income' : 'expense',
     category,
     amount,
     description,
+    author,
   };
 }
 
 const ENTRIES = [
   entry('2026-12-01', '식비', 120000, '장보기'),
-  entry('2026-12-02', '카페', 5000, '라떼'),
+  entry('2026-12-02', '카페', 5000, '라떼', 'partner'),
   entry('2026-12-03', '교통', 70000, '택시'),
   entry('2026-12-03', '월급', 3000000),
 ];
@@ -152,6 +159,7 @@ describe('summarizeTotals', () => {
         endDate: null,
         entryType: 'expense',
         category: '식비',
+        author: null,
         groupBy: null,
       },
       { categories: CATEGORIES, entries: ENTRIES, truncated: false },
@@ -177,6 +185,7 @@ describe('summarizeTotals', () => {
         endDate: null,
         entryType: 'expense',
         category: null,
+        author: null,
         groupBy: 'category',
       },
       { categories: CATEGORIES, entries: ENTRIES, truncated: false },
@@ -200,6 +209,7 @@ describe('summarizeEntries', () => {
         category: null,
         keyword: null,
         amount: null,
+        author: null,
         limit: 2,
       },
       { categories: CATEGORIES, entries: ENTRIES, truncated: false },
@@ -229,6 +239,7 @@ describe('summarizeEntries', () => {
         category: null,
         keyword: '라떼',
         amount: 5000,
+        author: null,
         limit: null,
       },
       { categories: CATEGORIES, entries: ENTRIES, truncated: false },
@@ -238,6 +249,47 @@ describe('summarizeEntries', () => {
       (output as EntriesOutput).entries.map((e) => e.amount),
       ['5,000원']
     );
+  });
+});
+
+describe('작성자 조건', () => {
+  it('상대방이 적은 것만 거르고, 내역마다 누가 적었는지 싣는다', () => {
+    const { output } = summarizeEntries(
+      {
+        month: null,
+        startDate: null,
+        endDate: null,
+        entryType: null,
+        category: null,
+        keyword: null,
+        amount: null,
+        author: 'partner',
+        limit: null,
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    assert.deepEqual(
+      (output as EntriesOutput).entries.map((e) => [e.description, e.author]),
+      [['라떼', 'partner']]
+    );
+  });
+
+  it('합계도 작성자로 거른다', () => {
+    const { output } = summarizeTotals(
+      {
+        month: null,
+        startDate: null,
+        endDate: null,
+        entryType: 'expense',
+        category: null,
+        author: 'me',
+        groupBy: null,
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    assert.equal((output as TotalsOutput).expenseTotal, '190,000원');
   });
 });
 
