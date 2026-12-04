@@ -11,6 +11,7 @@ import { CategoryProposalCard } from './CategoryProposalCard';
 import { ChatMessage } from './ChatMessage';
 import { EntryProposalCard } from './EntryProposalCard';
 import { NavigationCard } from './NavigationCard';
+import { PendingEntriesCard } from './PendingEntriesCard';
 import { SavedEntriesCard } from './SavedEntriesCard';
 import { useDescribeDestination } from './useDescribeDestination';
 import type { CategoryVisualSource } from './category-visual';
@@ -172,6 +173,9 @@ export function AssistantThread({
             tone={message.tone}
             progress={message.progress}
           >
+            {message.state === 'thinking' && message.pending && (
+              <PendingEntriesCard pending={message.pending} progress={message.progress} />
+            )}
             {message.cards.map((card) => (
               <div key={card.id}>{renderCard(message.id, card)}</div>
             ))}

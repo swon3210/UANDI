@@ -29,6 +29,7 @@ import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
 import { trackEvent } from '@/lib/analytics';
 import { isAttachGuideJustShown, shouldHintAttach } from '@/lib/assistant/attach-hint';
 import { messagesBeforeTurn, toAssistantHistory } from '@/lib/assistant/history';
+import { guessPendingCard } from '@/lib/assistant/pending-card';
 import {
   applyAiSettingChanges,
   budgetProgress,
@@ -83,13 +84,18 @@ type TurnRequest = {
   pdfs?: { name: string; pages: string[] }[];
 };
 
+const pdfPageCountOf = (request: TurnRequest) =>
+  (request.pdfs ?? []).reduce((sum, pdf) => sum + pdf.pages.length, 0);
+
+/** 읽을 첨부 수: 사진 수 + PDF 쪽수 */
+const attachmentCountOf = (request: TurnRequest) =>
+  (request.images?.length ?? 0) + pdfPageCountOf(request);
+
 /** 첨부를 읽는 턴이면 처음 보여 줄 진행 상황(아직 0장). 첨부가 없으면 undefined */
 function initialProgress(request: TurnRequest): ReadingProgress | undefined {
-  const photos = request.images?.length ?? 0;
-  const pages = (request.pdfs ?? []).reduce((sum, pdf) => sum + pdf.pages.length, 0);
-  const total = photos + pages;
+  const total = attachmentCountOf(request);
   if (total === 0) return undefined;
-  return { done: 0, total, unit: pages > 0 ? 'page' : 'photo' };
+  return { done: 0, total, unit: pdfPageCountOf(request) > 0 ? 'page' : 'photo' };
 }
 
 /**
@@ -162,7 +168,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   };
 
   const finishReply = (replyId: string, patch: ReplyPatch) =>
-    patchReply(replyId, { ...patch, state: 'done', progress: undefined });
+    patchReply(replyId, { ...patch, state: 'done', progress: undefined, pending: undefined });
 
   const failReply = (replyId: string, notice: 'rateLimited' | 'failed' = 'failed') =>
     finishReply(replyId, { text: '', mood: 'sorry', cards: [], notice });
@@ -608,6 +614,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       message,
       ...(hasFiles ? { images: attachments.images, pdfs: attachments.pdfs } : {}),
     };
+    const current = selectMessages(store.get(assistantStateAtom), uid);
     write((prev) =>
       appendMessages(prev, uid, [
         {
@@ -625,6 +632,12 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           tone: 'default',
           cards: [],
           progress: initialProgress(request),
+          // 답이 오기 전에 카드 자리를 먼저 잡아 둔다(글만 보고 짐작한 것)
+          pending: guessPendingCard({
+            message,
+            attachmentCount: attachmentCountOf(request),
+            previous: current[current.length - 1],
+          }),
         },
       ])
     );
@@ -666,6 +679,10 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       cards: [],
       notice: undefined,
       progress: initialProgress(request),
+      pending: guessPendingCard({
+        message: request.message,
+        attachmentCount: attachmentCountOf(request),
+      }),
     });
     await enqueueTurn(uid, () => runTurn(replyId, request));
   };

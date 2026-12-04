@@ -905,6 +905,10 @@
       "dismissed": "취소했어요",
       "failed": "처리하지 못했어요. 잠시 후 다시 시도해 주세요"
     },
+    "pending": {
+      "writing": "적는 중이에요",
+      "reading": "내역을 읽는 중이에요"
+    },
     "saved": {
       "title": "{count}건 적어 뒀어요",
       "undo": "되돌리기",

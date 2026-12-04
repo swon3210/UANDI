@@ -365,6 +365,16 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
     가리키는 대상이 없다.
   - 전송 버튼을 눌러도 입력창의 포커스를 유지한다(모바일 키보드가 내려가지 않는다).
   - 실패한 답의 [다시 시도]도 같은 줄에 선다. 제안 칩·내역 올리기 안내의 버튼은 답을 기다리는 중에도 눌린다.
+- **보낸 즉시 자리 잡기** (2026-12-04). 답이 오기 전까지 점 세 개만 보이면 내 말이 접수됐는지 알기 어렵다.
+  보내자마자 답 자리에 뼈대 카드(`PendingEntriesCard`)를 띄우고, 답이 오면 실제 카드나 글로 바꾼다.
+  실제 속도는 그대로이고, 빈 화면을 보는 시간과 답이 왔을 때 화면이 밀리는 것을 줄인다.
+  - 첨부가 있으면 **읽는 중 카드**: "내역을 읽는 중이에요" + 읽은 장수(`2/4`)와 진행 막대(두 장 이상일 때) + 뼈대 3줄.
+  - 글에 금액이 보이면 **적는 중 카드**: "적는 중이에요" + 금액이 든 토막(쉼표·줄바꿈으로 나눔) 수만큼 뼈대 줄(최대 5줄).
+  - 무엇을 띄울지는 브라우저가 **글만 보고 짐작**한다(`lib/assistant/pending-card.ts`). 금액은 숫자 + 화폐 단위
+    ("9000원", "5천원", "$12")로 본다. 금액이 있어도 예산·조회·질문으로 보이는 말("예산", "보여줘", "?")과
+    말랑이가 방금 물어본 것에 대한 답(예산 금액 등)에는 띄우지 않는다.
+  - 짐작이 틀려도 카드가 사라지고 실제 답이 나올 뿐이다. 무엇을 할지는 여전히 서버의 답이 정하고, 뼈대
+    카드에는 버튼이 없다. 단위 없이 숫자만 쓴 말("커피 4500")은 띄우지 않는다(점 세 개만 보인다).
 - 입력창에는 수동 입력 버튼을 두지 않는다(2026-12-03). 처음에는 입력창 아래에 '금액·카테고리 직접 입력' 버튼을
   항상 뒀지만, 대화로 적는 것이 기본인 화면에서 두 번째 길이 늘 보여 흐름이 갈렸다. 수동 입력 폼(기존 `EntryForm`
   시트)은 **말랑이가 답하지 못했을 때만** — 한도 초과·일시 오류 안내(`AssistantNotice`)의 [직접 입력]으로 연다.
@@ -388,6 +398,7 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 | `AttachHint`             | 여러 건을 손으로 적었을 때 내역 올리기를 권하는 안내 + 버튼                   |
 | `AttachGuide`            | 내역 올리는 방법 세 가지 + 안심 문구 + 파일 선택 버튼                         |
 | `ChatComposer`           | 입력창 + 첨부 + 전송                                                          |
+| `PendingEntriesCard`     | 답이 오기 전에 자리를 잡아 두는 뼈대 카드(적는 중 / 읽는 중)                  |
 | `ActionCard`             | 확인 카드의 공통 틀(제목·본문·상태·버튼)                                      |
 | `SavedEntriesCard`       | 바로 저장한 내역 + 되돌리기                                                   |
 | `EntryProposalCard`      | 내역 확인 카드(파일 종류 안내, 중복·송금 표시, 건별 스위치)                   |
@@ -415,6 +426,7 @@ type AssistantMessage =
       notice?: 'rateLimited' | 'failed';
       hint?: 'attachStatement' | 'attachGuide'; // 이 답 아래에 붙이는 안내(올리기 권유 / 올리는 방법)
       progress?: { done; total; unit: 'photo' | 'page' }; // 첨부를 읽는 중(생각 중일 때만 보인다)
+      pending?: { kind: 'writing'; rows } | { kind: 'reading' }; // 답이 오기 전에 띄워 두는 뼈대 카드
     };
 type AssistantCard = // kind로 구분, 각자 status를 가진다
   | SavedEntriesCardData
@@ -490,6 +502,9 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
 - 사진을 보내면 읽는 동안 몇 장을 읽고 있는지 보여 준다
 - 읽은 장수가 오면 몇 장 중 몇 장을 읽었는지로 바뀐다
 - 글로만 보낸 말에는 읽는 중 표시가 붙지 않는다
+- 금액이 든 말을 보내면 답이 오기 전에 적는 중 카드가 자리를 잡고, 답이 오면 저장 카드로 바뀐다
+- 사진을 보내면 읽는 중 카드가 자리를 잡는다 (진행 막대 포함)
+- 금액이 없는 말이나 조회 요청에는 자리 잡는 카드를 띄우지 않는다
 
 페이지 이동
 
@@ -516,7 +531,8 @@ type AssistantCard = // kind로 구분, 각자 status를 가진다
   내역 페이지의 [내역 추가] 버튼(빠른 추가 시트)도 여기서 본다
 - `cashbook-keyboard-inset.spec.ts` — 가상 키보드가 뜨면 입력창·하단 시트가 그만큼 올라온다
 - 단위 테스트: `lib/assistant/__tests__/plan.test.ts`, `lib/ai/__tests__/assistant-tools.test.ts`,
-  `lib/assistant/__tests__/turn-queue.test.ts`·`history.test.ts`(이어서 보내기), `lib/ai/__tests__/parse-progress.test.ts`
+  `lib/assistant/__tests__/turn-queue.test.ts`·`history.test.ts`(이어서 보내기), `lib/ai/__tests__/parse-progress.test.ts`,
+  `lib/assistant/__tests__/pending-card.test.ts`(자리 잡기 짐작 규칙)
 
 ## 관련 문서
 

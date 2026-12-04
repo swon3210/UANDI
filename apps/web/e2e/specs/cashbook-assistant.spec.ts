@@ -661,9 +661,74 @@ test.describe('말랑이 대화', () => {
       const progress = assistant.lastAssistantMessage().getByTestId('chat-reading-progress');
       await expect(progress).toHaveText('사진 2장을 읽고 있어요');
 
+      // 읽는 중 카드가 답 자리에 먼저 놓인다
+      const pending = assistant.lastAssistantMessage().getByTestId('pending-entries-card');
+      await expect(pending).toHaveAttribute('data-kind', 'reading');
+      await expect(pending).toContainText('내역을 읽는 중이에요');
+      await expect(pending.getByTestId('pending-entries-progress')).toHaveAttribute(
+        'aria-valuemax',
+        '2'
+      );
+
       turns.release();
       await expect(assistant.entryProposal).toBeVisible({ timeout: 30000 });
       await expect(progress).toHaveCount(0);
+      await expect(pending).toHaveCount(0);
+    });
+
+    test('금액이 든 말을 보내면 답이 오기 전에 적는 중 카드가 자리를 잡고, 답이 오면 저장 카드로 바뀐다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      const turns = await holdFirstTurn(page);
+
+      await assistant.input.fill(`${daysAgo(1)} 택시 15000원, ${daysAgo(2)} 커피 4500원`);
+      await assistant.sendButton.click();
+
+      const pending = assistant.lastAssistantMessage().getByTestId('pending-entries-card');
+      await expect(pending).toHaveAttribute('data-kind', 'writing');
+      await expect(pending).toContainText('적는 중이에요');
+      // 금액이 든 토막 수만큼 줄을 미리 그린다
+      await expect(pending.getByTestId('pending-entry-row')).toHaveCount(2);
+
+      turns.release();
+      await expect(assistant.lastAssistantMessage()).toHaveAttribute('data-state', 'done', {
+        timeout: 30000,
+      });
+      await expect(pending).toHaveCount(0);
+      await expect(
+        assistant.lastAssistantMessage().locator('[data-testid$="-card"]').first()
+      ).toBeVisible();
+    });
+
+    test('금액이 없는 말이나 조회 요청에는 자리 잡는 카드를 띄우지 않는다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+      const turns = await holdFirstTurn(page);
+
+      await assistant.input.fill('넌 뭘 할 수 있어');
+      await assistant.sendButton.click();
+      await assistant.input.fill('9000원 넘는 내역 찾아줘');
+      await assistant.sendButton.click();
+
+      await expect(assistant.messages('assistant')).toHaveCount(2);
+      await expect(assistant.messages('assistant').nth(1)).toHaveAttribute(
+        'data-state',
+        'thinking'
+      );
+      await expect(page.getByTestId('pending-entries-card')).toHaveCount(0);
+
+      turns.release();
+      await expect(assistant.messages('assistant').nth(1)).toHaveAttribute('data-state', 'done', {
+        timeout: 30000,
+      });
     });
 
     test('읽은 장수가 오면 몇 장 중 몇 장을 읽었는지로 바뀐다', async ({ authedContext }) => {

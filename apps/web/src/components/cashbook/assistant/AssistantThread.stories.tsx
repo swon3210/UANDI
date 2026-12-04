@@ -280,6 +280,20 @@ export const Thinking: Story = {
   },
 };
 
+/** 금액이 든 말을 보낸 직후 — 답이 오기 전에 적는 중 카드가 자리를 잡는다 */
+export const WritingPending: Story = {
+  args: {
+    messages: [
+      user('u1', '어제 택시 15000원, 오늘 점심 9000원'),
+      reply('a1', '', [], {
+        state: 'thinking',
+        mood: 'thinking',
+        pending: { kind: 'writing', rows: 2 },
+      }),
+    ],
+  },
+};
+
 /** 사진을 읽는 중 — 몇 장을 읽었는지 보여 준다 */
 export const ReadingPhotos: Story = {
   args: {
@@ -294,6 +308,7 @@ export const ReadingPhotos: Story = {
         state: 'thinking',
         mood: 'thinking',
         progress: { done: 2, total: 4, unit: 'photo' },
+        pending: { kind: 'reading' },
       }),
     ],
   },
@@ -304,9 +319,17 @@ export const QueuedMessages: Story = {
   args: {
     messages: [
       user('u1', '어제 택시 15000원'),
-      reply('a1', '', [], { state: 'thinking', mood: 'thinking' }),
+      reply('a1', '', [], {
+        state: 'thinking',
+        mood: 'thinking',
+        pending: { kind: 'writing', rows: 1 },
+      }),
       user('u2', '오늘 점심 9000원'),
-      reply('a2', '', [], { state: 'thinking', mood: 'thinking' }),
+      reply('a2', '', [], {
+        state: 'thinking',
+        mood: 'thinking',
+        pending: { kind: 'writing', rows: 1 },
+      }),
     ],
   },
 };

@@ -905,6 +905,10 @@
       "dismissed": "Canceled",
       "failed": "Couldn't do that. Please try again in a moment"
     },
+    "pending": {
+      "writing": "Writing it down",
+      "reading": "Reading your entries"
+    },
     "saved": {
       "title": "{count, plural, one {# entry saved} other {# entries saved}}",
       "undo": "Undo",
