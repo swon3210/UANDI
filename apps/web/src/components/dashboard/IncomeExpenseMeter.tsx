@@ -14,17 +14,38 @@ type Props = {
 /**
  * 전체 탭: 수입(트랙 = 100%) 중 얼마를 지출로 채웠는지, 넘기지는 않았는지 보여주는 게이지.
  * 수입을 넘기면 막대를 가득 채우고 초과 금액을 알린다.
- * 수입 없이 지출만 있으면 상태 줄을 숨긴다. 월급날 전에는 수입이 없는 게 당연해서
- * "아직 수입을 안 적었어요" 같은 문구가 빠뜨린 것처럼 읽혔다(2026-11 걷기). 수입 0원 칸으로 충분하다.
+ * 수입 없이 지출만 있으면 비율을 낼 수 없으니 게이지를 접고 지출 합계만 크게 보여준다.
+ * 가득 찬 빨간 막대는 수입 초과 경고와 똑같이 보였고, 비율 자리의 `—`는 오류처럼 읽혔다(2026-12).
+ * 월급날 전에는 수입이 없는 게 당연해서 "아직 수입을 안 적었어요" 같은 재촉 문구도 두지 않는다
+ * (2026-11 걷기). 수입은 "수입 0원" 한 줄로 충분하다.
  */
 export function IncomeExpenseMeter({ income, expense }: Props) {
   const t = useTranslations('dashboard.meter');
+  const tTotal = useTranslations('dashboard.total');
   const hasIncome = income > 0;
-  const ratio = hasIncome ? expense / income : expense > 0 ? Infinity : 0;
+  const ratio = hasIncome ? expense / income : 0;
   const isOver = ratio > 1;
   const percent = hasIncome ? Math.round(ratio * 100) : null;
   const fillWidth = `${Math.min(ratio, 1) * 100}%`;
-  const showStatus = hasIncome || expense === 0;
+
+  if (!hasIncome && expense > 0) {
+    return (
+      <div data-testid="income-expense-meter" className="space-y-3">
+        <dl data-testid="meter-expense-only" className="space-y-1">
+          <dt className="text-xs text-muted-foreground">{tTotal('expense')}</dt>
+          <dd data-testid="meter-expense" className="text-2xl font-semibold tabular-nums">
+            {formatCurrency(expense)}
+          </dd>
+        </dl>
+        <p className="text-xs text-muted-foreground">
+          {t('income')}{' '}
+          <span data-testid="meter-income" className="tabular-nums">
+            {formatCurrency(income)}
+          </span>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="income-expense-meter" className="space-y-3">
@@ -43,7 +64,7 @@ export function IncomeExpenseMeter({ income, expense }: Props) {
         aria-label={t('title')}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={percent ?? 100}
+        aria-valuenow={percent ?? 0}
         aria-valuetext={percent !== null ? t('valueText', { percent }) : t('noIncome')}
         className="h-3 w-full overflow-hidden rounded-full bg-expense/15"
       >
@@ -75,31 +96,29 @@ export function IncomeExpenseMeter({ income, expense }: Props) {
         </div>
       </dl>
 
-      {showStatus && (
-        <div
-          data-testid="meter-status"
-          className="flex min-h-10 items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold"
-        >
-          {!hasIncome ? (
-            <span className="text-muted-foreground">{t('empty')}</span>
-          ) : isOver ? (
-            <span>
-              🚨 <span className="text-muted-foreground">{t('overPrefix')}</span>
-              <span className="font-extrabold tabular-nums text-expense">
-                {formatCurrency(expense - income)}
-              </span>
-              <span className="text-muted-foreground">{t('overSuffix')}</span>
+      <div
+        data-testid="meter-status"
+        className="flex min-h-10 items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold"
+      >
+        {!hasIncome ? (
+          <span className="text-muted-foreground">{t('empty')}</span>
+        ) : isOver ? (
+          <span>
+            🚨 <span className="text-muted-foreground">{t('overPrefix')}</span>
+            <span className="font-extrabold tabular-nums text-expense">
+              {formatCurrency(expense - income)}
             </span>
-          ) : (
-            <span>
-              😎 <span className="text-muted-foreground">{t('leftPrefix')}</span>
-              <span className="font-extrabold tabular-nums text-income">
-                {formatCurrency(income - expense)}
-              </span>
+            <span className="text-muted-foreground">{t('overSuffix')}</span>
+          </span>
+        ) : (
+          <span>
+            😎 <span className="text-muted-foreground">{t('leftPrefix')}</span>
+            <span className="font-extrabold tabular-nums text-income">
+              {formatCurrency(income - expense)}
             </span>
-          )}
-        </div>
-      )}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
