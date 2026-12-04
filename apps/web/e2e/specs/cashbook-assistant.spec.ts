@@ -956,6 +956,38 @@ test.describe('말랑이 대화', () => {
       await expectDetailsCardWithoutMoving(page, assistant);
     });
 
+    test('상대방이 올린 내역을 물으면 상대방이 적은 것만 답한다', async ({ authedContext }) => {
+      const { page, coupleId, uid } = authedContext;
+      await seedDefaultCategories(coupleId);
+      // 작성자가 내가 아니면 상대방이다(같은 커플의 가계부)
+      const partnerUid = 'partner-uid';
+      await seedCashbookEntry(coupleId, partnerUid, {
+        type: 'expense',
+        amount: 32000,
+        category: '식비',
+        description: '마라탕',
+        date: new Date(`${daysAgo(1)}T12:00:00+09:00`).toISOString(),
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 9000,
+        category: '식비',
+        description: '김치찌개',
+        date: new Date(`${daysAgo(2)}T12:00:00+09:00`).toISOString(),
+      });
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.send('최근 상대방이 올린 내역을 알려줘');
+
+      const reply = assistant.lastAssistantMessage();
+      await expect(reply).toHaveAttribute('data-tone', 'default');
+      await expect(reply).toContainText('마라탕');
+      await expect(reply).toContainText('32,000원');
+      await expect(reply).not.toContainText('김치찌개');
+      await expectDetailsCardWithoutMoving(page, assistant);
+    });
+
     test('고정 지출을 물으면 켜 둔 것만 발생일·예상 금액과 함께 답하고, 자세히 보기는 현금흐름으로 간다', async ({
       authedContext,
     }) => {

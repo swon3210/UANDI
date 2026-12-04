@@ -38,6 +38,13 @@ function findAmountOrNull(text: string): number | null {
   return /\d[\d,]*\s*(만|천)?\s*원/.test(text) ? findAmount(text) : null;
 }
 
+/** "상대방이 올린", "짝꿍이 쓴" → 상대가 적은 것, "내가 쓴" → 내가 적은 것 */
+function findAuthor(text: string): 'me' | 'partner' | null {
+  if (/상대방|짝꿍|남편|아내|와이프|여자\s*친구|남자\s*친구|여친|남친/.test(text)) return 'partner';
+  if (/내가/.test(text)) return 'me';
+  return null;
+}
+
 /** 텍스트에 이름이 들어 있는 카테고리(긴 이름 우선) */
 function findCategoryName(text: string, names: string[]): string | null {
   return [...names].sort((a, b) => b.length - a.length).find((name) => text.includes(name)) ?? null;
@@ -108,6 +115,7 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
         category: findCategoryName(text, names),
         keyword: null,
         amount: null,
+        author: findAuthor(text),
         limit: null,
       },
     };
@@ -122,6 +130,7 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
         endDate: null,
         entryType: /벌었|들어왔/.test(text) ? 'income' : 'expense',
         category: findCategoryName(text, names),
+        author: findAuthor(text),
         groupBy: null,
       },
     };

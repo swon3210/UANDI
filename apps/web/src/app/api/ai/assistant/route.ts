@@ -22,7 +22,7 @@ export const maxDuration = 300;
 export async function POST(req: NextRequest) {
   const authResult = await verifyAuth(req);
   if (authResult instanceof NextResponse) return authResult;
-  const { coupleId } = authResult;
+  const { uid, coupleId } = authResult;
   const locale = getRequestLocale(req);
 
   const body: unknown = await req.json().catch(() => null);
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       // 파일을 읽는 동안에는 보낼 내용이 없다 — 연결이 끊기지 않게 빈 줄을 흘려보낸다
       const stopHeartbeat = startStreamHeartbeat(() => controller.enqueue(encoder.encode('\n')));
       try {
-        const outcome = await runAssistantTurn({ coupleId, locale }, input, push);
+        const outcome = await runAssistantTurn({ uid, coupleId, locale }, input, push);
         // 검사에 걸려 파일을 읽지 않았으면 파일 읽기 몫은 되돌린다
         if (readsFiles && !outcome.readFiles) await refundUsage(coupleId, 'ai');
         push({ type: 'done' });

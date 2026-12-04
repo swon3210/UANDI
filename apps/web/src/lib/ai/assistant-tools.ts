@@ -175,13 +175,13 @@ export const ASSISTANT_READ_TOOLS = [
   zodResponsesFunction({
     name: 'read_totals',
     description:
-      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
+      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. author: 누가 적은 것만 셀지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
     parameters: readTotalsArgs,
   }),
   zodResponsesFunction({
     name: 'read_entries',
     description:
-      '이 커플의 내역을 최신순으로 읽는다. 기간은 month 또는 startDate+endDate, 둘 다 null이면 최근 90일. entryType, category(목록의 이름 그대로), keyword(내용에 든 가맹점·메모 글자), amount(통화 기본 단위 숫자)는 말했을 때만. limit은 보여 줄 건수(기본 10, 최대 20). "최근에 얼마 기록됐어?", "지난주 택시 내역 알려줘"',
+      '이 커플의 내역을 최신순으로 읽는다. 기간은 month 또는 startDate+endDate, 둘 다 null이면 최근 90일. entryType, category(목록의 이름 그대로), keyword(내용에 든 가맹점·메모 글자), amount(통화 기본 단위 숫자)는 말했을 때만. author: 누가 적은 것만 볼지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. 내역마다 author가 붙어 온다. limit은 보여 줄 건수(기본 10, 최대 20). "최근에 얼마 기록됐어?", "지난주 택시 내역 알려줘", "상대방이 최근에 올린 내역 알려줘"',
     parameters: readEntriesArgs,
   }),
   zodResponsesFunction({

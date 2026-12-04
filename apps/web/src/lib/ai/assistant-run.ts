@@ -23,6 +23,8 @@ import { parseEntriesInputSchema, runParseEntries } from './parse-entries-run';
 
 export type AssistantTurnContext = {
   coupleId: string;
+  /** 말하는 사람 */
+  uid: string;
   locale: Locale;
 };
 
@@ -108,6 +110,7 @@ async function runMockTurn(
       const result = await runReadTool(
         {
           coupleId: context.coupleId,
+          uid: context.uid,
           today,
           utcOffsetMinutes: input.utcOffsetMinutes ?? DEFAULT_UTC_OFFSET_MINUTES,
           currency: await getCoupleCurrencyAdmin(context.coupleId),
@@ -335,6 +338,7 @@ export async function runAssistantTurn(
   const today = resolveToday(input.today);
   const readContext: ReadContext = {
     coupleId: context.coupleId,
+    uid: context.uid,
     today,
     utcOffsetMinutes: input.utcOffsetMinutes ?? DEFAULT_UTC_OFFSET_MINUTES,
     currency,

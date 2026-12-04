@@ -32,6 +32,8 @@ import { adminDb } from './firebase-admin';
 
 export type ReadContext = ReadFormat & {
   coupleId: string;
+  /** 말하는 사람 — 내역 작성자(createdBy)가 이 사람이면 me, 아니면 같은 커플의 상대(partner) */
+  uid: string;
   /** 기기 로컬 날짜 (YYYY-MM-DD) */
   today: string;
   /** 기기 시간대의 UTC 차이(분) — 날짜 경계를 기기 기준으로 맞춘다 */
@@ -79,6 +81,7 @@ async function loadEntries(
         category: typeof data.category === 'string' ? data.category : '',
         amount: data.amount,
         description: typeof data.description === 'string' ? data.description : '',
+        author: data.createdBy === context.uid ? 'me' : 'partner',
       },
     ];
   });

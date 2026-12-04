@@ -90,11 +90,46 @@ const SAMPLE_BUDGET = [
 ];
 
 const SAMPLE_ENTRIES: ReadEntry[] = [
-  { date: sampleDate(0), type: 'expense', category: '식비', amount: 9000, description: '김치찌개' },
-  { date: sampleDate(1), type: 'expense', category: '카페', amount: 4500, description: '스타벅스' },
-  { date: sampleDate(2), type: 'expense', category: '교통', amount: 15000, description: '택시' },
-  { date: sampleDate(5), type: 'expense', category: '식비', amount: 120000, description: '장보기' },
-  { date: sampleDate(40), type: 'income', category: '월급', amount: 3000000, description: '' },
+  {
+    date: sampleDate(0),
+    type: 'expense',
+    category: '식비',
+    amount: 9000,
+    description: '김치찌개',
+    author: 'me',
+  },
+  {
+    date: sampleDate(1),
+    type: 'expense',
+    category: '카페',
+    amount: 4500,
+    description: '스타벅스',
+    author: 'partner',
+  },
+  {
+    date: sampleDate(2),
+    type: 'expense',
+    category: '교통',
+    amount: 15000,
+    description: '택시',
+    author: 'me',
+  },
+  {
+    date: sampleDate(5),
+    type: 'expense',
+    category: '식비',
+    amount: 120000,
+    description: '장보기',
+    author: 'partner',
+  },
+  {
+    date: sampleDate(40),
+    type: 'income',
+    category: '월급',
+    amount: 3000000,
+    description: '',
+    author: 'me',
+  },
 ];
 
 /** 서버의 runReadTool 대신 표본 데이터로 같은 결과를 만든다 */
@@ -298,6 +333,21 @@ const CASES: Case[] = [
     id: 'read-recent-taxi',
     message: '지난주 택시 내역 알려줘',
     accept: [answered(['read_entries'], (a) => a.keyword === '택시' || a.category === '교통')],
+  },
+  {
+    id: 'read-partner-recent',
+    message: '최근 상대방이 올린 내역을 알려줘',
+    accept: [answered(['read_entries'], (a) => a.author === 'partner', '상대방')],
+  },
+  {
+    id: 'read-partner-total',
+    message: '이번 달 짝꿍이 쓴 돈 얼마야?',
+    accept: [answered(['read_totals'], (a) => a.author === 'partner', '짝꿍')],
+  },
+  {
+    id: 'read-mine-total',
+    message: '이번 달 내가 쓴 돈 얼마야?',
+    accept: [answered(['read_totals'], (a) => a.author === 'me', '나')],
   },
   {
     id: 'read-recurring',
