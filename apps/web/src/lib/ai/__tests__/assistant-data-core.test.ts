@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  completedMonthCount,
   nextOccurrence,
   resolvePeriod,
   summarizeBudget,
@@ -196,6 +197,73 @@ describe('summarizeTotals', () => {
       ['식비', '교통', '카페']
     );
   });
+
+  it('끝난 달 2개 이상이면 월평균을 함께 준다 (월 예산과 견줄 때)', () => {
+    const months = [
+      entry('2026-09-10', '식비', 400000),
+      entry('2026-10-10', '식비', 500000),
+      entry('2026-11-10', '식비', 600000),
+      entry('2026-11-20', '교통', 30000),
+    ];
+    const { output } = summarizeTotals(
+      {
+        month: null,
+        startDate: '2026-09-01',
+        endDate: '2026-11-30',
+        entryType: 'expense',
+        category: null,
+        author: null,
+        groupBy: 'category',
+      },
+      { categories: CATEGORIES, entries: months, truncated: false },
+      FORMAT
+    );
+    const result = output as TotalsOutput;
+    assert.equal(result.fullMonths, 3);
+    assert.equal(result.expenseMonthlyAverage, '510,000원');
+    assert.equal(result.incomeMonthlyAverage, null);
+    assert.deepEqual(
+      result.groups.map((g) => [g.key, g.total, g.monthlyAverage]),
+      [
+        ['식비', '1,500,000원', '500,000원'],
+        ['교통', '30,000원', '10,000원'],
+      ]
+    );
+  });
+
+  it('이번 달처럼 진행 중인 달이 끼거나 한 달뿐이면 월평균을 주지 않는다', () => {
+    const { output } = summarizeTotals(
+      {
+        month: '2026-12',
+        startDate: null,
+        endDate: null,
+        entryType: null,
+        category: null,
+        author: null,
+        groupBy: 'category',
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    const result = output as TotalsOutput;
+    assert.equal(result.fullMonths, null);
+    assert.equal(result.expenseMonthlyAverage, null);
+    assert.equal(result.groups[0].monthlyAverage, undefined);
+  });
+});
+
+describe('completedMonthCount', () => {
+  it('1일~말일로 끝난 달 2개 이상만 센다', () => {
+    assert.equal(completedMonthCount({ start: '2026-09-01', end: '2026-11-30' }, TODAY), 3);
+    assert.equal(completedMonthCount({ start: '2026-10-01', end: '2026-11-30' }, TODAY), 2);
+    // 한 달뿐
+    assert.equal(completedMonthCount({ start: '2026-11-01', end: '2026-11-30' }, TODAY), null);
+    // 진행 중인 달까지
+    assert.equal(completedMonthCount({ start: '2026-10-01', end: '2026-12-31' }, TODAY), null);
+    // 달 중간에서 시작하거나 끝남
+    assert.equal(completedMonthCount({ start: '2026-09-02', end: '2026-11-30' }, TODAY), null);
+    assert.equal(completedMonthCount({ start: '2026-09-01', end: '2026-11-29' }, TODAY), null);
+  });
 });
 
 describe('summarizeEntries', () => {
@@ -249,6 +317,33 @@ describe('summarizeEntries', () => {
       (output as EntriesOutput).entries.map((e) => e.amount),
       ['5,000원']
     );
+  });
+});
+
+describe('summarizeEntries 합계', () => {
+  it('목록에 담긴 것만이 아니라 조건에 맞은 내역 전부의 지출·수입 합계를 준다', () => {
+    const { output } = summarizeEntries(
+      {
+        month: '2026-12',
+        startDate: null,
+        endDate: null,
+        entryType: null,
+        category: null,
+        keyword: null,
+        amount: null,
+        author: null,
+        limit: 1,
+      },
+      { categories: CATEGORIES, entries: ENTRIES, truncated: false },
+      FORMAT
+    );
+    const result = output as EntriesOutput;
+    assert.equal(result.entries.length, 1);
+    assert.equal(result.matchedCount, ENTRIES.length);
+    const expense = ENTRIES.filter((e) => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+    const income = ENTRIES.filter((e) => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+    assert.equal(result.expenseTotal, `${expense.toLocaleString('ko-KR')}원`);
+    assert.equal(result.incomeTotal, `${income.toLocaleString('ko-KR')}원`);
   });
 });
 
@@ -370,6 +465,43 @@ describe('summarizeRecurring', () => {
       expectedIncome: '0원',
     });
     assert.deepEqual(destination, { page: 'cashflow' });
+  });
+
+  it('다음 달 한 달 동안의 발생과 합계를 준다 — 이번 달에 이미 지난 것도 매달이면 다음 달에 든다', () => {
+    const insurance: ReadCategory = {
+      ...rent,
+      id: 'insurance',
+      name: '보험',
+      // 격월(12월·2월…) — 1월엔 없다
+      recurrence: {
+        enabled: true,
+        kind: 'dayOfMonth',
+        dayOfMonth: 15,
+        intervalMonths: 2,
+        anchorMonth: '2026-12',
+        expectedAmount: 100000,
+      },
+    };
+    const { output } = summarizeRecurring(
+      { group: null },
+      { categories: [rent, phone, insurance] },
+      FORMAT
+    );
+    const result = output as RecurringOutput;
+    assert.deepEqual(
+      result.items.map((i) => [i.category, i.nextMonthDate]),
+      [
+        ['보험', null],
+        ['월세', '2027-01-25'],
+        ['통신비', '2027-01-02'],
+      ]
+    );
+    assert.deepEqual(result.nextMonth, {
+      month: '2027-01',
+      count: 2,
+      expectedExpense: '850,000원',
+      expectedIncome: '0원',
+    });
   });
 
   it('en이면 사람이 읽는 주기 대신 값만 준다', () => {

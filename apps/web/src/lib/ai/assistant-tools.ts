@@ -180,19 +180,19 @@ export const ASSISTANT_READ_TOOLS = [
   zodResponsesFunction({
     name: 'read_totals',
     description:
-      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. author: 누가 적은 것만 셀지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
+      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. author: 누가 적은 것만 셀지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. 기간이 1일~말일로 끝난 달 2개 이상이면 월평균(expenseMonthlyAverage, 카테고리별 monthlyAverage)도 준다. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
     parameters: readTotalsArgs,
   }),
   zodResponsesFunction({
     name: 'read_entries',
     description:
-      '이 커플의 내역을 최신순으로 읽는다. 기간은 month 또는 startDate+endDate, 둘 다 null이면 최근 90일. entryType, category(목록의 이름 그대로), keyword(내용에 든 가맹점·메모 글자), amount(통화 기본 단위 숫자)는 말했을 때만. author: 누가 적은 것만 볼지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. 내역마다 author가 붙어 온다. limit은 보여 줄 건수(기본 10, 최대 20). "최근에 얼마 기록됐어?", "지난주 택시 내역 알려줘", "상대방이 최근에 올린 내역 알려줘"',
+      '이 커플의 내역을 최신순으로 읽는다. 기간은 month 또는 startDate+endDate, 둘 다 null이면 최근 90일. entryType, category(목록의 이름 그대로), keyword(내용에 든 가맹점·메모 글자), amount(통화 기본 단위 숫자)는 말했을 때만. author: 누가 적은 것만 볼지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. 내역마다 author가 붙어 온다. limit은 보여 줄 건수(기본 10, 최대 20). 결과에는 조건에 맞은 내역 전부의 합계(expenseTotal·incomeTotal)도 온다. "최근에 얼마 기록됐어?", "지난주 택시 내역 알려줘", "상대방이 최근에 올린 내역 알려줘"',
     parameters: readEntriesArgs,
   }),
   zodResponsesFunction({
     name: 'read_recurring',
     description:
-      '이 커플이 켜 둔 고정 지출·정기 수입(정기 발생)을 읽는다: 주기, 예상 금액, 다음 발생일, 이번 달에 남은 발생과 예상 합계. group(expense|income)은 한쪽만 물었을 때만. "고정 지출 뭐 있어?", "이번 달 남은 고정 지출 얼마야?", "월급 언제 들어와?"',
+      '이 커플이 켜 둔 고정 지출·정기 수입(정기 발생)을 읽는다: 주기, 예상 금액, 다음 발생일, 이번 달에 남은 발생과 예상 합계, 다음 달 발생과 예상 합계(nextMonth). group(expense|income)은 한쪽만 물었을 때만. "고정 지출 뭐 있어?", "이번 달 남은 고정 지출 얼마야?", "월급 언제 들어와?", "다음 달에 돈 얼마나 나가?"',
     parameters: readRecurringArgs,
   }),
 ];
@@ -229,7 +229,7 @@ export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'propose_ai_settings',
     description: `AI 설정(프롬프트 맞춤 설정) 변경을 제안한다. changes의 kind별 인자(나머지는 null):
-- addCategoryRule / removeCategoryRule: match(내역에 포함된 글자), category(카테고리 이름) — "스타벅스는 식비로 분류해줘"
+- addCategoryRule / removeCategoryRule: match(내역에 포함된 글자), category(카테고리 이름) — "스타벅스는 식비로 분류해줘". 앞으로 분류할 약속이다 — 이미 적힌 내역의 카테고리를 바꿔 달라는 말("스타벅스 내역 식비로 바꿔줘")은 propose_entry_edit
 - addTransferKeyword / removeTransferKeyword: keyword — 이 글자가 있는 계좌 거래를 송금으로 표시
 - excludeCategory / includeCategory: category — 현금흐름 예측에서 빼거나 다시 넣을 카테고리
 - setOption: section, field, value
@@ -253,7 +253,7 @@ export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'propose_entry_edit',
     description: `이미 적힌 내역을 고치거나(operation=update) 지우기(delete)를 제안한다. 너는 내역을 볼 수 없다 — 사용자가 말한 단서로 찾을 조건만 채우면 앱이 찾아 확인 카드로 보여 주고, 사용자가 골라서 눌러야 실행된다.
-찾을 조건(모르면 null): month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께), entryType(expense|income), category(지금 카테고리 이름), keyword(내역 내용에 든 가맹점·메모 글자, 예: "유엠투엠"), amount(금액, 통화 기본 단위 숫자 — "20만원"은 200000). 사용자가 말한 단서는 빠짐없이 넣는다. 기간을 말하지 않았으면 기간은 null(앱이 최근 몇 달에서 찾는다).
+찾을 조건(모르면 null): month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께), entryType(expense|income), category(지금 카테고리 이름 — 사용자가 카테고리 이름을 말했을 때만. "커피"→카페처럼 가맹점·메모 글자로 짐작해 넣지 않는다. 틀리면 지울 내역을 못 찾는다), keyword(내역 내용에 든 가맹점·메모 글자, 예: "유엠투엠"), amount(금액, 통화 기본 단위 숫자 — "20만원"은 200000). 사용자가 말한 단서는 빠짐없이 넣는다. 기간을 말하지 않았으면 기간은 null(앱이 최근 몇 달에서 찾는다).
 바꿀 값(update일 때만, 바꾸지 않는 값은 null): newCategory(목록의 이름 그대로, 같은 이름이 여러 구분에 있으면 newCategorySubGroup), newAmount, newDate(YYYY-MM-DD), newDescription, newType. delete면 바꿀 값은 모두 null.`,
     parameters: entryEditArgs,
   }),
