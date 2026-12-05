@@ -89,23 +89,19 @@ export function placeNewCategory(
 }
 
 /**
- * 같은 자리에 같은 이름의 카테고리가 있는지 (서비스 `addCategory`/`updateCategory`와 같은 규칙).
- * 부모끼리는 같은 group + subGroup 안에서, 자식끼리는 같은 부모 안에서만 겹친다.
- * @param excludeId 수정 중인 카테고리 자신
+ * 같은 이름을 쓰는 다른 카테고리를 찾는다.
+ * 내역은 카테고리를 이름으로 가리키므로, 같은 수입/지출(group) 안에서는 구분·부모가 달라도
+ * 이름이 하나여야 한다(예: 공통 "식비"와 각자 "식비"가 함께 있으면 내역이 어느 쪽인지 알 수 없다).
  */
 export function findCategoryNameConflict(
   categories: CashbookCategory[],
-  target: { name: string } & Omit<CategoryPlacement, 'sortOrder'>,
+  target: { name: string } & Pick<CategoryPlacement, 'group'>,
   excludeId?: string
 ): CashbookCategory | null {
   const name = target.name.trim();
   return (
-    categories.find((c) => {
-      if (c.id === excludeId || c.name !== name) return false;
-      if (c.parentCategoryId !== target.parentCategoryId) return false;
-      if (target.parentCategoryId !== null) return true;
-      return c.group === target.group && c.subGroup === target.subGroup;
-    }) ?? null
+    categories.find((c) => c.id !== excludeId && c.group === target.group && c.name === name) ??
+    null
   );
 }
 

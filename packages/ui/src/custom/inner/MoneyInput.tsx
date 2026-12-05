@@ -1,6 +1,13 @@
 'use client';
 
-import { forwardRef, useState, type ComponentProps } from 'react';
+import {
+  forwardRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from 'react';
 import {
   currencyExponent,
   currencySymbol,
@@ -29,14 +36,38 @@ function toDraft(minor: number | null | undefined, currency: CurrencyCode): stri
   return minor == null || Number.isNaN(minor) ? '' : String(fromMinorUnits(minor, currency));
 }
 
+/** "-1234567.5" → "-1,234,567.5". 정수부에만 천 단위 쉼표를 넣는다 */
+function withGrouping(text: string): string {
+  const negative = text.startsWith('-');
+  const [integer, ...rest] = (negative ? text.slice(1) : text).split('.');
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${negative ? '-' : ''}${grouped}${rest.length > 0 ? `.${rest.join('')}` : ''}`;
+}
+
+/** 쉼표를 뺀 글자 수 기준 위치(count)가 쉼표 넣은 문자열에서 몇 번째 칸인지 */
+function caretAfter(formatted: string, count: number): number {
+  if (count <= 0) return 0;
+  let seen = 0;
+  for (let i = 0; i < formatted.length; i += 1) {
+    if (formatted[i] !== ',') seen += 1;
+    if (seen === count) return i + 1;
+  }
+  return formatted.length;
+}
+
 /**
  * 금액 입력 (docs/11-multi-currency.md). 화면엔 주 단위(12.5)를 보여 주고 값은 최소 단위 정수(1250)로 내보낸다.
  * 통화 소수 자릿수를 넘는 입력(USD 12.345)은 받지 않는다. KRW 는 기호 없이 숫자만 보여 기존 화면과 같다.
+ * 입력 중에도 천 단위 쉼표를 넣어 자릿수 실수(300만 ↔ 3,000만)가 눈에 보이게 한다.
  */
 export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function MoneyInput(
-  { value, onValueChange, currency, allowNegative = false, className, onBlur, ...props },
+  { value, onValueChange, currency, allowNegative = false, className, onBlur, onFocus, ...props },
   ref
 ) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
+  // 쉼표를 다시 넣으면 커서가 맨 끝으로 튀므로, 입력 직후 "쉼표 뺀 글자 수" 기준으로 되돌린다
+  const pendingCaret = useRef<number | null>(null);
   const exponent = currencyExponent(currency);
   // 입력 중인 문자열("12.", "-") — 포커스를 잃으면 값에서 다시 그린다
   const [draft, setDraft] = useState<string | null>(null);
@@ -44,6 +75,17 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
     `^${allowNegative ? '-?' : ''}\\d*${exponent > 0 ? `(\\.\\d{0,${exponent}})?` : ''}$`
   );
   const symbol = currency === 'KRW' ? null : currencySymbol(currency);
+  const display = withGrouping(draft ?? toDraft(value, currency));
+
+  // DOM 커서 위치 동기화 — 렌더로 value가 바뀐 직후에만 실행한다
+  useLayoutEffect(() => {
+    const count = pendingCaret.current;
+    const el = inputRef.current;
+    if (count === null || !el) return;
+    pendingCaret.current = null;
+    const pos = caretAfter(display, count);
+    el.setSelectionRange(pos, pos);
+  }, [display]);
 
   return (
     <div className="relative">
@@ -56,17 +98,25 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
         </span>
       ) : null}
       <Input
-        ref={ref}
+        ref={inputRef}
         type="text"
         inputMode={exponent > 0 ? 'decimal' : 'numeric'}
         autoComplete="off"
-        value={draft ?? toDraft(value, currency)}
+        value={display}
         onChange={(e) => {
-          const text = e.target.value.replace(/,/g, '').trim();
+          const raw = e.target.value;
+          const text = raw.replace(/,/g, '').trim();
           if (!pattern.test(text)) return;
+          const caret = e.target.selectionStart ?? raw.length;
+          pendingCaret.current = raw.slice(0, caret).replace(/,/g, '').length;
           setDraft(text);
           const empty = text === '' || text === '-' || text === '.' || text === '-.';
           onValueChange(empty ? undefined : toMinorUnits(Number(text), currency));
+        }}
+        onFocus={(e) => {
+          // 미리 채워진 0 앞뒤에 숫자를 이어 쳐서 10배가 되는 일을 막는다 — 0은 통째로 선택해 덮어쓰게 한다
+          if (value === 0) e.target.select();
+          onFocus?.(e);
         }}
         onBlur={(e) => {
           setDraft(null);

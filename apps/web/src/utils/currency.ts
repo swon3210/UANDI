@@ -94,6 +94,13 @@ export function parseAmountInput(raw: string): { draft: string; minor: number } 
   return { draft, minor: toMinorUnits(major, currency) };
 }
 
+/** 입력 중인 문자열("7000000")에 천 단위 쉼표를 넣어 보여 준다 — 자릿수 실수가 눈에 보이게 */
+export function groupAmountDraft(draft: string): string {
+  const [integer, ...rest] = draft.split('.');
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return rest.length > 0 ? `${grouped}.${rest.join('')}` : grouped;
+}
+
 /** 금액 입력칸의 모바일 키패드 — 소수 통화면 소수점 키패드 */
 export function amountInputMode(): 'decimal' | 'numeric' {
   return currencyExponent(getActiveCurrency()) > 0 ? 'decimal' : 'numeric';

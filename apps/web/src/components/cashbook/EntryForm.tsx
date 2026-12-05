@@ -76,7 +76,8 @@ type EntryFormProps = {
     date?: string;
   };
   onSubmit: (data: NewCashbookEntry) => void;
-  onDelete?: () => void;
+  /** 삭제 요청. false 를 돌려주면(확인 취소 등) 시트를 닫지 않는다. */
+  onDelete?: () => void | boolean | Promise<boolean>;
   onClose: () => void;
   createdBy: string;
   /** 시트 제목 override. 예측 추가/수정 등 재사용 시 사용. 미지정 시 내역 추가/수정. */
@@ -223,6 +224,9 @@ export function EntryForm({
                           <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
                             <CategoryForm
                               group={activeType as CategoryGroup}
+                              takenNames={categories
+                                .filter((c) => c.group === activeType)
+                                .map((c) => c.name)}
                               isSubmitting={addCategoryMutation.isPending}
                               onSubmit={async (data) => {
                                 await addCategoryMutation.mutateAsync({
@@ -289,9 +293,9 @@ export function EntryForm({
                   type="button"
                   variant="destructive"
                   className="flex-1"
-                  onClick={() => {
-                    onDelete();
-                    onClose();
+                  onClick={async () => {
+                    const deleted = await onDelete();
+                    if (deleted !== false) onClose();
                   }}
                 >
                   {t('delete')}

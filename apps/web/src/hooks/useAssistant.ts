@@ -1258,6 +1258,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         }
         if (
           card.update.name !== undefined &&
+          card.update.name !== current.name &&
           findCategoryNameConflict(categories, { ...current, name: card.update.name }, current.id)
         ) {
           fail('DUPLICATE_NAME');

@@ -13,8 +13,10 @@ export function Header({ title, leftSlot, rightSlot, className, ...props }: Head
   return (
     <header
       className={cn(
-        // 좌우 슬롯 폭이 달라도 제목이 화면 정중앙에 오도록 양옆 칸을 같은 폭(1fr)으로 둔다
-        'sticky top-0 z-50 h-14 grid grid-cols-[minmax(2.5rem,1fr)_minmax(0,auto)_minmax(2.5rem,1fr)] items-center gap-2 px-4 bg-background border-b border-border',
+        // 좌우 슬롯 폭이 달라도 제목이 화면 정중앙에 오도록 양옆 칸을 같은 폭(1fr)으로 둔다.
+        // 단, 칸은 자기 내용(max-content)보다 좁아지지 않는다 — 버튼이 많은 슬롯이 제목 위로 넘치지 않고
+        // 자리가 모자라면 제목이 말줄임된다.
+        'sticky top-0 z-50 h-14 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 px-4 bg-background border-b border-border',
         className
       )}
       {...props}

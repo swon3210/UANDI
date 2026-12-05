@@ -138,7 +138,7 @@ test.describe('현금흐름 사람별 최초 현금', () => {
     // 재진입 시 멤버별 입력값이 복원된다(저장은 사람별, 표시는 합계).
     await cashflow.baselineCard.click();
     await cashflow.settingsSheet.waitFor({ state: 'visible' });
-    await expect(cashflow.initialCashInputs.nth(0)).toHaveValue('1200000');
-    await expect(cashflow.initialCashInputs.nth(1)).toHaveValue('800000');
+    await expect(cashflow.initialCashInputs.nth(0)).toHaveValue('1,200,000');
+    await expect(cashflow.initialCashInputs.nth(1)).toHaveValue('800,000');
   });
 });

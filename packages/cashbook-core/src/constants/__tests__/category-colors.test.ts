@@ -62,8 +62,11 @@ describe('DEFAULT_CATEGORIES 색 배정', () => {
         c.subGroup === 'variable_common' || c.subGroup === 'variable_personal',
     ],
   ])('%s 탭에 함께 보이는 카테고리끼리는 색이 겹치지 않는다', (_label, filter) => {
+    // 공통·각자 짝(식비 ↔ 개인 식비, 여가 ↔ 개인 여가)은 같은 종류라 일부러 같은 색을 쓴다.
     const colorByName = new Map<string, string>();
-    for (const c of DEFAULT_CATEGORIES.filter(filter)) colorByName.set(c.name, c.color);
+    for (const c of DEFAULT_CATEGORIES.filter(filter)) {
+      colorByName.set(c.name.replace(/^개인 /, ''), c.color);
+    }
     const colors = [...colorByName.values()];
     expect(new Set(colors).size).toBe(colors.length);
   });

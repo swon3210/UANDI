@@ -196,7 +196,7 @@ test.describe('고정 지출·수입 자동 기록', () => {
       await page.goto(`/inner/cashbook/history?entryId=${encodeURIComponent(entryId)}`);
 
       await expect(page.getByTestId('entry-form-sheet')).toBeVisible();
-      await expect(page.getByLabel('금액')).toHaveValue('800000');
+      await expect(page.getByLabel('금액')).toHaveValue('800,000');
       await expect(page.getByTestId('category-breadcrumb')).toContainText('월세');
 
       // 처리 후 URL 정리(새로고침 시 다시 열리지 않음)

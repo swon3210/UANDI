@@ -49,6 +49,7 @@ import { MonthlySummary } from '@/components/cashbook/MonthlySummary';
 import { EntryList } from '@/components/cashbook/EntryList';
 import { EntryCard } from '@/components/cashbook/EntryCard';
 import { EntryForm } from '@/components/cashbook/EntryForm';
+import { openConfirmDialog } from '@/components/shell/confirmDialog';
 import { PredictionPromptList } from '@/components/cashbook/PredictionPromptList';
 import type { PredictionPromptView } from '@/components/cashbook/PredictionPromptBox';
 import { formatAmount } from '@/utils/currency';
@@ -334,7 +335,16 @@ export default function CashbookPage() {
               categoryChanged: data.category !== entry.category,
             });
           }}
-          onDelete={() => deleteMutation.mutate(entry.id)}
+          onDelete={async () => {
+            const confirmed = await openConfirmDialog({
+              title: t('entryForm.deleteConfirmTitle'),
+              description: t('entryForm.deleteConfirmDescription'),
+              cancelLabel: t('entryForm.cancel'),
+              confirmLabel: t('entryForm.delete'),
+            });
+            if (confirmed) deleteMutation.mutate(entry.id);
+            return confirmed;
+          }}
           onClose={() => {
             close();
             setTimeout(unmount, 300);

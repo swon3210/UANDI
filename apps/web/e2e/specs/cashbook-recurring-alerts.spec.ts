@@ -54,7 +54,7 @@ test.describe('고정 지출·수입 정기 알림', () => {
       await categoriesPage.openEdit('월세');
       await expect(categoriesPage.recurrenceSwitch).toBeChecked();
       await expect(categoriesPage.recurrenceDayInput).toHaveValue('25');
-      await expect(categoriesPage.recurrenceAmountInput).toHaveValue('800000');
+      await expect(categoriesPage.recurrenceAmountInput).toHaveValue('800,000');
     });
 
     test('매월 몇째 주 요일을 저장하면 재편집 시 복원된다', async ({ authedContext }) => {

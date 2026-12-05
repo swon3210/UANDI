@@ -75,7 +75,7 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { group: 'expense', subGroup: 'variable_common', name: '여행', icon: 'airplane', color: '#5BBDD8', sortOrder: 5, description: '여행 경비 (숙박·교통·티켓)', examples: ['숙박', '항공권', '입장권'] },
   { group: 'expense', subGroup: 'variable_common', name: '여가', icon: 'film_slate', color: '#F0A05E', sortOrder: 6, description: '영화·공연·전시 등 부부 문화생활', examples: ['공연', '전시'] },
   // ── 지출: 변동 각자 ──
-  { group: 'expense', subGroup: 'variable_personal', name: '식비', icon: 'fork_knife', color: '#D8635A', sortOrder: 0, description: '개인 점심·간식·혼밥', examples: ['점심', '간식', '편의점'] },
+  { group: 'expense', subGroup: 'variable_personal', name: '개인 식비', icon: 'fork_knife', color: '#D8635A', sortOrder: 0, description: '개인 점심·간식·혼밥', examples: ['점심', '간식', '편의점'] },
   { group: 'expense', subGroup: 'variable_personal', name: '사회생활', icon: 'handshake', color: '#5B8DEF', sortOrder: 1, description: '회식, 직장 동료 모임', examples: ['회식', '직장 모임'] },
   { group: 'expense', subGroup: 'variable_personal', name: '친구', icon: 'confetti', color: '#E5B53E', sortOrder: 2, description: '친구 약속·경조사', examples: ['친구 약속', '경조사'] },
   { group: 'expense', subGroup: 'variable_personal', name: '병원', icon: 'first_aid', color: '#2E9C8F', sortOrder: 3, description: '개인 병원비·약값', examples: ['병원', '약국'] },
@@ -83,7 +83,7 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { group: 'expense', subGroup: 'variable_personal', name: '가족', icon: 'users_three', color: '#C77DD1', sortOrder: 5, description: '친정·시댁 용돈·선물', examples: ['부모님 용돈', '가족 선물'] },
   { group: 'expense', subGroup: 'variable_personal', name: '자기계발', icon: 'book_open', color: '#4CAF86', sortOrder: 6, description: '도서·인강·자격증', examples: ['책', '인강', '자격증'] },
   { group: 'expense', subGroup: 'variable_personal', name: '소비', icon: 'shopping_bag', color: '#E8837A', sortOrder: 7, description: '개인 자유 소비', examples: ['쇼핑', '취미용품'] },
-  { group: 'expense', subGroup: 'variable_personal', name: '여가', icon: 'game_controller', color: '#F0A05E', sortOrder: 8, description: '개인 취미·게임·구독', examples: ['게임', '취미', '구독'] },
+  { group: 'expense', subGroup: 'variable_personal', name: '개인 여가', icon: 'game_controller', color: '#F0A05E', sortOrder: 8, description: '개인 취미·게임·구독', examples: ['게임', '취미', '구독'] },
 ];
 
 /**

@@ -61,6 +61,22 @@ test.describe('카테고리 설정', () => {
 
       await expect(categoriesPage.categoryItem('보너스')).toBeVisible();
     });
+
+    test('같은 수입/지출 안에 이미 있는 이름으로는 추가할 수 없다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+
+      // 수입 탭에서 이미 있는 '상여'를 다시 추가 시도 (구분이 달라도 이름은 하나여야 한다)
+      await categoriesPage.addButton.click();
+      await categoriesPage.nameInput.fill('상여');
+      await categoriesPage.saveButton.click();
+
+      await expect(page.getByText('이미 같은 이름의 카테고리가 있어요')).toBeVisible();
+      await expect(categoriesPage.categoryItem('상여')).toHaveCount(1);
+    });
   });
 
   test.describe('카테고리 편집', () => {
@@ -107,7 +123,26 @@ test.describe('카테고리 설정', () => {
       await categoriesPage.selectTab('수입');
       await categoriesPage.deleteCategory('인센티브');
 
+      // 쓰는 곳이 없어도 한 번 묻는다
+      await expect(page.getByText('‘인센티브’ 카테고리를 삭제할까요?')).toBeVisible();
+      await page.getByTestId('confirm-accept').click();
+
       await expect(categoriesPage.categoryItem('인센티브')).not.toBeVisible();
+    });
+
+    test('삭제 확인에서 취소하면 카테고리가 남는다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+
+      await categoriesPage.selectTab('수입');
+      await categoriesPage.deleteCategory('인센티브');
+      await page.getByTestId('confirm-cancel').click();
+
+      await expect(page.getByTestId('confirm-dialog')).not.toBeVisible();
+      await expect(categoriesPage.categoryItem('인센티브')).toBeVisible();
     });
 
     test('사용 중인 카테고리 삭제 시 확인 다이얼로그가 표시된다', async ({ authedContext }) => {
@@ -129,7 +164,7 @@ test.describe('카테고리 설정', () => {
       await expect(page.getByText('사용 중인 항목이')).toBeVisible();
 
       // 확인 클릭 시 삭제됨
-      await page.getByRole('button', { name: '삭제' }).click();
+      await page.getByTestId('confirm-accept').click();
       await expect(categoriesPage.categoryItem('정기급여')).not.toBeVisible();
     });
   });
@@ -274,6 +309,7 @@ test.describe('카테고리 설정', () => {
       await categoriesPage.selectTab('지출');
 
       await categoriesPage.deleteChildCategory('외식');
+      await page.getByTestId('confirm-accept').click();
 
       await expect(categoriesPage.childChip('외식')).not.toBeVisible();
       // 부모는 유지됨
@@ -312,7 +348,7 @@ test.describe('카테고리 설정', () => {
       await categoriesPage.deleteCategory('식비');
 
       await expect(page.getByText('하위 카테고리 2개')).toBeVisible();
-      await page.getByRole('button', { name: '삭제' }).click();
+      await page.getByTestId('confirm-accept').click();
 
       await expect(categoriesPage.categoryItem('식비')).not.toBeVisible();
       await expect(categoriesPage.childChip('외식')).not.toBeVisible();

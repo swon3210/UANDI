@@ -107,7 +107,7 @@ export const DEFAULT_CATEGORY_TEXT_EN: Record<CategorySubGroup, DefaultCategoryT
   ],
   variable_personal: [
     {
-      name: 'Food',
+      name: 'Personal food',
       description: 'Your own lunch, snacks and meals alone',
       examples: ['lunch', 'snacks', 'convenience store'],
     },
@@ -147,7 +147,7 @@ export const DEFAULT_CATEGORY_TEXT_EN: Record<CategorySubGroup, DefaultCategoryT
       examples: ['shopping', 'hobby supplies'],
     },
     {
-      name: 'Leisure',
+      name: 'Personal leisure',
       description: 'Personal hobbies, games and subscriptions',
       examples: ['games', 'hobbies', 'subscriptions'],
     },

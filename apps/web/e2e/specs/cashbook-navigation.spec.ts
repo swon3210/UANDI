@@ -68,6 +68,43 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
   });
 
+  test('시트를 버튼으로 닫은 뒤에도 뒤로가기 한 번에 이전 페이지로 간다', async ({
+    authedPage,
+  }) => {
+    await authedPage.goto('/inner/cashbook');
+    await authedPage.getByTestId('dashboard-history-link').click();
+    await authedPage.waitForURL(/\/inner\/cashbook\/history$/, { timeout: 60000 });
+
+    // 필터 시트를 열었다가 뒤로가기가 아닌 방법(Esc = 닫기 버튼과 같은 경로)으로 닫는다
+    await authedPage.getByTestId('cashbook-filter-trigger').click();
+    await expect(authedPage.getByTestId('cashbook-filter-sheet')).toBeVisible();
+    await authedPage.keyboard.press('Escape');
+    await expect(authedPage.getByTestId('cashbook-filter-sheet')).not.toBeVisible();
+
+    // 시트가 남긴 history 더미 때문에 첫 뒤로가기가 헛돌면 안 된다
+    await authedPage.getByTestId('header-back').click();
+    await authedPage.waitForURL(/\/inner\/cashbook$/, { timeout: 10000 });
+    await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
+  });
+
+  test('좁은 화면에서도 경제 목표 헤더의 제목과 우측 버튼이 겹치지 않는다', async ({
+    authedContext,
+  }) => {
+    const { page, uid, coupleId } = authedContext;
+    const planId = await seedAnnualPlan(coupleId, new Date().getFullYear(), uid);
+    await seedAnnualPlanRevision(coupleId, planId, uid);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/inner/cashbook/plan/annual?from=onboarding');
+
+    const header = page.getByTestId('annual-plan-header');
+    const home = page.getByTestId('annual-plan-home');
+    await expect(home).toBeVisible();
+    const titleBox = await header.locator('> span').boundingBox();
+    const homeBox = await home.boundingBox();
+    if (!titleBox || !homeBox) throw new Error('제목/홈 버튼 위치를 읽지 못했다');
+    expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(homeBox.x);
+  });
+
   test('내역의 예상금액 조회하기로 현금흐름에 진입한다', async ({ authedPage }) => {
     await authedPage.goto('/inner/cashbook/history');
     const link = authedPage.getByTestId('history-cashflow-link');

@@ -30,9 +30,10 @@ describe('getDefaultCategories', () => {
     });
   });
 
-  it('같은 subGroup 안에서 영어 이름이 겹치지 않는다', () => {
-    const en = getDefaultCategories('en');
-    const keys = en.map((c) => `${c.subGroup}|${c.name}`);
+  // 내역은 카테고리를 이름으로 가리킨다. 같은 수입/지출 안에 같은 이름이 둘이면(예: 공통 식비·각자 식비)
+  // 어느 쪽에 적은 내역인지 구분할 수 없다.
+  it.each(['ko', 'en'] as const)('%s: 같은 group 안에서 이름이 겹치지 않는다', (locale) => {
+    const keys = getDefaultCategories(locale).map((c) => `${c.group}|${c.name}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

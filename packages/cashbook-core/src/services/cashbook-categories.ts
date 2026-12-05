@@ -68,25 +68,23 @@ async function getChildCategories(
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as CashbookCategory);
 }
 
-async function findSiblingByName(
+/**
+ * 같은 group(수입/지출) 안에서 같은 이름을 쓰는 카테고리를 찾는다.
+ * 내역은 카테고리를 이름으로 가리키므로 구분(subGroup)·부모가 달라도 이름은 group 안에서 하나여야 한다.
+ */
+async function findByNameInGroup(
   db: Firestore,
   coupleId: string,
-  parentCategoryId: string | null,
   name: string,
   group: CashbookCategory['group'],
-  subGroup: CashbookCategory['subGroup']
+  excludeId?: string
 ): Promise<CashbookCategory | null> {
-  const q = query(
-    categoriesCol(db, coupleId),
-    where('parentCategoryId', '==', parentCategoryId),
-    where('name', '==', name)
-  );
+  // 이름 일치 문서만 읽는다(커플당 많아야 몇 개).
+  const q = query(categoriesCol(db, coupleId), where('name', '==', name));
   const snap = await getDocs(q);
   for (const d of snap.docs) {
     const c = { id: d.id, ...d.data() } as CashbookCategory;
-    // 부모끼리는 같은 group + subGroup 안에서만 충돌, 자식끼리는 같은 부모 안에서만 충돌
-    if (parentCategoryId !== null) return c;
-    if (c.group === group && c.subGroup === subGroup) return c;
+    if (c.id !== excludeId && c.group === group) return c;
   }
   return null;
 }
@@ -117,19 +115,8 @@ export async function addCategory(
     }
   }
 
-  const sibling = await findSiblingByName(
-    db,
-    coupleId,
-    parentCategoryId,
-    data.name,
-    data.group,
-    data.subGroup
-  );
-  if (sibling) {
-    throw new CashbookCategoryError(
-      'DUPLICATE_NAME',
-      '같은 위치에 이미 동일한 이름의 카테고리가 있습니다'
-    );
+  if (await findByNameInGroup(db, coupleId, data.name, data.group)) {
+    throw new CashbookCategoryError('DUPLICATE_NAME', '이미 같은 이름의 카테고리가 있습니다');
   }
 
   const docRef = await addDoc(categoriesCol(db, coupleId), {
@@ -162,27 +149,17 @@ export async function updateCategory(
     >
   >
 ): Promise<void> {
-  if (data.name !== undefined || data.subGroup !== undefined) {
+  if (data.name !== undefined) {
     const current = await getCategoryById(db, coupleId, categoryId);
     if (!current) {
       throw new CashbookCategoryError('CATEGORY_NOT_FOUND', '카테고리를 찾을 수 없습니다');
     }
-
-    const nextName = data.name ?? current.name;
-    const nextSubGroup = data.subGroup ?? current.subGroup;
-    const sibling = await findSiblingByName(
-      db,
-      coupleId,
-      current.parentCategoryId,
-      nextName,
-      current.group,
-      nextSubGroup
-    );
-    if (sibling && sibling.id !== categoryId) {
-      throw new CashbookCategoryError(
-        'DUPLICATE_NAME',
-        '같은 위치에 이미 동일한 이름의 카테고리가 있습니다'
-      );
+    // 이름을 실제로 바꿀 때만 검사한다 — 예전 데이터에 남은 중복 이름 카테고리도 다른 필드는 고칠 수 있어야 한다.
+    if (
+      data.name !== current.name &&
+      (await findByNameInGroup(db, coupleId, data.name, current.group, categoryId))
+    ) {
+      throw new CashbookCategoryError('DUPLICATE_NAME', '이미 같은 이름의 카테고리가 있습니다');
     }
   }
 

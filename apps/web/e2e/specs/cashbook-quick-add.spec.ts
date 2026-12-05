@@ -19,7 +19,7 @@ test.describe('푸시 딥링크 빠른 입력 (quickAdd)', () => {
     await expect(page.getByTestId('entry-form-sheet')).toBeVisible();
 
     // 금액이 prefill됨
-    await expect(page.getByLabel('금액')).toHaveValue('800000');
+    await expect(page.getByLabel('금액')).toHaveValue('800,000');
 
     // 카테고리(월세)가 선택됨 → 선택 시 breadcrumb 노출
     await expect(page.getByTestId('category-breadcrumb')).toContainText('월세');
@@ -38,7 +38,7 @@ test.describe('푸시 딥링크 빠른 입력 (quickAdd)', () => {
     );
 
     await expect(page.getByTestId('entry-form-sheet')).toBeVisible();
-    await expect(page.getByLabel('금액')).toHaveValue('3000000');
+    await expect(page.getByLabel('금액')).toHaveValue('3,000,000');
     await expect(page.getByTestId('category-breadcrumb')).toContainText('정기급여');
   });
 
