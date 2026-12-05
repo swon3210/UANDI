@@ -253,7 +253,7 @@ export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'propose_entry_edit',
     description: `이미 적힌 내역을 고치거나(operation=update) 지우기(delete)를 제안한다. 너는 내역을 볼 수 없다 — 사용자가 말한 단서로 찾을 조건만 채우면 앱이 찾아 확인 카드로 보여 주고, 사용자가 골라서 눌러야 실행된다.
-찾을 조건(모르면 null): month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께), entryType(expense|income), category(지금 카테고리 이름), keyword(내역 내용에 든 가맹점·메모 글자, 예: "유엠투엠"), amount(금액, 통화 기본 단위 숫자 — "20만원"은 200000). 사용자가 말한 단서는 빠짐없이 넣는다. 기간을 말하지 않았으면 기간은 null(앱이 최근 몇 달에서 찾는다).
+찾을 조건(모르면 null): month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께), entryType(expense|income), category(지금 카테고리 이름 — 사용자가 카테고리 이름을 말했을 때만. "커피"→카페처럼 가맹점·메모 글자로 짐작해 넣지 않는다. 틀리면 지울 내역을 못 찾는다), keyword(내역 내용에 든 가맹점·메모 글자, 예: "유엠투엠"), amount(금액, 통화 기본 단위 숫자 — "20만원"은 200000). 사용자가 말한 단서는 빠짐없이 넣는다. 기간을 말하지 않았으면 기간은 null(앱이 최근 몇 달에서 찾는다).
 바꿀 값(update일 때만, 바꾸지 않는 값은 null): newCategory(목록의 이름 그대로, 같은 이름이 여러 구분에 있으면 newCategorySubGroup), newAmount, newDate(YYYY-MM-DD), newDescription, newType. delete면 바꿀 값은 모두 null.`,
     parameters: entryEditArgs,
   }),

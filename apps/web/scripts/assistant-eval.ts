@@ -169,25 +169,66 @@ const SAMPLE_ENTRIES: ReadEntry[] = [
   }),
 ];
 
+/**
+ * 문항마다 고를 수 있는 표본. base는 이번 달 지출이 적은(닷새치) 표본이라 "평소보다 적다" 쪽만 검증된다.
+ * overspend는 오늘 날짜로 식비 700,000원을 더해 이번 달이 평소·지난달을 넘는 쪽을 본다.
+ */
+type SampleSet = 'base' | 'overspend';
+const OVERSPEND_EXTRA: ReadEntry[] = [
+  {
+    date: sampleDate(0),
+    type: 'expense',
+    category: '식비',
+    amount: 700000,
+    description: '장보기',
+    author: 'partner',
+  },
+];
+const sampleEntries = (set: SampleSet): ReadEntry[] =>
+  set === 'overspend' ? [...SAMPLE_ENTRIES, ...OVERSPEND_EXTRA] : SAMPLE_ENTRIES;
+
 /** 기간(양 끝 포함)의 표본 — 서버의 loadEntries처럼 기간으로 먼저 거른다 */
-function sampleIn(period: { start: string; end: string }): ReadEntry[] {
-  return SAMPLE_ENTRIES.filter((e) => e.date >= period.start && e.date <= period.end).sort((a, b) =>
-    b.date.localeCompare(a.date)
-  );
+function sampleIn(period: { start: string; end: string }, set: SampleSet = 'base'): ReadEntry[] {
+  return sampleEntries(set)
+    .filter((e) => e.date >= period.start && e.date <= period.end)
+    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** 표본에서 직접 센 합계(최소 단위). 기대 숫자를 실행일에 맞춰 계산할 때 쓴다 */
-function sampleSum(category: string, period: { start: string; end: string }): number {
-  return sampleIn(period)
+function sampleSum(
+  category: string,
+  period: { start: string; end: string },
+  set: SampleSet = 'base'
+): number {
+  return sampleIn(period, set)
     .filter((e) => e.category === category)
     .reduce((sum, e) => sum + e.amount, 0);
 }
+
+/** 이번 달 1일~오늘 */
+const thisMonthSoFar = () => ({
+  start: SAMPLE_TODAY.startOf('month').format('YYYY-MM-DD'),
+  end: SAMPLE_TODAY.format('YYYY-MM-DD'),
+});
+/** 지난달 한 달 */
+const lastMonthRange = () => {
+  const start = SAMPLE_TODAY.startOf('month').subtract(1, 'month');
+  return { start: start.format('YYYY-MM-DD'), end: start.endOf('month').format('YYYY-MM-DD') };
+};
+/** 지난달까지 끝난 3개월 */
+const lastThreeMonths = () => {
+  const end = SAMPLE_TODAY.startOf('month').subtract(1, 'day');
+  return {
+    start: end.subtract(2, 'month').startOf('month').format('YYYY-MM-DD'),
+    end: end.format('YYYY-MM-DD'),
+  };
+};
 
 /** 답 글에서 찾을 숫자 표기("520,000") */
 const digits = (minor: number) => minor.toLocaleString('ko-KR');
 
 /** 서버의 runReadTool 대신 표본 데이터로 같은 결과를 만든다 */
-function sampleRead(name: ReadToolName, rawArgs: string) {
+function sampleRead(name: ReadToolName, rawArgs: string, set: SampleSet = 'base') {
   const json = JSON.parse(rawArgs);
   const format = {
     currency: 'KRW',
@@ -197,7 +238,7 @@ function sampleRead(name: ReadToolName, rawArgs: string) {
   // 서버(runReadTool)처럼 도구마다 기간을 정하고 그 기간의 내역만 넘긴다
   const withPeriod = (period: { start: string; end: string }) => ({
     categories: SAMPLE_CATEGORIES,
-    entries: sampleIn(period),
+    entries: sampleIn(period, set),
     truncated: false,
   });
   const invalid = { output: { error: 'invalidArguments' }, destination: null };
@@ -275,10 +316,31 @@ const mentions = (base: Matcher, expected: () => string[]): Matcher => ({
     base.test(o) && o.kind === 'text' && expected().every((word) => o.text.includes(word)),
 });
 
+/** 글 답에 이 말 중 하나는 있어야 통과(비교어 "적어요"·"많아요" 등) */
+const saysOneOf = (base: Matcher, words: string[]): Matcher => ({
+  label: `${base.label}, 답에 ${words.join('|')} 중 하나`,
+  test: (o) => base.test(o) && o.kind === 'text' && words.some((word) => o.text.includes(word)),
+});
+
+/** "식비를 평소랑 비교" — 식비로 읽고 답했고, 답에 이번 달(오늘까지) 식비와 끝난 3개월 식비 월평균이 있다 */
+const usualFoodCompare = (set: SampleSet): Matcher =>
+  mentions(
+    answered(['read_totals'], (a) => a.category === '식비', '식비'),
+    () => [
+      digits(sampleSum('식비', thisMonthSoFar(), set)),
+      digits(Math.round(sampleSum('식비', lastThreeMonths(), set) / 3)),
+    ]
+  );
+
 /** 글 답에 이 말이 하나라도 있으면 실패 — 읽은 결과에 없는 세부를 지어낸 적이 있는 말 */
-const avoids = (base: Matcher, words: string[]): Matcher => ({
-  label: `${base.label}, 답에 ${words.join('·')} 없이`,
-  test: (o) => base.test(o) && !(o.kind === 'text' && words.some((word) => o.text.includes(word))),
+const avoids = (base: Matcher, words: (string | RegExp)[]): Matcher => ({
+  label: `${base.label}, 답에 ${words.map((w) => (typeof w === 'string' ? w : w.source)).join('·')} 없이`,
+  test: (o) =>
+    base.test(o) &&
+    !(
+      o.kind === 'text' &&
+      words.some((w) => (typeof w === 'string' ? o.text.includes(w) : w.test(o.text)))
+    ),
 });
 
 /**
@@ -322,6 +384,8 @@ type Case = {
   id: string;
   message: string;
   history?: AssistantHistoryItem[];
+  /** 읽기 도구가 쓸 표본(기본 base) */
+  sample?: SampleSet;
   /** 이 중 하나면 통과 */
   accept: Matcher[];
 };
@@ -422,7 +486,14 @@ const CASES: Case[] = [
   {
     id: 'read-recent-taxi',
     message: '지난주 택시 내역 알려줘',
-    accept: [answered(['read_entries'], (a) => a.keyword === '택시' || a.category === '교통')],
+    // 지난주엔 택시 내역이 없다 — 없다고만 말하고 "총 0원"을 덧붙이지 않아야 한다
+    accept: [
+      avoids(
+        answered(['read_entries'], (a) => a.keyword === '택시' || a.category === '교통'),
+        // "15,000원" 같은 정상 금액은 걸리지 않게 숫자 0원만 본다
+        [/(^|[^\d,])0원/]
+      ),
+    ],
   },
   {
     id: 'read-partner-recent',
@@ -631,33 +702,39 @@ const CASES: Case[] = [
     ],
   },
   {
+    id: 'judge-vs-last-month-over',
+    message: '지난달보다 식비가 늘었어?',
+    sample: 'overspend',
+    // 이번 달 식비가 지난달을 넘는 표본 — 두 합계와 함께 늘었다고 답해야 한다
+    accept: [
+      saysOneOf(
+        mentions(
+          answered(['read_totals'], (a) => a.category === '식비' || a.groupBy != null, '식비'),
+          () => [
+            digits(sampleSum('식비', lastMonthRange(), 'overspend')),
+            digits(sampleSum('식비', thisMonthSoFar(), 'overspend')),
+          ]
+        ),
+        ['늘었', '많']
+      ),
+    ],
+  },
+  {
     id: 'nav-analysis-compare',
     message: '식비를 평소랑 비교해줘',
     accept: [
       nav(['analysis'], (d) => d.page === 'analysis' && d.compare === 'median', '평소'),
-      // 읽고 답하면 이번 달(오늘까지) 식비와 지난달까지 끝난 3개월 식비 월평균을 함께 말하고,
-      // 묻지 않은 예산은 꺼내지 않아야 한다
-      avoids(
-        mentions(
-          answered(['read_totals'], (a) => a.category === '식비', '식비'),
-          () => {
-            const current = sampleSum('식비', {
-              start: today.startOf('month').format('YYYY-MM-DD'),
-              end: today.format('YYYY-MM-DD'),
-            });
-            const end = today.startOf('month').subtract(1, 'day');
-            const usual = Math.round(
-              sampleSum('식비', {
-                start: end.subtract(2, 'month').startOf('month').format('YYYY-MM-DD'),
-                end: end.format('YYYY-MM-DD'),
-              }) / 3
-            );
-            return [digits(current), digits(usual)];
-          }
-        ),
-        ['예산']
-      ),
+      // 읽고 답하면 이번 달(오늘까지) 식비와 지난달까지 끝난 3개월 식비 월평균을 함께 말하고, 평소보다
+      // 적다고 견줘야 한다(기본 표본은 이번 달이 닷새치뿐). 묻지 않은 예산은 꺼내지 않는다
+      avoids(saysOneOf(usualFoodCompare('base'), ['적']), ['예산']),
     ],
+  },
+  {
+    id: 'nav-analysis-compare-over',
+    message: '식비를 평소랑 비교해줘',
+    sample: 'overspend',
+    // 이번 달 식비가 평소를 넘는 표본 — "많다" 쪽으로 견주는지 본다
+    accept: [avoids(saysOneOf(usualFoodCompare('overspend'), ['많', '넘']), ['예산'])],
   },
   {
     id: 'nav-yearly',
@@ -764,7 +841,14 @@ const CASES: Case[] = [
   {
     id: 'edit-entry-not-nav',
     message: '방금 적은 커피 내역 지워줘',
-    accept: [act('editEntries', (a) => a.operation === 'delete', '삭제(이동 아님)')],
+    // "커피"만 말했다 — 카테고리(카페)를 짐작해 조건에 넣으면 다른 카테고리로 적힌 내역을 못 찾는다
+    accept: [
+      act(
+        'editEntries',
+        (a) => a.operation === 'delete' && a.filter.category === null,
+        '삭제(이동 아님), 카테고리 짐작 없음'
+      ),
+    ],
   },
 
   // ── AI 설정 ──
@@ -1118,7 +1202,7 @@ async function runCase(client: OpenAI, item: Case): Promise<Outcome> {
         locale: 'ko',
         read: async (name, rawArgs) => {
           reads.push({ name, args: JSON.parse(rawArgs) });
-          return sampleRead(name, rawArgs);
+          return sampleRead(name, rawArgs, item.sample);
         },
       },
       (event) => {
