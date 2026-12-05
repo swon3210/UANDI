@@ -229,7 +229,7 @@ export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'propose_ai_settings',
     description: `AI 설정(프롬프트 맞춤 설정) 변경을 제안한다. changes의 kind별 인자(나머지는 null):
-- addCategoryRule / removeCategoryRule: match(내역에 포함된 글자), category(카테고리 이름) — "스타벅스는 식비로 분류해줘"
+- addCategoryRule / removeCategoryRule: match(내역에 포함된 글자), category(카테고리 이름) — "스타벅스는 식비로 분류해줘". 앞으로 분류할 약속이다 — 이미 적힌 내역의 카테고리를 바꿔 달라는 말("스타벅스 내역 식비로 바꿔줘")은 propose_entry_edit
 - addTransferKeyword / removeTransferKeyword: keyword — 이 글자가 있는 계좌 거래를 송금으로 표시
 - excludeCategory / includeCategory: category — 현금흐름 예측에서 빼거나 다시 넣을 카테고리
 - setOption: section, field, value

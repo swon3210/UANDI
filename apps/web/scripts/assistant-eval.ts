@@ -605,9 +605,16 @@ const CASES: Case[] = [
   {
     id: 'nav-analysis',
     message: '이번 달 지출 분석해줘',
-    // 판단을 구하는 말은 읽고 답하는 것이 기본이지만, 분석 화면(AI 리포트)으로 가는 것도 틀리지 않다
+    // 판단을 구하는 말은 읽고 답하는 것이 기본이지만, 분석 화면(AI 리포트)으로 가는 것도 틀리지 않다.
+    // 읽고 답했으면 이번 달(오늘까지) 지출 합계를 말해야 한다 — 지난달들만 읽고 "확인할 수 없다"면 실패
     accept: [
-      answered(['read_totals', 'read_budget']),
+      mentions(answered(['read_totals', 'read_entries']), () => [
+        digits(
+          sampleIn(thisMonthSoFar())
+            .filter((e) => e.type === 'expense')
+            .reduce((sum, e) => sum + e.amount, 0)
+        ),
+      ]),
       nav(['analysis'], (d) => d.page === 'analysis' && d.group === 'expense'),
     ],
   },
