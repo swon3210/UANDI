@@ -273,6 +273,7 @@ query(
 ### AI 요약 카드 (`CompareAiSummary`)
 
 - 기간 비교 카드 **바로 아래** 별도 카드(`compare-ai-summary-card`). 월간 탭 + 지출/수입 탭 전용
+- 비교 대상에 기록이 하나도 없으면(가계부 첫 달) 카드를 띄우지 않고 리포트도 요청하지 않는다
   - 카드 모양은 다른 카드와 같고, **전용 글꼴**(`font-ai` = IBM Plex Sans KR, `@fontsource/ibm-plex-sans-kr`)로 AI 분석 영역임을 구분한다 (참고한 Monotype Seol Sans와 같은 휴머니스트 계열의 무료 대체)
   - 글자는 굵게 쓰지 않는다: 총평·카테고리 이름은 보통, 증감·`AI 요약` 라벨만 medium
   - 예외로 **AI 한 줄 이유는 강조**: medium + 형광펜처럼 글자 아래쪽에 옅은 노란(`--warning`) 띠

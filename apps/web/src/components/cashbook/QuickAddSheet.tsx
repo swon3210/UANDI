@@ -19,7 +19,13 @@ import { userAtom } from '@/stores/auth.store';
  *
  * overlay-kit으로 매번 새로 마운트되므로 훅을 직접 구독해 카테고리·뮤테이션을 최신 상태로 쓴다.
  */
-function QuickAddSheetContent({ onClose }: { onClose: () => void }) {
+function QuickAddSheetContent({
+  onClose,
+  initialText,
+}: {
+  onClose: () => void;
+  initialText?: string;
+}) {
   const t = useTranslations('cashbook.quickAdd');
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
@@ -75,24 +81,35 @@ function QuickAddSheetContent({ onClose }: { onClose: () => void }) {
           }
           textareaClassName="focus-visible:ring-inset focus-visible:ring-offset-0"
           onEmptySubmit={openManualForm}
-          onParsed={(results) => {
+          initialText={initialText}
+          onParsed={(results, inputText) => {
             // 파싱이 끝나면 입력 시트를 닫고 결과 확인 시트를 연다
             onClose();
-            overlay.open(({ isOpen, close, unmount }) => (
-              <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
-                <AiBulkPreviewSheet
-                  initialEntries={results}
-                  categories={categories ?? []}
-                  coupleId={coupleId}
-                  createdBy={uid}
-                  onConfirm={(confirmed) => addManyMutation.mutate(confirmed)}
-                  onClose={() => {
-                    close();
-                    setTimeout(unmount, 300);
-                  }}
-                />
-              </Sheet>
-            ));
+            // 저장하지 않고 닫으면(취소·바깥 탭·뒤로가기) 입력했던 문장을 채운 입력 시트로 돌아간다 —
+            // 처음부터 다시 쓰지 않게 한다. 첨부 파일은 되살리지 않는다.
+            const outcome = { confirmed: false };
+            overlay.open(({ isOpen, close, unmount }) => {
+              const finish = () => {
+                close();
+                setTimeout(unmount, 300);
+                if (!outcome.confirmed && inputText.trim()) openQuickAddSheet(inputText);
+              };
+              return (
+                <Sheet open={isOpen} onOpenChange={(open) => !open && finish()}>
+                  <AiBulkPreviewSheet
+                    initialEntries={results}
+                    categories={categories ?? []}
+                    coupleId={coupleId}
+                    createdBy={uid}
+                    onConfirm={(confirmed) => {
+                      outcome.confirmed = true;
+                      addManyMutation.mutate(confirmed);
+                    }}
+                    onClose={finish}
+                  />
+                </Sheet>
+              );
+            });
           }}
         />
         {/* 화살표 아이콘만으로는 수동 폼 경로를 찾기 어려워 글자 버튼을 따로 둔다 */}
@@ -115,7 +132,7 @@ function QuickAddSheetContent({ onClose }: { onClose: () => void }) {
 }
 
 /** 빠른 추가 시트를 연다(내역 페이지의 + 버튼 — `CashbookFab`). */
-export function openQuickAddSheet() {
+export function openQuickAddSheet(initialText?: string) {
   overlay.open(({ isOpen, close, unmount }) => {
     const dismiss = () => {
       close();
@@ -123,7 +140,7 @@ export function openQuickAddSheet() {
     };
     return (
       <Sheet open={isOpen} onOpenChange={(open) => !open && dismiss()}>
-        <QuickAddSheetContent onClose={dismiss} />
+        <QuickAddSheetContent onClose={dismiss} initialText={initialText} />
       </Sheet>
     );
   });

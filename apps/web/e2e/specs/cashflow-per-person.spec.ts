@@ -108,6 +108,21 @@ test.describe('현금흐름 사람별 시작 잔액', () => {
     await expect(page.getByTestId('cashflow-member-balance')).toHaveCount(0);
   });
 
+  test('짝꿍 칸을 비워 둔 채 저장하면 0원으로 저장된다', async ({ twoUserAuthedContext }) => {
+    const { page } = twoUserAuthedContext;
+    const cashflow = new CashflowPage(page);
+    await cashflow.goto();
+    await cashflow.setupButton.click();
+    await cashflow.settingsSheet.waitFor({ state: 'visible' });
+
+    // 내 칸만 채우고 짝꿍 칸은 건드리지 않는다
+    await cashflow.initialCashInputs.nth(0).fill('1500000');
+    await cashflow.saveButton.click();
+
+    await expect(cashflow.settingsSheet).toBeHidden();
+    await expect(cashflow.baselineAmount).toHaveText('1,500,000원');
+  });
+
   test('레거시(단일 시작 잔액) 문서도 합계가 그대로 표시된다', async ({ twoUserAuthedContext }) => {
     const { page, coupleId } = twoUserAuthedContext;
     // initialCashByUid 없이 합계 200만만 있는 문서.

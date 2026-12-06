@@ -36,9 +36,15 @@ const buildSchema = (msg: SettingsMessages) =>
   z.object({
     initialDate: z.string().min(1, msg.dateRequired),
     // uid → 금액. 각 멤버의 최초 현금(0 이상). 빈 값은 0으로 본다.
+    // 짝꿍 잔액은 모르는 경우가 많다 — 비워 둔 칸('' · undefined)은 막지 않고 저장할 때 0으로 넣는다.
     cash: z.record(
       z.string(),
-      z.number({ error: msg.amountRequired }).min(0, msg.min).int(msg.integer)
+      z
+        .union([
+          z.number({ error: msg.amountRequired }).min(0, msg.min).int(msg.integer),
+          z.literal(''),
+        ])
+        .optional()
     ),
   });
 
@@ -162,7 +168,7 @@ export function CashflowSettingsForm({
                             name={field.name}
                             ref={field.ref}
                             onBlur={field.onBlur}
-                            value={field.value}
+                            value={field.value === '' ? undefined : field.value}
                             onValueChange={field.onChange}
                           />
                           {currency === 'KRW' ? (

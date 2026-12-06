@@ -2,12 +2,13 @@
 
 import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
 import { Header, Button, Tabs, TabsList, TabsTrigger, TabsContent, Sheet } from '@uandi/ui';
 import { Inbox, Plus } from 'lucide-react';
+import { MascotLoader } from '@/components/MascotLoader';
 import { userAtom } from '@/stores/auth.store';
 import {
   useCashbookCategories,
@@ -31,6 +32,15 @@ import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 const TAB_ORDER: CategoryGroup[] = ['income', 'expense'];
 
 export default function CashbookCategoriesPage() {
+  // 보고 있는 탭을 URL 쿼리(useSearchParams)로 읽으므로 Suspense 경계가 필요하다
+  return (
+    <Suspense fallback={<MascotLoader fullScreen />}>
+      <CashbookCategoriesPageInner />
+    </Suspense>
+  );
+}
+
+function CashbookCategoriesPageInner() {
   const t = useTranslations('cashbook.categories');
   const labels = useCategoryLabels();
   const router = useRouter();
@@ -48,7 +58,13 @@ export default function CashbookCategoriesPage() {
   const updateMutation = useUpdateCategory(coupleId);
   const deleteMutation = useDeleteCategory(coupleId);
 
-  const [activeTab, setActiveTab] = useState<CategoryGroup>('income');
+  // 탭은 URL 쿼리(?group=)에 둔다 — 미분류 화면에 다녀오거나 새로고침해도 보던 탭이 유지된다.
+  // 주로 고치는 쪽이 지출이라 기본은 지출.
+  const searchParams = useSearchParams();
+  const activeTab: CategoryGroup = searchParams.get('group') === 'income' ? 'income' : 'expense';
+  const setActiveTab = (group: CategoryGroup) => {
+    router.replace(`${CASHBOOK_ROUTES.categories}?group=${group}`, { scroll: false });
+  };
 
   const openForm = (props: {
     group: CategoryGroup;
