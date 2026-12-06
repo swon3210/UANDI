@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ChevronRight, User as UserIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, User as UserIcon } from 'lucide-react';
 import { Header, Button, Avatar, AvatarImage, AvatarFallback } from '@uandi/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocaleSetting } from '@/hooks/useLocaleSetting';
@@ -31,7 +31,7 @@ export default function SettingsPage() {
             onClick={() => router.back()}
             aria-label={tCommon('back')}
           >
-            <ArrowLeft size={20} />
+            <ChevronLeft size={20} />
           </Button>
         }
       />

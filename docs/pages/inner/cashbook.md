@@ -328,3 +328,10 @@ formatCurrency(amount: number): string
 - `/inner/cashbook/review`(월 결산: 영수증·스크린샷 첨부, 일괄 AI 분석, 결산 리포트 이미지 저장)와 `/review/entries`를 제거했다. 진입점은 #295 이후 이미 없었다.
 - 함께 제거: `Settlement*` 컴포넌트, `useSettlement`, `services/cashbook-settlement`, `lib/export/report`, `MonthSelector`, `/api/ai/sync-attachments`, 결산 첨부 업로드 헬퍼.
 - **데이터는 남아 있다**: Firestore `couples/{id}/cashbookSettlements/*` 문서와 Storage `couples/{id}/cashbookSettlements/**` 이미지, 보안 규칙은 그대로다. 정리하려면 별도 작업으로 지운다.
+
+## 가계부 설정 (/inner/cashbook/settings)
+
+- **관리**: 예산 · 카테고리 설정 · 알림 설정 · 통화 (안드로이드 앱에서는 플로팅 버블 토글 포함)
+- **화면**: "배경 꾸미기" 한 줄(`settings-link-background`). 오른쪽에 현재 상태("사진 있음"/"사진 없음")를 보여 준다.
+  배경 사진 업로드·삭제와 투명도 슬라이더는 하위 화면 `/inner/cashbook/settings/background`에 둔다
+  (설정 화면에 펼쳐 두면 자주 쓰는 관리 항목보다 큰 자리를 차지했다).

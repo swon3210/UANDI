@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import {
   Header,
   Button,
@@ -46,7 +46,7 @@ export default function AiSettingsPage() {
             onClick={() => router.back()}
             aria-label={tCommon('back')}
           >
-            <ArrowLeft size={20} />
+            <ChevronLeft size={20} />
           </Button>
         }
       />
