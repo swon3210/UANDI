@@ -6,16 +6,11 @@ import { useAtomValue } from 'jotai';
 import { ChevronRight } from 'lucide-react';
 import { Header, Separator } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
-import {
-  useCashbookDisplaySettings,
-  useUpdateCashbookDisplaySettings,
-  useCashbookOpacity,
-} from '@/hooks/useCashbookDisplaySettings';
-import { BackgroundImageUploader } from '@/components/cashbook/BackgroundImageUploader';
-import { OpacitySlider } from '@/components/cashbook/OpacitySlider';
+import { useCashbookDisplaySettings } from '@/hooks/useCashbookDisplaySettings';
 import { FloatingBubbleToggle } from '@/components/cashbook/FloatingBubbleToggle';
 import { CurrencySettingRow } from '@/components/cashbook/CurrencySettingRow';
 import { BackButton } from '@/components/shell/BackButton';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 export default function CashbookSettingsPage() {
   const t = useTranslations('cashbook.settings');
@@ -23,8 +18,6 @@ export default function CashbookSettingsPage() {
   const uid = user?.uid ?? null;
 
   const { data: displaySettings } = useCashbookDisplaySettings(uid);
-  const updateMutation = useUpdateCashbookDisplaySettings(uid);
-  const [opacity, setOpacity] = useCashbookOpacity();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -64,22 +57,19 @@ export default function CashbookSettingsPage() {
 
         <Separator className="my-6" />
 
-        <section className="space-y-3">
-          <h2 className="text-sm font-medium text-muted-foreground">{t('background')}</h2>
-          {uid && (
-            <BackgroundImageUploader
-              userId={uid}
-              currentImageUrl={displaySettings?.backgroundImageUrl ?? null}
-              onUploaded={(url) => updateMutation.mutate({ backgroundImageUrl: url })}
-              onRemoved={() => updateMutation.mutate({ backgroundImageUrl: null })}
-            />
-          )}
-        </section>
-
-        <Separator className="my-6" />
-
-        <section className="space-y-3">
-          <OpacitySlider value={opacity} onChange={setOpacity} />
+        <section className="space-y-2">
+          <h2 className="text-sm font-medium text-muted-foreground">{t('display')}</h2>
+          <Link
+            href={CASHBOOK_ROUTES.backgroundSettings}
+            data-testid="settings-link-background"
+            className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium"
+          >
+            {t('backgroundLink')}
+            <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
+              {displaySettings?.backgroundImageUrl ? t('backgroundSet') : t('backgroundNone')}
+              <ChevronRight size={18} />
+            </span>
+          </Link>
         </section>
       </main>
     </div>

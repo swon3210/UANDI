@@ -134,6 +134,28 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     await page.waitForURL(/\/inner\/cashbook\/plan\/annual/, { timeout: 60000 });
   });
 
+  test('가계부 설정의 배경은 한 줄로 접혀 있고, 누르면 배경 꾸미기 화면으로 간다', async ({
+    authedPage,
+  }) => {
+    await authedPage.goto('/inner/cashbook/settings');
+
+    const row = authedPage.getByTestId('settings-link-background');
+    await expect(row).toContainText('배경 꾸미기');
+    await expect(row).toContainText('사진 없음');
+    // 업로드 칸·투명도 슬라이더는 설정 화면에 펼쳐 두지 않는다
+    await expect(authedPage.getByRole('slider')).toHaveCount(0);
+
+    await row.click();
+    await authedPage.waitForURL(/\/inner\/cashbook\/settings\/background$/, { timeout: 60000 });
+    await expect(authedPage.getByTestId('background-settings-page')).toBeVisible();
+    await expect(authedPage.getByRole('slider')).toBeVisible();
+    // 풀스크린 화면이라 말랑이 버튼이 없다
+    await expect(authedPage.getByTestId('cashbook-fab')).toHaveCount(0);
+
+    await authedPage.getByTestId('header-back').click();
+    await authedPage.waitForURL(/\/inner\/cashbook\/settings$/, { timeout: 60000 });
+  });
+
   test('프로필 → 설정 → 가계부 설정에서 목표·카테고리·알림에 접근한다', async ({ authedPage }) => {
     await authedPage.goto('/inner/cashbook');
     await authedPage.getByTestId('profile-menu-trigger').click();

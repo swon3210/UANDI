@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
 import {
@@ -64,7 +64,7 @@ export default function ProfileEditPage() {
             onClick={() => router.back()}
             aria-label={tCommon('back')}
           >
-            <ArrowLeft size={20} />
+            <ChevronLeft size={20} />
           </Button>
         }
       />

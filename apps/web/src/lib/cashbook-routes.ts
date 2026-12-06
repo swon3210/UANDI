@@ -18,6 +18,7 @@ export const CASHBOOK_ROUTES = {
   analysis: '/inner/cashbook/analysis',
   import: '/inner/cashbook/import',
   settings: '/inner/cashbook/settings',
+  backgroundSettings: '/inner/cashbook/settings/background',
   categories: '/inner/cashbook/categories',
   orphanCategories: '/inner/cashbook/categories/orphans',
   notifications: '/inner/cashbook/history/weekly/notifications',

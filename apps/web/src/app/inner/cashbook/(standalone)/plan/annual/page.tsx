@@ -5,8 +5,15 @@ import { Suspense, useCallback, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import dayjs from 'dayjs';
-import { Pencil, RotateCcw } from 'lucide-react';
-import { Header } from '@uandi/ui';
+import { MoreVertical, Pencil, RotateCcw } from 'lucide-react';
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Header,
+} from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import { MascotLoader } from '@/components/MascotLoader';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
@@ -100,26 +107,35 @@ function AnnualPlanContent() {
         rightSlot={
           <div className="flex items-center gap-1">
             {fromOnboarding && <HomeButton data-testid="annual-plan-home" />}
-            {canBulkEdit && (
-              <button
-                type="button"
-                onClick={handleBulkEdit}
-                aria-label={t('bulkEdit')}
-                data-testid="annual-plan-bulk-edit"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-stone-600 transition-colors hover:bg-stone-100"
-              >
-                <Pencil size={18} />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleRedo}
-              aria-label={t('redo')}
-              data-testid="annual-plan-redo"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-stone-600 transition-colors hover:bg-stone-100"
-            >
-              <RotateCcw size={18} />
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-full text-stone-600"
+                  aria-label={t('more')}
+                  data-testid="annual-plan-more"
+                >
+                  <MoreVertical size={18} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canBulkEdit && (
+                  <DropdownMenuItem onClick={handleBulkEdit} data-testid="annual-plan-bulk-edit">
+                    <Pencil size={16} aria-hidden />
+                    {t('bulkEdit')}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  className="text-destructive"
+                  onClick={handleRedo}
+                  data-testid="annual-plan-redo"
+                >
+                  <RotateCcw size={16} aria-hidden />
+                  {t('redo')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         }
       />

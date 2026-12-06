@@ -30,7 +30,8 @@
 └─ 가계부 설정 /settings                 ← 프로필 메뉴 → 설정
    ├─ 예산 /plan/annual (+ wizard·items·bulk-edit)
    ├─ 카테고리 /categories → 미분류 /categories/orphans
-   └─ 알림 /history/weekly/notifications
+   ├─ 알림 /history/weekly/notifications
+   └─ 배경 꾸미기 /settings/background     ← 설정 "화면" 섹션의 한 줄 (배경 사진·투명도)
 ```
 
 올해 목표가 없으면 대시보드 진입 시 목표 위저드로 연 1회 자동 이동한다(`useCashbookEntryAutoOpen`).
