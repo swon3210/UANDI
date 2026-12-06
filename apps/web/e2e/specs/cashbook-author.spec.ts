@@ -1,19 +1,13 @@
 import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
-import {
-  seedDefaultCategories,
-  seedCashbookEntry,
-  seedUserDocument,
-} from '../helpers/emulator';
+import { seedDefaultCategories, seedCashbookEntry, seedUserDocument } from '../helpers/emulator';
 import { CashbookPage } from '../page-objects/CashbookPage';
 
 const EMAIL_1 = 'user1@test.com';
 const EMAIL_2 = 'user2@test.com';
 
 test.describe('가계부 작성자 표시', () => {
-  test('내역 목록 카드에 각 내역 작성자 아바타가 표시된다', async ({
-    twoUserAuthedContext,
-  }) => {
+  test('내역 목록 카드에 각 내역 작성자 아바타가 표시된다', async ({ twoUserAuthedContext }) => {
     const { page, uid1, uid2, coupleId } = twoUserAuthedContext;
 
     // 두 멤버를 이니셜이 다르게 구분되도록 재시드 (사진 없음 → 이니셜 폴백)
@@ -46,12 +40,8 @@ test.describe('가계부 작성자 표시', () => {
     await expect(avatars).toHaveCount(2);
 
     // 사진이 없으므로 displayName 이니셜로 두 작성자가 구분되어야 한다
-    await expect(
-      page.locator('[data-testid="entry-author-avatar"][title="지수"]')
-    ).toBeVisible();
-    await expect(
-      page.locator('[data-testid="entry-author-avatar"][title="현우"]')
-    ).toBeVisible();
+    await expect(page.locator('[data-testid="entry-author-avatar"][title="지수"]')).toBeVisible();
+    await expect(page.locator('[data-testid="entry-author-avatar"][title="현우"]')).toBeVisible();
     await expect(avatars.filter({ hasText: '지' })).toBeVisible();
     await expect(avatars.filter({ hasText: '현' })).toBeVisible();
   });

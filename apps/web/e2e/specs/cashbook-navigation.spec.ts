@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
+import { openDashboardNotices } from '../helpers/dashboard';
 import {
   listAnnualPlans,
   seedAnnualPlan,
@@ -178,6 +179,12 @@ test.describe('올해 예산 권유 카드', () => {
     await authedPage.waitForTimeout(2000);
     await expect(authedPage).toHaveURL(/\/inner\/cashbook$/);
 
+    // 대시보드에는 한 줄만 보이고, 카드는 눌러야 시트로 열린다
+    await expect(authedPage.getByTestId('dashboard-notice-strip')).toContainText(
+      '올해 예산 세우기'
+    );
+    await expect(authedPage.getByTestId('annual-plan-prompt')).toHaveCount(0);
+    await openDashboardNotices(authedPage);
     const card = authedPage.getByTestId('annual-plan-prompt');
     await expect(card).toBeVisible();
     await expect(card).toContainText('올해 예산 세우기');
@@ -186,14 +193,16 @@ test.describe('올해 예산 권유 카드', () => {
   });
 
   test('카드를 닫으면 숨고, 새로고침해도 다시 뜨지 않는다', async ({ authedPage }) => {
+    await openDashboardNotices(authedPage);
     const card = authedPage.getByTestId('annual-plan-prompt');
     await expect(card).toBeVisible();
     await authedPage.getByTestId('annual-plan-prompt-dismiss').click();
     await expect(card).toBeHidden();
+    await expect(authedPage.getByText('올해 예산 세우기')).toHaveCount(0);
 
     await authedPage.goto('/inner/cashbook');
     await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
-    await expect(card).toHaveCount(0);
+    await expect(authedPage.getByText('올해 예산 세우기')).toHaveCount(0);
   });
 
   test('플랜은 있는데 위저드를 끝내지 않았으면 이어서 세우기 카드가 보인다', async ({
@@ -203,6 +212,8 @@ test.describe('올해 예산 권유 카드', () => {
     await seedAnnualPlan(coupleId, new Date().getFullYear(), uid);
     await page.goto('/inner/cashbook');
     await expect(page.getByTestId('dashboard-header')).toBeVisible();
+    await expect(page.getByTestId('dashboard-notice-strip')).toContainText('예산 이어서 세우기');
+    await openDashboardNotices(page);
     const card = page.getByTestId('annual-plan-prompt');
     await expect(card).toBeVisible();
     await expect(card).toContainText('예산 이어서 세우기');
@@ -216,7 +227,8 @@ test.describe('올해 예산 권유 카드', () => {
     await page.goto('/inner/cashbook');
     await expect(page.getByTestId('dashboard-header')).toBeVisible();
     await page.waitForTimeout(1000);
-    await expect(page.getByTestId('annual-plan-prompt')).toHaveCount(0);
+    await expect(page.getByText('올해 예산 세우기')).toHaveCount(0);
+    await expect(page.getByText('예산 이어서 세우기')).toHaveCount(0);
   });
 
   test('위저드 인트로에서 X로 나가면 빈 플랜이 지워지고 대시보드로 돌아온다', async ({
@@ -237,6 +249,6 @@ test.describe('올해 예산 권유 카드', () => {
       .poll(async () => (await listAnnualPlans(coupleId)).length, { timeout: 10000 })
       .toBe(0);
     // 플랜이 없으니 권유 카드가 다시 보인다
-    await expect(page.getByTestId('annual-plan-prompt')).toBeVisible();
+    await expect(page.getByTestId('dashboard-notice-strip')).toContainText('올해 예산 세우기');
   });
 });

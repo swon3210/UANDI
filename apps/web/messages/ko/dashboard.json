@@ -114,6 +114,10 @@
     "fullReport": "전체 리포트 보기",
     "selectedCategories": "선택한 카테고리 {count}개"
   },
+  "notices": {
+    "sheetTitle": "알림",
+    "more": "외 {count}건"
+  },
   "planPrompt": {
     "dismiss": "예산 권유 닫기",
     "resumeTitle": "예산 이어서 세우기",

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
+import { openDashboardNotices } from '../helpers/dashboard';
 import { seedDefaultCategories } from '../helpers/emulator';
 
 /**
@@ -106,6 +107,7 @@ test.describe('예산 위저드', () => {
 
     // 대시보드 카드도 "이어서 세우기"로 바뀐다
     await page.goto('/inner/cashbook');
+    await openDashboardNotices(page);
     const card = page.getByTestId('annual-plan-prompt');
     await expect(card).toBeVisible();
     await expect(card).toContainText('예산 이어서 세우기');
@@ -121,6 +123,7 @@ test.describe('예산 위저드', () => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
     await page.goto('/inner/cashbook');
+    await openDashboardNotices(page);
     await page.getByTestId('annual-plan-prompt-start').click();
     await expect(page.getByTestId('wizard-intro')).toBeVisible();
     await expect(page).toHaveURL(/from=onboarding/);
@@ -145,6 +148,7 @@ test.describe('예산 위저드', () => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
     await page.goto('/inner/cashbook');
+    await openDashboardNotices(page);
     await page.getByTestId('annual-plan-prompt-start').click();
     await page.getByTestId('wizard-next').click();
     await page.getByTestId('regular-avg-input-field').fill('3000000');

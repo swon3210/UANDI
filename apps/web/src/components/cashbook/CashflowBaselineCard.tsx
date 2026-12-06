@@ -36,7 +36,7 @@ export function CashflowBaselineCard({
       onClick={onEdit}
       data-testid="cashflow-baseline-card"
       aria-label={t('edit')}
-      className="flex w-full flex-col gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-sm transition-colors hover:bg-accent/40"
+      className="flex w-full flex-col gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-sm transition-colors hover:bg-muted/50"
     >
       <div className="flex w-full items-center gap-3">
         <span

@@ -26,7 +26,7 @@ export function EntryCard({ entry, category, onClick, showDate = false, author }
     <button
       type="button"
       data-testid={`entry-card-${entry.id}`}
-      className="flex w-full items-center gap-3 rounded-xl bg-card border border-border p-3 text-left transition-colors hover:bg-accent"
+      className="flex w-full items-center gap-3 rounded-xl bg-card border border-border p-3 text-left transition-colors hover:bg-muted/50"
       onClick={() => onClick(entry)}
     >
       <span

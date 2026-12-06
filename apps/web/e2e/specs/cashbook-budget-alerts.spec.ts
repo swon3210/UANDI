@@ -128,8 +128,16 @@ test.describe('가계부 예산 초과 알림', () => {
       });
 
       // 식비 65만(108% 초과) + 여가 10만(10%) → 전체 75만/160만 = 47% 안정
-      await seedCashbookEntry(coupleId, uid, { type: 'expense', amount: 650_000, category: '식비' });
-      await seedCashbookEntry(coupleId, uid, { type: 'expense', amount: 100_000, category: '여가' });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 650_000,
+        category: '식비',
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 100_000,
+        category: '여가',
+      });
 
       const alert = new BudgetAlertPage(page);
       await alert.gotoMain();

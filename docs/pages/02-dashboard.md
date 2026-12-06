@@ -135,9 +135,16 @@ query(
 
 - **빈 상태 CTA** — 선택 기간에 내역이 하나도 없으면(`dashboard-empty`) "지난달 내역 불러오기"
   버튼(`data-testid="dashboard-import-link"`) → `/inner/cashbook/import` (`pages/inner/cashbook-import.md`).
+- **알림 한 줄 (`DashboardNotices` → `DashboardNoticeStrip`)** — 커플 카드 아래, 기간 선택 위
+  - 받은 콕 찌르기·예산 권유·짝꿍 초대 카드를 대시보드에 쌓지 않는다(셋이 쌓이면 지출 합계가 첫 화면 밖으로 밀렸다).
+    보일 알림을 **받은 콕 찌르기 → 올해 예산 권유 → 짝꿍 초대** 순으로 모아, 가장 급한 한 건의 제목만
+    한 줄(`data-testid="dashboard-notice-strip"`)로 보여 준다. 나머지가 있으면 "외 N건"(`dashboard-notice-more`).
+  - 한 줄을 누르면 바텀 시트(`dashboard-notice-sheet`)에 아래 카드들이 기존 모습 그대로 전부 나온다.
+    카드의 동작(내역 적기·나중에·시작하기·닫기·짝꿍 초대하기)은 시트를 닫고 실행한다.
+  - 보일 알림이 없으면 한 줄도 없다.
 - **커플 카드 (`CoupleStatusSection` → `CoupleStatusCard`)** — 홈 최상단
   - 짝꿍 연결됨: 접속 상태 + 서로의 한마디 (기존)
-  - **짝꿍 미연결(memberUids 1명)**: `state="invite"` 카드를 보여준다 (`data-testid="couple-status-invite"`).
+  - **짝꿍 미연결(memberUids 1명)**: 커플 카드는 그리지 않고, 알림 시트 안에 `state="invite"` 카드를 보여준다 (`data-testid="couple-status-invite"`).
     "짝꿍과 함께 시작해요 / 짝꿍 초대하기" → 바텀 시트(`data-testid="invite-sheet"`)에 `InviteCodePanel`
     (코드·복사·링크 공유). 코드는 `ensureActiveInviteCode`로 가져온다(만료·소진 시 자동 재발급).
   - 미연결 상태에서는 `couples/{coupleId}`를 실시간 구독한다. 짝꿍이 합류하면 **새로고침 없이**
@@ -147,7 +154,7 @@ query(
   - **짝꿍 문서를 못 읽을 때**(상대 `users.coupleId`가 어긋나 규칙에 걸리는 등): `useCoupleMembers`가 그 멤버를
     이름 없는 자리표시로 채워, 연결 카드가 "짝꿍" 이름으로 그려진다. 한 명 실패로 조회 전체가 실패하지 않는다.
   - **커플 문서 자체를 못 읽을 때**: 무한 스켈레톤 대신 카드를 숨긴다.
-- **받은 콕 찌르기 카드 (`NudgeReceivedCard`)** — 커플 카드 바로 아래. 짝꿍이 보낸 `pending` 콕 찌르기가
+- **받은 콕 찌르기 카드 (`NudgeReceivedCard`)** — 알림 시트 안(한 줄에서는 맨 먼저). 짝꿍이 보낸 `pending` 콕 찌르기가
   있을 때만 보인다(`data-testid="nudge-received"`). 푸시가 없는 웹·미배포 환경에서도 요청을 앱 안에서 알 수 있게 한다.
   - "{짝꿍}님이 콕 찔렀어요 🐹" + 요청 문구(빈 문구면 "가계부 입력을 부탁했어요").
   - [내역 적기](`nudge-received-add`): 상태를 `seen`으로 바꾸고 `uandi:quick-add`로 말랑이 대화(`/inner/cashbook/assistant`)를 연다.
@@ -155,7 +162,7 @@ query(
   - 실시간: `nudges where toUid == 나 and status == 'pending' orderBy createdAt desc limit 1`을 `onSnapshot`으로 구독해
     짝꿍이 보내는 순간 새로고침 없이 나타난다. 상세는 `pages/inner/cashbook-nudge.md`.
 
-- **올해 예산 권유 카드 (`AnnualPlanPromptCard`)** — 커플 카드 아래, 기간 선택 위
+- **올해 예산 권유 카드 (`AnnualPlanPromptCard`)** — 알림 시트 안
   - 위저드로 **자동 이동하지 않는다**(2026-11 걷기에서 첫 주 유저에게 과했다고 판단). 두 가지 모습이 있다.
   - `variant="start"` — 올해 연간 플랜이 없을 때(`useAnnualPlan(year)` → null).
     "올해 예산 세우기 · 약 5분" + 설명 한 줄 + [시작하기](`data-testid="annual-plan-prompt-start"` → `/inner/cashbook/plan/annual/wizard?step=intro`).

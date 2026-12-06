@@ -68,7 +68,10 @@ test.describe('온보딩', () => {
       await noCoupleAuthedPage.getByTestId('import-skip').click();
       await noCoupleAuthedPage.waitForURL(/\/inner\/cashbook$/);
       await expect(noCoupleAuthedPage.getByTestId('dashboard-header')).toBeVisible();
-      await expect(noCoupleAuthedPage.getByTestId('couple-status-invite')).toBeVisible();
+      // 혼자 시작하면 예산 권유와 짝꿍 초대가 한 줄로 묶여 보인다
+      await expect(noCoupleAuthedPage.getByTestId('dashboard-notice-strip')).toContainText(
+        '외 1건'
+      );
     });
 
     test('상대방이 합류하면 연결 완료 화면이 뜨고 시작하기로 지난 내역 가져오기에 간다', async ({

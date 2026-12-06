@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
+import { openDashboardNotices } from '../helpers/dashboard';
 import { DashboardPage } from '../page-objects/DashboardPage';
 import {
   listNudges,
@@ -116,6 +117,9 @@ test.describe('받은 콕 찌르기 카드', () => {
 
     await page.goto('/inner/cashbook');
 
+    // 받은 요청이 예산 권유보다 먼저 한 줄에 보인다
+    await expect(page.getByTestId('dashboard-notice-strip')).toContainText('세진님이 콕 찔렀어요');
+    await openDashboardNotices(page);
     const card = page.getByTestId('nudge-received');
     await expect(card).toBeVisible();
     await expect(card).toContainText('세진님이 콕 찔렀어요');
@@ -141,6 +145,7 @@ test.describe('받은 콕 찌르기 카드', () => {
 
     await page.goto('/inner/cashbook');
 
+    await openDashboardNotices(page);
     const card = page.getByTestId('nudge-received');
     await expect(card).toBeVisible();
     // 빈 문구면 기본 안내
@@ -148,6 +153,7 @@ test.describe('받은 콕 찌르기 카드', () => {
 
     await page.getByTestId('nudge-received-dismiss').click();
     await expect(card).toHaveCount(0);
+    await expect(page.getByTestId('dashboard-notice-strip')).not.toContainText('콕 찔렀어요');
     await expect
       .poll(async () => (await listNudges(coupleId))[0]?.status, { timeout: 10000 })
       .toBe('dismissed');
@@ -164,8 +170,12 @@ test.describe('받은 콕 찌르기 카드', () => {
 
     await seedNudge(coupleId, uid2, uid1, { status: 'pending', message: '오늘 쓴 거 입력해줘' });
 
+    await expect(page.getByTestId('dashboard-notice-strip')).toContainText('세진님이 콕 찔렀어요', {
+      timeout: 10000,
+    });
+    await openDashboardNotices(page);
     const card = page.getByTestId('nudge-received');
-    await expect(card).toBeVisible({ timeout: 10000 });
+    await expect(card).toBeVisible();
     await expect(card).toContainText('오늘 쓴 거 입력해줘');
   });
 
@@ -177,6 +187,6 @@ test.describe('받은 콕 찌르기 카드', () => {
 
     await page.goto('/inner/cashbook');
     await expect(page.getByTestId('couple-status-card')).toBeVisible();
-    await expect(page.getByTestId('nudge-received')).toHaveCount(0);
+    await expect(page.getByText('콕 찔렀어요')).toHaveCount(0);
   });
 });

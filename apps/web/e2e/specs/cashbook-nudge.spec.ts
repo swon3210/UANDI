@@ -32,9 +32,7 @@ test.describe('가계부 입력 요청 "콕 찌르기"', () => {
     await expect(page.getByText('입력 요청을 보냈어요 🐹')).toBeVisible();
 
     // Firestore에 pending nudge가 생성됐는지 확인
-    await expect
-      .poll(async () => (await listNudges(coupleId)).length, { timeout: 10000 })
-      .toBe(1);
+    await expect.poll(async () => (await listNudges(coupleId)).length, { timeout: 10000 }).toBe(1);
 
     const nudges = await listNudges(coupleId);
     expect(nudges[0]).toMatchObject({
