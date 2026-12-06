@@ -67,4 +67,21 @@ describe('planCategoryNameDedup', () => {
       ]).size
     ).toBe(0);
   });
+
+  it('personalOnly 면 "개인 …" 변경만 내고 번호가 붙는 겹침은 그대로 둔다', () => {
+    const updates = planCategoryNameDedup(
+      [
+        cat({ id: 'common' }),
+        cat({ id: 'personal', subGroup: 'variable_personal' }),
+        cat({ id: 'wedding-a', name: '결혼', sortOrder: 1 }),
+        cat({ id: 'wedding-b', name: '결혼', sortOrder: 2 }),
+        // "개인 교통"이 이미 있어 번호가 붙어야 하는 각자 카테고리도 건드리지 않는다
+        cat({ id: 'transit', name: '교통' }),
+        cat({ id: 'transit-p', name: '교통', subGroup: 'variable_personal' }),
+        cat({ id: 'transit-taken', name: '개인 교통', subGroup: 'variable_personal' }),
+      ],
+      { personalOnly: true }
+    );
+    expect([...updates]).toEqual([['personal', '개인 식비']]);
+  });
 });

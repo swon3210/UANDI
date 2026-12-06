@@ -27,6 +27,9 @@
  *
  * 옵션:
  *   --dry-run        쓰기 없이 대상만 출력
+ *   --personal-only  각자 카테고리의 "개인 …" 변경만 적용. 번호가 붙는 이름("결혼 2")은 사용자가
+ *                    직접 만든 겹침이라 건드리지 않는다(그 겹침은 남는다)
+ *   --all            미리보기를 30줄에서 자르지 않고 전부 출력
  *
  * 에뮬레이터 대상: FIRESTORE_EMULATOR_HOST=localhost:8080
  */
@@ -40,6 +43,8 @@ import {
 
 const BATCH_SIZE = 450;
 const DRY_RUN = process.argv.includes('--dry-run');
+const PERSONAL_ONLY = process.argv.includes('--personal-only');
+const PREVIEW_LIMIT = process.argv.includes('--all') ? Infinity : 30;
 const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'uandi-55ee4';
 
 const app = initializeApp({ credential: applicationDefault(), projectId: PROJECT_ID });
@@ -47,6 +52,7 @@ const db = getFirestore(app);
 
 async function main() {
   console.log(DRY_RUN ? '🔍 DRY RUN 모드' : '🚀 실행 모드');
+  if (PERSONAL_ONLY) console.log('범위: 각자 카테고리의 "개인 …" 변경만');
   console.log(`Project: ${PROJECT_ID}`);
   console.log(`Firestore: ${process.env.FIRESTORE_EMULATOR_HOST ?? 'production'}`);
 
@@ -74,7 +80,7 @@ async function main() {
         sortOrder: x.sortOrder ?? 0,
       };
     });
-    const updates = planCategoryNameDedup(categories);
+    const updates = planCategoryNameDedup(categories, { personalOnly: PERSONAL_ONLY });
     if (updates.size === 0) continue;
 
     total += updates.size;
@@ -83,7 +89,7 @@ async function main() {
     for (const [id, name] of updates) {
       const ref = coupleRef.collection('cashbookCategories').doc(id);
       if (DRY_RUN) {
-        if (previewCount++ < 30) {
+        if (previewCount++ < PREVIEW_LIMIT) {
           const c = byId.get(id);
           console.log(`    [DRY] ${c?.group}/${c?.subGroup}/${c?.name} → ${name}`);
         }
