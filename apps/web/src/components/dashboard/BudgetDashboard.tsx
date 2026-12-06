@@ -453,7 +453,7 @@ export function BudgetDashboard({ coupleId }: Props) {
         <Link
           href={historyHrefFor(period, cursor, group)}
           data-testid="dashboard-total"
-          className="block rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-accent/40"
+          className="block rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/60"
         >
           <div className="flex items-center justify-between">
             <div className="text-xs text-muted-foreground">{totalLabel}</div>

@@ -63,7 +63,7 @@ export function CashflowCard({ card, defaultOpen = false, onDeletePrediction }: 
           card.isNegative ? 'border-expense/40' : 'border-border'
         )}
       >
-        <CollapsibleTrigger className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-accent/40">
+        <CollapsibleTrigger className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-muted/60">
           {isPayday ? (
             <div
               className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-stone-100 leading-none"
