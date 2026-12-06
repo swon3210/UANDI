@@ -220,6 +220,33 @@ test.describe('현금흐름 캘린더', () => {
     await expect(cashflow.baselineCard).toContainText('1,000,000원');
   });
 
+  test('오늘 기록한 내역도 오늘 예상 현금에 바로 반영한다', async ({ authedContext }) => {
+    const { page, uid, coupleId } = authedContext;
+    // 기준일=오늘, 최초 현금 200만원.
+    await seedCashflowSettings(coupleId, { initialCash: 2000000, paydays: [] });
+    const now = new Date();
+    // 오늘 날짜로 지출 8만 / 수입 3만을 기록.
+    await seedCashbookEntry(coupleId, uid, {
+      type: 'expense',
+      amount: 80000,
+      category: '식비',
+      date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0).toISOString(),
+    });
+    await seedCashbookEntry(coupleId, uid, {
+      type: 'income',
+      amount: 30000,
+      category: '용돈',
+      date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).toISOString(),
+    });
+
+    const cashflow = new CashflowPage(page);
+    await cashflow.goto();
+
+    // 오늘 예상 현금 = 200만 - 8만 + 3만 = 195만 (아래 기간 카드의 잔액과 같은 기준).
+    await expect(cashflow.baselineAmount).toHaveText('1,950,000원');
+    await expect(cashflow.baselineCard).toContainText('2,000,000원');
+  });
+
   test('레거시(currentCash) 설정 문서는 최초 현금으로 승계되고 기준일 이후 거래를 누적한다', async ({
     authedContext,
   }) => {

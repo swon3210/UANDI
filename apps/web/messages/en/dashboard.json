@@ -82,6 +82,7 @@
     "usualHint": "{months}-month median",
     "buttonLabel": "Comparing with {label}, choose a period",
     "noChange": "No change vs. {label}",
+    "noCompareData": "No records for {label} to compare",
     "versus": "vs. {label} ",
     "selectedTotal": "Total of {count} selected categories",
     "selectedCount": "{count} categories to compare",

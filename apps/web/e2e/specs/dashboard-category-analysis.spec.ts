@@ -178,6 +178,8 @@ test.describe('카테고리 AI 분석 페이지', () => {
 
     // 추이는 묶음 전체가 기본, 카테고리를 고르면 그 카테고리 추이와 평소 점선
     await expect(analysis.trendCaption).toContainText('전체');
+    // 차트에 그리는 달 수(이번 달 + 직전 6개월)와 캡션의 개월 수가 같다
+    await expect(analysis.trendCaption).toContainText('최근 7개월 추이');
     await expect(analysis.trendCaption).toContainText('50,000원');
     await analysis.trendFilter('식비').click();
     await expect(analysis.trendCaption).toContainText('식비');

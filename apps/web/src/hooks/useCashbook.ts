@@ -16,6 +16,7 @@ import {
 import type { CashbookCategory, CashbookEntry, CashbookEntryType, NewCashbookEntry } from '@/types';
 import { buildCategoryHints, type CategoryHint } from '@/utils/category-hints';
 import { duplicateScopeRange } from '@/utils/cashbook-duplicate';
+import { compareEntriesByTime } from '@/utils/cashbook-entry-order';
 import { trackEvent, type EntriesAddedSource } from '@/lib/analytics';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
@@ -300,9 +301,7 @@ export function useGroupedEntries(
     return Array.from(groups.entries())
       .map(([key, items]) => ({
         date: dayjs(key).toDate(),
-        entries: [...items].sort(
-          (a, b) => (a.date.toDate().getTime() - b.date.toDate().getTime()) * dir
-        ),
+        entries: [...items].sort((a, b) => compareEntriesByTime(a, b) * dir),
       }))
       .sort((a, b) => (a.date.getTime() - b.date.getTime()) * dir);
   }, [entries, sort]);
