@@ -38,10 +38,14 @@ function renamed(c: NameDedupCategory, attempt: number): string {
  * 나머지만 바꾼다 — 각자 카테고리는 "개인 식비"(영문 이름은 "Personal food"), 그 밖은 "이름 2".
  * 기존 내역은 옛 이름을 그대로 가지므로 이름을 지킨 쪽에 남는다.
  *
+ * `personalOnly`: 각자 카테고리의 "개인 …" 변경만 낸다. 번호가 붙는 이름("결혼 2")은 사용자가 직접 만든
+ * 겹침이라 예고 없이 바꾸지 않고 그대로 둔다(겹침은 남는다).
+ *
  * @returns 카테고리 id → 새 이름 (바뀌는 카테고리만). 겹침이 없으면 빈 Map (멱등).
  */
 export function planCategoryNameDedup(
-  categories: readonly NameDedupCategory[]
+  categories: readonly NameDedupCategory[],
+  { personalOnly = false }: { personalOnly?: boolean } = {}
 ): Map<string, string> {
   const updates = new Map<string, string>();
   const used = new Set(categories.map((c) => `${c.group}|${c.name}`));
@@ -58,6 +62,7 @@ export function planCategoryNameDedup(
       let attempt = 0;
       let next = renamed(c, attempt);
       while (used.has(`${c.group}|${next}`)) next = renamed(c, ++attempt);
+      if (personalOnly && (c.subGroup !== 'variable_personal' || attempt > 0)) continue;
       used.add(`${c.group}|${next}`);
       updates.set(c.id, next);
     }
