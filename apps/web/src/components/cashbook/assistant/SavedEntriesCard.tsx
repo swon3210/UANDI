@@ -68,7 +68,7 @@ export function SavedEntriesCard({
                 onClick={() => onEditEntry(index)}
                 aria-label={t('edit', { category: entry.category })}
                 data-testid="saved-entry-row"
-                className="flex w-full items-center gap-3 rounded-lg py-2 text-left transition-colors enabled:hover:bg-muted"
+                className="flex w-full items-center gap-3 rounded-lg py-2 text-left transition-colors enabled:hover:bg-muted/50"
               >
                 <span
                   aria-hidden
