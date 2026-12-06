@@ -130,6 +130,9 @@
     "memo": "Memo (optional)",
     "memoPlaceholder": "Add a memo",
     "delete": "Delete",
+    "deleteConfirmTitle": "Delete this entry?",
+    "deleteConfirmDescription": "A deleted entry can't be restored.",
+    "cancel": "Cancel",
     "save": "Save"
   },
   "recurrenceFields": {
@@ -259,6 +262,7 @@
     "deleteChildren": "{count} subcategories will be deleted too.",
     "deleteUsed": "{count} entries use this category. Their category name will stay as it is after deletion.",
     "deleteConfirm": "Delete it?",
+    "deleteConfirmNamed": "Delete the “{name}” category?",
     "cancel": "Cancel",
     "payerMe": "Me",
     "payerPartner": "Partner"

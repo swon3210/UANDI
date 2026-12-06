@@ -217,7 +217,7 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
       'checked'
     );
     await expect(sheet.getByTestId('recurrence-day-input')).toHaveValue(String(PATTERN_DAY));
-    await expect(sheet.getByTestId('recurrence-amount-input')).toHaveValue('15000');
+    await expect(sheet.getByTestId('recurrence-amount-input')).toHaveValue('15,000');
 
     // 기존 카테고리와 같은 이름은 거부(내역이 이름으로 연결되므로 구분 불가)
     await sheet.getByLabel('이름').fill('구독');

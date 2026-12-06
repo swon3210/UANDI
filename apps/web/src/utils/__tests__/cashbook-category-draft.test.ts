@@ -86,44 +86,26 @@ describe('placeNewCategory', () => {
 });
 
 describe('findCategoryNameConflict', () => {
-  const parentSpot = { group: 'expense' as const, parentCategoryId: null };
-
-  it('부모끼리는 같은 구분 안에서만 겹친다', () => {
+  it('같은 수입/지출 안에서는 구분이 달라도 겹친다', () => {
     assert.equal(
-      findCategoryNameConflict(categories, {
-        name: '식비',
-        subGroup: 'variable_common',
-        ...parentSpot,
-      })?.id,
+      findCategoryNameConflict(categories, { name: '식비', group: 'expense' })?.id,
       'food'
     );
     assert.equal(
-      findCategoryNameConflict(categories, {
-        name: '식비',
-        subGroup: 'fixed_expense',
-        ...parentSpot,
-      }),
-      null
+      findCategoryNameConflict(categories, { name: '외식', group: 'expense' })?.id,
+      'eat-out'
     );
   });
 
-  it('자식끼리는 같은 부모 안에서만 겹친다', () => {
-    const child = { name: '외식', group: 'expense' as const, subGroup: 'variable_common' as const };
-    assert.equal(
-      findCategoryNameConflict(categories, { ...child, parentCategoryId: 'food' })?.id,
-      'eat-out'
-    );
-    assert.equal(
-      findCategoryNameConflict(categories, { ...child, parentCategoryId: 'food-personal' }),
-      null
-    );
+  it('수입과 지출 사이에서는 겹치지 않는다', () => {
+    assert.equal(findCategoryNameConflict(categories, { name: '식비', group: 'income' }), null);
   });
 
   it('수정 중인 자신은 제외한다', () => {
     assert.equal(
       findCategoryNameConflict(
-        categories,
-        { name: '식비', subGroup: 'variable_common', ...parentSpot },
+        categories.filter((c) => c.id !== 'food-personal'),
+        { name: '식비', group: 'expense' },
         'food'
       ),
       null
@@ -149,7 +131,7 @@ describe('categoryDraftSchema / buildNewCategory', () => {
     });
   });
 
-  it('같은 자리에 같은 이름이 있으면 거절한다', () => {
+  it('같은 이름이 이미 있으면 거절한다', () => {
     assert.deepEqual(buildNewCategory(categories, { ...draft, name: '식비' }), {
       ok: false,
       error: 'DUPLICATE_NAME',

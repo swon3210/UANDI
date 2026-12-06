@@ -227,6 +227,23 @@ test.describe('가계부', () => {
       await expect(cashbook.entryCard(entryId).getByText('-60,000원')).toBeVisible();
     });
 
+    test('금액은 입력하는 동안 천 단위 쉼표로 보인다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.addButton.click();
+      await cashbook.sheet.waitFor({ state: 'visible' });
+
+      await cashbook.amountInput.click();
+      await page.keyboard.type('3000000');
+      await expect(cashbook.amountInput).toHaveValue('3,000,000');
+
+      await page.keyboard.press('Backspace');
+      await expect(cashbook.amountInput).toHaveValue('300,000');
+    });
+
     test('항목을 삭제하면 목록에서 사라진다', async ({ authedContext }) => {
       const { page, uid, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
@@ -243,7 +260,34 @@ test.describe('가계부', () => {
       await cashbook.sheet.waitFor({ state: 'visible' });
       await cashbook.deleteButton.click();
 
+      // 바로 지우지 않고 한 번 묻는다
+      await expect(page.getByText('이 내역을 삭제할까요?')).toBeVisible();
+      await page.getByTestId('confirm-accept').click();
+
       await expect(cashbook.entryCard(entryId)).not.toBeVisible();
+    });
+
+    test('삭제 확인에서 취소하면 내역과 수정 시트가 그대로 남는다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 30000,
+        category: '교통',
+      });
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+
+      await cashbook.entryCard(entryId).click();
+      await cashbook.sheet.waitFor({ state: 'visible' });
+      await cashbook.deleteButton.click();
+      await page.getByTestId('confirm-cancel').click();
+
+      await expect(page.getByTestId('confirm-dialog')).not.toBeVisible();
+      await expect(page.getByRole('heading', { name: '내역 수정' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(cashbook.entryCard(entryId)).toBeVisible();
     });
   });
 

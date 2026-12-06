@@ -6,21 +6,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
-import {
-  Header,
-  Button,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-  Sheet,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@uandi/ui';
+import { Header, Button, Tabs, TabsList, TabsTrigger, TabsContent, Sheet } from '@uandi/ui';
 import { Inbox, Plus } from 'lucide-react';
 import { userAtom } from '@/stores/auth.store';
 import {
@@ -39,6 +25,7 @@ import { buildRecurrencePayload } from '@/utils/recurrence-form';
 import { placeNewCategory } from '@/utils/cashbook-category-draft';
 import type { CashbookCategory, CategoryGroup } from '@/types';
 import { BackButton } from '@/components/shell/BackButton';
+import { openConfirmDialog } from '@/components/shell/confirmDialog';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 const TAB_ORDER: CategoryGroup[] = ['income', 'expense'];
@@ -74,6 +61,7 @@ export default function CashbookCategoriesPage() {
           group={props.group}
           parentCategory={props.parentCategory}
           editingCategory={props.editingCategory}
+          takenNames={(categories ?? []).filter((c) => c.group === props.group).map((c) => c.name)}
           payerOptions={payerOptions}
           defaultPayerUid={user?.uid}
           onSubmit={async (data) => {
@@ -148,57 +136,23 @@ export default function CashbookCategoriesPage() {
       usedCount = await countEntriesByCategory(coupleId, category.name);
     }
 
-    if (childCount > 0 || usedCount > 0) {
-      const messageLines: string[] = [];
-      if (childCount > 0) {
-        messageLines.push(t('deleteChildren', { count: childCount }));
-      }
-      if (usedCount > 0) {
-        messageLines.push(t('deleteUsed', { count: usedCount }));
-      }
-      messageLines.push(t('deleteConfirm'));
-
-      const confirmed = await overlay.openAsync<boolean>(({ isOpen, close, unmount }) => (
-        <Dialog
-          open={isOpen}
-          onOpenChange={(open) => {
-            if (!open) {
-              close(false);
-              setTimeout(unmount, 300);
-            }
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('deleteTitle')}</DialogTitle>
-              <DialogDescription>{messageLines.join(' ')}</DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  close(false);
-                  setTimeout(unmount, 300);
-                }}
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  close(true);
-                  setTimeout(unmount, 300);
-                }}
-              >
-                {t('delete')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ));
-
-      if (!confirmed) return;
+    // 쓰는 곳이 없어도 항상 한 번 묻는다 — 메뉴에서 잘못 눌러 바로 사라지는 일을 막는다.
+    const messageLines: string[] = [];
+    if (childCount > 0) {
+      messageLines.push(t('deleteChildren', { count: childCount }));
     }
+    if (usedCount > 0) {
+      messageLines.push(t('deleteUsed', { count: usedCount }));
+    }
+    messageLines.push(t('deleteConfirmNamed', { name: category.name }));
+
+    const confirmed = await openConfirmDialog({
+      title: t('deleteTitle'),
+      description: messageLines.join(' '),
+      cancelLabel: t('cancel'),
+      confirmLabel: t('delete'),
+    });
+    if (!confirmed) return;
 
     deleteMutation.mutate(category.id);
   };

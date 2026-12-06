@@ -130,6 +130,9 @@
     "memo": "메모 (선택)",
     "memoPlaceholder": "메모를 입력하세요",
     "delete": "삭제",
+    "deleteConfirmTitle": "이 내역을 삭제할까요?",
+    "deleteConfirmDescription": "삭제한 내역은 되돌릴 수 없어요.",
+    "cancel": "취소",
     "save": "저장"
   },
   "recurrenceFields": {
@@ -259,6 +262,7 @@
     "deleteChildren": "하위 카테고리 {count}개도 함께 삭제됩니다.",
     "deleteUsed": "이 카테고리를 사용 중인 항목이 {count}건 있습니다. 삭제해도 기존 항목의 카테고리 이름은 그대로 유지됩니다.",
     "deleteConfirm": "삭제하시겠습니까?",
+    "deleteConfirmNamed": "‘{name}’ 카테고리를 삭제할까요?",
     "cancel": "취소",
     "payerMe": "나",
     "payerPartner": "짝꿍"

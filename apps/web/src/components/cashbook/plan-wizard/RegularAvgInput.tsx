@@ -10,6 +10,7 @@ import {
   amountInputDraft,
   amountInputMode,
   formatAmountInput,
+  groupAmountDraft,
   parseAmountInput,
 } from '@/utils/currency';
 import type { CashbookCategory } from '@/types';
@@ -39,7 +40,7 @@ export function RegularAvgInput({
   const resolvedCaption = caption ?? t('caption');
   const resolvedNote = annualNote === undefined ? t('annualNote') : annualNote;
   const [draft, setDraft] = useState<string | null>(null);
-  const display = draft !== null ? draft : formatAmountInput(value);
+  const display = draft !== null ? groupAmountDraft(draft) : formatAmountInput(value);
 
   const annual = value * 12;
 
