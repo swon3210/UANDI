@@ -114,6 +114,10 @@
     "fullReport": "View full report",
     "selectedCategories": "{count} selected categories"
   },
+  "notices": {
+    "sheetTitle": "Notices",
+    "more": "+{count} more"
+  },
   "planPrompt": {
     "dismiss": "Dismiss budget suggestion",
     "resumeTitle": "Finish setting up your budget",

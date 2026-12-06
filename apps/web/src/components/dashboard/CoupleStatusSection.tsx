@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
@@ -20,7 +20,6 @@ import {
 } from '@uandi/ui';
 import coralMascot from '@uandi/ui/assets/mascot-couple-coral.png';
 import sageMascot from '@uandi/ui/assets/mascot-couple-sage.png';
-import splashMascot from '@uandi/ui/assets/mascot-splash.png';
 import { userAtom } from '@/stores/auth.store';
 import { useCoupleMembers } from '@/hooks/useCoupleMembers';
 import { useCoupleConnection } from '@/hooks/useCoupleConnection';
@@ -34,6 +33,7 @@ import { ensureActiveInviteCode } from '@/services/couple';
 import { getUserDocumentWithRetry } from '@/services/user';
 import { shareInviteLink } from '@/lib/share-invite';
 import { formatRelativeTime } from '@/utils/date';
+import { noticeOverlay } from './notice-overlay';
 
 /**
  * 편집 시트 내용. overlay-kit으로 매번 새로 마운트되므로 뮤테이션 훅을 직접 구독해
@@ -132,10 +132,27 @@ function InviteSheetContent({
   );
 }
 
+/** 짝꿍 초대 시트를 연다. 대시보드 알림 시트의 초대 카드에서 부른다. */
+export function openInviteSheet(args: { coupleId: string; uid: string; displayName: string }) {
+  noticeOverlay.inviteId = overlay.open(({ isOpen, close, unmount }) => (
+    <Sheet
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (open) return;
+        close();
+        setTimeout(unmount, 300);
+        noticeOverlay.inviteId = null;
+      }}
+    >
+      <InviteSheetContent {...args} />
+    </Sheet>
+  ));
+}
+
 /**
  * 대시보드 최상단 커플 카드 섹션 — 접속 상태 + 서로를 위한 한마디.
- * 짝꿍이 아직 없으면(혼자 먼저 시작) 초대 카드를 보여주고, 합류 순간을 실시간으로 받아
- * 새로고침 없이 연결 카드로 바꾼다.
+ * 짝꿍이 아직 없으면(혼자 먼저 시작) 아무것도 그리지 않는다 — 초대는 알림 한 줄(DashboardNotices)이
+ * 맡는다. 합류 순간은 여기서 실시간으로 받아 새로고침 없이 연결 카드로 바꾼다.
  */
 export function CoupleStatusSection() {
   const user = useAtomValue(userAtom);
@@ -143,8 +160,6 @@ export function CoupleStatusSection() {
   const uid = user?.uid ?? null;
   const queryClient = useQueryClient();
   const t = useTranslations('dashboard');
-  // 열려 있는 초대 시트 id — 짝꿍이 합류하면 닫는다
-  const inviteOverlayRef = useRef<string | null>(null);
 
   usePresenceHeartbeat(coupleId, uid);
   const { presence, nowMs } = useCouplePresence(coupleId);
@@ -160,9 +175,13 @@ export function CoupleStatusSection() {
       // 상대 users 문서의 coupleId 반영이 한 박자 늦을 수 있어 읽힐 때까지 기다린 뒤 갱신
       const partner = await getUserDocumentWithRetry(partnerUid);
       await queryClient.invalidateQueries({ queryKey: ['coupleMembers', coupleId] });
-      if (inviteOverlayRef.current) {
-        overlay.close(inviteOverlayRef.current);
-        inviteOverlayRef.current = null;
+      // 열려 있는 초대·알림 시트는 닫는다(초대 카드가 더는 맞지 않는다)
+      for (const key of ['inviteId', 'sheetId'] as const) {
+        const id = noticeOverlay[key];
+        if (!id) continue;
+        overlay.close(id);
+        setTimeout(() => overlay.unmount(id), 300);
+        noticeOverlay[key] = null;
       }
       toast.success(
         t('couple.partnerJoined', { name: partner?.displayName?.trim() || t('partnerFallback') })
@@ -180,27 +199,8 @@ export function CoupleStatusSection() {
     return <CoupleStatusCard state="loading" />;
   }
 
-  // 짝꿍 미연결 — 초대 카드
-  if (!partnerUser) {
-    const handleInvite = () => {
-      const displayName = user?.displayName ?? '';
-      inviteOverlayRef.current = overlay.open(({ isOpen, close, unmount }) => (
-        <Sheet
-          open={isOpen}
-          onOpenChange={(open) => {
-            if (open) return;
-            close();
-            setTimeout(unmount, 300);
-            inviteOverlayRef.current = null;
-          }}
-        >
-          <InviteSheetContent coupleId={coupleId} uid={uid} displayName={displayName} />
-        </Sheet>
-      ));
-    };
-
-    return <CoupleStatusCard state="invite" mascotSrc={splashMascot.src} onInvite={handleInvite} />;
-  }
+  // 짝꿍 미연결 — 초대는 알림 한 줄이 맡는다
+  if (!partnerUser) return null;
 
   const myEntry = presence[uid];
   const partnerEntry = presence[partnerUser.uid];

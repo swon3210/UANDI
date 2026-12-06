@@ -17,10 +17,9 @@ import { useAnnualPlan, useAnnualPlanItems, useAnnualPlanRevisions } from '@/hoo
 import { useSsrSafeLocalStorage } from '@/hooks/useSsrSafeLocalStorage';
 import { WIZARD_ENTRY_ONBOARDING, withWizardEntry } from '@/lib/plan-wizard-entry';
 import { buildPlanWizardHref } from '@/lib/cashbook-routes';
-import { AnnualPlanPromptCard } from './AnnualPlanPromptCard';
 import { BudgetDashboard } from './BudgetDashboard';
 import { CoupleStatusSection } from './CoupleStatusSection';
-import { NudgeReceivedSection } from './NudgeReceivedSection';
+import { DashboardNotices } from './DashboardNotices';
 
 /** 예산 권유 카드를 닫은 뒤 다시 보이기까지의 기간 */
 const PLAN_PROMPT_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -83,19 +82,22 @@ export function Dashboard() {
       />
       <main className="w-full max-w-md mx-auto px-4 pb-20 pt-4 space-y-4">
         <CoupleStatusSection />
-        <NudgeReceivedSection />
-        {showPlanPrompt ? (
-          <AnnualPlanPromptCard
-            year={year}
-            variant={plan ? 'resume' : 'start'}
-            progress={planProgress}
-            href={withWizardEntry(
-              buildPlanWizardHref(plan?.wizardLastStep),
-              WIZARD_ENTRY_ONBOARDING
-            )}
-            onDismiss={() => setPromptDismissedAt(Date.now() + PLAN_PROMPT_SNOOZE_MS)}
-          />
-        ) : null}
+        <DashboardNotices
+          planPrompt={
+            showPlanPrompt
+              ? {
+                  year,
+                  variant: plan ? 'resume' : 'start',
+                  progress: planProgress,
+                  href: withWizardEntry(
+                    buildPlanWizardHref(plan?.wizardLastStep),
+                    WIZARD_ENTRY_ONBOARDING
+                  ),
+                  onDismiss: () => setPromptDismissedAt(Date.now() + PLAN_PROMPT_SNOOZE_MS),
+                }
+              : null
+          }
+        />
         <BudgetDashboard coupleId={coupleId} />
         <NudgeButton />
       </main>

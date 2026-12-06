@@ -22,7 +22,6 @@ test.describe('사진 갤러리', () => {
       await photos.goto();
       await expect(photos.getPhotoThumbnails()).toHaveCount(2, { timeout: 10000 });
     });
-
   });
 
   test.describe('폴더 탭', () => {

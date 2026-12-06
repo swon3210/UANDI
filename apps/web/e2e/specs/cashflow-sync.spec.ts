@@ -1,10 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
-import {
-  seedCashflowSettings,
-  seedPrediction,
-  seedCashbookEntry,
-} from '../helpers/emulator';
+import { seedCashflowSettings, seedPrediction, seedCashbookEntry } from '../helpers/emulator';
 import { CashbookPage } from '../page-objects/CashbookPage';
 import { CashflowPage } from '../page-objects/CashflowPage';
 

@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
+import { openDashboardNotices } from '../helpers/dashboard';
 import { OnboardingPage } from '../page-objects/OnboardingPage';
 import { LandingPage } from '../page-objects/LandingPage';
 import {
@@ -99,6 +100,7 @@ test.describe('대시보드 초대 카드 (짝꿍 미연결)', () => {
     await page.waitForURL(/\/inner\/cashbook$/);
 
     // 초대 카드 → 코드 시트
+    await openDashboardNotices(page);
     const inviteCard = page.getByTestId('couple-status-invite');
     await expect(inviteCard).toBeVisible();
     await inviteCard.getByRole('button', { name: '짝꿍 초대하기' }).click();
