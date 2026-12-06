@@ -82,6 +82,7 @@
     "usualHint": "{months}개월 중위값",
     "buttonLabel": "비교 기간 {label}, 비교 기간 선택",
     "noChange": "{label} 대비 변동 없음",
+    "noCompareData": "{label} 기록이 없어 비교할 수 없어요",
     "versus": "{label} 대비 ",
     "selectedTotal": "선택한 카테고리 {count}개 합계",
     "selectedCount": "비교할 카테고리 {count}개",

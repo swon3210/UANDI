@@ -47,6 +47,8 @@ export type CashflowCalendarResult = {
   initialDate: Date | null;
   /** 최초 현금 + (기준일~오늘 실거래 누적) = 오늘 기준 예상 잔액(예측 출발점, 합계). */
   startingBalance: number;
+  /** 오늘 날짜로 기록된 실거래까지 반영한 잔액 (상단 카드 표시용) */
+  todayBalance: number;
   /** 커플 멤버(설정 시트의 멤버별 최초 현금 입력용). uid→이름/사진. */
   members: CashflowMember[];
 };
@@ -114,6 +116,19 @@ export function useCashflowCalendar(
     }
     return balance;
   }, [settings, accumEntries]);
+
+  // 화면 상단 "오늘 기준 예상 현금" = 오늘 00:00 잔액 + 오늘 날짜로 기록된 실거래.
+  // 기간 카드는 startingBalance(오늘 00:00)에서 출발해 오늘 내역을 다시 더하므로 계산에는 쓰지 않는다(표시 전용).
+  const todayBalance = useMemo(() => {
+    const endOfToday = from.endOf('day').valueOf();
+    let balance = startingBalance;
+    for (const e of entries ?? []) {
+      if (e.date.toMillis() > endOfToday) continue;
+      if (e.type === 'income') balance += e.amount;
+      else balance -= e.amount; // expense
+    }
+    return balance;
+  }, [startingBalance, entries, from]);
 
   const recurrenceLabels = useRecurrenceLabels();
   const cards = useMemo<CashflowCardData[]>(() => {
@@ -216,6 +231,7 @@ export function useCashflowCalendar(
     initialCash: settings?.initialCash ?? 0,
     initialDate: settings?.initialDate ? settings.initialDate.toDate() : null,
     startingBalance,
+    todayBalance,
     members,
   };
 }

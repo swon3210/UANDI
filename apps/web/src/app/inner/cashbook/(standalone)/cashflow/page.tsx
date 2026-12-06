@@ -147,6 +147,7 @@ export default function CashflowCalendarPage() {
     initialCash,
     initialDate,
     startingBalance,
+    todayBalance,
     members,
   } = useCashflowCalendar(coupleId, predictions);
   const { negativeCard, dismiss } = useCashflowNegativeAlert(coupleId, cards);
@@ -245,7 +246,7 @@ export default function CashflowCalendarPage() {
         ) : (
           <div className="space-y-4">
             <CashflowBaselineCard
-              todayBalance={startingBalance}
+              todayBalance={todayBalance}
               initialCash={initialCash}
               initialDate={initialDate}
               onEdit={openSettings}

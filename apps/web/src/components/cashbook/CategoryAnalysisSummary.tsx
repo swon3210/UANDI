@@ -56,15 +56,21 @@ function Delta({
   if (delta === 0) {
     return <span className="text-muted-foreground">{t('noChange', { label: compareLabel })}</span>;
   }
+  // 비교 대상에 기록이 없으면 증감 경고 대신 비교할 기록이 없다고 알린다 (대시보드 기간 비교와 같은 규칙)
+  if (compare === 0) {
+    return (
+      <span className="text-muted-foreground">{t('noCompareData', { label: compareLabel })}</span>
+    );
+  }
   const good = delta > 0 === INCREASE_IS_GOOD[group];
-  const rate = compare !== 0 ? Math.round((Math.abs(delta) / Math.abs(compare)) * 100) : null;
+  const rate = Math.round((Math.abs(delta) / Math.abs(compare)) * 100);
   return (
     <>
       <span>{good ? '😎' : '🚨'} </span>
       <span className="text-muted-foreground">{t('versus', { label: compareLabel })}</span>
       <span className={cn('font-extrabold tabular-nums', good ? 'text-income' : 'text-expense')}>
         {delta > 0 ? '▲' : '▼'} {formatCurrency(Math.abs(delta))}
-        {rate !== null ? ` (${rate}%)` : ''}
+        {` (${rate}%)`}
       </span>
     </>
   );

@@ -1822,6 +1822,11 @@ export async function seedAiUsage(
   bucket: 'ai' | 'chat' = 'ai'
 ): Promise<void> {
   const docName = bucket === 'chat' ? 'aiChatUsage' : 'aiUsage';
+  // 서버(src/lib/ai/rate-limit.ts)는 로컬 날짜로 오늘을 정한다. UTC 날짜(toISOString)로 심으면
+  // 한국 시간 00~09시엔 "어제" 문서가 돼 한도가 초기화된 것으로 읽힌다.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   await fetch(
     `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/${docName}`,
     {
@@ -1829,7 +1834,7 @@ export async function seedAiUsage(
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
       body: JSON.stringify({
         fields: {
-          date: { stringValue: new Date().toISOString().slice(0, 10) },
+          date: { stringValue: today },
           count: { integerValue: String(count) },
         },
       }),

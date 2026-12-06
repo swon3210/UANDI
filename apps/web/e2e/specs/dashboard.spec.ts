@@ -842,6 +842,32 @@ test.describe('대시보드', () => {
       await expect(dashboard.compareDeltaEmoji).toHaveText(/🚨/);
     });
 
+    test('비교 기간에 기록이 없으면 증감 경고 대신 비교할 기록이 없다고 알린다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      // 가계부를 막 시작한 첫 달: 이번 달 지출만 있고 지난달 기록은 없다.
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 81000,
+        category: '식비',
+        date: dayjs().startOf('month').add(12, 'hour').toISOString(),
+      });
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+      await dashboard.periodTabMonthly.click();
+      await dashboard.groupTabExpense.click();
+
+      const prevMonth = dayjs().subtract(1, 'month');
+      await expect(dashboard.compareDelta).toContainText(
+        `${prevMonth.format('YYYY년 M월')} 기록이 없어 비교할 수 없어요`
+      );
+      await expect(dashboard.compareDelta).not.toContainText('▲');
+      await expect(dashboard.compareDeltaEmoji).toHaveCount(0);
+    });
+
     test('지출이 줄면 😎, 수입이 줄면 🚨 이모지를 붙인다', async ({ authedContext }) => {
       const { page, uid, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);

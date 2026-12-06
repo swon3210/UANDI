@@ -90,8 +90,14 @@ function DeltaSummary({
   if (delta === 0) {
     return <span className="text-muted-foreground">{t('noChange', { label: compareLabel })}</span>;
   }
+  // 비교 기간에 기록이 없으면(가계부 첫 달 등) 증감이 아니라 "비교할 기록 없음"이다 — 경고로 읽히지 않게 한다
+  if (compare === 0) {
+    return (
+      <span className="text-muted-foreground">{t('noCompareData', { label: compareLabel })}</span>
+    );
+  }
   const good = delta > 0 === INCREASE_IS_GOOD[group];
-  const rate = compare !== 0 ? Math.round((delta / Math.abs(compare)) * 100) : null;
+  const rate = Math.round((delta / Math.abs(compare)) * 100);
   return (
     <>
       {/* 좋은 변화(지출 감소·수입 증가)는 😎, 나쁜 변화는 🚨 */}
@@ -99,7 +105,7 @@ function DeltaSummary({
       <span className="text-muted-foreground">{t('versus', { label: compareLabel })}</span>
       <span className={cn('font-extrabold tabular-nums', good ? 'text-income' : 'text-expense')}>
         {delta > 0 ? '▲' : '▼'} {formatCurrency(Math.abs(delta))}
-        {rate !== null ? ` (${Math.abs(rate)}%)` : ''}
+        {` (${Math.abs(rate)}%)`}
       </span>
     </>
   );

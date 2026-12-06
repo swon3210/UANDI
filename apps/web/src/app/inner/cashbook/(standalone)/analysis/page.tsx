@@ -210,7 +210,8 @@ function CategoryAnalysisPageInner() {
               >
                 {t('trendTitle', {
                   scope: selectedTrend?.category ?? t('all'),
-                  months: MEDIAN_WINDOW_MONTHS,
+                  // 차트에 그리는 달 수(이번 달 + 평소 창)와 맞춘다
+                  months: trendPoints.length,
                 })}
                 {trendMedian !== null
                   ? t('trendMedian', { amount: formatCurrency(trendMedian) })

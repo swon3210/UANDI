@@ -33,7 +33,11 @@ export type MoneyInputProps = Omit<
 };
 
 function toDraft(minor: number | null | undefined, currency: CurrencyCode): string {
-  return minor == null || Number.isNaN(minor) ? '' : String(fromMinorUnits(minor, currency));
+  // 폼 기본값으로 '' 가 들어오는 호출부가 있다(현금흐름 설정). 숫자가 아니면 빈 칸으로 그린다 —
+  // '' 를 0으로 그리면 칸엔 "0"이 보이는데 폼 값은 비어 있어 "금액을 입력해주세요"가 뜬다.
+  return typeof minor !== 'number' || Number.isNaN(minor)
+    ? ''
+    : String(fromMinorUnits(minor, currency));
 }
 
 /** "-1234567.5" → "-1,234,567.5". 정수부에만 천 단위 쉼표를 넣는다 */

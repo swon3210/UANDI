@@ -781,6 +781,7 @@
     },
     "summary": {
       "noChange": "No change vs. {label}",
+      "noCompareData": "No records for {label} to compare",
       "versus": "vs. {label} ",
       "asOf": "As of {month}",
       "selectCategories": "Select categories",

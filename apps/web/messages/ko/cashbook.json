@@ -781,6 +781,7 @@
     },
     "summary": {
       "noChange": "{label} 대비 변동 없음",
+      "noCompareData": "{label} 기록이 없어 비교할 수 없어요",
       "versus": "{label} 대비 ",
       "asOf": "{month} 기준",
       "selectCategories": "카테고리 선택",
