@@ -81,7 +81,7 @@ type Couple = {
 ```
 
 > **금액 단위**: 가계부의 모든 금액 필드(내역 `amount`, 연간 플랜 `monthlyAmounts`, 정기 일정 `expectedAmount`,
-> 현금흐름 최초 현금 등)는 **커플 통화의 최소 단위 정수**다. KRW·JPY 는 원·엔 그대로, USD 등은 센트($12.50 → 1250).
+> 현금흐름 시작 잔액 등)는 **커플 통화의 최소 단위 정수**다. KRW·JPY 는 원·엔 그대로, USD 등은 센트($12.50 → 1250).
 
 > **memberUids 상태 변화**: `createCouple()` 직후에는 `[uid]` (1명), 상대방이 합류하면 `[uid1, uid2]` (2명)이 됩니다. 커플 연결 완료 여부는 `memberUids.length === 2`로 판단합니다.
 

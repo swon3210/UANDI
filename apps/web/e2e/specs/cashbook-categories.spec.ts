@@ -69,7 +69,9 @@ test.describe('카테고리 설정', () => {
       const categoriesPage = new CashbookCategoriesPage(page);
       await categoriesPage.goto();
 
-      // 수입 탭에서 이미 있는 '상여'를 다시 추가 시도 (구분이 달라도 이름은 하나여야 한다)
+      // 수입 탭에서 이미 있는 '상여'를 다시 추가 시도 (구분이 달라도 이름은 하나여야 한다).
+      // 폼은 열 때의 목록으로 이름을 검사하므로 목록이 뜬 뒤에 연다.
+      await expect(categoriesPage.categoryItem('상여')).toBeVisible();
       await categoriesPage.addButton.click();
       await categoriesPage.nameInput.fill('상여');
       await categoriesPage.saveButton.click();

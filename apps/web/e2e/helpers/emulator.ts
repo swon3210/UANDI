@@ -698,13 +698,13 @@ export async function seedPrediction(
 export async function seedCashflowSettings(
   coupleId: string,
   options: {
-    /** 최초 현금(기준일 시점 보유 현금, 사람별 합계). currentCash는 레거시 별칭. */
+    /** 시작 잔액(기준일 시점 보유 현금, 사람별 합계). currentCash는 레거시 별칭. */
     initialCash?: number;
     /** @deprecated initialCash 별칭. */
     currentCash?: number;
-    /** 사람별 최초 현금(uid→금액). 지정 시 initialCash는 이 값들의 합으로 저장된다. */
+    /** 사람별 시작 잔액(uid→금액). 지정 시 initialCash는 이 값들의 합으로 저장된다. */
     initialCashByUid?: Record<string, number>;
-    /** 최초 현금 기준일(ISO). 미지정 시 오늘. */
+    /** 시작 잔액 기준일(ISO). 미지정 시 오늘. */
     initialDate?: string;
     // type은 선택 — 리프레이밍 후 실제 폼은 type을 저장하지 않는다(실데이터와 동일하게 검증).
     paydays?: { id: string; label: string; type?: string; dayOfMonth: number }[];

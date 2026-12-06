@@ -100,7 +100,7 @@
       "excludeHint": "Selected categories won't appear in the forecast list."
     },
     "parse": {
-      "title": "Transaction parsing",
+      "title": "Entry reading rules",
       "description": "Apply your own rules first when receipts and statements are auto-categorized.",
       "rulesLegend": "Merchant/keyword → category",
       "needCategories": "Create budget categories first to add rules.",

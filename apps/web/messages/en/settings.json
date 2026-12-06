@@ -43,7 +43,7 @@
   },
   "aiPage": {
     "title": "AI settings",
-    "intro": "Tune the prompts the budget AI uses to suit you two. Features that are off use the default behavior.",
+    "intro": "Tune how the budget AI works to suit you two. Features that are off use the default behavior.",
     "loading": "Loading...",
     "note": "Changes apply after you save. AI features can be used up to 50 times a day.",
     "saving": "Saving...",

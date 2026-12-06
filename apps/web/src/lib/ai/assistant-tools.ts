@@ -211,13 +211,13 @@ export const ASSISTANT_TOOLS = [
 - history(내역 목록): month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께), group(expense|income), category(카테고리 이름 하나)
 - analysis(카테고리 AI 분석): group(expense|income, 필수), subGroup, month, categories(이름 목록), compare("median"=평소와 비교 또는 YYYY-MM=그 달과 비교)
 - planItems(예산 항목): group(expense|income, 필수)
-- cashflow(현금흐름·예상 금액), annualPlan(경제 목표), planWizard(목표 세우기), planBulkEdit(예산 일괄 수정), categories(카테고리 관리), orphanCategories(미분류 내역), settings(가계부 설정), notifications(알림 설정), import(지난 내역 가져오기 — 지난 카드·통장 내역을 한꺼번에 가져오고 싶다·가져와 달라고 할 때), aiSettings(AI 설정): 인자 없음`,
+- cashflow(현금흐름·예상 금액), annualPlan(예산 — 예전 이름 '경제 목표'), planWizard(예산 세우기), planBulkEdit(예산 일괄 수정), categories(카테고리 관리), orphanCategories(미분류 내역), settings(가계부 설정), notifications(알림 설정), import(지난 내역 가져오기 — 지난 카드·통장 내역을 한꺼번에 가져오고 싶다·가져와 달라고 할 때), aiSettings(AI 설정): 인자 없음`,
     parameters: navigateArgs,
   }),
   zodResponsesFunction({
     name: 'propose_category_add',
     description:
-      '새 카테고리 추가를 제안한다(사용자가 확인 카드에서 눌러야 추가된다). 사용자가 카테고리를 만들거나 추가해 달라고 분명히 말했을 때만 쓴다 — 쓴 돈·번 돈을 말한 것이면 맞는 카테고리가 없어 보여도 record_entries다. subGroup: regular_income=정기 수입, irregular_income=비정기 수입, fixed_expense=고정 지출, variable_common=변동 지출(공통), variable_personal=변동 지출(각자). 사용자가 구분을 말하지 않았으면 지출은 variable_common, 수입은 irregular_income. 하위 카테고리면 parentName에 부모 이름. icon은 어울리는 것을 고르고 없으면 null.',
+      '새 카테고리 추가를 제안한다(사용자가 확인 카드에서 눌러야 추가된다). 사용자가 카테고리를 만들거나 추가해 달라고 분명히 말했을 때만 쓴다 — 쓴 돈·번 돈을 말한 것이면 맞는 카테고리가 없어 보여도 record_entries다. subGroup: regular_income=정기 수입, irregular_income=비정기 수입, fixed_expense=고정 지출, variable_common=변동 지출(공통), variable_personal=변동 지출(개인). 사용자가 구분을 말하지 않았으면 지출은 variable_common, 수입은 irregular_income. 하위 카테고리면 parentName에 부모 이름. icon은 어울리는 것을 고르고 없으면 null.',
     parameters: categoryAddArgs,
   }),
   zodResponsesFunction({

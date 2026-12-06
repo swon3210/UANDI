@@ -9,14 +9,14 @@
       "irregular_income": "비정기 수입",
       "fixed_expense": "고정 지출",
       "variable_common": "변동 지출 (공통)",
-      "variable_personal": "변동 지출 (각자)"
+      "variable_personal": "변동 지출 (개인)"
     },
     "subGroupShort": {
       "regular_income": "정기",
       "irregular_income": "비정기",
       "fixed_expense": "고정",
       "variable_common": "공통",
-      "variable_personal": "각자"
+      "variable_personal": "개인"
     }
   },
   "recurrence": {
@@ -59,7 +59,7 @@
     "emptyTitle": "아직 내역이 없어요",
     "emptyDescription": "가계부를 시작해보세요",
     "add": "추가하기",
-    "cashflowLink": "예상금액 조회하기",
+    "cashflowLink": "현금흐름 보기",
     "filterResult": "필터 결과 {count}건",
     "quickAdd": "내역 추가"
   },
@@ -140,7 +140,7 @@
     "expenseDay": "나가는 날",
     "title": "정기 발생 알림",
     "description": "설정한 주기의 {day}에 맞춰 기록 알림을 받아요.",
-    "frequency": "발생 빈도",
+    "frequency": "반복 간격",
     "freq": {
       "1": "매월",
       "2": "격월",
@@ -150,7 +150,7 @@
     },
     "anchorMonth": "시작 월",
     "anchorHint": "이 달부터 {freq}로 반복돼요. 사이 달은 건너뛰어요.",
-    "kind": "발생 주기",
+    "kind": "날짜 기준",
     "kindDayOfMonth": "매월 며칠",
     "kindNthWeekday": "매월 몇째 주",
     "dayLabel": "매월 며칠",
@@ -191,8 +191,8 @@
     "placeholder": "예: 점심 김밥 5천원\n어제 택시 15000원",
     "attach": "영수증·PDF 첨부",
     "manualInput": "직접 입력",
-    "parse": "AI 파싱",
-    "failed": "AI 파싱에 실패했습니다",
+    "parse": "AI로 읽기",
+    "failed": "내용을 읽지 못했어요",
     "remove": "{name} 제거",
     "noEntries": "내역을 찾지 못했어요. 금액이 보이도록 다시 입력하거나 올려 주세요",
     "partialFailure": "첨부 {total}장 중 {failed}장은 읽지 못했어요. 빠진 부분은 다시 올려 주세요",
@@ -205,7 +205,7 @@
     "noMemo": "메모 없음",
     "exclude": "추가에서 제외",
     "include": "추가에 포함",
-    "title": "AI 파싱 결과 확인",
+    "title": "읽은 내용 확인",
     "duplicateNotice": "중복으로 보이는 {count}건은 추가에서 제외했어요. 필요하면 우측 스위치를 켜서 추가할 수 있어요.",
     "hint": "항목을 탭하면 상세 편집이 가능하고, 우측 스위치로 추가 여부를 정할 수 있어요.",
     "cancel": "취소",
@@ -346,7 +346,7 @@
   "settings": {
     "title": "가계부 설정",
     "manage": "관리",
-    "goals": "경제 목표",
+    "goals": "예산",
     "categories": "카테고리 설정",
     "notifications": "알림 설정",
     "background": "배경 이미지",
@@ -357,9 +357,9 @@
   },
   "wizard": {
     "intro": {
-      "eyebrow": "{year}년 연간 예산",
+      "eyebrow": "{year}년 예산",
       "headline": "한 해 예산을<br></br>단계별로 세워볼게요",
-      "description": "수입 → 지출 순서로 카테고리별 월 금액을 입력하면<br></br>연간 합계와 잉여를 자동으로 보여드려요.",
+      "description": "수입 → 지출 순서로 카테고리별 월 금액을 입력하면<br></br>연간 합계와 남는 돈을 자동으로 보여드려요.",
       "modeGroup": "예산 세우는 방식",
       "modes": {
         "quick": {
@@ -379,14 +379,14 @@
       "flowExpense": "지출 카테고리 {count}개 입력",
       "flowExpenseHintQuick": "고정 지출·함께 쓰는 변동 지출을 월 평균으로",
       "flowExpenseHintFull": "고정 지출은 평균 입력, 변동/명절은 그리드 직접",
-      "flowValidate": "검증",
+      "flowValidate": "점검",
       "flowValidateHint": "수입 ≥ 지출 인지 확인",
       "flowDone": "완료",
       "flowDoneHint": "결과 요약 후 메인으로",
       "notesTitle": "알아두기",
       "note1": "· 입력은 단계마다 즉시 저장돼요. 중간에 나가도 홈 카드에서 이어서 할 수 있어요.",
       "note2": "· 모르는 항목은 \"이 항목은 건너뛰기\"로 넘기고 나중에 채워도 돼요.",
-      "noteQuick": "· 나머지 항목은 0원으로 두고, 경제 목표 → 예산 항목 설정에서 언제든 채울 수 있어요.",
+      "noteQuick": "· 나머지 항목은 0원으로 두고, 예산 화면의 예산 항목 설정에서 언제든 채울 수 있어요.",
       "noteFull": "· 정기 항목은 평균을 입력한 뒤 12개월 그리드에서 특정 달만 조정할 수 있어요.",
       "total": "총 {count}개 카테고리"
     },
@@ -398,13 +398,13 @@
       "stepPickerAria": "위치 선택 — 지금: {current}"
     },
     "page": {
-      "titleIntro": "{year}년 연간 예산",
+      "titleIntro": "{year}년 예산",
       "start": "시작하기",
       "phaseAvg": "평균",
       "phaseAdjust": "월별 조정",
       "phaseInput": "월별 입력",
       "subtitle": "{group} · {index} / {total} · {phase}",
-      "validateTitle": "예산 검증",
+      "validateTitle": "예산 점검",
       "validateSubtitle": "수입 ≥ 지출",
       "doneTitle": "완료",
       "doneSubtitle": "{year}년 예산 요약",
@@ -418,7 +418,7 @@
       "eyebrow": "{year}년 예산 완성",
       "saving": "저장 중...",
       "ready": "예산 계획이 준비됐어요",
-      "surplusIntro": "연간 잉여 <strong>{amount}</strong>으로 한 해를 시작합니다.",
+      "surplusIntro": "이 계획대로면 한 해 <strong>{amount}</strong> 남아요.",
       "annualIncome": "연간 수입",
       "annualExpense": "연간 지출",
       "monthlyTitle": "월별 합계",
@@ -426,16 +426,16 @@
       "footer": "완료를 누르면 수정 이력에 기록되고 메인 페이지로 돌아갑니다."
     },
     "validate": {
-      "step": "4단계 · 검증",
+      "step": "4단계 · 점검",
       "headline": "수입이 지출을<br></br>감당할 수 있는지 확인해요",
       "description": "연간 합계도, 매달 들어오는 돈도 지출 이상일 때만 다음 단계로 넘어갈 수 있어요.",
-      "ok": "검증 통과",
+      "ok": "문제없어요",
       "monthlyIssue": "적자가 나는 달이 있어요",
       "short": "예산이 부족해요",
       "okDetail": "수입에서 지출을 빼고 {amount}이 남아요.",
       "monthlyDetail": "연간 합계는 흑자지만 {count}개월은 나가는 돈이 더 많아요.",
       "shortDetail": "지출 합계가 수입보다 {amount} 더 많아요.",
-      "surplus": "잉여",
+      "surplus": "남는 돈",
       "deficit": "부족",
       "deficitMonths": "적자가 나는 달",
       "advice": "이전 단계로 돌아가 지출 항목을 줄이거나<br></br>수입 항목을 늘려보세요.",
@@ -447,7 +447,7 @@
       "variableHint": "함께 쓰는 지출의 한 달 평균이에요. 정확하지 않아도 괜찮아요",
       "captionRegular": "정기 항목 · 월 평균",
       "captionVariable": "변동 항목 · 월 평균",
-      "quickNote": "나중에 경제 목표에서 달마다 다르게 조정할 수 있어요."
+      "quickNote": "나중에 예산 화면에서 달마다 다르게 조정할 수 있어요."
     },
     "irregular": {
       "caption": "비정기 항목",
@@ -476,11 +476,11 @@
       "title": "위치 선택",
       "description": "적던 금액은 저장하고 바로 이동해요",
       "empty": "적을 항목이 없어요",
-      "validateTitle": "예산 검증",
+      "validateTitle": "예산 점검",
       "validateSubtitle": "수입 ≥ 지출",
       "summaryTitle": "완료",
       "summaryReady": "예산 요약을 보고 저장해요",
-      "summaryBlocked": "검증을 먼저 통과해야 해요",
+      "summaryBlocked": "점검에서 나온 문제를 먼저 해결해 주세요",
       "here": "지금 여기",
       "monthly": "월 {amount}",
       "annual": "연 {amount}"
@@ -495,7 +495,7 @@
       "label": "지출",
       "goalLabel": "연간 지출 한도"
     },
-    "pageTitle": "{year}년 경제 목표",
+    "pageTitle": "{year}년 예산",
     "bulkEdit": "월별 일괄 수정",
     "redo": "처음부터 다시 세우기",
     "current": "현재 {amount}",
@@ -503,7 +503,7 @@
     "setItems": "{label} 예산 항목 설정",
     "setItemsShort": "예산 항목 설정",
     "itemCount": "{count}개 항목",
-    "expectedSurplus": "예상 연간 잉여",
+    "expectedSurplus": "한 해 남는 돈 예상",
     "incomeGoal": "수입 목표",
     "expenseLimit": "지출 한도",
     "setGoals": "목표 설정",
@@ -559,7 +559,7 @@
     "saveCount": "{count}개 항목 저장",
     "noChanges": "변경 사항 없음",
     "noChangesHint": "변경 사항이 없어요. 셀을 수정하면 차이가 표시됩니다.",
-    "ok": "검증 통과 · 잉여 {amount}",
+    "ok": "문제없어요 · 남는 돈 {amount}",
     "monthlyIssue": "{count}개월 적자 · 매달 수입이 지출을 못 따라가요",
     "short": "예산 부족 · {amount} 초과",
     "noDelta": "변동 없음",
@@ -572,8 +572,8 @@
     "title": "현금흐름",
     "movedDescription": "''{name}''에서 {schedule} 반복되던 항목",
     "setupTitle": "현금흐름을 보려면 설정이 필요해요",
-    "setupDescription": "기준 날짜에 가지고 있던 현금(최초 현금)을 넣으면, 그 뒤로 기록한 수입·지출을 더해 오늘 잔액과 앞으로의 날짜별 남는 돈을 예측해 드려요",
-    "setup": "최초 현금 설정하기",
+    "setupDescription": "기준 날짜에 가지고 있던 현금(시작 잔액)을 넣으면, 그 뒤로 기록한 수입·지출을 더해 오늘 잔액과 앞으로의 날짜별 남는 돈을 예측해 드려요",
+    "setup": "시작 잔액 설정하기",
     "aiTitle": "AI 예상 내역",
     "aiLoading": "AI가 예상 내역을 불러오는 중…",
     "aiApplied": "{count}건이 현금흐름에 반영됐어요",
@@ -583,9 +583,9 @@
     "refresh": "갱신",
     "guide": "<mark>◇</mark> 표시는 아직 확정되지 않은 예측이에요. 직접 등록한 <b>정기 발생</b>과 과거 소비·수입 패턴을 분석한 <b>AI 추론</b>으로 계산해요. 각 항목을 펼치면 어떤 근거로 잡혔는지 볼 수 있어요.",
     "baseline": {
-      "edit": "최초 현금 수정",
+      "edit": "시작 잔액 수정",
       "todayCash": "오늘 기준 예상 현금",
-      "initial": "최초 현금 ",
+      "initial": "시작 잔액 ",
       "asOf": " · {date} 기준",
       "computed": "에서 기록을 더해 계산했어요.",
       "editShort": "수정"
@@ -594,7 +594,7 @@
       "remaining": "남는 돈",
       "inflow": "들어올",
       "outflow": "나갈",
-      "noTransactions": "이 날짜까지 잡힌 거래가 없어요"
+      "noTransactions": "이 날짜까지 잡힌 내역이 없어요"
     },
     "list": {
       "emptyTitle": "표시할 지출 예정일이 없어요",
@@ -610,15 +610,15 @@
       "amountRequired": "금액을 입력해주세요",
       "min": "0 이상이어야 해요",
       "integer": "금액은 원 단위 정수로 입력해주세요",
-      "title": "최초 현금 설정",
+      "title": "시작 잔액 설정",
       "date": "기준 날짜",
       "dateHint": "이 날 각자 가지고 있던 현금을 기준으로, 이후 기록을 작성자별로 더해 각자 오늘 잔액을 계산해요.",
-      "perPerson": "사람별 최초 현금 (기준 날짜 기준)",
+      "perPerson": "사람별 시작 잔액 (기준 날짜 기준)",
       "total": "합계",
       "hint": "기준 날짜의 각자 보유 현금을 <strong>한 번만</strong> 넣으면, 이후 가계부에 기록한 수입·지출을 작성자별로 더해 각자 오늘 잔액과 앞으로의 현금흐름을 예측해요.",
       "tip": "월세·관리비·정기 급여 같은 <strong>고정 지출·수입</strong>은 카테고리의 <strong>정기 발생</strong>에서 발생일과 예상 금액을 설정하면 이 캘린더에 자동으로 표시돼요.",
       "save": "저장",
-      "saved": "최초 현금을 저장했어요.",
+      "saved": "시작 잔액을 저장했어요.",
       "saveFailed": "현금흐름 설정 저장에 실패했어요. 다시 시도해주세요."
     },
     "row": {
@@ -721,7 +721,7 @@
       "recurringTitle": "고정 지출·수입 알림",
       "recurringHint": "카테고리에 설정한 발생일에 맞춰 월세·구독·정기 급여 기록을 알려드려요.",
       "nudgeTitle": "입력 요청 알림",
-      "nudgeHint": "파트너가 “콕 찌르기”로 가계부 입력을 요청하면 알려드려요.",
+      "nudgeHint": "짝꿍이 “콕 찌르기”로 가계부 입력을 요청하면 알려드려요.",
       "saving": "저장 중...",
       "save": "저장",
       "announcementTitle": "공지 알림",
@@ -734,7 +734,7 @@
       "partnerBody": "이번 달 식비가 예산의 80%를 넘었어요",
       "selfBody": "[내 지출] 이번 달 카페가 예산을 넘었어요",
       "description": "포그라운드 상태에서 FCM 메시지를 받았을 때 표시되는 토스트 미리보기.",
-      "partner": "파트너 알림 (warn80) 띄우기",
+      "partner": "짝꿍 알림 (warn80) 띄우기",
       "self": "본인 알림 (over100) 띄우기"
     },
     "bubble": {
@@ -809,7 +809,7 @@
   },
   "nudge": {
     "cooldown": "방금 요청을 보냈어요. 약 {minutes}분 후 다시 보낼 수 있어요.",
-    "partnerFallback": "파트너",
+    "partnerFallback": "짝꿍",
     "button": "{name}님 콕 찌르기"
   },
   "examples": {
@@ -977,8 +977,8 @@
         "categories": "카테고리",
         "orphanCategories": "미분류 내역",
         "notifications": "알림",
-        "annualPlan": "경제 목표",
-        "planWizard": "경제 목표 세우기",
+        "annualPlan": "예산",
+        "planWizard": "예산 세우기",
         "planItems": "예산 항목",
         "planBulkEdit": "월별 일괄 수정",
         "aiSettings": "AI 설정"
@@ -1072,7 +1072,7 @@
     "notice": {
       "rateLimited": {
         "title": "오늘은 말랑이가 더 답하지 못해요",
-        "description": "AI 사용 한도를 다 썼어요. 내일 다시 쓸 수 있고, 직접 입력은 지금도 할 수 있어요."
+        "description": "오늘 대화할 수 있는 횟수를 다 썼어요. 내일 다시 이야기할 수 있고, 직접 입력은 지금도 할 수 있어요."
       },
       "failed": {
         "title": "요청을 처리하지 못했어요",
@@ -1088,7 +1088,7 @@
       "review": "{count}건을 찾았어요. 확인하고 저장해 주세요.",
       "reviewDuplicate": "이미 적힌 내역일 수 있어요. 확인해 주세요.",
       "noEntries": "적을 내역을 찾지 못했어요. 금액과 함께 다시 말해 주세요.",
-      "noEntriesInFile": "파일에서 내역을 찾지 못했어요. 거래 내역이 보이는 사진이나 PDF로 다시 올려 주세요.",
+      "noEntriesInFile": "파일에서 내역을 찾지 못했어요. 내역이 보이는 사진이나 PDF로 다시 올려 주세요.",
       "categoryAdd": "이렇게 만들까요?",
       "categoryUpdate": "이렇게 바꿀까요?",
       "categoryNotFound": "‘{name}’ 카테고리를 찾지 못했어요. 이름을 다시 알려 주세요.",

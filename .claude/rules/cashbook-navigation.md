@@ -25,10 +25,10 @@
 ├─ 말랑이 /assistant                    ← 말랑이 버튼(FAB). 내역 추가·이동·설정을 대화로
 │                                         (내역 페이지의 FAB는 말랑이 버튼이 아니라 + 버튼 — 빠른 추가 시트)
 ├─ 내역 /history                        ← 헤더 "내역" 버튼
-│  └─ 현금흐름 /cashflow                 ← 내역의 "예상금액 조회하기"
+│  └─ 현금흐름 /cashflow                 ← 내역의 "현금흐름 보기"
 ├─ 카테고리 AI 분석 /analysis            ← 기간 비교 아래 AI 요약 카드의 "전체 리포트 보기"
 └─ 가계부 설정 /settings                 ← 프로필 메뉴 → 설정
-   ├─ 경제 목표 /plan/annual (+ wizard·items·bulk-edit)
+   ├─ 예산 /plan/annual (+ wizard·items·bulk-edit)
    ├─ 카테고리 /categories → 미분류 /categories/orphans
    └─ 알림 /history/weekly/notifications
 ```

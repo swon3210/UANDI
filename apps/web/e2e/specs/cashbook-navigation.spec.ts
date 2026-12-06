@@ -10,8 +10,8 @@ import {
 /**
  * 가계부 상단 분류 탭(대시보드/내역/현금흐름/목표) 제거 후의 진입 경로.
  * - 대시보드 헤더의 "내역" → 내역
- * - 내역의 "예상금액 조회하기" → 현금흐름
- * - 가계부 설정 → 경제 목표 → 목표
+ * - 내역의 "현금흐름 보기" → 현금흐름
+ * - 가계부 설정 → 예산 → 목표
  */
 test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
   test('대시보드에 상단 분류 탭이 없다', async ({ authedPage }) => {
@@ -87,7 +87,7 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
   });
 
-  test('좁은 화면에서도 경제 목표 헤더의 제목과 우측 버튼이 겹치지 않는다', async ({
+  test('좁은 화면에서도 예산 헤더의 제목과 우측 버튼이 겹치지 않는다', async ({
     authedContext,
   }) => {
     const { page, uid, coupleId } = authedContext;
@@ -105,16 +105,16 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(homeBox.x);
   });
 
-  test('내역의 예상금액 조회하기로 현금흐름에 진입한다', async ({ authedPage }) => {
+  test('내역의 현금흐름 보기로 현금흐름에 진입한다', async ({ authedPage }) => {
     await authedPage.goto('/inner/cashbook/history');
     const link = authedPage.getByTestId('history-cashflow-link');
-    await expect(link).toHaveText('예상금액 조회하기');
+    await expect(link).toHaveText('현금흐름 보기');
     await link.click();
     await authedPage.waitForURL(/\/inner\/cashbook\/cashflow$/, { timeout: 60000 });
     await expect(authedPage.getByTestId('cashflow-setup-button')).toBeVisible();
   });
 
-  test('가계부 설정 → 경제 목표로 목표 화면에 진입한다', async ({ authedContext }) => {
+  test('가계부 설정 → 예산로 목표 화면에 진입한다', async ({ authedContext }) => {
     const { page, uid, coupleId } = authedContext;
     await seedAnnualPlan(coupleId, new Date().getFullYear(), uid);
 

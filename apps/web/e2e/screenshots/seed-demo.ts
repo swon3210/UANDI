@@ -140,7 +140,7 @@ const ENTRIES: Array<Entry & { monthsAgo: number }> = [
   ...[2, 3].flatMap((m) => EARLIER.map((e) => ({ ...e, monthsAgo: m }))),
 ];
 
-/** 올해 예산(경제 목표 화면) — 카테고리 이름 → 월별 금액 */
+/** 올해 예산(예산 화면) — 카테고리 이름 → 월별 금액 */
 const PLAN: Record<string, number[]> = {
   정기급여: Array(12).fill(6_000_000),
   상여: [0, 0, 0, 0, 0, 0, 0, 0, 2_000_000, 0, 0, 0],
@@ -181,7 +181,7 @@ export async function seedDemoData(coupleId: string, uid1: string, uid2: string)
     },
   });
 
-  // 올해 예산 + 위저드 완료(리비전) → 대시보드 권유 카드 대신 경제 목표가 채워진다
+  // 올해 예산 + 위저드 완료(리비전) → 대시보드 권유 카드 대신 예산가 채워진다
   const year = new Date().getFullYear();
   const planId = await seedAnnualPlan(coupleId, year, uid1);
   const categories = await listCategories(coupleId);

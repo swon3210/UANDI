@@ -22,9 +22,9 @@
   },
   "errors": {
     "INVITE_CODE_NOT_FOUND": "존재하지 않는 초대 코드예요",
-    "INVITE_CODE_EXPIRED": "초대 코드가 만료됐어요. 상대방에게 새 코드를 요청해 주세요",
+    "INVITE_CODE_EXPIRED": "초대 코드가 만료됐어요. 짝꿍에게 새 코드를 요청해 주세요",
     "COUPLE_ALREADY_FULL": "이미 연결된 커플이에요",
-    "CANNOT_JOIN_OWN_COUPLE": "내가 만든 코드예요. 상대방에게 공유해 주세요",
+    "CANNOT_JOIN_OWN_COUPLE": "내가 만든 코드예요. 짝꿍에게 공유해 주세요",
     "unknown": "오류가 발생했어요. 다시 시도해 주세요"
   },
   "share": {
