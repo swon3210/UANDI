@@ -14,7 +14,9 @@ export class CashbookCategoriesPage {
   }
 
   async goto() {
-    await this.page.goto('/inner/cashbook/categories');
+    // 기본 탭은 지출이지만, 기존 테스트 대부분이 수입 탭에서 시작한다고 가정해 수입 탭으로 연다.
+    // 기본 탭 동작은 URL 을 직접 여는 테스트가 따로 검증한다.
+    await this.page.goto('/inner/cashbook/categories?group=income');
   }
 
   tab(name: string) {

@@ -101,26 +101,30 @@ export function CategoryList({
                     onDelete={onDelete}
                     onAddChild={onAddChild}
                   >
-                    <div className="ml-12 flex flex-wrap items-center gap-1.5">
-                      {children.map((child) => (
-                        <CategoryChildChip
-                          key={child.id}
-                          category={child}
-                          onEdit={onEdit}
-                          onDelete={onDelete}
-                        />
-                      ))}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1 rounded-full border border-dashed border-border bg-background px-2.5 text-xs text-muted-foreground"
-                        onClick={() => onAddChild(parent)}
-                      >
-                        <Plus size={12} />
-                        {t('addChild')}
-                      </Button>
-                    </div>
+                    {/* 하위가 없는 카테고리까지 줄마다 "하위 추가"를 두면 목록이 두 배로 길어진다 —
+                        하위가 있을 때만 이어서 추가하는 버튼을 두고, 없으면 ⋮ 메뉴로 추가한다 */}
+                    {children.length > 0 ? (
+                      <div className="ml-12 flex flex-wrap items-center gap-1.5">
+                        {children.map((child) => (
+                          <CategoryChildChip
+                            key={child.id}
+                            category={child}
+                            onEdit={onEdit}
+                            onDelete={onDelete}
+                          />
+                        ))}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 gap-1 rounded-full border border-dashed border-border bg-background px-2.5 text-xs text-muted-foreground"
+                          onClick={() => onAddChild(parent)}
+                        >
+                          <Plus size={12} />
+                          {t('addChild')}
+                        </Button>
+                      </div>
+                    ) : null}
                   </CategoryItem>
                 );
               })}

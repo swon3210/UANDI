@@ -357,7 +357,9 @@ export function BudgetDashboard({ coupleId }: Props) {
     !isLoading &&
     hasEntries &&
     !compareUnavailableMessage &&
-    shownComparison.rows.length > 0;
+    shownComparison.rows.length > 0 &&
+    // 비교 대상에 기록이 없으면(가계부 첫 달) 설명할 변화가 없다 — 요약을 만들지 않는다
+    shownComparison.rows.some((r) => r.compare !== 0);
   const summaryQuery = showSummary ? (analysisHref.split('?')[1] ?? '') : null;
   const debouncedSummaryQuery = useDebounce(summaryQuery, 1000);
   // 조건이 1초 동안 그대로일 때만 요청 대상이 된다

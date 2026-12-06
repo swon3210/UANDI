@@ -372,6 +372,29 @@ test.describe('내역 페이지의 내역 추가 버튼', () => {
     await expect(page.getByText('김치찌개').first()).toBeVisible();
   });
 
+  test('미리보기에서 취소하면 입력했던 문장이 채워진 빠른 추가 시트로 돌아온다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await page.goto('/inner/cashbook/history');
+
+    await page.getByTestId('history-add-fab').click();
+    const sheet = page.getByTestId('quick-add-sheet');
+    await sheet.getByTestId('ai-parse-input').fill('점심 김치찌개 9000원');
+    await sheet.getByTestId('ai-parse-submit').click();
+
+    const preview = page.getByTestId('ai-bulk-preview-sheet');
+    await expect(preview).toBeVisible({ timeout: 20000 });
+    await preview.getByRole('button', { name: '취소' }).click();
+
+    // 처음부터 다시 쓰지 않도록, 입력 시트가 다시 열리고 문장이 남아 있다
+    await expect(preview).toHaveCount(0);
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByTestId('ai-parse-input')).toHaveValue('점심 김치찌개 9000원');
+    expect(await listEntries(coupleId)).toHaveLength(0);
+  });
+
   test('빠른 추가 시트의 직접 입력 버튼으로 수동 입력 폼을 열어 저장한다', async ({
     authedContext,
   }) => {

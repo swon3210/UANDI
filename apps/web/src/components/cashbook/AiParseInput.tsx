@@ -31,7 +31,10 @@ export type PdfAttachment = {
 
 type AiParseInputProps = {
   /** 내역을 1건 이상 찾았을 때만 호출된다. 하나도 못 찾으면 입력을 남긴 채 안내만 한다. */
-  onParsed: (results: ParsedEntry[]) => void;
+  /** 두 번째 인자는 파싱에 쓴 입력 문장 — 미리보기를 취소했을 때 입력을 되살리는 데 쓴다 */
+  onParsed: (results: ParsedEntry[], inputText: string) => void;
+  /** 입력창을 미리 채울 문장 (미리보기에서 취소하고 돌아왔을 때) */
+  initialText?: string;
   categories: ParseCategoryInput[];
   parseFn: (
     text: string,
@@ -65,10 +68,11 @@ export function AiParseInput({
   onImagePersist,
   onEmptySubmit,
   textareaClassName,
+  initialText = '',
 }: AiParseInputProps) {
   const t = useTranslations('cashbook.aiParse');
   const aiErrorMessage = useAiErrorMessage();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const {
     attachments,
     images,
@@ -94,14 +98,14 @@ export function AiParseInput({
       if (outcome.entries.length === 0) throw new Error(AI_NO_ENTRIES);
       return outcome;
     },
-    onSuccess: (outcome) => {
+    onSuccess: (outcome, input) => {
       if ((outcome.failedCount ?? 0) > 0) {
         toast.warning(
           t('partialFailure', { total: outcome.totalCount ?? 0, failed: outcome.failedCount ?? 0 })
         );
       }
       if (outcome.imageKindMismatch) toast.warning(t('kindMismatch'));
-      onParsed(outcome.entries);
+      onParsed(outcome.entries, input.text);
       setText('');
       clearAttachments();
     },

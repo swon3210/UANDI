@@ -81,6 +81,49 @@ test.describe('카테고리 설정', () => {
     });
   });
 
+  test.describe('탭과 하위 추가 버튼', () => {
+    test('지출 탭이 먼저 열리고, 미분류 화면에 다녀와도 보던 탭이 유지된다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      await page.goto('/inner/cashbook/categories');
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await expect(categoriesPage.tab('지출')).toHaveAttribute('data-state', 'active');
+      await expect(categoriesPage.categoryItem('월세')).toBeVisible();
+
+      await categoriesPage.selectTab('수입');
+      await expect(categoriesPage.categoryItem('상여')).toBeVisible();
+      await page.getByTestId('categories-orphans-link').click();
+      await expect(page.getByTestId('orphans-header')).toBeVisible();
+      await page.goBack();
+
+      await expect(categoriesPage.tab('수입')).toHaveAttribute('data-state', 'active');
+      await expect(categoriesPage.categoryItem('상여')).toBeVisible();
+    });
+
+    test('줄마다 있던 "하위 추가" 버튼은 이미 하위가 있는 카테고리에만 보인다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.selectTab('지출');
+      await expect(categoriesPage.categoryItem('식비')).toBeVisible();
+
+      // 하위가 없는 카테고리는 ⋮ 메뉴로만 추가한다
+      await expect(categoriesPage.addChildButton('식비')).toHaveCount(0);
+      await categoriesPage.addChildCategory('식비', '외식', {});
+
+      // 하위가 생기면 그 줄에 이어서 추가하는 버튼이 보인다
+      await expect(categoriesPage.addChildButton('식비')).toBeVisible();
+      await expect(categoriesPage.addChildButton('교통')).toHaveCount(0);
+    });
+  });
+
   test.describe('카테고리 편집', () => {
     test('카테고리를 편집하면 변경 사항이 반영된다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;

@@ -866,6 +866,8 @@ test.describe('대시보드', () => {
       );
       await expect(dashboard.compareDelta).not.toContainText('▲');
       await expect(dashboard.compareDeltaEmoji).toHaveCount(0);
+      // 비교할 기록이 없으면 AI 요약도 만들지 않는다
+      await expect(dashboard.compareAiSummary).toHaveCount(0);
     });
 
     test('지출이 줄면 😎, 수입이 줄면 🚨 이모지를 붙인다', async ({ authedContext }) => {
