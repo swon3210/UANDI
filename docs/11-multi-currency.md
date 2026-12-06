@@ -18,7 +18,7 @@
 
 ## 2. 금액 저장 — 통화 최소 단위 정수
 
-모든 금액 필드(`cashbookEntries.amount`, 연간 플랜 `monthlyAmounts`, 정기 일정 `expectedAmount`, 현금흐름 최초 현금 등)는
+모든 금액 필드(`cashbookEntries.amount`, 연간 플랜 `monthlyAmounts`, 정기 일정 `expectedAmount`, 현금흐름 시작 잔액 등)는
 **그 커플 통화의 최소 단위 정수**로 저장한다.
 
 | 통화                    | 소수 자릿수(exponent) | 화면 $12.50 / ₩12,000 의 저장값 |
@@ -46,7 +46,7 @@
   입력칸 옆 단위는 `formatCurrencyUnit()` (ko+KRW "원", 그 외 통화 코드).
 - **금액 입력**:
   - 단일 폼 필드: `MoneyInput`(packages/ui) — 화면은 주 단위, 값은 최소 단위. KRW 는 기호 없이 기존 화면 그대로.
-    내역 입력·연간 플랜 항목·정기 일정 예상 금액·현금흐름 최초 현금(음수 허용).
+    내역 입력·연간 플랜 항목·정기 일정 예상 금액·현금흐름 시작 잔액(음수 허용).
   - 직접 그리는 그리드(예산 월별·평균·일괄 수정·균등 채우기): `formatAmountInput`/`amountInputDraft`/`parseAmountInput`/`amountInputMode`.
 - **차트**(packages/ui inner): `currency` props(기본 KRW), `lib/money-format.ts`.
 - **온보딩**: 새 커플 만들기 — ko 는 KRW 로 바로, 그 외는 `CurrencyPickerSheet` 로 고른 뒤 `createCouple(uid, name, currency)`.

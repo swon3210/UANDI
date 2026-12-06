@@ -7,7 +7,7 @@ import { seedCashbookCategory, seedAnnualPlan, seedAnnualPlanItem } from '../hel
 // 본 파일은 메인(목표) 페이지의 hero + 카테고리 카드 표시만 검증한다.
 // 계획이 없으면 메인은 위저드로 리디렉트하므로, 수입·지출 항목이 있는 계획을 먼저 시드한다.
 
-test.describe('연간 경제 목표', () => {
+test.describe('연간 예산', () => {
   test.describe('목표 메인', () => {
     test('메인 진입 시 hero 카드와 2개 카테고리 카드(수입/지출)가 표시된다', async ({
       authedContext,

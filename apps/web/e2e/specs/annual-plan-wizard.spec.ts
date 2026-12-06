@@ -7,7 +7,7 @@ import { seedDefaultCategories } from '../helpers/emulator';
  * - 빠른 모드(정기 수입·고정 지출·공통 변동 지출, 평균 1화면) / 전체 모드
  * - 평균 0원이면 그리드 생략, "이 항목은 건너뛰기"
  * - 수입 정기 항목 합산 안내
- * - 중간에 나가면 대시보드·경제 목표에 "이어서 하기"
+ * - 중간에 나가면 대시보드·예산에 "이어서 하기"
  * - 헤더의 위치 선택 시트로 원하는 항목·검증·완료로 바로 이동
  *
  * E2E 기본 카테고리(seedDefaultCategories): 정기수입 2 · 비정기 2 · 고정 2 · 변동공통 2 · 변동각자 2
@@ -86,7 +86,7 @@ test.describe('예산 위저드', () => {
     await expect(page.getByTestId('regular-avg-hint')).toContainText('두 사람');
   });
 
-  test('중간에 나가면 경제 목표·대시보드에 이어서 하기가 보이고 같은 단계로 돌아온다', async ({
+  test('중간에 나가면 예산·대시보드에 이어서 하기가 보이고 같은 단계로 돌아온다', async ({
     authedContext,
   }) => {
     const { page, coupleId } = authedContext;
@@ -97,7 +97,7 @@ test.describe('예산 위저드', () => {
     await page.getByTestId('wizard-next').click();
     await expect(page).toHaveURL(/catIdx=1&phase=avg&mode=quick/);
 
-    // X로 나가면 경제 목표 페이지 + 이어서 하기 카드
+    // X로 나가면 예산 페이지 + 이어서 하기 카드
     await page.getByRole('button', { name: '위저드 종료' }).click();
     await page.waitForURL(/\/inner\/cashbook\/plan\/annual$/);
     const resume = page.getByTestId('annual-plan-resume');
@@ -115,7 +115,7 @@ test.describe('예산 위저드', () => {
     await expect(page).toHaveURL(/step=income&catIdx=1&phase=avg&mode=quick/);
   });
 
-  test('대시보드 권유 카드로 연 위저드에서 나오면 경제 목표에 "홈으로" 버튼이 보이고 대시보드로 간다', async ({
+  test('대시보드 권유 카드로 연 위저드에서 나오면 예산에 "홈으로" 버튼이 보이고 대시보드로 간다', async ({
     authedContext,
   }) => {
     const { page, coupleId } = authedContext;
@@ -152,12 +152,12 @@ test.describe('예산 위저드', () => {
     await page.getByRole('button', { name: '위저드 종료' }).click();
     await page.waitForURL(/\/plan\/annual\?from=onboarding$/);
 
-    // 경제 목표 페이지의 이어서 하기 링크에는 from이 붙지 않는다(설정 경로와 같은 저장값)
+    // 예산 페이지의 이어서 하기 링크에는 from이 붙지 않는다(설정 경로와 같은 저장값)
     const resumeLink = page.getByTestId('annual-plan-resume').getByRole('link');
     await expect(resumeLink).toHaveAttribute('href', /catIdx=1&phase=avg&mode=quick$/);
   });
 
-  test('설정에서 들어온 경제 목표에는 "홈으로" 버튼이 없다', async ({ authedContext }) => {
+  test('설정에서 들어온 예산에는 "홈으로" 버튼이 없다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
     await gotoIntro(page);
@@ -238,7 +238,7 @@ test.describe('예산 위저드', () => {
       await page.getByTestId('regular-avg-input-field').fill('1000000');
 
       sheet = await openPicker(page);
-      await expect(sheet.getByTestId('wizard-step-summary')).toContainText('검증을 먼저');
+      await expect(sheet.getByTestId('wizard-step-summary')).toContainText('문제를 먼저 해결');
       await sheet.getByTestId('wizard-step-summary').click();
       await expect(page).toHaveURL(/step=validate&mode=quick/);
     });

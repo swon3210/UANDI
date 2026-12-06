@@ -36,17 +36,17 @@ export class CashflowPage {
     return this.page.getByTestId('cashflow-baseline-card');
   }
 
-  /** 큰 숫자 = 오늘 기준 예상 잔액(최초 현금 + 기준일 이후 실거래 누적). */
+  /** 큰 숫자 = 오늘 기준 예상 잔액(시작 잔액 + 기준일 이후 실거래 누적). */
   get baselineAmount(): Locator {
     return this.page.getByTestId('cashflow-baseline-amount');
   }
 
-  /** 사람별 최초 현금 입력들(멤버 순서대로 cashflow-initial-cash-0, -1 …). */
+  /** 사람별 시작 잔액 입력들(멤버 순서대로 cashflow-initial-cash-0, -1 …). */
   get initialCashInputs(): Locator {
     return this.page.locator('input[data-testid^="cashflow-initial-cash-"]');
   }
 
-  /** 첫 멤버의 최초 현금 입력(단일 값 시나리오 호환용). */
+  /** 첫 멤버의 시작 잔액 입력(단일 값 시나리오 호환용). */
   get initialCashInput(): Locator {
     return this.page.getByTestId('cashflow-initial-cash-0');
   }
@@ -104,7 +104,7 @@ export class CashflowPage {
   }
 
   /**
-   * 설정 시트에서 최초 현금(과 선택적으로 기준일)을 입력하고 저장한다.
+   * 설정 시트에서 시작 잔액(과 선택적으로 기준일)을 입력하고 저장한다.
    * 사람별 입력이 여러 개면 첫 멤버에 값을 넣고 나머지는 0으로 채워 합계 == initialCash가 되게 한다.
    * 기준일 미지정 시 폼 기본값(오늘)을 그대로 둔다.
    */
@@ -122,7 +122,7 @@ export class CashflowPage {
   }
 
   /**
-   * 설정 시트에서 사람별 최초 현금을 순서대로 입력하고 저장한다(멤버 순서 = 입력 순서).
+   * 설정 시트에서 사람별 시작 잔액을 순서대로 입력하고 저장한다(멤버 순서 = 입력 순서).
    * 기준일 미지정 시 폼 기본값(오늘)을 그대로 둔다.
    */
   async fillSettingsPerPerson(amounts: number[], initialDate?: string) {

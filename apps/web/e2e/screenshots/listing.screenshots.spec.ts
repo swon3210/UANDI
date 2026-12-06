@@ -102,7 +102,7 @@ const SCREENS: Screen[] = [
   {
     path: '/inner/cashbook/plan/annual',
     file: '5-plan',
-    label: '올해 예산(경제 목표)',
+    label: '올해 예산',
     waitFor: '[data-testid="annual-plan-header"]',
     settle: 1500,
   },

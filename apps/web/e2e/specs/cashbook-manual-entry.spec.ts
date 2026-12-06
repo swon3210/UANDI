@@ -41,7 +41,7 @@ test.describe('직접 입력 폼', () => {
     await expect(page.getByText('김치찌개')).toBeVisible();
   });
 
-  test('이름이 같은 카테고리는 공통/각자 라벨로 구분된다', async ({ authedContext }) => {
+  test('이름이 같은 카테고리는 공통/개인 라벨로 구분된다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedDefaultCategories(coupleId); // 변동 지출(공통) 식비 포함
     await seedCashbookCategory(coupleId, {
@@ -54,7 +54,7 @@ test.describe('직접 입력 폼', () => {
     const form = await openManualEntryForm(page, coupleId);
 
     await expect(form.getByRole('button', { name: '식비 (공통)' })).toBeVisible();
-    await expect(form.getByRole('button', { name: '식비 (각자)' })).toBeVisible();
+    await expect(form.getByRole('button', { name: '식비 (개인)' })).toBeVisible();
     // 이름이 겹치지 않는 카테고리는 그대로
     await expect(form.getByRole('button', { name: '여행', exact: true })).toBeVisible();
   });
@@ -74,7 +74,7 @@ test.describe('직접 입력 폼', () => {
     const form = await openManualEntryForm(page, coupleId);
 
     const common = form.getByRole('button', { name: '식비 (공통)' });
-    const personal = form.getByRole('button', { name: '식비 (각자)' });
+    const personal = form.getByRole('button', { name: '식비 (개인)' });
 
     // 걷기 재검증(2026-11-07): 공통을 누르면 각자 칩도 함께 칠해졌다
     await common.click();
@@ -86,6 +86,6 @@ test.describe('직접 입력 폼', () => {
     await personal.click();
     await expect(personal).toHaveAttribute('aria-pressed', 'true');
     await expect(common).toHaveAttribute('aria-pressed', 'false');
-    await expect(form.getByTestId('category-breadcrumb')).toContainText('각자');
+    await expect(form.getByTestId('category-breadcrumb')).toContainText('개인');
   });
 });

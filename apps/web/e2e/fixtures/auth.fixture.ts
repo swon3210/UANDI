@@ -44,7 +44,7 @@ async function maybeSeedTourSeen(context: BrowserContext, seed: boolean) {
 }
 
 /**
- * (구) 올해 경제 목표 자동 진입 플래그. 자동 진입은 2026-11에 폐지돼(대시보드 권유 카드로 대체)
+ * (구) 올해 예산 자동 진입 플래그. 자동 진입은 2026-11에 폐지돼(대시보드 권유 카드로 대체)
  * 앱은 더 이상 이 키를 읽지 않는다. 옵션은 기존 spec 호환을 위해 남겨 둔다.
  */
 async function maybeSeedAnnualPlanPrompted(context: BrowserContext, seed: boolean) {

@@ -69,7 +69,7 @@ test.describe('지난 내역 가져오기', () => {
 
     // 이름 수정 + 구분을 '각자'로
     await card.getByLabel('카테고리 이름').fill('강아지');
-    await card.getByRole('button', { name: '각자' }).click();
+    await card.getByRole('button', { name: '개인' }).click();
     await page.getByTestId('import-next').click();
 
     // 3단계: 미리보기에 2건, 수정한 이름으로 표시

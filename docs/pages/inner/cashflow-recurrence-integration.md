@@ -466,7 +466,7 @@ anchorMonth?: string;    // "YYYY-MM" — interval>1일 때 위상 기준 달
 
 ## 데이터 모델
 
-- `CashflowSettings.initialCashByUid?: Record<uid, number>` — 사람별 최초 현금(기준일 시점).
+- `CashflowSettings.initialCashByUid?: Record<uid, number>` — 사람별 시작 잔액(기준일 시점).
   - `initialCash`(합계)는 `Σ initialCashByUid`로 **계속 저장**(레거시 읽기·요약 호환).
   - **마이그레이션**: `initialCashByUid`가 없는 레거시 문서는 읽기 시점에 `initialCash`를
     멤버 수로 **균등 분배**(나머지 첫 멤버)해 사용한다. 총합은 보존된다.
@@ -486,10 +486,10 @@ anchorMonth?: string;    // "YYYY-MM" — interval>1일 때 위상 기준 달
   (`CashflowMemberBalances`)은 UI를 복잡하게 만들어 히어로·카드 모두에서 제거했고 컴포넌트도 삭제했다.
   사람별 입력(설정 시트)과 `initialCashByUid` 저장은 유지하며, 화면에서는 합계로만 보여준다.
   (`utils/cashflow.ts`의 사람별 누적·균등 분배 유틸은 호출부 없이 남아 있다 — 재도입 시 사용.)
-- 히어로의 **오늘 기준 예상 현금**(`todayBalance`) = 최초 현금 + 기준일부터 **오늘 날짜로 기록된 내역까지**의 실거래.
+- 히어로의 **오늘 기준 예상 현금**(`todayBalance`) = 시작 잔액 + 기준일부터 **오늘 날짜로 기록된 내역까지**의 실거래.
   기간 카드 계산의 출발점(`startingBalance`)은 오늘 00:00 잔액이고 오늘 내역은 첫 카드에서 더하므로,
   히어로 숫자와 카드 잔액이 같은 기준(오늘 내역 포함)으로 읽힌다.
-- **설정 시트**(`CashflowSettingsForm`): 멤버별 최초 현금 입력 + 합계 표시(2명 이상).
+- **설정 시트**(`CashflowSettingsForm`): 멤버별 시작 잔액 입력 + 합계 표시(2명 이상).
 
 ## Gotcha
 

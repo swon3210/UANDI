@@ -35,7 +35,7 @@
 │   돈을 함께 관리하세요.  │
 │                         │
 │   ┌───────────────────┐ │
-│   │ Google로 시작하기 │ │  ← primary 버튼
+│   │ Google로 계속하기 │ │  ← primary 버튼
 │   └───────────────────┘ │
 │                         │
 └─────────────────────────┘
@@ -161,7 +161,7 @@ query(
     "올해 예산 세우기 · 약 5분" + 설명 한 줄 + [시작하기](`data-testid="annual-plan-prompt-start"` → `/inner/cashbook/plan/annual/wizard?step=intro`).
   - `variant="resume"` — 플랜은 있는데 **위저드를 끝내지 않았을 때**(리비전 0개). 위저드를 중간에 나가면 플랜이 남아 카드가 사라지는 걸 막는다.
     "예산 이어서 세우기" + "{n}개 항목을 적었어요. 이어서 적으면 완성돼요"(n = 금액이 있는 항목 수) + [이어서 하기](`annual-plan-prompt-resume` → `plan.wizardLastStep`이 있으면 그 단계, 없으면 인트로).
-  - 닫기(`annual-plan-prompt-dismiss`)는 두 모습 모두 같다: `localStorage['moa:annual-plan-card-dismissed:{year}']`에 **다시 보일 시각**(닫은 시각 + 30일)을 기록하고 그때까지 숨긴다. 위저드를 완료(리비전 생성)하면 영구히 사라진다. 그 사이엔 가계부 설정 → 경제 목표로 들어갈 수 있다.
+  - 닫기(`annual-plan-prompt-dismiss`)는 두 모습 모두 같다: `localStorage['moa:annual-plan-card-dismissed:{year}']`에 **다시 보일 시각**(닫은 시각 + 30일)을 기록하고 그때까지 숨긴다. 위저드를 완료(리비전 생성)하면 영구히 사라진다. 그 사이엔 가계부 설정 → 예산로 들어갈 수 있다.
   - `data-testid="annual-plan-prompt"`
 - **내역 진입 — 합계 KPI 카드 재사용**
   - 별도 진입 UI를 추가하지 않고, 기존 합계 KPI 카드(`dashboard-total`)를 `next/link`로 감싸 클릭 시 `/inner/cashbook/history`로 이동

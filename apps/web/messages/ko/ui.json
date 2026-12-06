@@ -100,7 +100,7 @@
       "excludeHint": "선택한 카테고리는 예측 목록에 나타나지 않아요."
     },
     "parse": {
-      "title": "거래 파싱 맞춤화",
+      "title": "내역 읽기 규칙",
       "description": "영수증·내역을 자동 분류할 때 우리만의 규칙을 먼저 적용해요.",
       "rulesLegend": "가맹점·키워드 → 카테고리",
       "needCategories": "먼저 가계부 카테고리를 만들면 규칙을 추가할 수 있어요.",
@@ -110,7 +110,7 @@
       "addRule": "규칙 추가",
       "maxRules": "규칙은 최대 {max}개까지 추가할 수 있어요.",
       "transferLegend": "이체로 볼 키워드",
-      "transferHint": "이 키워드가 들어간 계좌 거래는 소비가 아닌 이체로 표시해 확인 대상에 넣어요.",
+      "transferHint": "이 키워드가 들어간 계좌 내역은 소비가 아닌 이체로 표시해 확인 대상에 넣어요.",
       "transferPlaceholder": "예: 홍길동, 토스",
       "add": "추가",
       "removeKeyword": "{keyword} 삭제"
@@ -241,7 +241,7 @@
   },
   "nudge": {
     "title": "{name}님에게 입력 요청 보내기 🐹",
-    "description": "파트너에게 가계부 입력을 콕 찔러 요청합니다",
+    "description": "짝꿍에게 가계부 입력을 콕 찔러 요청합니다",
     "custom": "직접 입력",
     "placeholder": "예: 어제 데이트 비용 기록해줘",
     "submit": "콕 찌르기",

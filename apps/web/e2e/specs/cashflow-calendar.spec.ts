@@ -153,7 +153,7 @@ test.describe('현금흐름 캘린더', () => {
 
     await cashflow.setupButton.click();
     await cashflow.settingsSheet.waitFor({ state: 'visible' });
-    // Phase 2: 결제일 수동 입력이 폐지돼 최초 현금(기준일 기본=오늘)만 저장한다.
+    // Phase 2: 결제일 수동 입력이 폐지돼 시작 잔액(기준일 기본=오늘)만 저장한다.
     await cashflow.fillSettings({ initialCash: 1500000 });
 
     // 결제일/정기 발생이 없으면 주 단위 카드로 폴백해 카드가 나타난다.
@@ -165,7 +165,7 @@ test.describe('현금흐름 캘린더', () => {
     authedContext,
   }) => {
     const { page, coupleId } = authedContext;
-    // 기준일=오늘, 누적 거래 없음 → 오늘 예상 현금 = 최초 현금.
+    // 기준일=오늘, 누적 거래 없음 → 오늘 예상 현금 = 시작 잔액.
     await seedCashflowSettings(coupleId, { initialCash: 2000000, paydays: [] });
 
     const cashflow = new CashflowPage(page);
@@ -174,7 +174,7 @@ test.describe('현금흐름 캘린더', () => {
     // 오늘 예상 현금이 페이지 상단에 크게 노출된다.
     await expect(cashflow.baselineCard).toBeVisible();
     await expect(cashflow.baselineAmount).toHaveText('2,000,000원');
-    await expect(cashflow.baselineCard).toContainText('최초 현금');
+    await expect(cashflow.baselineCard).toContainText('시작 잔액');
 
     // 기어 아이콘을 거치지 않고, 카드를 눌러 바로 설정 시트를 연다.
     await cashflow.baselineCard.click();
@@ -185,11 +185,11 @@ test.describe('현금흐름 캘린더', () => {
     await expect(cashflow.baselineAmount).toHaveText('3,500,000원');
   });
 
-  test('최초 현금 + 기준일 이후 실제 거래를 더해 오늘 예상 현금을 자동 계산한다', async ({
+  test('시작 잔액 + 기준일 이후 실제 거래를 더해 오늘 예상 현금을 자동 계산한다', async ({
     authedContext,
   }) => {
     const { page, uid, coupleId } = authedContext;
-    // 10일 전 기준으로 최초 현금 100만원 설정.
+    // 10일 전 기준으로 시작 잔액 100만원 설정.
     const now = new Date();
     const daysAgo = (n: number) =>
       new Date(now.getFullYear(), now.getMonth(), now.getDate() - n, 12, 0, 0);
@@ -215,14 +215,14 @@ test.describe('현금흐름 캘린더', () => {
     const cashflow = new CashflowPage(page);
     await cashflow.goto();
 
-    // 오늘 예상 현금 = 100만 - 30만 + 50만 = 120만. 최초 현금(100만)은 보조 라벨로 노출.
+    // 오늘 예상 현금 = 100만 - 30만 + 50만 = 120만. 시작 잔액(100만)은 보조 라벨로 노출.
     await expect(cashflow.baselineAmount).toHaveText('1,200,000원');
     await expect(cashflow.baselineCard).toContainText('1,000,000원');
   });
 
   test('오늘 기록한 내역도 오늘 예상 현금에 바로 반영한다', async ({ authedContext }) => {
     const { page, uid, coupleId } = authedContext;
-    // 기준일=오늘, 최초 현금 200만원.
+    // 기준일=오늘, 시작 잔액 200만원.
     await seedCashflowSettings(coupleId, { initialCash: 2000000, paydays: [] });
     const now = new Date();
     // 오늘 날짜로 지출 8만 / 수입 3만을 기록.
@@ -247,7 +247,7 @@ test.describe('현금흐름 캘린더', () => {
     await expect(cashflow.baselineCard).toContainText('2,000,000원');
   });
 
-  test('레거시(currentCash) 설정 문서는 최초 현금으로 승계되고 기준일 이후 거래를 누적한다', async ({
+  test('레거시(currentCash) 설정 문서는 시작 잔액으로 승계되고 기준일 이후 거래를 누적한다', async ({
     authedContext,
   }) => {
     const { page, uid, coupleId } = authedContext;
@@ -270,13 +270,13 @@ test.describe('현금흐름 캘린더', () => {
     const cashflow = new CashflowPage(page);
     await cashflow.goto();
 
-    // 설정 안내가 아니라 정상 카드/히어로가 뜨고, 승계된 최초 현금(200만)에서 누적해 190만이 된다.
+    // 설정 안내가 아니라 정상 카드/히어로가 뜨고, 승계된 시작 잔액(200만)에서 누적해 190만이 된다.
     await expect(cashflow.baselineCard).toBeVisible();
     await expect(cashflow.baselineAmount).toHaveText('1,900,000원');
     await expect(cashflow.baselineCard).toContainText('2,000,000원');
   });
 
-  test('내역의 예상금액 조회하기로 현금흐름 캘린더에 진입할 수 있다', async ({ authedContext }) => {
+  test('내역의 현금흐름 보기로 현금흐름 캘린더에 진입할 수 있다', async ({ authedContext }) => {
     const { page } = authedContext;
 
     await page.goto('/inner/cashbook/history');

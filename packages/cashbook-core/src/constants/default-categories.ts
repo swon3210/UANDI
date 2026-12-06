@@ -18,7 +18,7 @@ export const SUB_GROUP_LABELS: Record<CategorySubGroup, string> = {
   irregular_income: '비정기 수입',
   fixed_expense: '고정 지출',
   variable_common: '변동 지출 (공통)',
-  variable_personal: '변동 지출 (각자)',
+  variable_personal: '변동 지출 (개인)',
 };
 
 /**
@@ -30,7 +30,7 @@ export const SUB_GROUP_SHORT_LABELS: Record<CategorySubGroup, string> = {
   irregular_income: '비정기',
   fixed_expense: '고정',
   variable_common: '공통',
-  variable_personal: '각자',
+  variable_personal: '개인',
 };
 
 export const GROUP_LABELS: Record<CategoryGroup, string> = {

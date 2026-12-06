@@ -3,7 +3,7 @@ import { test } from '../fixtures/auth.fixture';
 import { seedCashflowSettings, seedCashbookEntry, seedPrediction } from '../helpers/emulator';
 import { CashflowPage } from '../page-objects/CashflowPage';
 
-// 사람별 최초 현금은 설정 시트에서 멤버별로 입력하지만, 화면에는 합계만 보여준다.
+// 사람별 시작 잔액은 설정 시트에서 멤버별로 입력하지만, 화면에는 합계만 보여준다.
 // (히어로·카드의 "각자 잔액" 칩은 UI 단순화를 위해 제거됐다.)
 
 // dayOfMonth의 다음 발생일(오늘 포함)을 정오로 만들어 타임존 경계를 피한다.
@@ -22,8 +22,8 @@ function daysAgo(n: number): string {
 
 const PAYDAY = 15;
 
-test.describe('현금흐름 사람별 최초 현금', () => {
-  test('사람별 최초 현금을 설정하면 히어로에는 합계만 표시되고 사람별 칩은 없다', async ({
+test.describe('현금흐름 사람별 시작 잔액', () => {
+  test('사람별 시작 잔액을 설정하면 히어로에는 합계만 표시되고 사람별 칩은 없다', async ({
     twoUserAuthedContext,
   }) => {
     const { page, uid1, uid2, coupleId } = twoUserAuthedContext;
@@ -108,7 +108,7 @@ test.describe('현금흐름 사람별 최초 현금', () => {
     await expect(page.getByTestId('cashflow-member-balance')).toHaveCount(0);
   });
 
-  test('레거시(단일 최초 현금) 문서도 합계가 그대로 표시된다', async ({ twoUserAuthedContext }) => {
+  test('레거시(단일 시작 잔액) 문서도 합계가 그대로 표시된다', async ({ twoUserAuthedContext }) => {
     const { page, coupleId } = twoUserAuthedContext;
     // initialCashByUid 없이 합계 200만만 있는 문서.
     await seedCashflowSettings(coupleId, { initialCash: 2000000, paydays: [] });
@@ -120,7 +120,7 @@ test.describe('현금흐름 사람별 최초 현금', () => {
     await expect(page.getByTestId('cashflow-member-balance')).toHaveCount(0);
   });
 
-  test('설정 시트에서 사람별 최초 현금을 입력해 저장하면 합계에 반영된다', async ({
+  test('설정 시트에서 사람별 시작 잔액을 입력해 저장하면 합계에 반영된다', async ({
     twoUserAuthedContext,
   }) => {
     const { page, coupleId } = twoUserAuthedContext;

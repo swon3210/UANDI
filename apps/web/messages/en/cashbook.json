@@ -59,7 +59,7 @@
     "emptyTitle": "No entries yet",
     "emptyDescription": "Start your budget",
     "add": "Add",
-    "cashflowLink": "See expected balance",
+    "cashflowLink": "See cash flow",
     "filterResult": "{count} matching entries",
     "quickAdd": "Add entry"
   },
@@ -191,8 +191,8 @@
     "placeholder": "e.g. Lunch kimbap $5\nTaxi yesterday $15",
     "attach": "Attach receipt or PDF",
     "manualInput": "Enter manually",
-    "parse": "Parse with AI",
-    "failed": "AI parsing failed",
+    "parse": "Read with AI",
+    "failed": "Couldn't read that",
     "remove": "Remove {name}",
     "noEntries": "We couldn't find any entries. Enter or upload it again with the amounts visible",
     "partialFailure": "{failed} of {total} attachments couldn't be read. Please upload the missing ones again",
@@ -346,7 +346,7 @@
   "settings": {
     "title": "Budget settings",
     "manage": "Manage",
-    "goals": "Financial goals",
+    "goals": "Budget",
     "categories": "Categories",
     "notifications": "Notifications",
     "background": "Background image",
@@ -357,9 +357,9 @@
   },
   "wizard": {
     "intro": {
-      "eyebrow": "{year} annual budget",
+      "eyebrow": "{year} budget",
       "headline": "Let's build this year's budget<br></br>step by step",
-      "description": "Enter monthly amounts per category, income then spending,<br></br>and we'll show the annual total and surplus automatically.",
+      "description": "Enter monthly amounts per category, income then spending,<br></br>and we'll show the annual total and what's left over automatically.",
       "modeGroup": "How to build the budget",
       "modes": {
         "quick": {
@@ -386,7 +386,7 @@
       "notesTitle": "Good to know",
       "note1": "· Every step saves right away. If you leave, you can continue from the card on Home.",
       "note2": "· Not sure about an item? Use \"Skip this item\" and fill it in later.",
-      "noteQuick": "· Other items stay at 0 and you can fill them in anytime under Financial goals → Budget items.",
+      "noteQuick": "· Other items stay at 0 and you can fill them in anytime under Budget → Budget items.",
       "noteFull": "· For regular items, enter an average and then adjust specific months in the 12-month grid.",
       "total": "{count} categories in total"
     },
@@ -398,7 +398,7 @@
       "stepPickerAria": "Jump to a step — now: {current}"
     },
     "page": {
-      "titleIntro": "{year} annual budget",
+      "titleIntro": "{year} budget",
       "start": "Get started",
       "phaseAvg": "Average",
       "phaseAdjust": "Adjust months",
@@ -418,7 +418,7 @@
       "eyebrow": "{year} budget complete",
       "saving": "Saving...",
       "ready": "Your budget plan is ready",
-      "surplusIntro": "You start the year with an annual surplus of <strong>{amount}</strong>.",
+      "surplusIntro": "With this plan you'll have <strong>{amount}</strong> left over for the year.",
       "annualIncome": "Annual income",
       "annualExpense": "Annual spending",
       "monthlyTitle": "Monthly totals",
@@ -429,13 +429,13 @@
       "step": "Step 4 · Check",
       "headline": "Let's check that income<br></br>can cover spending",
       "description": "You can move on only when both the annual total and each month's income are at least as much as spending.",
-      "ok": "Check passed",
+      "ok": "Looks good",
       "monthlyIssue": "Some months run a deficit",
       "short": "The budget falls short",
       "okDetail": "After spending, {amount} of income is left.",
       "monthlyDetail": "The year is in surplus, but {count} months spend more than they earn.",
       "shortDetail": "Spending exceeds income by {amount}.",
-      "surplus": "Surplus",
+      "surplus": "Left over",
       "deficit": "Shortfall",
       "deficitMonths": "Months in deficit",
       "advice": "Go back and reduce spending items<br></br>or add income items.",
@@ -447,7 +447,7 @@
       "variableHint": "A monthly average of shared spending. It doesn't have to be exact",
       "captionRegular": "Regular item · monthly average",
       "captionVariable": "Variable item · monthly average",
-      "quickNote": "You can adjust individual months later under Financial goals."
+      "quickNote": "You can adjust individual months later under Budget."
     },
     "irregular": {
       "caption": "Irregular item",
@@ -480,7 +480,7 @@
       "validateSubtitle": "Income ≥ spending",
       "summaryTitle": "Done",
       "summaryReady": "Review the budget summary and save",
-      "summaryBlocked": "Pass the check first",
+      "summaryBlocked": "Fix the issues from the check first",
       "here": "You're here",
       "monthly": "{amount}/mo",
       "annual": "{amount}/yr"
@@ -495,7 +495,7 @@
       "label": "Spending",
       "goalLabel": "Annual spending limit"
     },
-    "pageTitle": "{year} financial goals",
+    "pageTitle": "{year} budget",
     "bulkEdit": "Edit months in bulk",
     "redo": "Start over",
     "current": "Currently {amount}",
@@ -503,7 +503,7 @@
     "setItems": "Set {label} budget items",
     "setItemsShort": "Set budget items",
     "itemCount": "{count} items",
-    "expectedSurplus": "Expected annual surplus",
+    "expectedSurplus": "Expected left over for the year",
     "incomeGoal": "Income goal",
     "expenseLimit": "Spending limit",
     "setGoals": "Set goals",
@@ -559,7 +559,7 @@
     "saveCount": "Save {count} items",
     "noChanges": "No changes",
     "noChangesHint": "No changes yet. Edit a cell to see the difference.",
-    "ok": "Check passed · surplus {amount}",
+    "ok": "Looks good · {amount} left over",
     "monthlyIssue": "{count} months in deficit · spending outpaces income",
     "short": "Over budget · exceeds by {amount}",
     "noDelta": "No change",
@@ -977,8 +977,8 @@
         "categories": "Categories",
         "orphanCategories": "Uncategorized entries",
         "notifications": "Notifications",
-        "annualPlan": "Financial goals",
-        "planWizard": "Set financial goals",
+        "annualPlan": "Budget",
+        "planWizard": "Set a budget",
         "planItems": "Budget items",
         "planBulkEdit": "Monthly bulk edit",
         "aiSettings": "AI settings"
@@ -1072,7 +1072,7 @@
     "notice": {
       "rateLimited": {
         "title": "Mallang can't answer any more today",
-        "description": "You've used up today's AI limit. It resets tomorrow, and you can still enter entries yourself."
+        "description": "You've used up today's chats. They reset tomorrow, and you can still enter entries yourself."
       },
       "failed": {
         "title": "Couldn't handle that request",

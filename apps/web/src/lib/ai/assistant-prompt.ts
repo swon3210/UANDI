@@ -18,7 +18,7 @@ const SUB_GROUP_LABEL: Record<AssistantCategory['subGroup'], string> = {
   irregular_income: '비정기 수입',
   fixed_expense: '고정 지출',
   variable_common: '변동 지출(공통)',
-  variable_personal: '변동 지출(각자)',
+  variable_personal: '변동 지출(개인)',
 };
 
 /** 말랑이에게 알려 주는 지금의 분류 규칙·송금 키워드(AI 설정, 서버가 읽는다) */
