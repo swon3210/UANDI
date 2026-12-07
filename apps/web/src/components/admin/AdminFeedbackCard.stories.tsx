@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { AdminFeedbackCard } from './AdminFeedbackCard';
 import {
+  FEEDBACK_BUG_MANY_SCREENSHOTS,
   FEEDBACK_BUG_WITH_SCREENSHOT,
   FEEDBACK_DIFFERENT_CONTACT,
   FEEDBACK_IDEA_NO_SCREENSHOT,
@@ -27,6 +28,9 @@ type Story = StoryObj<typeof AdminFeedbackCard>;
 export const 버그_스크린샷: Story = { args: { item: FEEDBACK_BUG_WITH_SCREENSHOT } };
 
 /** 의견, 스크린샷 없음, 웹(앱 버전·직전 화면 없음) */
+/** 10장 첨부 — 썸네일이 줄바꿈되어 나열된다. */
+export const 버그_스크린샷_10장: Story = { args: { item: FEEDBACK_BUG_MANY_SCREENSHOTS } };
+
 export const 의견_스크린샷_없음: Story = { args: { item: FEEDBACK_IDEA_NO_SCREENSHOT } };
 
 /** 긴 내용 — 줄바꿈 유지, 카드가 늘어난다 */

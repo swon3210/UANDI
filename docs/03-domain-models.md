@@ -510,7 +510,8 @@ type Feedback = {
   type: FeedbackType;
   content: string; // 10~2000자
   contactEmail: string | null;
-  screenshotPath: string | null; // Storage feedback/{uid}/{feedbackId}.{ext}
+  screenshotPaths: string[]; // Storage feedback/{uid}/{feedbackId}-{n}.{ext}. 최대 10장, 없으면 []
+  screenshotPath?: string | null; // 1장만 받던 시절의 옛 문서에만 있다(새로 쓰지 않음)
   context: {
     platform: 'web' | 'android' | 'ios';
     userAgent: string;
@@ -569,7 +570,7 @@ type AnnouncementPush = {
 | `communityPosts/{postId}/reports/{uid}`   | 클라이언트 read 불가(누적은 `reportCount`로만 노출)                                                                                                                                                                     | `create` 본인 uid 문서만(중복 신고는 같은 doc — rule이 update를 deny). update/delete는 차단                                                                                                                                                                                                                                                                                                                             |
 | `admins/{uid}`                            | 본인 uid 문서만(가드용)                                                                                                                                                                                                 | 콘솔/Admin SDK만                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `communitySources/{id}` _(전역)_          | admin만(`admins/{uid}` 존재)                                                                                                                                                                                            | 클라이언트 전면 차단 — 추가/수정/삭제·크롤 갱신은 `/api/community/sources` + `runCrawl`(Admin SDK)만                                                                                                                                                                                                                                                                                                                    |
-| `feedback/{feedbackId}` _(전역)_          | 클라이언트 read 불가 — `/api/admin/feedback`(Admin SDK)만                                                                                                                                                               | `create`만: 본인 uid + `status='new'` + `statusUpdatedAt=null` + `createdAt=request.time` + type enum + content 10~2000자 + `screenshotPath`는 null 또는 `feedback/{auth.uid}/…` + 키 `hasOnly`. update/delete 차단(상태 변경은 어드민 API)                                                                                                                                                                             |
+| `feedback/{feedbackId}` _(전역)_          | 클라이언트 read 불가 — `/api/admin/feedback`(Admin SDK)만                                                                                                                                                               | `create`만: 본인 uid + `status='new'` + `statusUpdatedAt=null` + `createdAt=request.time` + type enum + content 10~2000자 + `screenshotPaths`는 10개 이하 목록이고 모두 `feedback/{auth.uid}/…`(옛 `screenshotPath` 한 장도 허용) + 키 `hasOnly`. update/delete 차단(상태 변경은 어드민 API)                                                                                                                            |
 
 ---
 

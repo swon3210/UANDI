@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,6 +23,10 @@ export const FEEDBACK_MIN_CONTENT = 10;
 export const FEEDBACK_MAX_CONTENT = 2000;
 /** 압축 전 원본 상한. 업로드 전 앱에서 1MB 이하로 압축한다. */
 export const FEEDBACK_MAX_SCREENSHOT_BYTES = 20 * 1024 * 1024;
+export const FEEDBACK_MAX_SCREENSHOTS = 10;
+
+/** 첨부한 스크린샷 한 장. `url`은 미리보기용 object URL. */
+type ScreenshotItem = { id: number; file: File; url: string };
 
 const FEEDBACK_TYPES: readonly string[] = ['bug', 'idea', 'other'];
 
@@ -33,7 +37,8 @@ export type FeedbackFormSubmit = {
   content: string;
   /** 비우면 null — 답장을 받지 않는다. */
   contactEmail: string | null;
-  screenshot: File | null;
+  /** 첨부한 순서대로, 최대 `FEEDBACK_MAX_SCREENSHOTS`장. 없으면 빈 배열. */
+  screenshots: File[];
 };
 
 export type FeedbackFormProps = {
@@ -42,11 +47,11 @@ export type FeedbackFormProps = {
   onSubmit: (values: FeedbackFormSubmit) => void | Promise<void>;
   isPending?: boolean;
   /** 스토리·테스트용 초기값. */
-  initialValues?: Partial<{ type: FeedbackType; content: string }>;
+  initialValues?: Partial<{ type: FeedbackType; content: string; screenshots: File[] }>;
 };
 
 /**
- * 의견 보내기 폼(docs/pages/07-feedback.md). 유형·내용·연락 이메일·스크린샷 1장.
+ * 의견 보내기 폼(docs/pages/07-feedback.md). 유형·내용·연락 이메일·스크린샷 최대 10장.
  * 기기·앱 정보 수집과 업로드는 caller(앱)가 onSubmit에서 처리한다.
  */
 export function FeedbackForm({
@@ -84,34 +89,56 @@ export function FeedbackForm({
     },
   });
 
-  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const nextScreenshotId = useRef(0);
+  const toItem = (file: File): ScreenshotItem => ({
+    id: nextScreenshotId.current++,
+    file,
+    url: URL.createObjectURL(file),
+  });
+  const [screenshots, setScreenshots] = useState<ScreenshotItem[]>(() =>
+    (initialValues?.screenshots ?? []).slice(0, FEEDBACK_MAX_SCREENSHOTS).map(toItem)
+  );
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const inputId = useId();
 
-  const previewUrl = useMemo(
-    () => (screenshot ? URL.createObjectURL(screenshot) : null),
-    [screenshot]
-  );
+  // 미리보기 object URL은 브라우저 자원이라, 화면을 떠날 때 남은 것을 해제한다.
+  const screenshotsRef = useRef(screenshots);
+  screenshotsRef.current = screenshots;
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      for (const item of screenshotsRef.current) URL.revokeObjectURL(item.url);
     };
-  }, [previewUrl]);
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setScreenshotError(null);
-    const file = e.target.files?.[0] ?? null;
+    const picked = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setScreenshotError(t('imageOnly'));
-      return;
-    }
-    if (file.size > FEEDBACK_MAX_SCREENSHOT_BYTES) {
-      setScreenshotError(t('imageTooLarge', { max: FEEDBACK_MAX_SCREENSHOT_BYTES / 1024 / 1024 }));
-      return;
-    }
-    setScreenshot(file);
+    if (picked.length === 0) return;
+
+    // 쓸 수 있는 장만 담고, 걸러진 이유는 하나만(가장 먼저 걸린 것) 알려 준다.
+    let error: string | null = null;
+    const valid = picked.filter((file) => {
+      if (!file.type.startsWith('image/')) {
+        error ??= t('imageOnly');
+        return false;
+      }
+      if (file.size > FEEDBACK_MAX_SCREENSHOT_BYTES) {
+        error ??= t('imageTooLarge', { max: FEEDBACK_MAX_SCREENSHOT_BYTES / 1024 / 1024 });
+        return false;
+      }
+      return true;
+    });
+    const room = FEEDBACK_MAX_SCREENSHOTS - screenshots.length;
+    if (valid.length > room) error ??= t('screenshotLimit', { max: FEEDBACK_MAX_SCREENSHOTS });
+
+    setScreenshotError(error);
+    setScreenshots([...screenshots, ...valid.slice(0, room).map(toItem)]);
+  };
+
+  const removeScreenshot = (item: ScreenshotItem) => {
+    URL.revokeObjectURL(item.url);
+    setScreenshotError(null);
+    setScreenshots(screenshots.filter((s) => s.id !== item.id));
   };
 
   const handleSubmit = form.handleSubmit(async ({ type, content, email }) => {
@@ -119,7 +146,7 @@ export function FeedbackForm({
       type: type as FeedbackType,
       content,
       contactEmail: email === '' ? null : email,
-      screenshot,
+      screenshots: screenshots.map((s) => s.file),
     });
   });
 
@@ -198,46 +225,67 @@ export function FeedbackForm({
         />
 
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t('screenshotLabel')}</p>
-          {previewUrl ? (
-            <div
-              data-testid="feedback-screenshot-preview"
-              className="relative inline-block rounded-lg border border-border"
-            >
-              <img
-                src={previewUrl}
-                alt={t('screenshotAlt')}
-                className="h-28 w-28 rounded-lg object-cover"
-              />
-              <button
-                type="button"
-                aria-label={t('screenshotRemove')}
-                data-testid="feedback-screenshot-remove"
-                onClick={() => setScreenshot(null)}
-                disabled={pending}
-                className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background shadow-md"
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-sm font-medium">{t('screenshotLabel')}</p>
+            {screenshots.length > 0 ? (
+              <span
+                data-testid="feedback-screenshot-count"
+                className="text-xs tabular-nums text-muted-foreground"
               >
-                <X size={14} />
-              </button>
-            </div>
-          ) : (
+                {screenshots.length}/{FEEDBACK_MAX_SCREENSHOTS}
+              </span>
+            ) : null}
+          </div>
+          {screenshots.length > 0 ? (
+            <ul className="flex flex-wrap gap-3 pt-1">
+              {screenshots.map((item, index) => (
+                <li
+                  key={item.id}
+                  data-testid="feedback-screenshot-preview"
+                  className="relative rounded-lg border border-border"
+                >
+                  <img
+                    src={item.url}
+                    alt={t('screenshotAlt', { index: index + 1 })}
+                    className="h-20 w-20 rounded-lg object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label={t('screenshotRemove', { index: index + 1 })}
+                    data-testid="feedback-screenshot-remove"
+                    onClick={() => removeScreenshot(item)}
+                    disabled={pending}
+                    className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background shadow-md"
+                  >
+                    <X size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {screenshots.length < FEEDBACK_MAX_SCREENSHOTS ? (
             <label
               htmlFor={inputId}
+              data-testid="feedback-screenshot-add"
               className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-border bg-secondary px-3 py-2 text-sm text-foreground hover:bg-accent"
             >
               <ImagePlus size={16} />
               {t('screenshotAdd')}
             </label>
-          )}
+          ) : null}
           <input
             id={inputId}
             data-testid="feedback-screenshot-input"
             type="file"
             accept="image/*"
+            multiple
             className="sr-only"
             onChange={handleFileChange}
             disabled={pending}
           />
+          <p className="text-xs text-muted-foreground">
+            {t('screenshotHint', { max: FEEDBACK_MAX_SCREENSHOTS })}
+          </p>
           {screenshotError ? <p className="text-xs text-destructive">{screenshotError}</p> : null}
         </div>
 

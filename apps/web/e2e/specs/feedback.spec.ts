@@ -18,6 +18,12 @@ const PASSWORD = 'testpassword123';
 const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
+const pngFile = (name: string) => ({
+  name,
+  mimeType: 'image/png',
+  buffer: Buffer.from(TINY_PNG_BASE64, 'base64'),
+});
+
 async function openFeedbackFromSettings(page: Page) {
   await page.goto('/settings');
   await page.getByTestId('settings-feedback').click();
@@ -92,7 +98,7 @@ test.describe('의견 보내기 (/settings/feedback)', () => {
     expect(await listFeedback()).toHaveLength(0);
   });
 
-  test('버그를 스크린샷과 함께 보내면 저장되고 이전 화면으로 돌아간다', async ({
+  test('버그를 스크린샷 여러 장과 함께 보내면 저장되고 이전 화면으로 돌아간다', async ({
     authedContext,
   }) => {
     const { page, uid } = authedContext;
@@ -102,12 +108,12 @@ test.describe('의견 보내기 (/settings/feedback)', () => {
     await page
       .getByTestId('feedback-content')
       .fill('내역 화면에서 저장을 누르면 아무 반응이 없어요');
-    await page.getByTestId('feedback-screenshot-input').setInputFiles({
-      name: 'shot.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from(TINY_PNG_BASE64, 'base64'),
-    });
-    await expect(page.getByTestId('feedback-screenshot-preview')).toBeVisible();
+    // 한 번에 두 장, 이어서 한 장 더 — 세 장이 쌓인다
+    const input = page.getByTestId('feedback-screenshot-input');
+    await input.setInputFiles([pngFile('shot-1.png'), pngFile('shot-2.png')]);
+    await input.setInputFiles(pngFile('shot-3.png'));
+    await expect(page.getByTestId('feedback-screenshot-preview')).toHaveCount(3);
+    await expect(page.getByTestId('feedback-screenshot-count')).toHaveText('3/10');
     await page.getByTestId('feedback-submit').click();
 
     await expect(page.getByText('보내 주셔서 고마워요')).toBeVisible({ timeout: 15000 });
@@ -124,10 +130,31 @@ test.describe('의견 보내기 (/settings/feedback)', () => {
       status: 'new',
       platform: 'web',
     });
-    expect(saved[0].screenshotPath).toMatch(new RegExp(`^feedback/${uid}/${saved[0].id}\\.`));
+    expect(saved[0].screenshotPaths).toHaveLength(3);
+    for (const path of saved[0].screenshotPaths) {
+      expect(path).toMatch(new RegExp(`^feedback/${uid}/${saved[0].id}-\\d+\\.`));
+    }
+    expect(new Set(saved[0].screenshotPaths).size).toBe(3);
   });
 
-  test('스크린샷 없이 보내면 screenshotPath는 null이고, 이메일을 비우면 contactEmail도 null이다', async ({
+  test('스크린샷은 10장까지만 담기고, 한 장씩 지울 수 있다', async ({ authedPage }) => {
+    await openFeedbackFromSettings(authedPage);
+    const input = authedPage.getByTestId('feedback-screenshot-input');
+    const previews = authedPage.getByTestId('feedback-screenshot-preview');
+
+    await input.setInputFiles(Array.from({ length: 12 }, (_, i) => pngFile(`shot-${i}.png`)));
+    await expect(previews).toHaveCount(10);
+    await expect(authedPage.getByText('스크린샷은 10장까지 첨부할 수 있어요')).toBeVisible();
+    // 꽉 차면 추가 버튼이 사라진다
+    await expect(authedPage.getByTestId('feedback-screenshot-add')).toHaveCount(0);
+
+    await authedPage.getByTestId('feedback-screenshot-remove').first().click();
+    await expect(previews).toHaveCount(9);
+    await expect(authedPage.getByTestId('feedback-screenshot-count')).toHaveText('9/10');
+    await expect(authedPage.getByTestId('feedback-screenshot-add')).toBeVisible();
+  });
+
+  test('스크린샷 없이 보내면 screenshotPaths는 비어 있고, 이메일을 비우면 contactEmail도 null이다', async ({
     authedPage,
   }) => {
     await openFeedbackFromSettings(authedPage);
@@ -140,7 +167,7 @@ test.describe('의견 보내기 (/settings/feedback)', () => {
     await expect.poll(async () => (await listFeedback()).length).toBe(1);
     const [saved] = await listFeedback();
     expect(saved.type).toBe('other');
-    expect(saved.screenshotPath).toBeNull();
+    expect(saved.screenshotPaths).toEqual([]);
     expect(saved.contactEmail).toBeNull();
   });
 
@@ -161,6 +188,29 @@ test.describe('의견 보내기 (/settings/feedback)', () => {
     expect(await createFeedbackAsUser(EMAIL_1, PASSWORD, 'fb-ok', { uid, status: 'new' })).toBe(
       200
     );
+    // 스크린샷 경로는 본인 폴더만, 10장까지만
+    const ownPath = (i: number) => `feedback/${uid}/fb-${i}.png`;
+    expect(
+      await createFeedbackAsUser(EMAIL_1, PASSWORD, 'fb-others-shot', {
+        uid,
+        status: 'new',
+        screenshotPaths: [ownPath(0), 'feedback/someone-else/x.png'],
+      })
+    ).toBe(403);
+    expect(
+      await createFeedbackAsUser(EMAIL_1, PASSWORD, 'fb-too-many', {
+        uid,
+        status: 'new',
+        screenshotPaths: Array.from({ length: 11 }, (_, i) => ownPath(i)),
+      })
+    ).toBe(403);
+    expect(
+      await createFeedbackAsUser(EMAIL_1, PASSWORD, 'fb-ten', {
+        uid,
+        status: 'new',
+        screenshotPaths: Array.from({ length: 10 }, (_, i) => ownPath(i)),
+      })
+    ).toBe(200);
     // 본인 문서라도 클라이언트는 읽을 수 없다(어드민 API만)
     expect(await readFeedbackAsUser(EMAIL_1, PASSWORD, 'fb-ok')).toBe(403);
   });

@@ -114,7 +114,12 @@ async function fetchItems(db, auth, opts) {
       author: { uid: x.uid, email: u?.email ?? null, displayName: u?.displayName ?? null },
       contactEmail: x.contactEmail ?? null,
       coupleId: x.coupleId ?? null,
-      screenshotPath: x.screenshotPath ?? null,
+      // 지금은 screenshotPaths(최대 10장). 1장만 받던 옛 문서는 screenshotPath 하나만 있다.
+      screenshotPaths: Array.isArray(x.screenshotPaths)
+        ? x.screenshotPaths
+        : x.screenshotPath
+          ? [x.screenshotPath]
+          : [],
       context: x.context ?? null,
       content: x.content ?? '',
     };
@@ -161,7 +166,12 @@ function printItem(item, { detail }) {
   console.log(
     `  환경: ${c.platform ?? '?'} · 앱 ${c.appVersion ?? '?'} · ${c.previousPath ?? '?'} · ${c.viewport ?? '?'}`
   );
-  if (item.screenshotPath) console.log(`  스크린샷: ${item.screenshotUrl ?? item.screenshotPath}`);
+  const shots = item.screenshotUrls ?? item.screenshotPaths;
+  if (shots.length === 1) console.log(`  스크린샷: ${shots[0]}`);
+  else if (shots.length > 1) {
+    console.log(`  스크린샷 ${shots.length}장:`);
+    shots.forEach((s, i) => console.log(`    ${i + 1}. ${s}`));
+  }
   if (detail) {
     console.log(`  coupleId: ${item.coupleId ?? '-'}`);
     console.log(`  UA: ${c.userAgent ?? '-'}`);
@@ -187,7 +197,11 @@ const auth = getAuth();
 
 const items = await fetchItems(db, auth, opts);
 if (opts.id) {
-  items[0].screenshotUrl = await signedUrl(getStorage(), bucket, items[0].screenshotPath);
+  const storage = getStorage();
+  // 서명에 실패한 장은 경로를 그대로 보여 준다
+  items[0].screenshotUrls = await Promise.all(
+    items[0].screenshotPaths.map(async (path) => (await signedUrl(storage, bucket, path)) ?? path)
+  );
 }
 
 if (opts.json) {

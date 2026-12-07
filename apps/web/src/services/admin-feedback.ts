@@ -16,8 +16,8 @@ export type AdminFeedbackItem = {
     displayName: string | null;
     photoURL: string | null;
   };
-  /** 1시간짜리 서명 URL. 첨부가 없으면 null. */
-  screenshotUrl: string | null;
+  /** 첨부 스크린샷의 1시간짜리 서명 URL(첨부 순서). 없으면 빈 배열. */
+  screenshotUrls: string[];
   context: {
     platform: string;
     userAgent: string;

@@ -141,18 +141,23 @@ export async function deleteCommunityImage({
 
 // ── 의견 보내기 스크린샷 (docs/pages/07-feedback.md) ──
 
-/** 스크린샷을 올리고 Storage 경로를 돌려준다. 규칙상 읽기가 막혀 있어 다운로드 URL은 받지 않는다. */
+/**
+ * 스크린샷 한 장을 올리고 Storage 경로를 돌려준다. 규칙상 읽기가 막혀 있어 다운로드 URL은 받지 않는다.
+ * `seq`는 한 피드백 안에서 겹치지 않는 번호 — 규칙상 덮어쓰기가 막혀 있어 경로가 겹치면 안 된다.
+ */
 export async function uploadFeedbackScreenshot({
   uid,
   feedbackId,
+  seq,
   file,
 }: {
   uid: string;
   feedbackId: string;
+  seq: number;
   file: File;
 }): Promise<string> {
   const ext = file.type.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg';
-  const storagePath = `feedback/${uid}/${feedbackId}.${ext}`;
+  const storagePath = `feedback/${uid}/${feedbackId}-${seq}.${ext}`;
   await uploadBytes(ref(getStorage(), storagePath), file, { contentType: file.type });
   return storagePath;
 }

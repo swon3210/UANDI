@@ -3,6 +3,7 @@ import type { Query } from 'firebase-admin/firestore';
 import { adminAuth, adminBucket, adminDb } from '@/lib/ai/firebase-admin';
 import { verifyAdminEmail } from '@/lib/admin/verify-admin-email';
 import type { AdminFeedbackItem, AdminFeedbackPage } from '@/services/admin-feedback';
+import { feedbackScreenshotPaths } from '@/services/feedback';
 import type { FeedbackContext, FeedbackStatus, FeedbackType } from '@/types';
 
 const PAGE_SIZE = 20;
@@ -10,8 +11,7 @@ const TYPES: FeedbackType[] = ['bug', 'idea', 'other'];
 const STATUSES: FeedbackStatus[] = ['new', 'checked', 'resolved'];
 const SIGNED_URL_TTL_MS = 60 * 60 * 1000;
 
-async function signedUrl(path: string | null): Promise<string | null> {
-  if (!path) return null;
+async function signedUrl(path: string): Promise<string | null> {
   try {
     const [url] = await adminBucket()
       .file(path)
@@ -85,7 +85,9 @@ export async function GET(req: NextRequest) {
             (profile?.displayName as string | undefined) || authUser?.displayName || null,
           photoURL: (profile?.photoURL as string | null | undefined) ?? authUser?.photoURL ?? null,
         },
-        screenshotUrl: await signedUrl((data.screenshotPath as string | null) ?? null),
+        screenshotUrls: (await Promise.all(feedbackScreenshotPaths(data).map(signedUrl))).filter(
+          (url): url is string => url !== null
+        ),
         context: data.context as FeedbackContext,
       };
     })

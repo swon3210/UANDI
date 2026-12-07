@@ -1,6 +1,5 @@
 import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { getDb } from '@/lib/firebase/config';
-import { uploadFeedbackScreenshot } from '@/lib/firebase/storage';
 import type { FeedbackContext, FeedbackType } from '@/types';
 
 export type SubmitFeedbackInput = {
@@ -9,8 +8,8 @@ export type SubmitFeedbackInput = {
   type: FeedbackType;
   content: string;
   contactEmail: string | null;
-  /** 압축된 스크린샷. 없으면 null. */
-  screenshot: File | null;
+  /** 이미 올린 스크린샷의 Storage 경로(최대 10장). 없으면 빈 배열. */
+  screenshotPaths: string[];
   context: FeedbackContext;
 };
 
@@ -20,24 +19,31 @@ export function newFeedbackId(): string {
 }
 
 /**
- * 의견 보내기(docs/pages/07-feedback.md). 스크린샷을 먼저 올리고 문서를 만든다.
- * 같은 feedbackId로 재시도하면 스크린샷·문서가 같은 경로로 다시 쓰인다(문서는 생성 규칙만 있어 첫 성공 후엔 거부).
+ * 의견 보내기(docs/pages/07-feedback.md). 스크린샷은 caller가 먼저 올리고 경로만 넘긴다.
+ * 문서는 생성 규칙만 있어 같은 feedbackId로는 한 번만 저장된다.
  */
 export async function submitFeedback(feedbackId: string, input: SubmitFeedbackInput) {
-  const screenshotPath = input.screenshot
-    ? await uploadFeedbackScreenshot({ uid: input.uid, feedbackId, file: input.screenshot })
-    : null;
-
   await setDoc(doc(getDb(), 'feedback', feedbackId), {
     uid: input.uid,
     coupleId: input.coupleId,
     type: input.type,
     content: input.content,
     contactEmail: input.contactEmail,
-    screenshotPath,
+    screenshotPaths: input.screenshotPaths,
     context: input.context,
     status: 'new',
     createdAt: serverTimestamp(),
     statusUpdatedAt: null,
   });
+}
+
+/** 저장된 문서의 스크린샷 경로 목록. 1장만 받던 시절의 `screenshotPath`도 함께 읽는다. */
+export function feedbackScreenshotPaths(data: {
+  screenshotPaths?: unknown;
+  screenshotPath?: unknown;
+}): string[] {
+  if (Array.isArray(data.screenshotPaths)) {
+    return data.screenshotPaths.filter((p): p is string => typeof p === 'string');
+  }
+  return typeof data.screenshotPath === 'string' ? [data.screenshotPath] : [];
 }

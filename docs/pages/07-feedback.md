@@ -8,7 +8,7 @@
 | 포함                                                      | 제외 (후속)                                    |
 | --------------------------------------------------------- | ---------------------------------------------- |
 | 유형(버그/의견/기타) + 내용 + 연락 이메일                 | 새 피드백 알림(FCM·이메일) — 어드민에서만 확인 |
-| 스크린샷 **1장** 첨부(선택)                               | 여러 장 첨부, 동영상                           |
+| 스크린샷 **최대 10장** 첨부(선택)                         | 동영상                                         |
 | 기기·앱 정보 자동 첨부                                    | 사용자에게 답변을 앱 안에서 보여주기           |
 | 어드민 목록(최신순·페이지네이션·유형/상태 필터·상태 변경) | 운영자 메모, 담당자 지정                       |
 
@@ -26,13 +26,16 @@
 
 ### 폼 (React Hook Form + Zod + shadcn `<Form>`)
 
-| 필드                  | UI                                                     | 검증                                                               |
-| --------------------- | ------------------------------------------------------ | ------------------------------------------------------------------ |
-| 유형 `type`           | 세그먼트 버튼 3개: 버그 / 의견 / 기타. 기본값 없음     | 필수 — 「어떤 내용인지 골라 주세요」                               |
-| 내용 `content`        | `Textarea`(6줄), 우측 하단 글자 수 `n/2000`            | 필수, 앞뒤 공백 제거 후 10~2000자 — 「10자 이상 적어 주세요」      |
-| 연락 이메일 `email`   | `Input type="email"`, 기본값 = 로그인 이메일           | 선택. 비우면 답장을 받지 않음. 값이 있으면 이메일 형식, 254자 이하 |
-| 스크린샷 `screenshot` | 「스크린샷 추가」 버튼 → 이미지 선택, 썸네일 + 삭제(X) | 선택. `image/*`만, 원본 20MB 이하. 업로드 전 `compressImage`(≤1MB) |
+| 필드                   | UI                                                                                                       | 검증                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 유형 `type`            | 세그먼트 버튼 3개: 버그 / 의견 / 기타. 기본값 없음                                                       | 필수 — 「어떤 내용인지 골라 주세요」                                                          |
+| 내용 `content`         | `Textarea`(6줄), 우측 하단 글자 수 `n/2000`                                                              | 필수, 앞뒤 공백 제거 후 10~2000자 — 「10자 이상 적어 주세요」                                 |
+| 연락 이메일 `email`    | `Input type="email"`, 기본값 = 로그인 이메일                                                             | 선택. 비우면 답장을 받지 않음. 값이 있으면 이메일 형식, 254자 이하                            |
+| 스크린샷 `screenshots` | 「스크린샷 추가」 버튼 → 이미지 선택(여러 장 한꺼번에 가능), 썸네일 목록 + 장마다 삭제(X), 우측에 `n/10` | 선택. **최대 10장**. `image/*`만, 장당 원본 20MB 이하. 업로드 전 장마다 `compressImage`(≤1MB) |
 
+- 스크린샷: 10장이 차면 「스크린샷 추가」 버튼을 숨긴다. 한 번에 고른 장이 남은 자리보다 많으면 앞에서부터 남은 자리만큼만 담고
+  「스크린샷은 10장까지 첨부할 수 있어요」를 보여 준다. 이미지가 아니거나 20MB를 넘는 장은 빼고 나머지만 담는다.
+  버튼 아래 안내(작은 글씨): 「10장까지 첨부할 수 있어요」.
 - 유형이 「버그」일 때 내용 placeholder: 「어떤 화면에서 무엇을 했을 때 어떻게 됐는지 적어 주세요」. 그 외: 「자유롭게 적어 주세요」.
 - 폼 아래 안내(작은 글씨): 「앱 버전, 기기 정보, 직전에 보던 화면이 함께 전송돼요. 가계부 내용은 보내지 않아요.」
 - 「보내기」 버튼(`Button`, 전체 폭): 제출 중에는 비활성 + 「보내는 중…」.
@@ -49,7 +52,8 @@
 - 성공: toast 「보내 주셔서 고마워요」 + 설명 「주말에 확인하고 답장할게요」 → `BackButton`과 같은 규칙으로 이전 화면(없으면 `/settings`)으로 돌아간다.
   GA 이벤트 `feedback_submit` 전송.
 - 실패: toast 「보내지 못했어요. 잠시 후 다시 시도해 주세요」. 입력값은 그대로 둔다.
-- 스크린샷 업로드는 성공했는데 문서 저장이 실패하면, 올린 파일은 남겨 둔다(규칙상 클라이언트 삭제 불가 — 아래 참고). 재시도하면 같은 `feedbackId`로 다시 저장한다.
+- 스크린샷 업로드는 성공했는데 문서 저장이 실패하면(또는 여러 장 중 일부만 올라갔으면), 올린 파일은 남겨 둔다(규칙상 클라이언트 삭제 불가 — 아래 참고).
+  재시도하면 같은 `feedbackId`로 다시 저장하되, **이미 올라간 장은 다시 올리지 않고** 실패한 장만 새 번호로 올린다(규칙상 덮어쓰기도 막혀 있다).
 
 ## 자동 첨부 정보 (`context`)
 
@@ -79,7 +83,8 @@ type Feedback = {
   type: FeedbackType;
   content: string; // 10~2000자
   contactEmail: string | null;
-  screenshotPath: string | null; // Storage 경로 feedback/{uid}/{feedbackId}.{ext}
+  screenshotPaths: string[]; // Storage 경로 feedback/{uid}/{feedbackId}-{n}.{ext}. 최대 10장, 없으면 []
+  screenshotPath?: string | null; // 1장만 받던 시절(~2026-12)의 옛 문서에만 있다. 새로 쓰지 않는다
   context: {
     platform: 'web' | 'android' | 'ios';
     userAgent: string;
@@ -94,16 +99,18 @@ type Feedback = {
 ```
 
 - `feedbackId`는 클라이언트에서 먼저 만든다(`doc(collection(db, 'feedback')).id`) — 스크린샷 경로에 쓰기 위해.
+- 읽는 쪽(어드민 API, `scripts/list-feedback.mjs`)은 `screenshotPaths`가 없으면 옛 `screenshotPath` 한 장을 목록으로 본다(`feedbackScreenshotPaths`).
 
 ### 보안 규칙
 
 - **Firestore** `feedback/{id}`
   - `create`: 로그인 + `uid == auth.uid` + `status == 'new'` + `statusUpdatedAt == null` + `createdAt == request.time`
     - `type in ['bug','idea','other']` + `content`가 10~2000자 문자열 + `contactEmail`은 null 또는 254자 이하 문자열
-    - `screenshotPath`는 null 또는 `feedback/{auth.uid}/` 로 시작 + 키 집합 `hasOnly`(위 필드만).
+    - `screenshotPaths`는 길이 10 이하 목록이고 모든 항목이 `feedback/{auth.uid}/` 로 시작(규칙에 반복문이 없어 0~9번 칸을 하나씩 확인).
+    - 옛 클라이언트용 `screenshotPath`(null 또는 `feedback/{auth.uid}/` 로 시작)도 계속 허용 + 키 집합 `hasOnly`(위 필드만).
   - `read` / `update` / `delete`: 클라이언트 전면 차단. 조회·상태 변경은 어드민 API(Admin SDK)만.
 - **Storage** `feedback/{uid}/{fileName}`
-  - `create`: 로그인 + `uid == auth.uid` + 5MB 미만 + `image/*`.
+  - `create`: 로그인 + `uid == auth.uid` + 5MB 미만 + `image/*`. (장 수 제한은 Firestore 규칙과 폼에서 건다.)
   - `read` / `update` / `delete`: 차단. 어드민 화면은 서버가 발급한 서명 URL(1시간)로 본다.
 
 > 남용 방지: v1은 제출 후 버튼 비활성 + 화면 이탈로 충분하다고 본다. 도배가 생기면 사용자별 하루 개수 제한(요약 문서)을 검토한다.
@@ -119,12 +126,12 @@ type Feedback = {
 
 - API
   - `GET /api/admin/feedback?type=&status=&cursor=` — `verifyAdminEmail`. 최신순 20건, `cursor`는 마지막 문서 id(`startAfter`).
-    응답 항목에 작성자 이메일·이름(Auth/`users` 조회), 스크린샷 서명 URL 포함. 신규 개수는 `count()` 1회.
+    응답 항목에 작성자 이메일·이름(Auth/`users` 조회), 스크린샷 서명 URL 목록(`screenshotUrls`) 포함. 신규 개수는 `count()` 1회.
   - `PATCH /api/admin/feedback/{id}` — body `{ status }`. `statusUpdatedAt` 갱신.
 - 목록 카드
   - 유형 배지(버그=destructive, 의견=primary, 기타=secondary), 상태 `Select`(신규/확인/해결), 접수 시각(`YYYY.MM.DD HH:mm`)
   - 작성자(사진·이름·이메일), 연락 이메일(로그인 이메일과 다를 때만 별도 표시)
-  - 내용 전체(`whitespace-pre-wrap`), 스크린샷 썸네일(누르면 새 탭에서 원본)
+  - 내용 전체(`whitespace-pre-wrap`), 스크린샷 썸네일 목록(첨부 순서, 줄바꿈. 누르면 새 탭에서 원본)
   - 플랫폼 배지·앱 버전·직전 화면, UA는 「기기 정보」 접기 영역
 - 필터: 유형(전체/버그/의견/기타), 상태(전체/신규/확인/해결). 기본 = 전체·전체.
 - 하단 「더 보기」로 다음 페이지. 자동 갱신 없음(새로고침 버튼은 기존 헤더 것 공용).
@@ -163,16 +170,18 @@ type Feedback = {
 2. 유형 미선택·내용 10자 미만이면 각 오류 메시지가 보이고 제출되지 않는다.
    하단에 답장 시점 안내(「주말」)가 보내기 버튼 아래에 보이고 이모티콘이 로드된다.
 3. 연락 이메일 기본값이 로그인 이메일이다. 잘못된 형식이면 오류.
-4. 버그 + 내용 + 스크린샷 1장으로 제출 → toast, 이전 화면 복귀, 에뮬레이터 `feedback` 문서에
-   `type/content/uid/status='new'/screenshotPath/context.platform`이 저장된다.
-5. 스크린샷 없이 제출 → `screenshotPath == null`.
-6. 규칙: 다른 uid로 생성, `status='resolved'`로 생성, 다른 사람의 문서 읽기는 거부(일반 유저 토큰 REST).
-7. 어드민 「피드백」 탭: 최신순 표시, 유형 필터, 상태를 「해결」로 바꾸면 새로고침 후에도 유지.
-8. 허용 목록에 없는 사용자는 `/api/admin/feedback`에서 403.
+4. 버그 + 내용 + 스크린샷 3장(2장 + 1장 나눠 선택)으로 제출 → toast, 이전 화면 복귀, 에뮬레이터 `feedback` 문서에
+   `type/content/uid/status='new'/screenshotPaths(3개, 서로 다른 경로)/context.platform`이 저장된다.
+5. 12장을 한꺼번에 고르면 10장만 담기고 안내 문구가 보이며 추가 버튼이 사라진다. 한 장 지우면 `9/10`이 되고 버튼이 다시 보인다.
+6. 스크린샷 없이 제출 → `screenshotPaths == []`.
+7. 규칙: 다른 uid로 생성, `status='resolved'`로 생성, 남의 폴더 경로가 섞인 `screenshotPaths`, 11장짜리 `screenshotPaths`,
+   다른 사람의 문서 읽기는 거부(일반 유저 토큰 REST). 본인 경로 10장은 허용.
+8. 어드민 「피드백」 탭: 최신순 표시, 유형 필터, 상태를 「해결」로 바꾸면 새로고침 후에도 유지.
+9. 허용 목록에 없는 사용자는 `/api/admin/feedback`에서 403.
 
 ## Storybook
 
-- `FeedbackForm` (packages/ui `custom/settings/`) — 기본 / 버그 선택 / 오류 표시 / 스크린샷 첨부 / 제출 중
+- `FeedbackForm` (packages/ui `custom/settings/`) — 기본 / 버그 선택 / 오류 표시 / 스크린샷 여러 장 첨부 / 스크린샷 10장(추가 버튼 숨김) / 제출 중
 - `FeedbackTypeSelector` — 미선택 / 선택
 - `FeedbackResponseNotice` — 기본 / 320px 좁은 폭 / 이미지 깨짐
-- `AdminFeedbackCard` (apps/web `components/admin/` — 기존 어드민 컴포넌트 위치) — 버그+스크린샷 / 의견(스크린샷 없음) / 긴 내용 / 연락 이메일 다름
+- `AdminFeedbackCard` (apps/web `components/admin/` — 기존 어드민 컴포넌트 위치) — 버그+스크린샷 / 버그+스크린샷 10장 / 의견(스크린샷 없음) / 긴 내용 / 연락 이메일 다름
