@@ -1,0 +1,51 @@
+Malang Budget is a shared budgeting app for couples.
+Connect with your partner using an invite code or link, and manage your spending and budget together in one place.
+
+🔗 One budget, visible to both of you
+- Connect with your partner with a single invite code or link
+- Whatever either of you adds shows up on the other's screen right away, along with who added it
+- Falling behind on entries? Send a gentle nudge
+
+💬 Just tell Mallang
+- Say something like "lunch, $12" and Mallang fills in the amount, date, and category for you
+- Upload a receipt photo, a screenshot of your card or bank activity, or a statement PDF. You see what was read before anything is saved
+- Undo a wrong entry right away, or fix and delete entries just by asking
+- Ask "How much did we spend on dining out this month?" and get an answer from your own records
+- Add categories, set budgets, and register recurring expenses by asking, too
+- Prefer to pick the amount and category yourself? Use the + button on the transactions screen
+
+📥 Bring in past transactions at once
+- Upload your bank or card statement and last month's transactions come in together
+- AI suggests a category for each one
+
+🔁 Recurring expenses, recorded for you
+- Rent, insurance, subscriptions: fixed monthly amounts are recorded on their due date, with a notification
+- Choose whose expense each one is
+
+📊 A dashboard you can read at a glance
+- See monthly and yearly spending against income, and what's left
+- Recent transactions and spending by category on one screen
+- Compare with earlier periods and get an AI analysis of each category
+
+💸 See your cash flow ahead of time
+- A calendar of money coming in and going out until your next payday
+- Upcoming spending is predicted from your recurring expenses and past patterns
+
+🎯 Plan this year's budget
+- Enter your pay, fixed expenses, and living costs, and your budget for the year is ready
+- Stop partway and pick up where you left off
+
+🔔 Reminders that keep you on track
+- A light evening reminder when nothing has been recorded for a few days
+- A summary of the week's spending every Sunday evening
+
+💱 Your currency, your language
+- Choose the currency you budget in
+- Use the app in English or Korean
+
+Great for
+- Couples who want to manage living expenses together
+- Anyone who wants a shared budget and a preview of what will be left
+- People who want budgeting to feel as easy as sending a message
+
+Start managing your money together with Malang Budget.
