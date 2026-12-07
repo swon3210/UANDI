@@ -61,7 +61,19 @@
     "add": "추가하기",
     "cashflowLink": "현금흐름 보기",
     "filterResult": "필터 결과 {count}건",
-    "quickAdd": "내역 추가"
+    "quickAdd": "내역 추가",
+    "calendar": {
+      "viewLabel": "보기 방식",
+      "viewList": "목록",
+      "viewCalendar": "달력",
+      "addOnDate": "이 날짜에 추가",
+      "dayEmpty": "이 날은 적은 내역이 없어요",
+      "selectHint": "날짜를 누르면 그날 내역이 보여요",
+      "dayExpense": "지출 {amount}",
+      "dayIncome": "수입 {amount}",
+      "dayLabel": "{date}, 지출 {expense}, 수입 {income}",
+      "dayLabelUpcoming": "{date}, 지출 {expense}, 수입 {income}, 예정 {count}건"
+    }
   },
   "filterBar": {
     "year": "{year}년",

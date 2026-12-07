@@ -35,6 +35,7 @@ import {
   useDismissPrompt,
 } from '@/hooks/usePredictions';
 import { useRecurrencePrompts } from '@/hooks/useRecurrencePrompts';
+import { useSsrSafeLocalStorage } from '@/hooks/useSsrSafeLocalStorage';
 import { resolvePeriod, formatDay } from '@/utils/date';
 import { getEntry } from '@/services/cashbook';
 import {
@@ -52,7 +53,15 @@ import { EntryForm } from '@/components/cashbook/EntryForm';
 import { openConfirmDialog } from '@/components/shell/confirmDialog';
 import { PredictionPromptList } from '@/components/cashbook/PredictionPromptList';
 import type { PredictionPromptView } from '@/components/cashbook/PredictionPromptBox';
+import { CashbookCalendar } from '@/components/cashbook/CashbookCalendar';
+import { CashbookCalendarDayPanel } from '@/components/cashbook/CashbookCalendarDayPanel';
+import { HistoryViewToggle, type HistoryView } from '@/components/cashbook/HistoryViewToggle';
 import { formatAmount } from '@/utils/currency';
+import {
+  buildCalendarDays,
+  calendarDayKey,
+  defaultSelectedDayKey,
+} from '@/utils/cashbook-calendar';
 import type { CashbookEntry, CashbookEntryType, CashbookPrediction } from '@/types';
 
 /**
@@ -100,8 +109,15 @@ function filterFromLink(link: HistoryLinkParams): CashbookFilterState {
   if (link.type) base.selectedTypes = [link.type];
   if (link.keyword) base.keyword = link.keyword;
   if (link.creator) base.selectedCreatorUids = [link.creator];
+  // 달력 딥링크(date)는 그 날이 든 달을 월 모드로 연다 — month·range 보다 우선
+  if (link.date) {
+    const d = dayjs(link.date);
+    base.period = { mode: 'month', year: d.year(), month: d.month() };
+  }
   return base;
 }
+
+const HISTORY_VIEW_STORAGE_KEY = 'cashbook.history.view';
 
 export default function CashbookPage() {
   const t = useTranslations('cashbook');
@@ -113,9 +129,22 @@ export default function CashbookPage() {
 
   const searchParams = useSearchParams();
   // 딥링크 파라미터는 최초 렌더에서 한 번만 초기 필터로 반영한다(이후엔 사용자 조작이 소스).
-  const [filter, setFilter] = useState<CashbookFilterState>(() =>
-    filterFromLink(parseHistoryLinkParams(searchParams))
+  const [initialLink] = useState(() => parseHistoryLinkParams(searchParams));
+  const [filter, setFilter] = useState<CashbookFilterState>(() => filterFromLink(initialLink));
+
+  // 보기(목록 | 달력) — 마지막으로 쓴 보기를 기억하고, 딥링크가 있으면 이번 방문에서만 그 값이 이긴다.
+  // 명세: docs/pages/inner/cashbook-calendar.md
+  const [storedView, setStoredView] = useSsrSafeLocalStorage<HistoryView>(
+    HISTORY_VIEW_STORAGE_KEY,
+    'list'
   );
+  const [linkView, setLinkView] = useState<HistoryView | null>(
+    initialLink.date ? 'calendar' : (initialLink.view ?? null)
+  );
+  // 달력은 월 모드에서만 뜬다.
+  const view: HistoryView =
+    (linkView ?? storedView) === 'calendar' && filter.period.mode === 'month' ? 'calendar' : 'list';
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(initialLink.date ?? null);
   const range = useMemo(() => resolvePeriod(filter.period), [filter.period]);
 
   const isFilterActive =
@@ -178,13 +207,37 @@ export default function CashbookPage() {
     setFilter((f) => ({ ...f, period: { mode: 'month', year: next.year(), month: next.month() } }));
   };
 
+  const changeView = (next: HistoryView) => {
+    setLinkView(null);
+    setStoredView(next);
+  };
+
+  // 달력 보기에서 기간을 월이 아닌 것으로 바꾸면 목록으로 돌아간다.
+  const handleFilterApply = (next: CashbookFilterState) => {
+    setFilter(next);
+    if (view === 'calendar' && next.period.mode !== 'month') changeView('list');
+  };
+
+  // 월 모드가 아닌 기간에서 달력으로 바꾸면 그 범위의 마지막 달(오늘을 넘지 않는 달)로 전환한다.
+  const handleViewChange = (next: HistoryView) => {
+    if (next === 'calendar' && filter.period.mode !== 'month') {
+      const rangeEnd = dayjs(range.end);
+      const month = rangeEnd.isAfter(now) ? now : rangeEnd;
+      setFilter((f) => ({
+        ...f,
+        period: { mode: 'month', year: month.year(), month: month.month() },
+      }));
+    }
+    changeView(next);
+  };
+
   const openFilterSheet = () => {
     overlay.open(({ isOpen, close, unmount }) => (
       <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
         <FilterSheetContent
           coupleId={coupleId}
           initial={filter}
-          onApply={setFilter}
+          onApply={handleFilterApply}
           onClose={() => {
             close();
             setTimeout(unmount, 300);
@@ -221,7 +274,26 @@ export default function CashbookPage() {
     [categories]
   );
 
-  // 날짜 정렬 모드에서 거래 그룹 + 예측 프롬프트(doc 기반 + 정기 발생 파생)를 같은 날짜로 합친다.
+  // 예상 수입/지출 프롬프트(doc 기반 + 정기 발생 파생)를 날짜별로 묶는다. 내역과 같은 필터를 적용한다.
+  const promptViewsByDate = useMemo(() => {
+    const map = new Map<string, PredictionPromptView[]>();
+    const pushViews = (key: string, allViews: PredictionPromptView[]) => {
+      const views = allViews.filter((v) => matchesEntryFilter(v, filterCriteria));
+      if (views.length === 0) return;
+      map.set(key, [...(map.get(key) ?? []), ...views]);
+    };
+    for (const [key, preds] of promptsByDate)
+      pushViews(
+        key,
+        preds.map((p) => toPromptView(p, monthlyDay))
+      );
+    for (const [key, views] of recurrencePromptsByDate) pushViews(key, views);
+    return map;
+    // monthlyDay 는 매 렌더 새로 만들어지는 번역 래퍼라 deps 에서 뺀다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promptsByDate, recurrencePromptsByDate, filterCriteria]);
+
+  // 날짜 정렬 모드에서 거래 그룹 + 예측 프롬프트를 같은 날짜로 합친다.
   const daySections = useMemo(() => {
     if (!isDateSort(filter.sort)) return [];
     const map = new Map<
@@ -235,23 +307,29 @@ export default function CashbookPage() {
         promptViews: [],
       });
     }
-    // 예상 수입/지출 프롬프트에도 내역과 같은 필터를 적용한다.
-    const pushViews = (key: string, allViews: PredictionPromptView[]) => {
-      const views = allViews.filter((v) => matchesEntryFilter(v, filterCriteria));
-      if (views.length === 0) return;
+    for (const [key, views] of promptViewsByDate) {
       const existing = map.get(key);
       if (existing) existing.promptViews.push(...views);
-      else map.set(key, { date: dayjs(key).toDate(), entries: [], promptViews: views });
-    };
-    for (const [key, preds] of promptsByDate)
-      pushViews(
-        key,
-        preds.map((p) => toPromptView(p, monthlyDay))
-      );
-    for (const [key, views] of recurrencePromptsByDate) pushViews(key, views);
+      else map.set(key, { date: dayjs(key).toDate(), entries: [], promptViews: [...views] });
+    }
     const dir = filter.sort === 'latest' ? -1 : 1;
     return [...map.values()].sort((a, b) => (a.date.getTime() - b.date.getTime()) * dir);
-  }, [groups, promptsByDate, recurrencePromptsByDate, filter.sort, filterCriteria]);
+  }, [groups, promptViewsByDate, filter.sort]);
+
+  // 달력 보기: 보고 있는 구간의 날짜 칸(필터된 내역·예정 기준)과 선택한 날.
+  const calendarDays = useMemo(
+    () =>
+      view === 'calendar'
+        ? buildCalendarDays(range.start, range.end, filteredEntries, promptViewsByDate)
+        : [],
+    [view, range, filteredEntries, promptViewsByDate]
+  );
+  const todayKey = calendarDayKey(now.toDate());
+  // 선택한 날이 보고 있는 달 밖이면(월 이동 등) 기본 규칙으로 다시 고른다.
+  const selectedDay =
+    calendarDays.find((d) => d.key === selectedDayKey) ??
+    calendarDays.find((d) => d.key === defaultSelectedDayKey(calendarDays, todayKey)) ??
+    null;
 
   const handleAdd = (prefill?: {
     type?: CashbookEntryType;
@@ -459,7 +537,8 @@ export default function CashbookPage() {
   return (
     <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4 pb-20">
       {/* 현금흐름(앞으로의 잔액 예측) 진입점 — 상단 탭 대신 내역 안에서 들어간다 */}
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <HistoryViewToggle value={view} onChange={handleViewChange} />
         <Button asChild variant="outline" size="sm" className="gap-1.5">
           <Link href={CASHBOOK_ROUTES.cashflow} data-testid="history-cashflow-link">
             <CalendarRange size={15} aria-hidden />
@@ -473,6 +552,7 @@ export default function CashbookPage() {
           periodLabel={range.label}
           activeCount={activeFilterCount}
           canGoNext={canGoNext}
+          hideSort={view === 'calendar'}
           sort={filter.sort}
           onSortChange={(sort) => setFilter((f) => ({ ...f, sort }))}
           onPrevMonth={handlePrevMonth}
@@ -484,10 +564,16 @@ export default function CashbookPage() {
       {isLoading ? (
         <div className="mt-4 space-y-4">
           <Skeleton className="h-[108px] rounded-xl" />
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="h-16 rounded-lg" />
-          <Skeleton className="h-16 rounded-lg" />
-          <Skeleton className="h-16 rounded-lg" />
+          {view === 'calendar' ? (
+            <Skeleton className="h-[340px] rounded-xl" />
+          ) : (
+            <>
+              <Skeleton className="h-6 w-24" />
+              <Skeleton className="h-16 rounded-lg" />
+              <Skeleton className="h-16 rounded-lg" />
+              <Skeleton className="h-16 rounded-lg" />
+            </>
+          )}
         </div>
       ) : (
         <>
@@ -521,54 +607,79 @@ export default function CashbookPage() {
             )}
           </div>
 
-          <div className="mt-6">
-            {isDateSort(filter.sort) ? (
-              daySections.length > 0 ? (
-                <div className="space-y-5">
-                  {daySections.map((s) => (
-                    <div key={dayjs(s.date).format('YYYY-MM-DD')}>
-                      <div className="mb-2 px-1 text-xs font-medium text-muted-foreground">
-                        {formatDay(s.date)}
-                      </div>
-                      {s.promptViews.length > 0 && (
-                        <div className="mb-2">
-                          <PredictionPromptList
-                            prompts={s.promptViews}
-                            onConfirm={handlePromptConfirm}
-                            onReject={handlePromptReject}
-                            onEdit={handlePromptEdit}
-                          />
+          {view === 'calendar' ? (
+            <div className="mt-4 space-y-4">
+              <CashbookCalendar
+                days={calendarDays}
+                selectedKey={selectedDay?.key ?? null}
+                todayKey={todayKey}
+                onSelect={setSelectedDayKey}
+              />
+              {isFilterActive && filteredEntries.length === 0 && promptViewsByDate.size === 0 ? (
+                listEmptyState
+              ) : (
+                <CashbookCalendarDayPanel
+                  day={selectedDay}
+                  categories={categoryMap}
+                  members={memberMap}
+                  onEntryClick={handleEntryClick}
+                  onAdd={(key) => handleAdd({ date: key })}
+                  onPromptConfirm={handlePromptConfirm}
+                  onPromptReject={handlePromptReject}
+                  onPromptEdit={handlePromptEdit}
+                />
+              )}
+            </div>
+          ) : (
+            <div className="mt-6">
+              {isDateSort(filter.sort) ? (
+                daySections.length > 0 ? (
+                  <div className="space-y-5">
+                    {daySections.map((s) => (
+                      <div key={dayjs(s.date).format('YYYY-MM-DD')}>
+                        <div className="mb-2 px-1 text-xs font-medium text-muted-foreground">
+                          {formatDay(s.date)}
                         </div>
-                      )}
-                      <div className="space-y-2">
-                        {s.entries.map((entry) => (
-                          <EntryCard
-                            key={entry.id}
-                            entry={entry}
-                            category={categoryMap.get(entry.category)}
-                            onClick={handleEntryClick}
-                            author={memberMap.get(entry.createdBy)}
-                          />
-                        ))}
+                        {s.promptViews.length > 0 && (
+                          <div className="mb-2">
+                            <PredictionPromptList
+                              prompts={s.promptViews}
+                              onConfirm={handlePromptConfirm}
+                              onReject={handlePromptReject}
+                              onEdit={handlePromptEdit}
+                            />
+                          </div>
+                        )}
+                        <div className="space-y-2">
+                          {s.entries.map((entry) => (
+                            <EntryCard
+                              key={entry.id}
+                              entry={entry}
+                              category={categoryMap.get(entry.category)}
+                              onClick={handleEntryClick}
+                              author={memberMap.get(entry.createdBy)}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  listEmptyState
+                )
+              ) : groups.length > 0 ? (
+                <EntryList
+                  groups={groups}
+                  categories={categories ?? []}
+                  onEntryClick={handleEntryClick}
+                  showDateHeaders={false}
+                  members={memberMap}
+                />
               ) : (
                 listEmptyState
-              )
-            ) : groups.length > 0 ? (
-              <EntryList
-                groups={groups}
-                categories={categories ?? []}
-                onEntryClick={handleEntryClick}
-                showDateHeaders={false}
-                members={memberMap}
-              />
-            ) : (
-              listEmptyState
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </>
       )}
     </main>

@@ -18,6 +18,49 @@ export class CashbookPage {
     await this.page.goto('/inner/cashbook/history');
   }
 
+  // 달력 보기 (docs/pages/inner/cashbook-calendar.md)
+  get viewListTab() {
+    return this.page.getByTestId('history-view-list');
+  }
+
+  get viewCalendarTab() {
+    return this.page.getByTestId('history-view-calendar');
+  }
+
+  get calendar() {
+    return this.page.getByTestId('cashbook-calendar');
+  }
+
+  /** 날짜 칸. key 는 'YYYY-MM-DD' */
+  calendarDay(key: string) {
+    return this.page.getByTestId(`calendar-day-${key}`);
+  }
+
+  calendarDayExpense(key: string) {
+    return this.calendarDay(key).getByTestId('calendar-day-expense');
+  }
+
+  calendarDayIncome(key: string) {
+    return this.calendarDay(key).getByTestId('calendar-day-income');
+  }
+
+  calendarDayUpcoming(key: string) {
+    return this.calendarDay(key).getByTestId('calendar-day-upcoming');
+  }
+
+  get calendarDayPanel() {
+    return this.page.getByTestId('calendar-day-panel');
+  }
+
+  get calendarAddOnDate() {
+    return this.page.getByTestId('calendar-add-on-date');
+  }
+
+  async openCalendar() {
+    await this.viewCalendarTab.click();
+    await this.calendar.waitFor({ state: 'visible' });
+  }
+
   // Filter bar + sheet
   get prevMonthButton() {
     return this.page.getByTestId('cashbook-prev-month');

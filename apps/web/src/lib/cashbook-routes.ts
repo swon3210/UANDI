@@ -62,7 +62,14 @@ export type HistoryLinkParams = {
   keyword?: string;
   /** 이 사람이 적은 것만 (uid) — 작성자 필터 */
   creator?: string;
+  /** 처음 보기(목록 | 달력). 생략하면 마지막으로 쓴 보기 (docs/pages/inner/cashbook-calendar.md) */
+  view?: HistoryLinkView;
+  /** 달력 보기로 열어 이 날(YYYY-MM-DD)을 선택한다. view·month·range 보다 우선. 미래 달이면 버린다 */
+  date?: string;
 };
+
+export type HistoryLinkView = 'list' | 'calendar';
+const HISTORY_VIEWS: readonly HistoryLinkView[] = ['list', 'calendar'];
 
 /** 내역 페이지가 초기 필터로 읽는 쿼리 키. 읽은 뒤 URL에서 지운다. */
 export const HISTORY_LINK_KEYS = [
@@ -74,6 +81,8 @@ export const HISTORY_LINK_KEYS = [
   'type',
   'keyword',
   'creator',
+  'view',
+  'date',
 ] as const;
 
 export function buildHistoryHref(params: HistoryLinkParams = {}): string {
@@ -89,6 +98,8 @@ export function buildHistoryHref(params: HistoryLinkParams = {}): string {
   if (params.type) query.set('type', params.type);
   if (params.keyword) query.set('keyword', params.keyword);
   if (params.creator) query.set('creator', params.creator);
+  if (params.date) query.set('date', params.date);
+  else if (params.view) query.set('view', params.view);
   return withQuery(CASHBOOK_ROUTES.history, query);
 }
 
@@ -124,6 +135,13 @@ export function parseHistoryLinkParams(query: {
   if (keyword) result.keyword = keyword.slice(0, 40);
   const creator = query.get('creator');
   if (creator && /^[\w-]{1,128}$/.test(creator)) result.creator = creator;
+
+  const view = query.get('view');
+  if (view && (HISTORY_VIEWS as readonly string[]).includes(view)) {
+    result.view = view as HistoryLinkView;
+  }
+  const date = query.get('date');
+  if (isValidDate(date) && !dayjs(date).isAfter(dayjs(), 'month')) result.date = date;
   return result;
 }
 

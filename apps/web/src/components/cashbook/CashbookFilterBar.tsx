@@ -18,6 +18,8 @@ type CashbookFilterBarProps = {
   periodLabel: string;
   activeCount: number;
   canGoNext: boolean;
+  /** 달력 보기처럼 정렬이 뜻이 없는 화면에서 정렬 선택을 숨긴다 */
+  hideSort?: boolean;
   sort: EntrySort;
   onSortChange: (sort: EntrySort) => void;
   onPrevMonth: () => void;
@@ -30,6 +32,7 @@ export function CashbookFilterBar({
   periodLabel,
   activeCount,
   canGoNext,
+  hideSort = false,
   sort,
   onSortChange,
   onPrevMonth,
@@ -97,21 +100,23 @@ export function CashbookFilterBar({
         )}
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <Select value={sort} onValueChange={(v) => onSortChange(v as EntrySort)}>
-            <SelectTrigger
-              className="h-9 w-[116px]"
-              aria-label={t('sort')}
-              data-testid="cashbook-sort-select"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="latest">{t('latest')}</SelectItem>
-              <SelectItem value="oldest">{t('oldest')}</SelectItem>
-              <SelectItem value="amountDesc">{t('amountDesc')}</SelectItem>
-              <SelectItem value="amountAsc">{t('amountAsc')}</SelectItem>
-            </SelectContent>
-          </Select>
+          {!hideSort && (
+            <Select value={sort} onValueChange={(v) => onSortChange(v as EntrySort)}>
+              <SelectTrigger
+                className="h-9 w-[116px]"
+                aria-label={t('sort')}
+                data-testid="cashbook-sort-select"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="latest">{t('latest')}</SelectItem>
+                <SelectItem value="oldest">{t('oldest')}</SelectItem>
+                <SelectItem value="amountDesc">{t('amountDesc')}</SelectItem>
+                <SelectItem value="amountAsc">{t('amountAsc')}</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
 
           <Button
             type="button"
