@@ -1,0 +1,5 @@
+• Tell Mallang and it records the entry for you. Say "lunch, $12", or upload a receipt or a screenshot of your card activity.
+• Ask Mallang to fix or delete entries, set a budget, or tell you how much you've spent this month.
+• Recurring expenses like rent and subscriptions are now recorded automatically on their due date.
+• Get a reminder when nothing has been recorded for a few days, and a weekly summary every Sunday evening.
+• Cleaned up wording and buttons across the budget screens, and fixed numbers and ordering that were off.
