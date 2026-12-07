@@ -44,6 +44,8 @@ import { CategoryForm } from './CategoryForm';
 import { AuthorAvatar } from './AuthorAvatar';
 
 const TAB_ORDER: CashbookEntryType[] = ['expense', 'income'];
+// 가상 키보드가 다 올라와 --keyboard-inset 이 반영될 때까지의 여유.
+const KEYBOARD_SETTLE_MS = 350;
 
 /** 에러 문구는 로케일을 타므로 컴포넌트 안에서 만든다 */
 function buildSchema(msg: {
@@ -139,7 +141,9 @@ export function EntryForm({
   return (
     <SheetContent
       side="bottom"
-      className="flex h-dvh max-h-none w-full flex-col gap-0 rounded-none border-0 p-0 [&>button]:hidden"
+      // 하단 시트는 키보드 높이(--keyboard-inset)만큼 위로 올라간다(SheetContent). 전체 화면 높이를
+      // 그대로 두면 윗부분(금액 입력칸)이 화면 위로 밀려나 스크롤로도 닿지 않으므로 높이도 그만큼 줄인다.
+      className="flex h-[calc(100dvh-var(--keyboard-inset,0px))] max-h-none w-full flex-col gap-0 rounded-none border-0 p-0 [&>button]:hidden"
       data-testid="entry-form-sheet"
     >
       <SheetHeader className="flex-row items-center gap-1 space-y-0 border-b border-border px-2 py-2 text-left">
@@ -166,7 +170,15 @@ export function EntryForm({
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="flex min-h-0 flex-1 flex-col">
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden px-4 pb-6 pt-4">
+          <div
+            className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden px-4 pb-6 pt-4"
+            onFocus={(e) => {
+              // 키보드가 올라와 스크롤 영역이 줄어든 뒤에도 포커스한 입력칸이 보이게 한다.
+              const target = e.target;
+              if (!(target instanceof HTMLInputElement)) return;
+              setTimeout(() => target.scrollIntoView({ block: 'nearest' }), KEYBOARD_SETTLE_MS);
+            }}
+          >
             <Tabs
               value={activeType}
               onValueChange={(v) => {
