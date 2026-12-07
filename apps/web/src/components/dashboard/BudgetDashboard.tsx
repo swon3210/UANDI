@@ -84,7 +84,7 @@ const TOTAL_COLOR: Record<CategoryGroup, string> = {
  * 대시보드의 기간·그룹 상태를 내역 페이지 딥링크로 변환한다.
  * 월간은 월 스테퍼를 쓸 수 있도록 year/month로, 연간은 start/end(커스텀 기간)로 넘긴다.
  */
-function historyHrefFor(period: PeriodKind, cursor: Dayjs, group: CategoryGroup): string {
+function historyHrefFor(period: PeriodKind, cursor: Dayjs, group?: CategoryGroup): string {
   if (period === 'monthly') {
     return buildHistoryHref({
       month: { year: cursor.year(), month: cursor.month() },
@@ -494,12 +494,16 @@ export function BudgetDashboard({ coupleId }: Props) {
           <div className="rounded-xl border border-border bg-card p-4">
             <IncomeExpenseMeter income={typeTotals.income} expense={typeTotals.expense} />
           </div>
+          {/* 카드는 보고 있는 기간의 내역이므로, 내역 화면도 같은 기간으로 연다 */}
           <RecentEntriesCard
             entries={recentEntries}
+            title={
+              isCurrentPeriod(period, cursor) ? undefined : t('periodEntries', { period: label })
+            }
             categories={categories}
-            historyHref={CASHBOOK_ROUTES.history}
+            historyHref={historyHrefFor(period, cursor)}
             authors={memberMap}
-            onSelect={() => router.push(CASHBOOK_ROUTES.history)}
+            onSelect={() => router.push(historyHrefFor(period, cursor))}
           />
         </>
       ) : (

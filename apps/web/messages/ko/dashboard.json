@@ -5,6 +5,7 @@
   "viewHistory": "내역 보기",
   "viewAll": "전체 보기",
   "recentEntries": "최근 내역",
+  "periodEntries": "{period} 내역",
   "partnerFallback": "짝꿍",
   "meFallback": "나",
   "group": {
