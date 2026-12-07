@@ -395,7 +395,10 @@ export type Feedback = {
   type: FeedbackType;
   content: string; // 10~2000자
   contactEmail: string | null;
-  screenshotPath: string | null; // Storage feedback/{uid}/{feedbackId}.{ext}
+  /** Storage 경로 feedback/{uid}/{feedbackId}-{n}.{ext}. 최대 10장, 없으면 빈 배열. */
+  screenshotPaths: string[];
+  /** 1장만 받던 시절(~2026-12)의 문서에만 있다. 읽을 때 `feedbackScreenshotPaths`로 합친다. */
+  screenshotPath?: string | null;
   context: FeedbackContext;
   status: FeedbackStatus; // 생성 시 항상 'new'
   createdAt: Timestamp;

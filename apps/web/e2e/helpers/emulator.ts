@@ -1499,7 +1499,7 @@ export type EmulatorFeedback = {
   type: string;
   content: string;
   contactEmail: string | null;
-  screenshotPath: string | null;
+  screenshotPaths: string[];
   status: string;
   platform: string | null;
 };
@@ -1521,7 +1521,9 @@ export async function listFeedback(): Promise<EmulatorFeedback[]> {
       type: restValue(f.type) as string,
       content: restValue(f.content) as string,
       contactEmail: (restValue(f.contactEmail) as string | null) ?? null,
-      screenshotPath: (restValue(f.screenshotPath) as string | null) ?? null,
+      screenshotPaths: (
+        (f.screenshotPaths?.arrayValue as { values?: Record<string, unknown>[] })?.values ?? []
+      ).map((v) => restValue(v) as string),
       status: restValue(f.status) as string,
       platform: (restValue(ctx?.platform) as string | undefined) ?? null,
     };
@@ -1554,7 +1556,7 @@ export async function seedFeedback(
           contactEmail: data.contactEmail
             ? { stringValue: data.contactEmail }
             : { nullValue: null },
-          screenshotPath: { nullValue: null },
+          screenshotPaths: { arrayValue: { values: [] } },
           context: {
             mapValue: {
               fields: {
@@ -1595,7 +1597,7 @@ export async function createFeedbackAsUser(
   email: string,
   password: string,
   feedbackId: string,
-  data: { uid: string; status: string }
+  data: { uid: string; status: string; screenshotPaths?: string[] }
 ): Promise<number> {
   const idToken = await idTokenOf(email, password);
   const name = `projects/${PROJECT_ID}/databases/(default)/documents/feedback/${feedbackId}`;
@@ -1615,7 +1617,11 @@ export async function createFeedbackAsUser(
                 type: { stringValue: 'bug' },
                 content: { stringValue: '규칙 검증용 피드백 내용입니다' },
                 contactEmail: { nullValue: null },
-                screenshotPath: { nullValue: null },
+                screenshotPaths: {
+                  arrayValue: {
+                    values: (data.screenshotPaths ?? []).map((v) => ({ stringValue: v })),
+                  },
+                },
                 context: {
                   mapValue: {
                     fields: {

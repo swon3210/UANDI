@@ -89,6 +89,7 @@ export {
   FEEDBACK_MIN_CONTENT,
   FEEDBACK_MAX_CONTENT,
   FEEDBACK_MAX_SCREENSHOT_BYTES,
+  FEEDBACK_MAX_SCREENSHOTS,
 } from './custom/settings/FeedbackForm';
 export type { FeedbackFormProps, FeedbackFormSubmit } from './custom/settings/FeedbackForm';
 export {

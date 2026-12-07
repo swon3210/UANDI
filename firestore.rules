@@ -51,10 +51,16 @@ service cloud.firestore {
     // ── 의견 보내기 (전역 운영 데이터 — docs/pages/07-feedback.md) ──
     // 클라이언트는 본인 명의로 '신규' 상태 생성만. 조회·상태 변경은 어드민 API(Admin SDK)만.
     match /feedback/{feedbackId} {
+      // 규칙에는 반복문이 없어, 목록의 i번째 경로(있을 때만)가 본인 폴더인지 칸마다 확인한다.
+      function isOwnFeedbackShot(paths, i) {
+        return paths.size() <= i
+          || (paths[i] is string
+            && paths[i].matches('feedback/' + request.auth.uid + '/[^/]+'));
+      }
       allow create: if isAuthed()
         && request.resource.data.keys().hasOnly([
           'uid', 'coupleId', 'type', 'content', 'contactEmail', 'screenshotPath',
-          'context', 'status', 'createdAt', 'statusUpdatedAt'
+          'screenshotPaths', 'context', 'status', 'createdAt', 'statusUpdatedAt'
         ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'new'
@@ -67,9 +73,24 @@ service cloud.firestore {
         && (request.resource.data.contactEmail == null
           || (request.resource.data.contactEmail is string
             && request.resource.data.contactEmail.size() <= 254))
-        && (request.resource.data.screenshotPath == null
+        // screenshotPath 는 1장만 받던 옛 클라이언트용. 지금은 screenshotPaths(최대 10장)만 쓴다.
+        && (!('screenshotPath' in request.resource.data)
+          || request.resource.data.screenshotPath == null
           || (request.resource.data.screenshotPath is string
             && request.resource.data.screenshotPath.matches('feedback/' + request.auth.uid + '/[^/]+')))
+        && (!('screenshotPaths' in request.resource.data)
+          || (request.resource.data.screenshotPaths is list
+            && request.resource.data.screenshotPaths.size() <= 10
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 0)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 1)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 2)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 3)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 4)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 5)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 6)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 7)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 8)
+            && isOwnFeedbackShot(request.resource.data.screenshotPaths, 9)))
         && request.resource.data.context is map;
       allow read, update, delete: if false;
     }

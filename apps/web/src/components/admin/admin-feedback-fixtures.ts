@@ -14,7 +14,7 @@ const base: Omit<AdminFeedbackItem, 'id' | 'type' | 'content'> = {
     displayName: '민지',
     photoURL: null,
   },
-  screenshotUrl: null,
+  screenshotUrls: [],
   context: {
     platform: 'android',
     userAgent:
@@ -30,7 +30,15 @@ export const FEEDBACK_BUG_WITH_SCREENSHOT: AdminFeedbackItem = {
   id: 'fb1',
   type: 'bug',
   content: '내역 화면에서 저장 버튼을 누르면 아무 반응이 없어요.\n두 번 눌러도 마찬가지예요.',
-  screenshotUrl: SCREENSHOT,
+  screenshotUrls: [SCREENSHOT],
+};
+
+/** 스크린샷을 최대(10장)로 첨부한 경우 — 썸네일이 여러 줄로 넘어간다. */
+export const FEEDBACK_BUG_MANY_SCREENSHOTS: AdminFeedbackItem = {
+  ...FEEDBACK_BUG_WITH_SCREENSHOT,
+  id: 'fb5',
+  // key가 URL이라 장마다 달라야 한다
+  screenshotUrls: Array.from({ length: 10 }, (_, i) => `${SCREENSHOT}#${i + 1}`),
 };
 
 export const FEEDBACK_IDEA_NO_SCREENSHOT: AdminFeedbackItem = {

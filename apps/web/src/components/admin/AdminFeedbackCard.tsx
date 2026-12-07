@@ -99,14 +99,20 @@ export function AdminFeedbackCard({ item, onStatusChange, statusPending }: Admin
 
       <p className="whitespace-pre-wrap break-words text-sm">{item.content}</p>
 
-      {item.screenshotUrl ? (
-        <a href={item.screenshotUrl} target="_blank" rel="noreferrer" className="inline-block">
-          <img
-            src={item.screenshotUrl}
-            alt="첨부 스크린샷"
-            className="h-32 w-32 rounded-lg border border-border object-cover"
-          />
-        </a>
+      {item.screenshotUrls.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" data-testid="admin-feedback-screenshots">
+          {item.screenshotUrls.map((url, index) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noreferrer" className="block">
+                <img
+                  src={url}
+                  alt={`첨부 스크린샷 ${index + 1}`}
+                  className="h-32 w-32 rounded-lg border border-border object-cover"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
