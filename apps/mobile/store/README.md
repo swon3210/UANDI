@@ -82,7 +82,7 @@ pnpm play:listing:push -- --images-only
 
 - 캡처 대상 화면과 순서는 `apps/web/e2e/screenshots/listing.screenshots.spec.ts`
   의 `SCREENS` 배열에서 조정한다. 파일명 앞 숫자가 스토어 노출 순서.
-  기본 5종: 대시보드 / 가계부 / 현금흐름 / 자산배분 / 커뮤니티.
+  기본 5종: 대시보드 / 말랑이 대화 / 지난 내역 가져오기 / 현금흐름 / 올해 예산.
 - 데모 데이터(가계부/현금흐름/자산배분/커뮤니티)는
   `apps/web/e2e/screenshots/seed-demo.ts` 에서 조정한다.
 - 출력 규격:

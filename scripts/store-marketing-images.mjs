@@ -38,7 +38,7 @@ const IMAGES = join(MOBILE, 'store/listings/ko-KR/images');
 // ── 화면별 헤드라인 ─────────────────────────────────────────────────────────
 const CAPTIONS = {
   '1-dashboard': { line1: '누가 적어도 바로 보이는', line2: '둘이 함께 쓰는 가계부' },
-  '2-quick-add': { line1: '말하듯 적으면 끝나는', line2: 'AI 가계부 입력' },
+  '2-quick-add': { line1: '말랑이에게 말하면 끝나는', line2: 'AI 가계부 입력' },
   '3-import': { line1: '통장·카드 내역을 올리면', line2: '지난 내역이 한 번에' },
   '4-cashflow': { line1: '다가올 지출까지 미리 보는', line2: '현금 흐름 캘린더' },
   '5-plan': { line1: '몇 가지만 적으면 끝나는', line2: '올해 예산 세우기' },

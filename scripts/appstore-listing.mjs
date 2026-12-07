@@ -36,6 +36,7 @@
  *   ASC_CONTACT_LAST=... ASC_CONTACT_PHONE=... \
  *     node scripts/appstore-listing.mjs push          # 실제 반영
  *   node scripts/appstore-listing.mjs push --skip-review   # 텍스트/카테고리만
+ *   node scripts/appstore-listing.mjs push --skip-review --lang en-US   # 영어 현지화 (기본: ko-KR)
  *
  * 사전 요구: Node 18+ (전역 fetch), .p8 을 apps/mobile/asc-api-key.p8 에 저장
  */
@@ -62,6 +63,9 @@ const CONFIG = {
   marketingUrl: process.env.ASC_MARKETING_URL || '',
   privacyPolicyUrl: process.env.ASC_PRIVACY_URL || 'https://uandi-web.vercel.app/privacy',
 };
+
+// 로컬 폴더명(Play 언어 코드) → ASC 로케일 코드. 여기 없으면 폴더명을 그대로 쓴다(en-US 등).
+const ASC_LOCALE_BY_DIR = { 'ko-KR': 'ko' };
 
 // 이 스크립트는 App Store(iOS) 전용이므로, 심사 노트도 iOS 앱에 실제 노출되는 기능
 // (가계부만)으로 서술한다. iOS 네이티브에서는 사진첩/재테크/커뮤니티가 숨겨진다.
@@ -91,7 +95,7 @@ const APPINFO_FIELDS = [
 // ── 인자 파싱 ────────────────────────────────────────────────────────────────
 function parseArgs(argv) {
   const [command, ...rest] = argv;
-  const flags = { dryRun: false, skipReview: false, whatsNew: false, key: null };
+  const flags = { dryRun: false, skipReview: false, whatsNew: false, key: null, lang: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--') continue;
@@ -99,6 +103,7 @@ function parseArgs(argv) {
     else if (a === '--skip-review') flags.skipReview = true;
     else if (a === '--whats-new') flags.whatsNew = true;
     else if (a === '--key') flags.key = rest[++i];
+    else if (a === '--lang') flags.lang = rest[++i];
     else throw new Error(`알 수 없는 인자: ${a}`);
   }
   return { command, flags };
@@ -412,10 +417,18 @@ async function upsertReviewDetail(versionId, r) {
 async function main() {
   const { command, flags } = parseArgs(process.argv.slice(2));
   if (command !== 'push') {
-    console.error('사용법: node scripts/appstore-listing.mjs push [--dry-run] [--skip-review] [--whats-new] [--key <경로>]');
+    console.error('사용법: node scripts/appstore-listing.mjs push [--dry-run] [--skip-review] [--whats-new] [--lang <폴더>] [--key <경로>]');
     process.exit(1);
   }
   DRY = flags.dryRun;
+  if (flags.lang) {
+    if (!existsSync(join(LISTINGS_DIR, flags.lang))) {
+      throw new Error(`등록정보 폴더가 없습니다: apps/mobile/store/listings/${flags.lang}`);
+    }
+    CONFIG.langDir = flags.lang;
+    CONFIG.locale = ASC_LOCALE_BY_DIR[flags.lang] || flags.lang;
+    console.log(`※ 언어: ${CONFIG.langDir} (ASC 로케일 ${CONFIG.locale})`);
+  }
 
   const content = readContent(flags);
   const auth = loadAuth(flags);
