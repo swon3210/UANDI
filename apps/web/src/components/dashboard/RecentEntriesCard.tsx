@@ -12,8 +12,10 @@ export const RECENT_ENTRIES_LIMIT = 3;
 type RecentEntriesCardProps = {
   /** 현재 기간의 내역. 날짜 내림차순으로 정렬해 앞 3건만 보여준다. */
   entries: CashbookEntry[];
+  /** 카드 제목. 지난 기간을 볼 때 "2026년 10월 내역"처럼 기간을 밝힌다. 생략하면 "최근 내역". */
+  title?: string;
   categories?: CashbookCategory[];
-  /** "전체 보기"와 행 클릭이 가는 곳(내역 화면) */
+  /** "전체 보기"와 행 클릭이 가는 곳(내역 화면). 보고 있는 기간을 쿼리로 담아 넘긴다. */
   historyHref: string;
   /** uid → 작성자. 전달되면 행마다 작성자 아바타를 붙인다(누가 적었는지 — 6구간 걷기). */
   authors?: ReadonlyMap<string, EntryAuthor>;
@@ -28,6 +30,7 @@ type RecentEntriesCardProps = {
  */
 export function RecentEntriesCard({
   entries,
+  title,
   categories = [],
   historyHref,
   authors,
@@ -52,7 +55,7 @@ export function RecentEntriesCard({
         .join(' ')}
     >
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-xs text-muted-foreground">{t('recentEntries')}</h3>
+        <h3 className="text-xs text-muted-foreground">{title ?? t('recentEntries')}</h3>
         <Link
           href={historyHref}
           data-testid="recent-entries-all"

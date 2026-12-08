@@ -8,6 +8,8 @@ const ITEMS: CompareAiSummaryItem[] = [
     current: 1_250_000,
     compare: 0,
     reason: '제주 항공권·숙소가 몰렸어요',
+    // 내역 링크가 있으면 이름 옆에 ›가 붙고 행 전체가 눌린다
+    href: '/inner/cashbook/history?category=여행',
   },
   {
     category: '식비',

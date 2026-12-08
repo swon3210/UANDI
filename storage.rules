@@ -4,11 +4,6 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // 커플 사진
-    match /couples/{coupleId}/photos/{allPaths=**} {
-      allow read, write: if request.auth != null;
-    }
-
     // 월 결산 첨부 영수증·스크린샷 (결산 완료 전까지 유지, 완료 시 삭제)
     match /couples/{coupleId}/cashbookSettlements/{allPaths=**} {
       allow read, delete: if request.auth != null;

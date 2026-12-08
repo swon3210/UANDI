@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
+import dayjs from 'dayjs';
 import { overlay } from 'overlay-kit';
 import { PencilLine, Sparkles } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@uandi/ui';
@@ -18,13 +19,19 @@ import { userAtom } from '@/stores/auth.store';
  * (입력 → `AiBulkPreviewSheet`). 아래의 버튼으로는 수동 입력 폼(`EntryForm`)을 연다.
  *
  * overlay-kit으로 매번 새로 마운트되므로 훅을 직접 구독해 카테고리·뮤테이션을 최신 상태로 쓴다.
+ *
+ * `defaultDate`(YYYY-MM-DD)는 달력에서 고른 날짜다(docs/pages/inner/cashbook-calendar.md).
+ * 직접 입력 폼의 날짜를 그 날로 채우고, 글로만 적은 내역 중 날짜를 따로 적지 않은 것(= 파서가 오늘로 돌려준 것)을
+ * 그 날로 옮긴다. 사진·PDF는 찍힌 날짜가 있으므로 건드리지 않는다.
  */
 function QuickAddSheetContent({
   onClose,
   initialText,
+  defaultDate,
 }: {
   onClose: () => void;
   initialText?: string;
+  defaultDate?: string;
 }) {
   const t = useTranslations('cashbook.quickAdd');
   const user = useAtomValue(userAtom);
@@ -44,6 +51,7 @@ function QuickAddSheetContent({
           categories={categories ?? []}
           coupleId={coupleId}
           createdBy={uid}
+          prefill={defaultDate ? { date: defaultDate } : undefined}
           onSubmit={(data) => {
             addMutation.mutate(data);
             onClose();
@@ -82,7 +90,12 @@ function QuickAddSheetContent({
           textareaClassName="focus-visible:ring-inset focus-visible:ring-offset-0"
           onEmptySubmit={openManualForm}
           initialText={initialText}
-          onParsed={(results, inputText) => {
+          onParsed={(parsed, inputText, hasAttachments) => {
+            const today = dayjs().format('YYYY-MM-DD');
+            const results =
+              defaultDate && !hasAttachments
+                ? parsed.map((e) => (e.date === today ? { ...e, date: defaultDate } : e))
+                : parsed;
             // 파싱이 끝나면 입력 시트를 닫고 결과 확인 시트를 연다
             onClose();
             // 저장하지 않고 닫으면(취소·바깥 탭·뒤로가기) 입력했던 문장을 채운 입력 시트로 돌아간다 —
@@ -92,7 +105,9 @@ function QuickAddSheetContent({
               const finish = () => {
                 close();
                 setTimeout(unmount, 300);
-                if (!outcome.confirmed && inputText.trim()) openQuickAddSheet(inputText);
+                if (!outcome.confirmed && inputText.trim()) {
+                  openQuickAddSheet({ initialText: inputText, defaultDate });
+                }
               };
               return (
                 <Sheet open={isOpen} onOpenChange={(open) => !open && finish()}>
@@ -131,8 +146,8 @@ function QuickAddSheetContent({
   );
 }
 
-/** 빠른 추가 시트를 연다(내역 페이지의 + 버튼 — `CashbookFab`). */
-export function openQuickAddSheet(initialText?: string) {
+/** 빠른 추가 시트를 연다(내역 페이지의 + 버튼 — `CashbookFab`, 달력 날짜 패널의 추가 버튼). */
+export function openQuickAddSheet(options: { initialText?: string; defaultDate?: string } = {}) {
   overlay.open(({ isOpen, close, unmount }) => {
     const dismiss = () => {
       close();
@@ -140,7 +155,7 @@ export function openQuickAddSheet(initialText?: string) {
     };
     return (
       <Sheet open={isOpen} onOpenChange={(open) => !open && dismiss()}>
-        <QuickAddSheetContent onClose={dismiss} initialText={initialText} />
+        <QuickAddSheetContent onClose={dismiss} {...options} />
       </Sheet>
     );
   });

@@ -157,28 +157,6 @@ export async function parseEntriesWithSuggestions(
   };
 }
 
-// ── 사진 태그 제안 ──
-
-export type SuggestedTags = {
-  suggestedTags: string[];
-};
-
-export async function suggestPhotoTags(
-  imageBase64: string,
-  existingTags: string[]
-): Promise<SuggestedTags> {
-  const headers = await getAuthHeaders();
-  const res = await fetch('/api/ai/suggest-tags', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ imageBase64, existingTags }),
-  });
-
-  if (!res.ok) throw aiRequestError(res);
-
-  return res.json();
-}
-
 // ── 지출 분석 (스트리밍) ──
 
 export type AnalyzeSpendingParams = {

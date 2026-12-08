@@ -5,6 +5,7 @@
   "viewHistory": "내역 보기",
   "viewAll": "전체 보기",
   "recentEntries": "최근 내역",
+  "periodEntries": "{period} 내역",
   "partnerFallback": "짝꿍",
   "meFallback": "나",
   "group": {
@@ -129,7 +130,8 @@
     "error": "AI 요약을 만들지 못했어요. 다시 시도해 주세요",
     "retry": "다시 시도",
     "fullReport": "전체 리포트 보기",
-    "selectedCategories": "선택한 카테고리 {count}개"
+    "selectedCategories": "선택한 카테고리 {count}개",
+    "viewEntries": "{category} 내역 보기"
   },
   "notices": {
     "sheetTitle": "알림",

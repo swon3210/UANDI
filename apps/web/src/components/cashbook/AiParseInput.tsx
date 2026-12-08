@@ -32,7 +32,8 @@ export type PdfAttachment = {
 type AiParseInputProps = {
   /** 내역을 1건 이상 찾았을 때만 호출된다. 하나도 못 찾으면 입력을 남긴 채 안내만 한다. */
   /** 두 번째 인자는 파싱에 쓴 입력 문장 — 미리보기를 취소했을 때 입력을 되살리는 데 쓴다 */
-  onParsed: (results: ParsedEntry[], inputText: string) => void;
+  /** hasAttachments: 사진·PDF를 함께 보냈는지 — 첨부에는 거래 날짜가 찍혀 있어 날짜를 덮어쓰면 안 된다 */
+  onParsed: (results: ParsedEntry[], inputText: string, hasAttachments: boolean) => void;
   /** 입력창을 미리 채울 문장 (미리보기에서 취소하고 돌아왔을 때) */
   initialText?: string;
   categories: ParseCategoryInput[];
@@ -105,7 +106,7 @@ export function AiParseInput({
         );
       }
       if (outcome.imageKindMismatch) toast.warning(t('kindMismatch'));
-      onParsed(outcome.entries, input.text);
+      onParsed(outcome.entries, input.text, input.images.length > 0 || input.pdfs.length > 0);
       setText('');
       clearAttachments();
     },

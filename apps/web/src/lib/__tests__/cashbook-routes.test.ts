@@ -29,6 +29,22 @@ describe('buildHistoryHref / parseHistoryLinkParams', () => {
     assert.deepEqual(parseHistoryLinkParams(queryOf(href)), params);
   });
 
+  it('카테고리 여럿은 category를 반복해 만들고 그대로 읽어 온다', () => {
+    const params = {
+      categories: ['월세', '보험'],
+      month: { year: 2026, month: 9 },
+      type: 'expense' as const,
+    };
+    const href = buildHistoryHref(params);
+    assert.deepEqual(queryOf(href).getAll('category'), ['월세', '보험']);
+    assert.deepEqual(parseHistoryLinkParams(queryOf(href)), params);
+    // 하나뿐이면 단일 카테고리 링크와 같다
+    assert.equal(
+      buildHistoryHref({ categories: ['월세'] }),
+      buildHistoryHref({ category: '월세' })
+    );
+  });
+
   it('범위가 있으면 달 대신 범위를 쓴다', () => {
     const href = buildHistoryHref({
       month: { year: 2026, month: 0 },
@@ -48,6 +64,27 @@ describe('buildHistoryHref / parseHistoryLinkParams', () => {
       type: 'transfer',
     });
     assert.deepEqual(parseHistoryLinkParams(query), {});
+  });
+
+  it('달력 보기·날짜를 만들고 읽는다 — 날짜가 있으면 view 는 붙이지 않는다', () => {
+    assert.deepEqual(parseHistoryLinkParams(queryOf(buildHistoryHref({ view: 'calendar' }))), {
+      view: 'calendar',
+    });
+    const href = buildHistoryHref({ view: 'list', date: '2026-01-05' });
+    assert.equal(queryOf(href).get('view'), null);
+    assert.deepEqual(parseHistoryLinkParams(queryOf(href)), { date: '2026-01-05' });
+  });
+
+  it('틀린 view·형식이 틀린 날짜·미래 달의 날짜는 버린다', () => {
+    const next = new Date();
+    next.setDate(1);
+    next.setMonth(next.getMonth() + 1);
+    const future = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`;
+    assert.deepEqual(
+      parseHistoryLinkParams(new URLSearchParams({ view: 'grid', date: '2026-13-40' })),
+      {}
+    );
+    assert.deepEqual(parseHistoryLinkParams(new URLSearchParams({ date: future })), {});
   });
 
   it('내역 편집 링크', () => {

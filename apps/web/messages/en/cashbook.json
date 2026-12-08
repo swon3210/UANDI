@@ -61,7 +61,19 @@
     "add": "Add",
     "cashflowLink": "See cash flow",
     "filterResult": "{count} matching entries",
-    "quickAdd": "Add entry"
+    "quickAdd": "Add entry",
+    "calendar": {
+      "viewLabel": "View",
+      "viewList": "List",
+      "viewCalendar": "Calendar",
+      "addOnDate": "Add on this date",
+      "dayEmpty": "Nothing recorded on this day",
+      "selectHint": "Tap a date to see that day",
+      "dayExpense": "Spent {amount}",
+      "dayIncome": "Income {amount}",
+      "dayLabel": "{date}, spent {expense}, income {income}",
+      "dayLabelUpcoming": "{date}, spent {expense}, income {income}, {count} upcoming"
+    }
   },
   "filterBar": {
     "year": "{year}",

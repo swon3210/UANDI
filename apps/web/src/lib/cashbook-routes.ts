@@ -53,6 +53,8 @@ function isValidDate(value: string | null | undefined): value is string {
 export type HistoryLinkParams = {
   /** 카테고리 이름 하나(정확히 일치) */
   category?: string;
+  /** 카테고리 이름 여럿 — 대시보드의 고정/변동·고른 카테고리 합계처럼 묶음으로 걸러 열 때 */
+  categories?: string[];
   /** 조회할 달. month는 0-based (0 = 1월) */
   month?: { year: number; month: number };
   /** 조회 범위 (YYYY-MM-DD) */
@@ -62,7 +64,14 @@ export type HistoryLinkParams = {
   keyword?: string;
   /** 이 사람이 적은 것만 (uid) — 작성자 필터 */
   creator?: string;
+  /** 처음 보기(목록 | 달력). 생략하면 마지막으로 쓴 보기 (docs/pages/inner/cashbook-calendar.md) */
+  view?: HistoryLinkView;
+  /** 달력 보기로 열어 이 날(YYYY-MM-DD)을 선택한다. view·month·range 보다 우선. 미래 달이면 버린다 */
+  date?: string;
 };
+
+export type HistoryLinkView = 'list' | 'calendar';
+const HISTORY_VIEWS: readonly HistoryLinkView[] = ['list', 'calendar'];
 
 /** 내역 페이지가 초기 필터로 읽는 쿼리 키. 읽은 뒤 URL에서 지운다. */
 export const HISTORY_LINK_KEYS = [
@@ -74,11 +83,16 @@ export const HISTORY_LINK_KEYS = [
   'type',
   'keyword',
   'creator',
+  'view',
+  'date',
 ] as const;
 
 export function buildHistoryHref(params: HistoryLinkParams = {}): string {
   const query = new URLSearchParams();
-  if (params.category) query.set('category', params.category);
+  // 여러 개면 `category`를 반복한다
+  for (const name of new Set([params.category, ...(params.categories ?? [])])) {
+    if (name) query.append('category', name);
+  }
   if (params.range) {
     query.set('start', params.range.start);
     query.set('end', params.range.end);
@@ -89,17 +103,21 @@ export function buildHistoryHref(params: HistoryLinkParams = {}): string {
   if (params.type) query.set('type', params.type);
   if (params.keyword) query.set('keyword', params.keyword);
   if (params.creator) query.set('creator', params.creator);
+  if (params.date) query.set('date', params.date);
+  else if (params.view) query.set('view', params.view);
   return withQuery(CASHBOOK_ROUTES.history, query);
 }
 
 /** 쿼리 → 딥링크 파라미터. 형식이 틀린 값은 버린다(그 조건만 기본값으로 남는다). */
 export function parseHistoryLinkParams(query: {
   get(name: string): string | null;
+  getAll(name: string): string[];
 }): HistoryLinkParams {
   const result: HistoryLinkParams = {};
 
-  const category = query.get('category');
-  if (category) result.category = category;
+  const categories = [...new Set(query.getAll('category').filter(Boolean))];
+  if (categories.length === 1) result.category = categories[0];
+  else if (categories.length > 1) result.categories = categories;
 
   const yearRaw = query.get('year');
   const monthRaw = query.get('month');
@@ -124,6 +142,13 @@ export function parseHistoryLinkParams(query: {
   if (keyword) result.keyword = keyword.slice(0, 40);
   const creator = query.get('creator');
   if (creator && /^[\w-]{1,128}$/.test(creator)) result.creator = creator;
+
+  const view = query.get('view');
+  if (view && (HISTORY_VIEWS as readonly string[]).includes(view)) {
+    result.view = view as HistoryLinkView;
+  }
+  const date = query.get('date');
+  if (isValidDate(date) && !dayjs(date).isAfter(dayjs(), 'month')) result.date = date;
   return result;
 }
 

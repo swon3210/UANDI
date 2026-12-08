@@ -41,21 +41,12 @@ export const NAV_ITEMS: NavGroup[] = [
     group: '🏠 우리집 페이지',
     items: [
       {
-        title: '사진 갤러리',
-        slug: 'pages/inner/photo-gallery',
-        children: [
-          { title: '갤러리 스캐폴드', slug: 'pages/inner/gallery-scaffold' },
-          { title: '사진 업로드/상세', slug: 'pages/inner/photo-upload-detail' },
-          { title: '필터/선택/이동', slug: 'pages/inner/filter-select-move' },
-          { title: '슬라이드쇼', slug: 'pages/inner/slideshow' },
-        ],
-      },
-      {
         title: '가계부',
         slug: 'pages/inner/cashbook',
         children: [
           { title: '카테고리', slug: 'pages/inner/cashbook-categories' },
           { title: '연간 계획', slug: 'pages/inner/cashbook-annual-plan' },
+          { title: '내역 달력 보기', slug: 'pages/inner/cashbook-calendar' },
           { title: '알림', slug: 'pages/inner/cashbook-notifications' },
           { title: '리마인더·주간 요약 푸시', slug: 'pages/inner/cashbook-engagement-push' },
         ],

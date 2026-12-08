@@ -360,4 +360,36 @@ test.describe('카테고리 AI 분석 페이지', () => {
     await expect(analysis.empty).toBeVisible({ timeout: 15000 });
     await expect(analysis.report).toHaveCount(0);
   });
+
+  test('AI 요약의 카테고리를 누르면 그 달·그 카테고리 내역이 열린다', async ({ authedContext }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedThreeCategories(coupleId, uid);
+
+    const dashboard = await openVariableExpense(page);
+    await expect(dashboard.compareAiSummaryItem('식비')).toBeVisible({ timeout: 15000 });
+    await dashboard.compareAiSummaryItem('식비').getByRole('link').click();
+    await page.waitForURL(/\/inner\/cashbook\/history/);
+
+    await expect(page.getByTestId('cashbook-period-label')).toHaveText(`${dayjs().month() + 1}월`);
+    await expect(page.getByText('회식')).toBeVisible();
+    await expect(page.getByText('버스')).toHaveCount(0);
+    await expect(page.getByText('기차')).toHaveCount(0);
+  });
+
+  test('지난 달 AI 요약의 카테고리는 지난 달 내역으로 열린다', async ({ authedContext }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedThreeCategories(coupleId, uid);
+    await seedMonth(coupleId, uid, 1, [['식비', 5000, '지난달 분식']]);
+
+    const dashboard = await openVariableExpense(page);
+    await dashboard.periodPrevButton.click();
+    await expect(dashboard.compareAiSummaryItem('식비')).toBeVisible({ timeout: 15000 });
+    await dashboard.compareAiSummaryItem('식비').getByRole('link').click();
+    await page.waitForURL(/\/inner\/cashbook\/history/);
+
+    const prev = dayjs().subtract(1, 'month');
+    await expect(page.getByTestId('cashbook-period-label')).toHaveText(`${prev.month() + 1}월`);
+    await expect(page.getByText('지난달 분식')).toBeVisible();
+    await expect(page.getByText('회식')).toHaveCount(0);
+  });
 });

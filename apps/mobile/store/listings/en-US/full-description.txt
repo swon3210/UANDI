@@ -1,5 +1,5 @@
 Malang Budget is a shared budgeting app for couples.
-Connect with your partner using an invite code or link, and manage your spending and photos together in one place.
+Connect with your partner using an invite code or link, and manage your spending together in one place.
 
 🔗 One budget, visible to both of you
 - Connect with your partner with a single invite code or link
@@ -43,15 +43,9 @@ Connect with your partner using an invite code or link, and manage your spending
 - Choose the currency you budget in
 - Use the app in English or Korean
 
-📸 A photo album you fill together
-- Create folders and upload up to 50 photos at a time
-- Photos are stored in their original quality
-- Organize trips, everyday moments, and anniversaries with tags, and search by tag
-
 Great for
 - Couples who want to manage living expenses together
 - Anyone who wants a shared budget and a preview of what will be left
 - People who want budgeting to feel as easy as sending a message
-- Couples who want to keep photos and memories in one place
 
 Start managing your money together with Malang Budget.

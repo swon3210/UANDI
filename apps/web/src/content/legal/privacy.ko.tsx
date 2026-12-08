@@ -44,10 +44,6 @@ function PrivacyPolicyBody() {
           <strong>커플 연결 정보</strong>: 커플 식별자, 초대 코드, 커플 구성원 식별자
         </li>
         <li>
-          <strong>사진 및 폴더</strong>: 이용자가 업로드한 사진 원본, 썸네일, 캡션, 태그, 폴더 이름,
-          사진 촬영일·업로드일, 이미지 크기(가로/세로 픽셀)
-        </li>
-        <li>
           <strong>가계부 정보</strong>: 이용자가 입력한 거래 금액, 카테고리, 메모, 거래일자, 작성자
           식별자
         </li>
@@ -89,7 +85,7 @@ function PrivacyPolicyBody() {
       <ul className="list-disc pl-5 space-y-1">
         <li>회원 식별 및 로그인 상태 유지</li>
         <li>커플 연결 기능 제공 (초대 코드 발급·검증)</li>
-        <li>사진 갤러리, 가계부 등 핵심 서비스 기능 제공</li>
+        <li>가계부 등 핵심 서비스 기능 제공</li>
         <li>
           AI 기반 부가 기능 제공 (가계부 자동 분류, 태그 추천, 지출 분석, 점검 시 첨부한 거래 명세
           이미지의 자동 인식(OCR)·내역 추출 등)
@@ -116,7 +112,7 @@ function PrivacyPolicyBody() {
         </li>
         <li>
           회원 탈퇴 시 이용자의 계정 정보는 지체 없이 파기합니다. 단, 커플로 연결된 상대방이 함께
-          이용 중인 콘텐츠(사진·가계부 등)는 상대방의 이용에 영향을 주지 않는 범위 내에서
+          이용 중인 콘텐츠(가계부 내역 등)는 상대방의 이용에 영향을 주지 않는 범위 내에서
           처리됩니다(아래 7조 참고).
         </li>
         <li>
@@ -232,9 +228,9 @@ function PrivacyPolicyBody() {
       <h2 className="mt-8 text-lg font-semibold">7. 커플 간 정보 공유에 관한 사항</h2>
       <ul className="list-disc pl-5 space-y-1">
         <li>
-          <strong>공유 범위</strong>: 커플 연결이 완료되면 양측 이용자가 업로드·입력한 사진(원본,
-          썸네일, 캡션, 태그, 폴더), 가계부 내역(금액, 카테고리, 메모, 거래일자), 점검 완료 전까지
-          첨부된 거래 명세 이미지가 커플 구성원 간 공유됩니다.
+          <strong>공유 범위</strong>: 커플 연결이 완료되면 양측 이용자가 입력한 가계부 내역(금액,
+          카테고리, 메모, 거래일자), 점검 완료 전까지 첨부된 거래 명세 이미지가 커플 구성원 간
+          공유됩니다.
         </li>
         <li>
           <strong>접근 제한</strong>: 공유된 정보는 Firestore 보안 규칙에 의해 동일 커플
@@ -357,7 +353,7 @@ function PrivacyPolicyBody() {
             <tr>
               <td className="px-3 py-2 border-b border-border">사진·파일 접근</td>
               <td className="px-3 py-2 border-b border-border">
-                사진 갤러리 업로드 및 가계부 점검용 거래 명세 이미지 첨부
+                가계부 점검용 거래 명세 이미지 첨부
               </td>
               <td className="px-3 py-2 border-b border-border">선택</td>
             </tr>

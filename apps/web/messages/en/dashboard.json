@@ -5,6 +5,7 @@
   "viewHistory": "View entries",
   "viewAll": "View all",
   "recentEntries": "Recent entries",
+  "periodEntries": "{period} entries",
   "partnerFallback": "your partner",
   "meFallback": "Me",
   "group": {
@@ -129,7 +130,8 @@
     "error": "Couldn't build the AI summary. Please try again",
     "retry": "Retry",
     "fullReport": "View full report",
-    "selectedCategories": "{count} selected categories"
+    "selectedCategories": "{count} selected categories",
+    "viewEntries": "View {category} entries"
   },
   "notices": {
     "sheetTitle": "Notices",

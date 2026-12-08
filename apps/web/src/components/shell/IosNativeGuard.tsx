@@ -6,7 +6,7 @@ import { isIosNative } from '@/lib/native';
 import { MascotLoader } from '@/components/MascotLoader';
 
 /**
- * iOS 네이티브(WebView) 안에서 가계부 외 기능 라우트(/inner/photos·/outer·/community)
+ * iOS 네이티브(WebView) 안에서 가계부 외 기능 라우트(/outer·/community)
  * 진입을 막는 클라이언트 가드. iOS면 /inner/cashbook 으로 리다이렉트한다.
  *
  * middleware.ts(서버)는 네이티브 브리지(window.__UANDI_NATIVE__)를 볼 수 없으므로,

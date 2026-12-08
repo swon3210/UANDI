@@ -159,6 +159,58 @@ test.describe('받은 콕 찌르기 카드', () => {
       .toBe('dismissed');
   });
 
+  test('알림을 열어 보고 그냥 닫으면 확인한 것으로 보고 알림이 사라진다', async ({
+    twoUserAuthedContext,
+  }) => {
+    const { page, uid1, uid2, coupleId } = twoUserAuthedContext;
+    await seedUserDocument(uid1, EMAIL_1, coupleId, { displayName: '진성' });
+    await seedUserDocument(uid2, EMAIL_2, coupleId, { displayName: '세진' });
+    await seedNudge(coupleId, uid2, uid1, { status: 'pending', message: '반영 완료되었습니다' });
+
+    await page.goto('/inner/cashbook');
+    await openDashboardNotices(page);
+    await expect(page.getByTestId('nudge-received')).toBeVisible();
+
+    // 버튼을 누르지 않고 시트를 닫는다
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('dashboard-notice-sheet')).toBeHidden();
+
+    await expect(page.getByTestId('dashboard-notice-strip')).not.toContainText('콕 찔렀어요');
+    await expect
+      .poll(async () => (await listNudges(coupleId))[0]?.status, { timeout: 10000 })
+      .toBe('seen');
+    // 대화 페이지로 보내지 않는다
+    await expect(page).toHaveURL(/\/inner\/cashbook(\?.*)?$/);
+  });
+
+  test('쌓인 콕 찌르기는 한 번 확인하면 모두 사라진다', async ({ twoUserAuthedContext }) => {
+    const { page, uid1, uid2, coupleId } = twoUserAuthedContext;
+    await seedUserDocument(uid1, EMAIL_1, coupleId, { displayName: '진성' });
+    await seedUserDocument(uid2, EMAIL_2, coupleId, { displayName: '세진' });
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    await seedNudge(coupleId, uid2, uid1, { message: '그제 요청', createdAt: hoursAgo(48) });
+    await seedNudge(coupleId, uid2, uid1, { message: '어제 요청', createdAt: hoursAgo(24) });
+    await seedNudge(coupleId, uid2, uid1, { message: '오늘 요청', createdAt: hoursAgo(1) });
+
+    await page.goto('/inner/cashbook');
+    await openDashboardNotices(page);
+    const card = page.getByTestId('nudge-received');
+    // 가장 최근 요청 한 건만 보여 준다
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText('오늘 요청');
+
+    await page.getByTestId('nudge-received-dismiss').click();
+    await expect(page.getByTestId('dashboard-notice-sheet')).toBeHidden();
+
+    // 예전 요청이 뒤이어 올라오지 않는다
+    await expect
+      .poll(async () => (await listNudges(coupleId)).filter((n) => n.status === 'pending').length, {
+        timeout: 10000,
+      })
+      .toBe(0);
+    await expect(page.getByTestId('dashboard-notice-strip')).not.toContainText('콕 찔렀어요');
+  });
+
   test('짝꿍이 보내는 순간 카드가 새로고침 없이 나타난다', async ({ twoUserAuthedContext }) => {
     const { page, uid1, uid2, coupleId } = twoUserAuthedContext;
     await seedUserDocument(uid1, EMAIL_1, coupleId, { displayName: '진성' });

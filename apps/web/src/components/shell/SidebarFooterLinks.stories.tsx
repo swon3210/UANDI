@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { BookOpen, Home, Image as ImageIcon } from 'lucide-react';
+import { BookOpen, Home } from 'lucide-react';
 import { AppSidebar, type SidebarSection } from '@uandi/ui';
 import { SidebarFooterLinks } from './SidebarFooterLinks';
 
@@ -9,10 +9,7 @@ const SECTIONS: SidebarSection[] = [
     id: 'inner',
     label: '우리집',
     Icon: Home,
-    items: [
-      { id: 'cashbook', label: '가계부', href: '/inner/cashbook', Icon: BookOpen },
-      { id: 'photos', label: '갤러리', href: '/inner/photos', Icon: ImageIcon },
-    ],
+    items: [{ id: 'cashbook', label: '가계부', href: '/inner/cashbook', Icon: BookOpen }],
   },
 ];
 
