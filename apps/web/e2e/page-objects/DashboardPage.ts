@@ -80,15 +80,11 @@ export class DashboardPage {
   readonly budgetProgressUnbudgeted: Locator;
   readonly budgetProgressRows: Locator;
   readonly budgetProgressToggle: Locator;
+  readonly budgetProgressOverCount: Locator;
 
   /** 예산이 있는 상위 카테고리 한 줄 */
   budgetProgressRow(name: string): Locator {
     return this.page.getByTestId(`budget-progress-row-${name}`);
-  }
-
-  /** 카테고리 줄의 초과 금액 */
-  budgetProgressRowOver(name: string): Locator {
-    return this.page.getByTestId(`budget-progress-row-over-${name}`);
   }
 
   /** AI 요약의 큰 변화 카테고리 행 */
@@ -187,8 +183,9 @@ export class DashboardPage {
     this.budgetProgressStatus = page.getByTestId('budget-progress-status');
     this.budgetProgressDaily = page.getByTestId('budget-progress-daily');
     this.budgetProgressUnbudgeted = page.getByTestId('budget-progress-unbudgeted');
-    this.budgetProgressRows = page.getByTestId('budget-progress-rows').getByRole('listitem');
+    this.budgetProgressRows = page.locator('[data-testid^="budget-progress-row-"]');
     this.budgetProgressToggle = page.getByTestId('budget-progress-toggle');
+    this.budgetProgressOverCount = page.getByTestId('budget-progress-over-count');
     this.meterIncome = page.getByTestId('meter-income');
     this.meterExpense = page.getByTestId('meter-expense');
     this.meterStatus = page.getByTestId('meter-status');

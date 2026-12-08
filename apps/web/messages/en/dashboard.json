@@ -87,10 +87,11 @@
     "pastOver": "{amount} over budget",
     "pastExact": "Right on budget",
     "daily": "About {amount} a day for variable spending",
-    "unbudgeted": "Unbudgeted spending {amount}",
+    "unbudgeted": "Unbudgeted spending",
     "rowAmount": "{spent} / {budget}",
-    "showAll": "Show all {count} categories",
-    "showLess": "Show less"
+    "showCategories": "By category",
+    "hideCategories": "Show less",
+    "overCount": "{count} over"
   },
   "compare": {
     "title": "Period comparison",

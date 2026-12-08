@@ -134,7 +134,8 @@ test.describe('대시보드 예산 진행', () => {
       await expect(dashboard.budgetProgressStatus).toHaveText('40만원 남음');
       await expect(dashboard.budgetProgressPace).toBeVisible();
       await expect(dashboard.budgetProgressBar).toHaveAttribute('aria-valuenow', '33');
-      await expect(dashboard.budgetProgressUnbudgeted).toHaveCount(0);
+      // 카테고리가 하나뿐이면 펼칠 내용이 없다
+      await expect(dashboard.budgetProgressToggle).toHaveCount(0);
     });
 
     test('예산을 넘기면 초과 금액을 알려준다', async ({ authedContext }) => {
@@ -148,7 +149,6 @@ test.describe('대시보드 예산 진행', () => {
 
       const dashboard = await openExpenseTab(page);
       await expect(dashboard.budgetProgressStatus).toHaveText('5만원 초과');
-      await expect(dashboard.budgetProgressRowOver('식비')).toHaveText('5만원 초과');
       // 남은 돈이 없으면 하루 쓸 수 있는 돈도 없다
       await expect(dashboard.budgetProgressDaily).toHaveCount(0);
     });
@@ -173,7 +173,9 @@ test.describe('대시보드 예산 진행', () => {
       // 지출 합계는 전부(30만), 예산 진행은 식비만(20만 / 60만)
       await expect(dashboard.totalAmount).toContainText('300,000원');
       await expect(dashboard.budgetProgressStatus).toHaveText('40만원 남음');
-      await expect(dashboard.budgetProgressUnbudgeted).toHaveText('예산 없는 지출 10만원');
+      await dashboard.budgetProgressToggle.click();
+      await expect(dashboard.budgetProgressUnbudgeted).toContainText('예산 없는 지출');
+      await expect(dashboard.budgetProgressUnbudgeted).toContainText('10만원');
       await expect(dashboard.budgetProgressRow('식비')).toBeVisible();
       await expect(dashboard.budgetProgressRow('쇼핑')).toHaveCount(0);
     });
@@ -195,9 +197,10 @@ test.describe('대시보드 예산 진행', () => {
       });
 
       const dashboard = await openExpenseTab(page);
-      await expect(dashboard.budgetProgressRow('식비')).toContainText('30만원 / 60만원');
-      await expect(dashboard.budgetProgressRow('외식')).toHaveCount(0);
-      await expect(dashboard.budgetProgressUnbudgeted).toHaveCount(0);
+      await expect(dashboard.budgetProgressBudget).toContainText('60만원');
+      await expect(dashboard.budgetProgressStatus).toHaveText('30만원 남음');
+      // 외식 지출이 '예산 없는 지출'로 빠지지 않았다 — 펼칠 내용이 없다
+      await expect(dashboard.budgetProgressToggle).toHaveCount(0);
     });
 
     test('하루 쓸 수 있는 돈은 변동 지출 기준이고 고정 탭에는 없다', async ({ authedContext }) => {
@@ -218,8 +221,6 @@ test.describe('대시보드 예산 진행', () => {
 
       await dashboard.subGroupTab('고정 지출').click();
       await expect(dashboard.budgetProgressBudget).toContainText('100만원');
-      await expect(dashboard.budgetProgressRow('월세')).toBeVisible();
-      await expect(dashboard.budgetProgressRow('식비')).toHaveCount(0);
       await expect(dashboard.budgetProgressDaily).toHaveCount(0);
 
       await dashboard.subGroupTab('변동 지출').click();
@@ -227,7 +228,7 @@ test.describe('대시보드 예산 진행', () => {
       await expect(dashboard.budgetProgressDaily).toBeVisible();
     });
 
-    test('예산 카테고리가 세 개를 넘으면 세 줄만 보이고 모두 보기로 펼친다', async ({
+    test('카테고리별 내용은 접혀 있고, 펼치면 소진율이 높은 순서로 보인다', async ({
       authedContext,
     }) => {
       const { page, uid, coupleId } = authedContext;
@@ -237,13 +238,17 @@ test.describe('대시보드 예산 진행', () => {
         { name: '쇼핑', monthlyBudget: 200_000 },
         { name: '여가', monthlyBudget: 300_000 },
       ]);
-      // 소진율: 교통 90% > 식비 80% > 쇼핑 50% > 여가 0%
+      // 소진율: 교통 110%(초과) > 식비 80% > 쇼핑 50% > 여가 0%
       await seedCashbookEntry(coupleId, uid, {
         type: 'expense',
         amount: 400_000,
         category: '식비',
       });
-      await seedCashbookEntry(coupleId, uid, { type: 'expense', amount: 90_000, category: '교통' });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 110_000,
+        category: '교통',
+      });
       await seedCashbookEntry(coupleId, uid, {
         type: 'expense',
         amount: 100_000,
@@ -251,16 +256,17 @@ test.describe('대시보드 예산 진행', () => {
       });
 
       const dashboard = await openExpenseTab(page);
-      await expect(dashboard.budgetProgressRows).toHaveCount(3);
-      await expect(dashboard.budgetProgressRows.first()).toContainText('교통');
-      await expect(dashboard.budgetProgressRow('여가')).toHaveCount(0);
+      await expect(dashboard.budgetProgressRows).toHaveCount(0);
+      await expect(dashboard.budgetProgressOverCount).toHaveText('1개 초과');
 
       await dashboard.budgetProgressToggle.click();
       await expect(dashboard.budgetProgressRows).toHaveCount(4);
+      await expect(dashboard.budgetProgressRows.first()).toContainText('교통');
+      await expect(dashboard.budgetProgressRow('교통')).toContainText('11만원 / 10만원');
       await expect(dashboard.budgetProgressRow('여가')).toBeVisible();
 
       await dashboard.budgetProgressToggle.click();
-      await expect(dashboard.budgetProgressRows).toHaveCount(3);
+      await expect(dashboard.budgetProgressRows).toHaveCount(0);
     });
   });
 

@@ -87,10 +87,11 @@
     "pastOver": "예산보다 {amount} 더 썼어요",
     "pastExact": "예산에 딱 맞게 썼어요",
     "daily": "변동 지출 기준 하루 약 {amount}",
-    "unbudgeted": "예산 없는 지출 {amount}",
+    "unbudgeted": "예산 없는 지출",
     "rowAmount": "{spent} / {budget}",
-    "showAll": "카테고리 {count}개 모두 보기",
-    "showLess": "접기"
+    "showCategories": "카테고리별 보기",
+    "hideCategories": "접기",
+    "overCount": "{count}개 초과"
   },
   "compare": {
     "title": "기간 비교",

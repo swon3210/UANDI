@@ -42,7 +42,7 @@ export const OnTrack: Story = {
   },
 };
 
-/** 오늘 위치보다 앞서 쓰는 중 (80% 이상 — 주의색) */
+/** 오늘 위치보다 앞서 쓰는 중 — 색은 그대로, 눈금과의 거리로 읽는다 */
 export const AheadOfPace: Story = {
   args: {
     budget: 1_500_000,
@@ -74,19 +74,19 @@ export const OverBudget: Story = {
   },
 };
 
-/** 120% 이상 초과 */
-export const FarOverBudget: Story = {
+/** 카테고리가 하나뿐 — 펼칠 내용이 요약과 같아 '카테고리별 보기'가 없다 */
+export const SingleCategory: Story = {
   args: {
     budget: 600_000,
-    spent: 800_000,
+    spent: 200_000,
     unbudgetedSpent: 0,
-    paceRatio: 0.9,
-    dailyAllowance: null,
-    rows: [{ name: '식비', budget: 600_000, spent: 800_000 }],
+    paceRatio: 0.3,
+    dailyAllowance: 19_000,
+    rows: [{ name: '식비', budget: 600_000, spent: 200_000 }],
   },
 };
 
-/** 예산을 세우지 않은 카테고리에도 지출이 있다 */
+/** 예산을 세우지 않은 카테고리에도 지출이 있다 — 펼치면 맨 아래 한 줄 */
 export const WithUnbudgetedSpending: Story = {
   args: {
     budget: 600_000,
@@ -98,7 +98,7 @@ export const WithUnbudgetedSpending: Story = {
   },
 };
 
-/** 카테고리가 세 개를 넘으면 접혀 있다 */
+/** 카테고리가 여럿 — 기본은 접혀 있고, 넘은 카테고리 수만 버튼 옆에 알린다 */
 export const ManyCategories: Story = {
   args: {
     budget: 2_450_000,
