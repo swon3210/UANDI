@@ -70,10 +70,10 @@ function AccountDeletionBody() {
       <h2 className="mt-8 text-lg font-semibold">Data that may be kept</h2>
       <ul className="list-disc pl-5 space-y-1">
         <li>
-          <strong>Content created together as a couple</strong> (shared photos, budget entries,
-          etc.) may remain, to the extent it doesn&rsquo;t affect your partner&rsquo;s use, so that
-          your connected partner can keep using it. It is destroyed when your partner also deletes
-          their account or requests deletion of that content.
+          <strong>Content created together as a couple</strong> (budget entries, etc.) may remain,
+          to the extent it doesn&rsquo;t affect your partner&rsquo;s use, so that your connected
+          partner can keep using it. It is destroyed when your partner also deletes their account or
+          requests deletion of that content.
         </li>
         <li>
           Information that must be retained by law is stored separately for the legally required

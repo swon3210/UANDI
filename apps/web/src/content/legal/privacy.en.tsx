@@ -53,10 +53,6 @@ function PrivacyPolicyBody() {
           identifiers of the couple&rsquo;s members
         </li>
         <li>
-          <strong>Photos and folders</strong>: original photos you upload, thumbnails, captions,
-          tags, folder names, the date taken and uploaded, and image size (width/height in pixels)
-        </li>
-        <li>
           <strong>Budget information</strong>: transaction amounts, categories, memos, transaction
           dates, and the identifier of the person who entered them
         </li>
@@ -106,7 +102,7 @@ function PrivacyPolicyBody() {
       <ul className="list-disc pl-5 space-y-1">
         <li>Identifying members and keeping you signed in</li>
         <li>Providing couple connection (issuing and verifying invite codes)</li>
-        <li>Providing core features such as the photo gallery and budget</li>
+        <li>Providing core features such as the budget</li>
         <li>
           Providing AI-powered features (automatic budget categorization, tag suggestions, spending
           analysis, and automatic recognition (OCR) and entry extraction from transaction statement
@@ -139,7 +135,7 @@ function PrivacyPolicyBody() {
         </li>
         <li>
           When you delete your account, your account information is destroyed without delay.
-          However, content used together with your connected partner (photos, budget, etc.) is
+          However, content used together with your connected partner (budget entries, etc.) is
           handled in a way that does not affect your partner&rsquo;s use (see Section 7 below).
         </li>
         <li>
@@ -269,11 +265,10 @@ function PrivacyPolicyBody() {
       <h2 className="mt-8 text-lg font-semibold">7. Sharing between couple members</h2>
       <ul className="list-disc pl-5 space-y-1">
         <li>
-          <strong>What is shared</strong>: once a couple connection is complete, photos (originals,
-          thumbnails, captions, tags, folders) and budget entries (amounts, categories, memos,
-          transaction dates) uploaded or entered by either member, as well as transaction statement
-          images attached until a review is completed, are shared between the couple&rsquo;s
-          members.
+          <strong>What is shared</strong>: once a couple connection is complete, budget entries
+          (amounts, categories, memos, transaction dates) entered by either member, as well as
+          transaction statement images attached until a review is completed, are shared between the
+          couple&rsquo;s members.
         </li>
         <li>
           <strong>Access restriction</strong>: shared information can be accessed only by members of
@@ -406,8 +401,7 @@ function PrivacyPolicyBody() {
             <tr>
               <td className="px-3 py-2 border-b border-border">Photos and files</td>
               <td className="px-3 py-2 border-b border-border">
-                Uploading to the photo gallery and attaching transaction statement images for budget
-                review
+                Attaching transaction statement images for budget review
               </td>
               <td className="px-3 py-2 border-b border-border">Optional</td>
             </tr>

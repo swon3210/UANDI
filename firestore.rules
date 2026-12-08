@@ -208,12 +208,6 @@ service cloud.firestore {
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids']));
 
       // 🏠 우리집 — 커플 공동 (멤버 누구나 읽기/쓰기)
-      match /folders/{document=**} {
-        allow read, write: if isCoupleMember(coupleId);
-      }
-      match /photos/{document=**} {
-        allow read, write: if isCoupleMember(coupleId);
-      }
       match /cashbookEntries/{document=**} {
         allow read, write: if isCoupleMember(coupleId);
       }

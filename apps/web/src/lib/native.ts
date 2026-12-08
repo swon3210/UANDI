@@ -15,7 +15,7 @@ import { APP_CLIENT_COOKIE, APP_UA_MARKER } from './app-gate';
  * 현재 웹이 "iOS 네이티브 앱(WebView) 안"에서 렌더링되는지 여부.
  *
  * App Store 심사(Guideline 5.6) 대응으로, iOS 앱 안에서는 가계부 외 기능
- * (갤러리/재테크/커뮤니티)을 숨기기 위해 사용한다. Android/웹 브라우저에는 영향 없음.
+ * (재테크/커뮤니티)을 숨기기 위해 사용한다. Android/웹 브라우저에는 영향 없음.
  */
 export function isIosNative(): boolean {
   if (typeof window === 'undefined') return false;

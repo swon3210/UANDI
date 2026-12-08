@@ -19,7 +19,6 @@ export const MESSAGE_NAMESPACES = [
   'ui',
   'dashboard',
   'cashbook',
-  'photos',
   'outer',
   'community',
   'announcements',

@@ -12,7 +12,7 @@ const FAQS: { question: string; answer: ReactNode }[] = [
       <>
         One of you creates an <strong>invite code</strong> in the app and shares it, and when the
         other person enters the code, the two accounts are connected as a couple. After that you can
-        use the content of your shared home space, such as the budget and photos, together.
+        use the content of your shared home space, such as the budget, together.
       </>
     ),
   },
@@ -28,10 +28,10 @@ const FAQS: { question: string; answer: ReactNode }[] = [
     ),
   },
   {
-    question: 'Can my partner see the budget entries and photos I add?',
+    question: 'Can my partner see the budget entries I add?',
     answer: (
       <>
-        Yes. Content in your shared home space (budget and gallery) is designed to be{' '}
+        Yes. Content in your shared home space (the budget) is designed to be{' '}
         <strong>owned and viewed jointly</strong> by the couple, so you can view and manage it with
         your connected partner. The investment space (forex, investments, savings, etc.), on the
         other hand, is personal, and only a combined summary is shown on the couple dashboard.

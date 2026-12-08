@@ -64,34 +64,6 @@ export type InviteCode = {
   createdAt: Timestamp;
 };
 
-export type Folder = {
-  id: string;
-  coupleId: string;
-  name: string;
-  createdBy: string;
-  createdAt: Timestamp;
-  parentFolderId: string | null;
-  depth: number;
-  path: string[];
-};
-
-export const MAX_FOLDER_DEPTH = 4;
-
-export type Photo = {
-  id: string;
-  coupleId: string;
-  uploadedBy: string;
-  folderId: string;
-  tags: string[];
-  storageUrl: string;
-  thumbnailUrl: string | null;
-  caption: string;
-  takenAt: Timestamp;
-  uploadedAt: Timestamp;
-  width: number;
-  height: number;
-};
-
 export type AnnualPlan = {
   id: string;
   coupleId: string;

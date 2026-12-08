@@ -4,7 +4,6 @@ import {
   BookOpen,
   Briefcase,
   Home,
-  Image as ImageIcon,
   LayoutDashboard,
   MessageCircle,
   PiggyBank,
@@ -22,7 +21,6 @@ const SECTIONS: SidebarSection[] = [
     Icon: Home,
     items: [
       { id: 'inner-home', label: '홈', href: '/inner', Icon: LayoutDashboard },
-      { id: 'photos', label: '사진', href: '/inner/photos', Icon: ImageIcon },
       {
         id: 'cashbook',
         label: '가계부',
@@ -112,11 +110,6 @@ export const InnerHome: Story = {
 export const InnerCashbook: Story = {
   name: '우리집 — 가계부 활성',
   render: () => <Demo activePath="/inner/cashbook/history" space="inner" />,
-};
-
-export const InnerPhotosDetail: Story = {
-  name: '우리집 — 사진 하위 경로 활성',
-  render: () => <Demo activePath="/inner/photos/folder/abc123" space="inner" />,
 };
 
 export const OuterForex: Story = {

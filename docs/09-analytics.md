@@ -5,11 +5,10 @@ Firebase 프로젝트에 연결된 GA4 속성 하나로 웹·앱(WebView) 데이
 
 ## 원칙
 
-- **가계부 내용은 보내지 않는다.** 금액, 메모, 카테고리 이름, 사진 태그, 이메일·이름 등은 이벤트 파라미터에 넣지 않는다.
+- **가계부 내용은 보내지 않는다.** 금액, 메모, 카테고리 이름, 이메일·이름 등은 이벤트 파라미터에 넣지 않는다.
   파라미터는 정해진 값(enum)과 개수만 허용한다.
 - **URL도 정리해서 보낸다.** 쿼리스트링은 버리고 아래 경로 세그먼트는 가린 `page_location`을 초기화 전에 지정한다.
   - `/invite/{code}` → `/invite/:code`
-  - `/inner/photos/tag/{tagName}` → `/inner/photos/tag/:tag`
 - **page_view는 첫 로드만 gtag 자동 전송, 이후 화면 이동은 직접 보낸다.** gtag는 `send_page_view: false`를 무시하고
   첫 로드에 page_view를 자동으로 보낸다(정리된 `page_location` 사용). 그래서 `trackPageView`는 첫 호출을 건너뛴다.
   GA4 향상된 측정은 꺼 둔다 — 켜면 화면 이동(브라우저 기록 변경) 때 page_view가 중복된다.
