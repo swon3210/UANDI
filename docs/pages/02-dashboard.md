@@ -159,7 +159,10 @@ query(
   - "{짝꿍}님이 콕 찔렀어요 🐹" + 요청 문구(빈 문구면 "가계부 입력을 부탁했어요").
   - [내역 적기](`nudge-received-add`): 상태를 `seen`으로 바꾸고 `uandi:quick-add`로 말랑이 대화(`/inner/cashbook/assistant`)를 연다.
   - [나중에](`nudge-received-dismiss`): 상태를 `dismissed`로.
-  - 실시간: `nudges where toUid == 나 and status == 'pending' orderBy createdAt desc limit 1`을 `onSnapshot`으로 구독해
+  - 버튼을 누르지 않고 알림 시트를 닫아도(X·바깥 터치·뒤로가기) **확인한 것으로 보고** `seen`으로 바꾼다 — 열어 본 알림이 한 줄에 계속 남지 않게.
+  - 응답하지 않은 요청이 여러 건 쌓여 있으면 카드는 **가장 최근 한 건**만 보여 주고, 응답은 쌓인 요청 전부(최대 20건)에 한꺼번에 한다.
+    한 건만 응답하면 예전 요청이 뒤이어 올라와 알림이 사라지지 않는다(2026-12 문의).
+  - 실시간: `nudges where toUid == 나 and status == 'pending' orderBy createdAt desc limit 20`을 `onSnapshot`으로 구독해
     짝꿍이 보내는 순간 새로고침 없이 나타난다. 상세는 `pages/inner/cashbook-nudge.md`.
 
 - **올해 예산 권유 카드 (`AnnualPlanPromptCard`)** — 알림 시트 안
@@ -177,6 +180,11 @@ query(
     - 월간: `?year=YYYY&month=M`(0-based) → 내역 페이지 월 모드(월 스테퍼 사용 가능)
     - 연간: `?start=YYYY-MM-DD&end=YYYY-MM-DD` → 내역 페이지 커스텀 기간
     - `&type=expense|income` (현재 그룹) → 타입 필터 (합계 카드는 전체 탭에 없으므로 항상 지정됨)
+    - `&category=…`(반복) → 카테고리 필터. **합계에 든 내역만 열리도록** 합계가 묶음일 때 붙인다.
+      - 고정/변동 탭: 그 묶음의 카테고리 전부(보고 있는 기간에 내역이 없는 카테고리도 넣어, 내역 화면에서 달을 옮겨도 같은 묶음이 유지된다).
+        변동은 분류에 없는(삭제·이름 변경된) 카테고리의 내역도 포함한다 — 대시보드 합계와 같은 규칙.
+      - 도넛에서 카테고리를 골랐을 때: 고른 카테고리
+      - `전체 지출`/`전체 수입`(고른 카테고리 없음)이면 붙이지 않는다
     - 내역 페이지는 최초 렌더에서 한 번만 반영하고 URL에서 파라미터를 제거한다
 
 ### 필터 유지 (URL 쿼리, `useDashboardFilters`)
@@ -293,6 +301,8 @@ query(
     1. 총 증감과 그 원인: `여행(▼56만원)·서비스 구독(▼51만원) 영향으로 2026년 8월보다 총 2만원 줄었어요.` — 원인 = 총 증감과 같은 방향으로 가장 크게 움직인 카테고리 최대 2개. 비교 금액이 없으면 안내, 0원이면 `… 대비 총액은 그대로예요.`
     2. 늘고 준 카테고리: `신용이자·데이트는 늘고 여행·서비스 구독·특별은 줄었어요.` — 큰 변화 5개 기준, 한쪽만 있으면 `…는 늘었어요./…는 줄었어요.`
   - 행(`compare-ai-summary-item-{이름}`): 색 점·이름·증감(`▲/▼ N만원`, 0이면 `변동 없음`) / 비교 대상/이번 달 **막대 두 줄**(`compare-ai-summary-bar-{compare|current}-{이름}`, 라벨 `평소`·`9월` / `10월` + 금액. 비교 대상은 회색, 이번 달은 그룹 색. 다섯 카테고리가 같은 축 — 가장 큰 금액이 100%) / AI 한 줄 이유(`compare-ai-summary-reason-{이름}`)
+  - 행을 누르면 **그 달·그 카테고리 내역**으로 간다: 이름 옆 `›`, 링크는 행 전체를 덮는다 →
+    `/inner/cashbook/history?category={이름}&year=…&month=…&type=…` (2026-12 문의: 요약에서 본 카테고리의 내역을 바로 보고 싶다)
   - 막대는 기간 비교 데이터로 바로 그린다. 이유는 AI 리포트 `## 📊 요약` 섹션의 `- 카테고리: 이유` 줄(`parseSummaryReasons`)을 카테고리별로 붙이고, 받기 전엔 스켈레톤
   - 하단 `전체 리포트 보기 ›`(`compare-ai-analysis`) → 분석 페이지 `/inner/cashbook/analysis?group=…[&sub=…][&at=…][&cat=…(반복)][&cmp=median|YYYY-MM-DD]`. 상세: `docs/pages/inner/cashbook-category-analysis.md`
 - **자동 생성**: 범위·기준 달·비교 대상이 **1초 동안 그대로면**(`useDebounce`) 요청한다. 연달아 바꾸는 동안엔 요청하지 않음

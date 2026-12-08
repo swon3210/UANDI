@@ -8,8 +8,8 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  updateDoc,
   where,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getDb } from '@/lib/firebase/config';
@@ -59,39 +59,47 @@ export function nudgeCooldownRemainingMs(latest: Nudge | null, nowMs: number): n
  * 가계부 입력 요청 넛지를 생성한다. 생성 시 Cloud Function이 파트너에게 FCM 푸시를 보낸다.
  * message는 프리셋 문구 또는 커스텀 한 줄(빈 문자열 허용).
  */
+/** 한 번에 구독·응답하는 `pending` 넛지 수. 쿨다운이 30분이라 이만큼 쌓이는 일은 드물다. */
+const RECEIVED_NUDGE_LIMIT = 20;
+
 /**
- * 나에게 온 가장 최근의 `pending` 넛지를 실시간으로 구독한다(없으면 null).
+ * 나에게 온 `pending` 넛지를 최신순으로 실시간 구독한다(없으면 빈 배열).
  * 대시보드 "받은 콕 찌르기" 카드용 — 푸시가 오지 않는 환경에서도 요청을 앱 안에서 보여준다.
+ * 카드는 맨 앞(가장 최근) 한 건만 보여 주고, 응답은 받은 것 전부에 한다. 한 건만 응답하면
+ * 응답하지 않고 쌓인 예전 요청이 뒤이어 올라와 알림이 사라지지 않는다(2026-12 문의).
  * 복합 인덱스: nudges (toUid ASC, status ASC, createdAt DESC).
  */
-export function subscribeToReceivedNudge(
+export function subscribeToReceivedNudges(
   coupleId: string,
   toUid: string,
-  onChange: (nudge: Nudge | null) => void
+  onChange: (nudges: Nudge[]) => void
 ): Unsubscribe {
   const q = query(
     nudgesCol(coupleId),
     where('toUid', '==', toUid),
     where('status', '==', 'pending'),
     orderBy('createdAt', 'desc'),
-    limit(1)
+    limit(RECEIVED_NUDGE_LIMIT)
   );
   return onSnapshot(q, (snap) => {
-    const first = snap.docs[0];
-    onChange(first ? ({ ...(first.data() as Omit<Nudge, 'id'>), id: first.id } as Nudge) : null);
+    onChange(snap.docs.map((d) => ({ ...(d.data() as Omit<Nudge, 'id'>), id: d.id }) as Nudge));
   });
 }
 
-/** 받은 넛지에 응답한다(seen / dismissed / done). 규칙상 status·respondedAt만 바꿀 수 있다. */
-export async function respondToNudge(
+/**
+ * 받은 넛지들에 한꺼번에 응답한다(seen / dismissed / done). 규칙상 status·respondedAt만 바꿀 수 있다.
+ */
+export async function respondToNudges(
   coupleId: string,
-  nudgeId: string,
+  nudgeIds: string[],
   status: Exclude<NudgeStatus, 'pending'>
 ): Promise<void> {
-  await updateDoc(doc(nudgesCol(coupleId), nudgeId), {
-    status,
-    respondedAt: serverTimestamp(),
-  });
+  if (nudgeIds.length === 0) return;
+  const batch = writeBatch(getDb());
+  for (const nudgeId of nudgeIds) {
+    batch.update(doc(nudgesCol(coupleId), nudgeId), { status, respondedAt: serverTimestamp() });
+  }
+  await batch.commit();
 }
 
 export async function sendNudge(params: {

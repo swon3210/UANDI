@@ -129,10 +129,13 @@ recordRequest?: {
 - **포그라운드**: 기존 `foreground-toast.ts` 재사용. nudge는 파트너 발신이므로 경고 스타일 토스트 + [보기] 액션.
 - **앱 안 카드 (`NudgeReceivedCard`, 대시보드)**: 푸시가 오지 않는 환경(웹·푸시 미허용·함수 미배포)에서도
   요청을 알 수 있게, 대시보드 커플 카드 아래에 받은 `pending` 요청을 카드로 보여준다(2026-11 걷기 6구간).
-  - 조회: `where('toUid', '==', 나) where('status', '==', 'pending') orderBy('createdAt', 'desc') limit(1)`
+  - 조회: `where('toUid', '==', 나) where('status', '==', 'pending') orderBy('createdAt', 'desc') limit(20)`
     을 `onSnapshot`으로 구독 → 짝꿍이 보내는 순간 나타난다. 복합 인덱스 `nudges (toUid ASC, status ASC, createdAt DESC)`.
   - [내역 적기] → `status: 'seen'`, `respondedAt: now` 로 갱신하고 말랑이 대화(`uandi:quick-add` → `/inner/cashbook/assistant`)를 연다.
   - [나중에] → `status: 'dismissed'`, `respondedAt: now`.
+  - 버튼 없이 알림 시트를 닫으면 → `status: 'seen'`(확인한 것으로 본다).
+  - 카드는 가장 최근 한 건만 보여 주고, 응답은 구독된 `pending` 전부에 `writeBatch`로 한꺼번에 한다
+    (한 건만 응답하면 쌓인 예전 요청이 뒤이어 올라온다).
   - 상태가 `pending`이 아니면 카드는 사라진다(실시간 구독이 비워 준다).
 
 ---
@@ -182,7 +185,7 @@ couples/{coupleId}/nudges/{nudgeId}
 
 ### 클라이언트 (apps/web)
 - `src/types/index.ts` — `Nudge` 타입 + `NotificationSettings.recordRequest`
-- `src/services/nudge.ts` — `sendNudge()`, `getPendingNudgeForPartner()`, `subscribeToReceivedNudge()`, `respondToNudge()`
+- `src/services/nudge.ts` — `sendNudge()`, `getPendingNudgeForPartner()`, `subscribeToReceivedNudges()`, `respondToNudges()`
 - `src/hooks/useReceivedNudge.ts` — 받은 pending 요청 실시간 구독 + 응답(seen/dismissed) 뮤테이션
 - `src/components/dashboard/NudgeReceivedCard.tsx` (+ 스토리) — 받은 요청 카드
 - `src/services/notification-settings.ts` — `recordRequest` 필드 반영

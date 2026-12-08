@@ -95,6 +95,7 @@ function FilterSheetContent({
 function filterFromLink(link: HistoryLinkParams): CashbookFilterState {
   const base = createDefaultFilterState();
   if (link.category) base.selectedCategoryNames = [link.category];
+  if (link.categories) base.selectedCategoryNames = link.categories;
   if (link.month) base.period = { mode: 'month', ...link.month };
   if (link.range) base.period = { mode: 'custom', ...link.range };
   if (link.type) base.selectedTypes = [link.type];

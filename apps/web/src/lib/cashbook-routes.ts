@@ -53,6 +53,8 @@ function isValidDate(value: string | null | undefined): value is string {
 export type HistoryLinkParams = {
   /** 카테고리 이름 하나(정확히 일치) */
   category?: string;
+  /** 카테고리 이름 여럿 — 대시보드의 고정/변동·고른 카테고리 합계처럼 묶음으로 걸러 열 때 */
+  categories?: string[];
   /** 조회할 달. month는 0-based (0 = 1월) */
   month?: { year: number; month: number };
   /** 조회 범위 (YYYY-MM-DD) */
@@ -78,7 +80,10 @@ export const HISTORY_LINK_KEYS = [
 
 export function buildHistoryHref(params: HistoryLinkParams = {}): string {
   const query = new URLSearchParams();
-  if (params.category) query.set('category', params.category);
+  // 여러 개면 `category`를 반복한다
+  for (const name of new Set([params.category, ...(params.categories ?? [])])) {
+    if (name) query.append('category', name);
+  }
   if (params.range) {
     query.set('start', params.range.start);
     query.set('end', params.range.end);
@@ -95,11 +100,13 @@ export function buildHistoryHref(params: HistoryLinkParams = {}): string {
 /** 쿼리 → 딥링크 파라미터. 형식이 틀린 값은 버린다(그 조건만 기본값으로 남는다). */
 export function parseHistoryLinkParams(query: {
   get(name: string): string | null;
+  getAll(name: string): string[];
 }): HistoryLinkParams {
   const result: HistoryLinkParams = {};
 
-  const category = query.get('category');
-  if (category) result.category = category;
+  const categories = [...new Set(query.getAll('category').filter(Boolean))];
+  if (categories.length === 1) result.category = categories[0];
+  else if (categories.length > 1) result.categories = categories;
 
   const yearRaw = query.get('year');
   const monthRaw = query.get('month');

@@ -756,6 +756,72 @@ test.describe('대시보드', () => {
       await expect(dashboard.subGroupTab('전체 수입')).toHaveAttribute('data-state', 'active');
       await expect(dashboard.totalAmount).toContainText('1,300,000');
     });
+
+    test('고정 지출 합계의 내역 보기는 고정 지출 내역만 걸러서 연다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const today = dayjs().toISOString();
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 20000,
+        category: '월세',
+        description: '이번달 월세',
+        date: today,
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 50000,
+        category: '식비',
+        description: '이번달 김치찌개',
+        date: today,
+      });
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+      await dashboard.groupTabExpense.click();
+      await dashboard.subGroupTab('고정 지출').click();
+      await expect(dashboard.totalAmount).toContainText('20,000');
+      await dashboard.totalAmount.click();
+      await page.waitForURL(/\/inner\/cashbook\/history/);
+
+      await expect(page.getByText('이번달 월세')).toBeVisible();
+      await expect(page.getByText('이번달 김치찌개')).toHaveCount(0);
+      // 타입(지출) + 카테고리(고정 지출 카테고리들) 필터
+      await expect(page.getByTestId('cashbook-filter-count')).toHaveText('2');
+    });
+
+    test('변동 지출 합계의 내역 보기는 분류에 없는 카테고리 내역도 함께 연다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const today = dayjs().toISOString();
+      for (const [category, description] of [
+        ['월세', '이번달 월세'],
+        ['식비', '이번달 김치찌개'],
+        ['없어진분류', '옛 분류 내역'],
+      ]) {
+        await seedCashbookEntry(coupleId, uid, {
+          type: 'expense',
+          amount: 10000,
+          category,
+          description,
+          date: today,
+        });
+      }
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+      await dashboard.groupTabExpense.click();
+      await dashboard.subGroupTab('변동 지출').click();
+      await expect(dashboard.totalAmount).toContainText('20,000');
+      await dashboard.totalAmount.click();
+      await page.waitForURL(/\/inner\/cashbook\/history/);
+
+      await expect(page.getByText('이번달 김치찌개')).toBeVisible();
+      await expect(page.getByText('옛 분류 내역')).toBeVisible();
+      await expect(page.getByText('이번달 월세')).toHaveCount(0);
+    });
   });
 
   test.describe('지출·수입 전체 — 고정/변동 도넛과 총액 비교', () => {
