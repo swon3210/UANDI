@@ -322,6 +322,7 @@ formatCurrency(amount: number): string
 - 디자인 원칙 (Bottom Sheet, 금액 색상): `02-design-system.md`
 - 카테고리 체계 및 관리: `04a-cashbook-categories.md`
 - 연간 예산 계획: `04b-cashbook-annual-plan.md`
+- 내역 달력 보기(목록 | 달력 전환): `cashbook-calendar.md`
 
 ## 제거된 기능: 점검(월 결산) — 2026-11-07
 

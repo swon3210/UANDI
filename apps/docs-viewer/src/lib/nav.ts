@@ -56,6 +56,7 @@ export const NAV_ITEMS: NavGroup[] = [
         children: [
           { title: '카테고리', slug: 'pages/inner/cashbook-categories' },
           { title: '연간 계획', slug: 'pages/inner/cashbook-annual-plan' },
+          { title: '내역 달력 보기', slug: 'pages/inner/cashbook-calendar' },
           { title: '알림', slug: 'pages/inner/cashbook-notifications' },
           { title: '리마인더·주간 요약 푸시', slug: 'pages/inner/cashbook-engagement-push' },
         ],

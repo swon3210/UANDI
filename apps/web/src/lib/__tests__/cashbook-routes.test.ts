@@ -66,6 +66,27 @@ describe('buildHistoryHref / parseHistoryLinkParams', () => {
     assert.deepEqual(parseHistoryLinkParams(query), {});
   });
 
+  it('달력 보기·날짜를 만들고 읽는다 — 날짜가 있으면 view 는 붙이지 않는다', () => {
+    assert.deepEqual(parseHistoryLinkParams(queryOf(buildHistoryHref({ view: 'calendar' }))), {
+      view: 'calendar',
+    });
+    const href = buildHistoryHref({ view: 'list', date: '2026-01-05' });
+    assert.equal(queryOf(href).get('view'), null);
+    assert.deepEqual(parseHistoryLinkParams(queryOf(href)), { date: '2026-01-05' });
+  });
+
+  it('틀린 view·형식이 틀린 날짜·미래 달의 날짜는 버린다', () => {
+    const next = new Date();
+    next.setDate(1);
+    next.setMonth(next.getMonth() + 1);
+    const future = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`;
+    assert.deepEqual(
+      parseHistoryLinkParams(new URLSearchParams({ view: 'grid', date: '2026-13-40' })),
+      {}
+    );
+    assert.deepEqual(parseHistoryLinkParams(new URLSearchParams({ date: future })), {});
+  });
+
   it('내역 편집 링크', () => {
     assert.equal(buildEntryHref('abc'), '/inner/cashbook/history?entryId=abc');
   });
