@@ -10,7 +10,6 @@
   "apps/web/src/app/api/ai/parse-entries/route.ts": 4,
   "apps/web/src/app/api/ai/predict-cashflow/route.ts": 41,
   "apps/web/src/app/api/ai/preferences/route.ts": 4,
-  "apps/web/src/app/api/ai/suggest-tags/route.ts": 18,
   "apps/web/src/app/api/community/crawl/route.ts": 1,
   "apps/web/src/app/api/community/moderate/route.ts": 3,
   "apps/web/src/app/api/community/sources/discover/route.ts": 3,

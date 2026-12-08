@@ -1,6 +1,6 @@
 import { type Page, type Locator } from '@playwright/test';
 
-export type SidebarLinkKey = 'cashbook' | 'photos' | 'outer' | 'community';
+export type SidebarLinkKey = 'cashbook' | 'outer' | 'community';
 
 /**
  * 헤더 좌측 햄버거(☰) → 좌측 사이드바 드로어 네비게이션 POM.
@@ -14,7 +14,6 @@ export class AppSidebarPage {
   readonly sidebar: Locator;
 
   readonly linkCashbook: Locator;
-  readonly linkPhotos: Locator;
   readonly linkOuter: Locator;
   readonly linkCommunity: Locator;
 
@@ -24,7 +23,6 @@ export class AppSidebarPage {
     this.sidebar = page.getByTestId('app-sidebar');
 
     this.linkCashbook = this.sidebar.getByRole('link', { name: '가계부' });
-    this.linkPhotos = this.sidebar.getByRole('link', { name: '갤러리' });
     this.linkOuter = this.sidebar.getByRole('link', { name: '홈', exact: true });
     this.linkCommunity = this.sidebar.getByRole('link', { name: '피드' });
   }
@@ -38,7 +36,6 @@ export class AppSidebarPage {
   link(key: SidebarLinkKey): Locator {
     const map: Record<SidebarLinkKey, Locator> = {
       cashbook: this.linkCashbook,
-      photos: this.linkPhotos,
       outer: this.linkOuter,
       community: this.linkCommunity,
     };

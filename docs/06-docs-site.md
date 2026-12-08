@@ -40,7 +40,6 @@
 | `docs/ai-workflow.md`            | `/ai-workflow`         |
 | `docs/pages/01-onboarding.md`        | `/pages/onboarding`            |
 | `docs/pages/02-dashboard.md`         | `/pages/dashboard`             |
-| `docs/pages/inner/photo-gallery.md`  | `/pages/inner/photo-gallery`   |
 | `docs/pages/inner/cashbook.md`       | `/pages/inner/cashbook`        |
 | `docs/pages/outer/forex.md`          | `/pages/outer/forex`           |
 | `docs/pages/outer/dashboard.md`      | `/pages/outer/dashboard`       |
@@ -72,7 +71,6 @@
 │  ── 페이지 ─ │  ```                                      │
 │  온보딩      │                                           │
 │  대시보드    │                                           │
-│  사진 갤러리 │                                           │
 │  가계부      │                                           │
 │              │                                           │
 └──────────────┴───────────────────────────────────────────┘
@@ -124,7 +122,6 @@ export const NAV_ITEMS = [
     items: [
       { title: '온보딩', slug: 'pages/onboarding' },
       { title: '대시보드', slug: 'pages/dashboard' },
-      { title: '사진 갤러리', slug: 'pages/photo-gallery' },
       { title: '가계부', slug: 'pages/inner/cashbook' },
     ],
   },

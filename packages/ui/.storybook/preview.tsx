@@ -15,7 +15,6 @@ import koPwa from '../../../apps/web/messages/ko/pwa.json';
 import koUi from '../../../apps/web/messages/ko/ui.json';
 import koDashboard from '../../../apps/web/messages/ko/dashboard.json';
 import koCashbook from '../../../apps/web/messages/ko/cashbook.json';
-import koPhotos from '../../../apps/web/messages/ko/photos.json';
 import koOuter from '../../../apps/web/messages/ko/outer.json';
 import koCommunity from '../../../apps/web/messages/ko/community.json';
 import koAnnouncements from '../../../apps/web/messages/ko/announcements.json';
@@ -30,7 +29,6 @@ import enPwa from '../../../apps/web/messages/en/pwa.json';
 import enUi from '../../../apps/web/messages/en/ui.json';
 import enDashboard from '../../../apps/web/messages/en/dashboard.json';
 import enCashbook from '../../../apps/web/messages/en/cashbook.json';
-import enPhotos from '../../../apps/web/messages/en/photos.json';
 import enOuter from '../../../apps/web/messages/en/outer.json';
 import enCommunity from '../../../apps/web/messages/en/community.json';
 import enAnnouncements from '../../../apps/web/messages/en/announcements.json';
@@ -48,7 +46,6 @@ const MESSAGES = {
     ui: koUi,
     dashboard: koDashboard,
     cashbook: koCashbook,
-    photos: koPhotos,
     outer: koOuter,
     community: koCommunity,
     announcements: koAnnouncements,
@@ -65,7 +62,6 @@ const MESSAGES = {
     ui: enUi,
     dashboard: enDashboard,
     cashbook: enCashbook,
-    photos: enPhotos,
     outer: enOuter,
     community: enCommunity,
     announcements: enAnnouncements,

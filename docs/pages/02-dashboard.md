@@ -14,7 +14,6 @@
 - 커플로서, 지출·수입을 고정/변동으로 나눠 따로 보고 싶다.
 - 커플로서, 이번 기간을 전월(직전 기간), 내가 고른 기간, 또는 "평소"(최근 몇 달의 중위값)와 한 카드에서 비교하고 싶다.
 - 커플로서, 비교하던 카테고리들을 한 번에 묶어 AI 종합 분석 리포트로 받아보고 싶다.
-- 커플로서, 사진 갤러리는 별도 영역에서 진입하고 홈에는 가계부 현황만 보고 싶다.
 - 비로그인 방문자로서, 서비스가 어떤 것인지 간단히 파악하고 로그인하고 싶다.
 
 ---
@@ -356,5 +355,4 @@ query(
 - 가계부 도메인: `03-domain-models.md` → CashbookEntry, CashbookCategory
 - 카테고리 분류: `pages/inner/cashbook-categories.md`
 - 카테고리 AI 종합 분석(기간 비교 드릴다운): `pages/inner/cashbook-category-analysis.md`
-- 사진 갤러리: `pages/inner/photo-gallery.md`
 - 가계부 상세: `pages/inner/cashbook.md`

@@ -135,11 +135,9 @@ apps/web/e2e/
 │   └── auth.fixture.ts       # 인증 상태별 픽스처 (noCoupleAuthedPage, authedPage)
 ├── page-objects/             # Page Object Model
 │   ├── OnboardingPage.ts
-│   ├── PhotosPage.ts
 │   └── CashbookPage.ts
 ├── specs/                    # 실제 테스트 파일
 │   ├── onboarding.spec.ts
-│   ├── photos.spec.ts
 │   └── cashbook.spec.ts
 └── helpers/
     └── emulator.ts           # 에뮬레이터 데이터 초기화 & 시드 헬퍼

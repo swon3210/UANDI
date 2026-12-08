@@ -10,7 +10,6 @@ import type pwa from '../../messages/ko/pwa.json';
 import type ui from '../../messages/ko/ui.json';
 import type dashboard from '../../messages/ko/dashboard.json';
 import type cashbook from '../../messages/ko/cashbook.json';
-import type photos from '../../messages/ko/photos.json';
 import type outer from '../../messages/ko/outer.json';
 import type community from '../../messages/ko/community.json';
 import type announcements from '../../messages/ko/announcements.json';
@@ -35,7 +34,6 @@ declare module 'next-intl' {
       ui: typeof ui;
       dashboard: typeof dashboard;
       cashbook: typeof cashbook;
-      photos: typeof photos;
       outer: typeof outer;
       community: typeof community;
       announcements: typeof announcements;

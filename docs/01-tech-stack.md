@@ -89,12 +89,8 @@ uandi/                              # 루트
 │       │   │   ├── layout.tsx
 │       │   │   ├── page.tsx        # / (루트)
 │       │   │   ├── onboarding/page.tsx
-│       │   │   ├── photos/
-│       │   │   │   ├── page.tsx
-│       │   │   │   └── [id]/page.tsx
 │       │   │   └── cashbook/page.tsx
 │       │   ├── components/         # 앱 전용 컴포넌트 (도메인)
-│       │   │   ├── photos/
 │       │   │   └── cashbook/
 │       │   ├── lib/
 │       │   │   ├── firebase/
@@ -106,12 +102,10 @@ uandi/                              # 루트
 │       │   ├── services/           # 도메인 서비스 (Firestore 비즈니스 로직)
 │       │   │   ├── user.ts         # createUserDocument, getUserDocument
 │       │   │   ├── couple.ts       # createCouple, joinCoupleByInviteCode
-│       │   │   ├── photos.ts       # addPhoto, deletePhoto
 │       │   │   └── cashbook.ts     # addEntry, updateEntry, deleteEntry
 │       │   ├── hooks/
 │       │   │   ├── useAuth.ts
 │       │   │   ├── useCouple.ts
-│       │   │   ├── usePhotos.ts
 │       │   │   └── useCashbook.ts
 │       │   ├── stores/
 │       │   │   └── auth.store.ts
@@ -124,11 +118,9 @@ uandi/                              # 루트
 │       │   ├── fixtures/               # 인증 상태 등 공통 픽스처
 │       │   ├── page-objects/           # Page Object Model
 │       │   │   ├── OnboardingPage.ts
-│       │   │   ├── PhotosPage.ts
 │       │   │   └── CashbookPage.ts
 │       │   ├── specs/                  # 테스트 스펙
 │       │   │   ├── onboarding.spec.ts
-│       │   │   ├── photos.spec.ts
 │       │   │   └── cashbook.spec.ts
 │       │   └── helpers/
 │       │       └── auth.ts             # 테스트용 인증 헬퍼

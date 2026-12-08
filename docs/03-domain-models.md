@@ -7,7 +7,7 @@
 
 UANDI는 두 공간 구조(`docs/08-spaces.md`)를 따릅니다:
 
-- **우리집** 영역(가계부·갤러리): `couples/{coupleId}/<영역>` — 커플 공동 소유
+- **우리집** 영역(가계부): `couples/{coupleId}/<영역>` — 커플 공동 소유
 - **재테크** 영역(환테크·투자·적금): `couples/{coupleId}/sideHustles/{uid}/<영역>` — 본인만 접근, 합산은 `couples/{coupleId}/meta/outerSummary` 경유
 
 `sideHustles/{uid}` 격리는 저장 위치가 아니라 **Firestore 보안 규칙**으로 강제합니다.
@@ -20,8 +20,6 @@ UANDI는 두 공간 구조(`docs/08-spaces.md`)를 따릅니다:
 users/{userId}
   └── fcmTokens/{tokenId}
 couples/{coupleId}
-  ├── folders/{folderId}                  (우리집 — 갤러리)
-  ├── photos/{photoId}                    (우리집 — 갤러리)
   ├── cashbookEntries/{entryId}           (우리집 — 가계부)
   ├── cashbookCategories/{categoryId}     (우리집 — 가계부)
   ├── meta/outerSummary                   (재테크 — 커플 합산 요약, v1.1)
@@ -108,58 +106,6 @@ type InviteCode = {
 **Firestore 경로**: `inviteCodes/{code}` (최상위)
 
 > **보안 모델**: `get`만 허용하고 `list`는 금지 — 6자리 코드를 알아야만 한 건씩 조회 가능. 코드 공간이 36^6 ≈ 21억 이라 브루트포스는 비현실적. coupleId는 자동 생성 20자라 추측 불가하므로 inviteCodes 인덱스가 사실상 합류 자격 증명 역할.
-
----
-
-### Folder (사진 폴더)
-
-```ts
-type Folder = {
-  id: string;
-  coupleId: string;
-  name: string; // 폴더 이름
-  createdBy: string; // userId
-  createdAt: Timestamp;
-  parentFolderId: string | null; // 부모 폴더 id. 루트면 null
-  depth: number; // 루트 = 0, 하위로 내려갈수록 +1, 최대 4 (총 5단계)
-  path: string[]; // 루트부터 부모까지의 id 배열. 자기 자신 id는 미포함. 루트면 []
-};
-```
-
-> **커버 이미지**: 별도 필드 없음. 해당 폴더의 가장 최근 사진(`takenAt DESC` 첫 번째)을 자동으로 커버로 사용.
-
-> **중첩 규칙**: 폴더는 다른 폴더의 하위로 만들 수 있다. 최대 5단계(`depth 0~4`)까지 허용.
->
-> - 생성 시 `depth = parent.depth + 1`, `path = [...parent.path, parent.id]` 로 계산.
-> - `path`는 `array-contains`로 "특정 폴더 및 그 하위 전체"를 한 번에 조회하기 위한 캐시.
-> - 삭제는 재귀 삭제(하위 폴더/사진 모두 함께 제거).
-
-**Firestore 경로**: `couples/{coupleId}/folders/{folderId}`
-
----
-
-### Photo
-
-```ts
-type Photo = {
-  id: string;
-  coupleId: string;
-  uploadedBy: string; // userId
-  folderId: string; // 반드시 하나의 폴더에 속함
-  tags: string[]; // 자유 입력 태그 (빈 배열 허용)
-  storageUrl: string; // Firebase Storage 원본 URL
-  thumbnailUrl: string | null; // 썸네일 (없으면 원본 사용)
-  caption: string; // 빈 문자열 허용
-  takenAt: Timestamp; // 사진 촬영일 (사용자 입력 또는 EXIF)
-  uploadedAt: Timestamp; // 서버 업로드 시각
-  width: number; // 원본 픽셀 너비
-  height: number; // 원본 픽셀 높이
-};
-```
-
-**Firestore 경로**: `couples/{coupleId}/photos/{photoId}`
-
-**Storage 경로**: `couples/{coupleId}/photos/{photoId}/original.{ext}`
 
 ---
 
@@ -559,8 +505,6 @@ type AnnouncementPush = {
 | `users/{uid}`                             | 본인 + 같은 커플 멤버(상대 문서의 coupleId가 내 커플일 때)                                                                                                                                                              | create/delete 본인만. update는 본인만 + **연결된 `coupleId`를 null로 되돌리거나 지우는 변경 금지**(2026-11 덮어쓰기 사고 재발 방지, 커플 해제 기능 없음). 하위 컬렉션(`fcmTokens` 등)은 본인만                                                                                                                                                                                                                          |
 | `couples/{coupleId}`                      | memberUids에 포함된 유저                                                                                                                                                                                                | memberUids 본인 또는 self-join(size 1→2, memberUids만 변경, 본인 추가)                                                                                                                                                                                                                                                                                                                                                  |
 | `inviteCodes/{code}`                      | 로그인 유저, **get만 허용 (list 금지)** — 코드를 알아야 read 가능                                                                                                                                                       | create: 본인이 createdBy. update: consumedBy를 null→본인 uid로 한 번만 (createdBy ≠ 본인). delete: createdBy 본인만                                                                                                                                                                                                                                                                                                     |
-| `couples/{coupleId}/folders/*`            | 같은 커플 멤버                                                                                                                                                                                                          | 같은 커플 멤버                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `couples/{coupleId}/photos/*`             | 같은 커플 멤버                                                                                                                                                                                                          | 같은 커플 멤버                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `couples/{coupleId}/cashbookEntries/*`    | 같은 커플 멤버                                                                                                                                                                                                          | 같은 커플 멤버                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `couples/{coupleId}/cashbookCategories/*` | 같은 커플 멤버                                                                                                                                                                                                          | 같은 커플 멤버                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `couples/{coupleId}/nudges/*`             | 같은 커플 멤버                                                                                                                                                                                                          | create: 커플 멤버 & `fromUid == auth.uid` & `toUid != fromUid` & `type=='record-request'` & `status=='pending'`. update: 커플 멤버 & 변경 키 `status`/`respondedAt`만. delete: 금지                                                                                                                                                                                                                                     |
@@ -576,21 +520,16 @@ type AnnouncementPush = {
 
 ## 인덱스 요구사항
 
-| 컬렉션             | 인덱스 필드                                           | 용도                                                               |
-| ------------------ | ----------------------------------------------------- | ------------------------------------------------------------------ |
-| photos             | `coupleId ASC`, `takenAt DESC`                        | 갤러리 시간순 정렬                                                 |
-| photos             | `coupleId ASC`, `folderId ASC`, `takenAt DESC`        | 폴더별 사진 조회                                                   |
-| photos             | `coupleId ASC`, `tags ARRAY_CONTAINS`, `takenAt DESC` | 태그별 사진 조회                                                   |
-| folders            | `parentFolderId ASC`, `createdAt DESC`                | 부모 폴더별 하위 폴더 조회                                         |
-| folders            | `path ARRAY_CONTAINS`                                 | 특정 폴더의 하위 전체 조회 (재귀 삭제)                             |
-| cashbookEntries    | `coupleId ASC`, `date DESC`                           | 가계부 최신순                                                      |
-| cashbookEntries    | `coupleId ASC`, `date ASC` (월 필터용)                | 월별 조회                                                          |
-| forexTrades (v1.1) | `executedAt DESC`                                     | 본인 거래 최신순 (sideHustles 하위라 coupleId·uid는 경로로 결정됨) |
-| positions (v1.1)   | `updatedAt DESC`                                      | 본인 포지션 최신순                                                 |
-| savings (v1.1)     | `maturesAt ASC`                                       | 만기일 빠른 순                                                     |
-| communityPosts     | `status ASC`, `publishedAt DESC`                      | 피드(승인 글 최신순)                                               |
-| communityPosts     | `status ASC`, `createdAt DESC`                        | admin 승인 대기 큐                                                 |
-| communityPosts     | `status ASC`, `reportCount DESC`                      | admin 신고 검토 (`status='published' AND reportCount >= 1`)        |
-| feedback           | `type ASC`, `createdAt DESC`                          | 어드민 유형 필터                                                   |
-| feedback           | `status ASC`, `createdAt DESC`                        | 어드민 상태 필터·신규 개수                                         |
-| feedback           | `type ASC`, `status ASC`, `createdAt DESC`            | 어드민 유형+상태 필터                                              |
+| 컬렉션             | 인덱스 필드                                | 용도                                                               |
+| ------------------ | ------------------------------------------ | ------------------------------------------------------------------ |
+| cashbookEntries    | `coupleId ASC`, `date DESC`                | 가계부 최신순                                                      |
+| cashbookEntries    | `coupleId ASC`, `date ASC` (월 필터용)     | 월별 조회                                                          |
+| forexTrades (v1.1) | `executedAt DESC`                          | 본인 거래 최신순 (sideHustles 하위라 coupleId·uid는 경로로 결정됨) |
+| positions (v1.1)   | `updatedAt DESC`                           | 본인 포지션 최신순                                                 |
+| savings (v1.1)     | `maturesAt ASC`                            | 만기일 빠른 순                                                     |
+| communityPosts     | `status ASC`, `publishedAt DESC`           | 피드(승인 글 최신순)                                               |
+| communityPosts     | `status ASC`, `createdAt DESC`             | admin 승인 대기 큐                                                 |
+| communityPosts     | `status ASC`, `reportCount DESC`           | admin 신고 검토 (`status='published' AND reportCount >= 1`)        |
+| feedback           | `type ASC`, `createdAt DESC`               | 어드민 유형 필터                                                   |
+| feedback           | `status ASC`, `createdAt DESC`             | 어드민 상태 필터·신규 개수                                         |
+| feedback           | `type ASC`, `status ASC`, `createdAt DESC` | 어드민 유형+상태 필터                                              |

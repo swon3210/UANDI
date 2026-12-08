@@ -8,14 +8,14 @@ import { AppSidebarPage } from '../page-objects/AppSidebarPage';
  * 가계부의 루트(/inner/cashbook)는 대시보드를 렌더한다.
  */
 test.describe('전역 사이드바 네비게이션 (AppSidebar)', () => {
-  test('햄버거를 누르면 사이드바가 열리고 가계부/갤러리만 보인다(재테크/커뮤니티는 숨김)', async ({
+  test('햄버거를 누르면 사이드바가 열리고 가계부만 보인다(갤러리/재테크/커뮤니티는 숨김)', async ({
     authedPage,
   }) => {
     const nav = new AppSidebarPage(authedPage);
     await expect(nav.trigger).toBeVisible();
     await nav.open();
     await expect(nav.linkCashbook).toBeVisible();
-    await expect(nav.linkPhotos).toBeVisible();
+    await expect(nav.sidebar.getByRole('link', { name: '갤러리' })).toHaveCount(0);
     await expect(nav.linkOuter).toHaveCount(0);
     await expect(nav.linkCommunity).toHaveCount(0);
     await expect(nav.sidebar.getByText('재테크')).toHaveCount(0);
@@ -31,25 +31,6 @@ test.describe('전역 사이드바 네비게이션 (AppSidebar)', () => {
     await expect(nav.linkCashbook).toHaveAttribute('aria-current', 'page');
   });
 
-  test('사이드바 항목을 누르면 해당 목적지로 이동하고 그 항목이 활성화된다', async ({
-    authedPage,
-  }) => {
-    const nav = new AppSidebarPage(authedPage);
-    await expect(authedPage).toHaveURL(/\/inner\/cashbook$/);
-
-    await nav.open();
-    await nav.linkPhotos.click();
-    await authedPage.waitForURL(/\/inner\/photos$/, { timeout: 60000 });
-    await nav.open();
-    await expect(nav.linkPhotos).toHaveAttribute('aria-current', 'page');
-    await expect(nav.linkCashbook).not.toHaveAttribute('aria-current', 'page');
-
-    await nav.linkCashbook.click();
-    await authedPage.waitForURL(/\/inner\/cashbook$/, { timeout: 60000 });
-    await nav.open();
-    await expect(nav.linkCashbook).toHaveAttribute('aria-current', 'page');
-  });
-
   test('가계부 하위 페이지에는 사이드바 토글 대신 뒤로가기만 있다', async ({ authedPage }) => {
     const nav = new AppSidebarPage(authedPage);
     await authedPage.goto('/inner/cashbook/history');
@@ -60,9 +41,9 @@ test.describe('전역 사이드바 네비게이션 (AppSidebar)', () => {
   test('항목을 누르면 사이드바가 닫힌다', async ({ authedPage }) => {
     const nav = new AppSidebarPage(authedPage);
     await nav.open();
-    await nav.linkPhotos.click();
-    await authedPage.waitForURL(/\/inner\/photos$/, { timeout: 60000 });
+    await nav.linkCashbook.click();
     await expect(nav.sidebar).toHaveCount(0);
+    await expect(authedPage).toHaveURL(/\/inner\/cashbook$/);
   });
 
   test('전역 하단탭(app-nav)은 더 이상 존재하지 않는다', async ({ authedPage }) => {
@@ -78,16 +59,7 @@ test.describe('전역 사이드바 네비게이션 (AppSidebar)', () => {
     await expect(nav.trigger).toHaveCount(0);
   });
 
-  test('모든 목적지(가계부/갤러리)에서 프로필 메뉴가 보인다', async ({ authedPage }) => {
-    const nav = new AppSidebarPage(authedPage);
-    const profile = authedPage.getByTestId('profile-menu-trigger');
-
-    // 가계부(요약) — 시작 위치
-    await expect(profile).toBeVisible();
-
-    await nav.open();
-    await nav.linkPhotos.click();
-    await authedPage.waitForURL(/\/inner\/photos$/, { timeout: 60000 });
-    await expect(profile).toBeVisible();
+  test('가계부 루트에서 프로필 메뉴가 보인다', async ({ authedPage }) => {
+    await expect(authedPage.getByTestId('profile-menu-trigger')).toBeVisible();
   });
 });

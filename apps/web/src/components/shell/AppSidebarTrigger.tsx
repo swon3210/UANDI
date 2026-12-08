@@ -8,7 +8,6 @@ import {
   Menu,
   Home,
   BookOpen,
-  Image as ImageIcon,
   Briefcase,
   LayoutDashboard,
   Wallet,
@@ -40,10 +39,7 @@ function buildSections(t: SectionLabels): SidebarSection[] {
       id: 'inner',
       label: t('inner'),
       Icon: Home,
-      items: [
-        { id: 'cashbook', label: t('cashbook'), href: '/inner/cashbook', Icon: BookOpen },
-        { id: 'photos', label: t('photos'), href: '/inner/photos', Icon: ImageIcon },
-      ],
+      items: [{ id: 'cashbook', label: t('cashbook'), href: '/inner/cashbook', Icon: BookOpen }],
     },
     {
       id: 'outer',

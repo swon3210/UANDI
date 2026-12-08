@@ -42,11 +42,9 @@ function isAnalyticsEnabled(): boolean {
   );
 }
 
-/** GA로 보낼 경로. 초대 코드·사진 태그 이름처럼 사용자 값이 들어가는 세그먼트를 가린다. */
+/** GA로 보낼 경로. 초대 코드처럼 사용자 값이 들어가는 세그먼트를 가린다. */
 export function sanitizePath(pathname: string): string {
-  return pathname
-    .replace(/^\/invite\/[^/]+/, '/invite/:code')
-    .replace(/^\/inner\/photos\/tag\/[^/]+/, '/inner/photos/tag/:tag');
+  return pathname.replace(/^\/invite\/[^/]+/, '/invite/:code');
 }
 
 // gtag 은 모든 이벤트에 현재 URL(쿼리스트링 포함)을 붙이므로, 정리한 URL로 덮어쓴다.

@@ -9,7 +9,7 @@ UANDI는 두 개의 공간으로 나뉜다. 새 페이지·기능·도메인 모
 ### 🏠 우리집 (Inner)
 
 - **목적**: 신혼부부가 둘만의 일상을 함께 기록·관리하는 공동 공간
-- **영역**: 가계부, 갤러리
+- **영역**: 가계부 (갤러리는 2026-12에 제거)
 - **소유**: 커플 공동 — 데이터는 커플 단위로 저장되고 두 사람 모두 동등하게 읽고 쓴다
 - **라우팅 prefix**: `/inner/*`
 - **톤**: coral primary 유지 (`--primary: 4 74% 69%`)
@@ -51,9 +51,7 @@ UANDI는 두 개의 공간으로 나뉜다. 새 페이지·기능·도메인 모
 
 ```
 couples/{coupleId}/
-├── folders/*                   ← 우리집 (커플 공동)
-├── photos/*
-├── cashbookEntries/*
+├── cashbookEntries/*           ← 우리집 (커플 공동)
 ├── cashbookCategories/*
 ├── meta/outerSummary           ← 재테크 합산 요약 (커플 공유)
 └── sideHustles/{uid}/          ← 재테크 원본 (본인만 접근)
@@ -96,7 +94,7 @@ couples/{coupleId}/
 ## 3. 라우팅 규칙
 
 - 모든 페이지는 `/inner/*` 또는 `/outer/*` 중 하나에 속한다. 예외: `/community/*`(전역 공유 공간), `/` (대시보드), `/onboarding`, `/auth/*`, `/settings/*`.
-- 출시 전이므로 기존 경로(`/inner/photos`, `/inner/cashbook`, `/outer/*`)는 **redirect 없이** 새 경로로 완전 대체한다. 내부 링크·E2E 테스트 경로를 모두 새 prefix 기준으로 갱신한다.
+- 출시 전이므로 기존 경로(`/inner/cashbook`, `/outer/*`)는 **redirect 없이** 새 경로로 완전 대체한다. 내부 링크·E2E 테스트 경로를 모두 새 prefix 기준으로 갱신한다.
 - 페이지 내 모든 내부 링크는 새 prefix 기준으로 작성한다. 기존 경로 사용 금지.
 
 ---
@@ -120,7 +118,6 @@ couples/{coupleId}/
 ☰ →  ┌──────────────┐
      │ 우리집        │
      │  · 가계부     │  ← 좌측 드로어(온디맨드). 항목/바깥 클릭 시 닫힘
-     │  · 갤러리     │
      │ 재테크        │
      │  · 홈/환테크… │
      │ 커뮤니티      │
@@ -140,7 +137,6 @@ couples/{coupleId}/
 | 섹션     | 항목   | 진입 경로           | active 매칭         | 톤     |
 | -------- | ------ | ------------------- | ------------------- | ------ |
 | 우리집   | 가계부 | `/inner/cashbook`   | `/inner/cashbook`   | coral  |
-| 우리집   | 갤러리 | `/inner/photos`     | `/inner/photos`     | coral  |
 | 재테크   | 홈     | `/outer`            | `/outer`            | indigo |
 | 재테크   | 환테크 | `/outer/forex`      | `/outer/forex`      | indigo |
 | 재테크   | 투자   | `/outer/investment` | `/outer/investment` | indigo |
@@ -150,7 +146,6 @@ couples/{coupleId}/
 - **가계부 루트(`/inner/cashbook`)는 대시보드(예산 요약)** 를 렌더한다. `/inner`로 진입하면 `/inner/cashbook`으로 리다이렉트하고, 로그인 후 랜딩도 `/inner/cashbook`이다.
 - 설정·프로필·로그아웃은 **헤더 우측 프로필 아바타 메뉴**에 둔다(사이드바와 분리).
 - 가계부 진입(랜딩)=요약(대시보드). 상단 분류 탭은 두지 않는다. 대시보드 헤더 "내역" → 내역, 내역의 "현금흐름 보기" → 현금흐름, 가계부 설정 → "예산" → 목표. 사이드바 토글은 대시보드에만 두고, 하위 페이지는 헤더 좌측 뒤로가기(`BackButton`, 기록 없으면 부모 경로로)로 대시보드까지 거슬러 올라간다(상세: `.claude/rules/cashbook-navigation.md`). 올해 목표가 없으면 대시보드 첫 진입(투어 이후) 시 목표 위저드로 연 1회 자동 이동한다.
-- 갤러리 내부는 기존 탭(전체/폴더/태그) + 헤더 업로드/새 폴더 버튼을 유지한다.
 - 재테크 항목 중 투자·적금은 v1에서 placeholder 페이지로 연결.
 
 ---
@@ -170,7 +165,7 @@ couples/{coupleId}/
 
 ### v1 (2026-07 출시)
 
-- 셸·라우팅 마이그레이션 (`/photos`·`/cashbook`·`/investment/*` → `/inner/*`·`/outer/*`)
+- 셸·라우팅 마이그레이션 (`/cashbook`·`/investment/*` → `/inner/*`·`/outer/*`)
 - 환테크 이주 (`/investment/forex` → `/outer/forex`)
 - 재테크 대시보드 (환테크 요약 카드 + 투자/적금 placeholder)
 - 디자인 시스템: `AppSidebar`, `Logo variant`, 재테크 accent 토큰
