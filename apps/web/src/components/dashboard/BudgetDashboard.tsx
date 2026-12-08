@@ -25,10 +25,12 @@ import {
   type SubGroupFilter,
 } from '@/hooks/useDashboardData';
 import type { AiReportStatus } from '@/components/cashbook/AiReportCard';
+import { useCashbookEntriesInRange } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useCoupleMemberMap } from '@/hooks/useCoupleMembers';
 import { useCategoryAnalysisData, useCategoryAnalysisReport } from '@/hooks/useCategoryAnalysis';
 import { MEDIAN_COMPARE, useDashboardFilters } from '@/hooks/useDashboardFilters';
+import { useMonthlyBudget } from '@/hooks/useMonthlyBudget';
 import { useMonthlyMedianComparison } from '@/hooks/useMonthlyMedianComparison';
 import type { CategoryGroup } from '@/types';
 import {
@@ -41,6 +43,7 @@ import {
   parseSummaryReasons,
   pickTopChanges,
 } from '@/utils/category-analysis';
+import { computeBudgetProgress, dailyAllowance } from '@/utils/budget-progress';
 import { formatCurrency } from '@/utils/currency';
 import { MEDIAN_MIN_SAMPLE_MONTHS, MEDIAN_WINDOW_MONTHS } from '@/utils/median-comparison';
 import {
@@ -53,6 +56,7 @@ import {
   type PeriodKind,
 } from '@/utils/date';
 import { CASHBOOK_ROUTES, buildHistoryHref, toLinkDate } from '@/lib/cashbook-routes';
+import { BudgetProgress } from './BudgetProgress';
 import { PeriodSelector } from './PeriodSelector';
 import { PeriodNavigator } from './PeriodNavigator';
 import { PeriodPicker } from './PeriodPicker';
@@ -299,6 +303,38 @@ export function BudgetDashboard({ coupleId }: Props) {
     toOption(c.category, c.color)
   );
 
+  // 예산 진행: 월간 + 지출 탭에서만, 도넛에서 카테고리를 골라 합계 범위가 달라진 상태가 아닐 때.
+  // 그 달 내역은 useDashboardData와 같은 쿼리 키라 캐시를 같이 쓴다.
+  const showsBudget = period === 'monthly' && group === 'expense' && !isDonutFiltered;
+  const budgetRange = getPeriodRange(period, cursor);
+  const { data: monthEntries } = useCashbookEntriesInRange(
+    coupleId,
+    budgetRange.start,
+    budgetRange.end
+  );
+  const { data: monthlyBudget } = useMonthlyBudget(
+    showsBudget ? coupleId : null,
+    cursor.year(),
+    cursor.month() + 1
+  );
+  const budgetProgress =
+    showsBudget && monthlyBudget && monthEntries && categories
+      ? computeBudgetProgress({
+          entries: monthEntries,
+          budgetItems: monthlyBudget.items,
+          categories,
+          scope: subGroup,
+        })
+      : null;
+  // 오늘 위치와 하루 쓸 수 있는 돈은 이번 달을 볼 때만
+  const today = dayjs();
+  const isBudgetMonthCurrent = isCurrentPeriod(period, cursor);
+  const budgetPaceRatio = isBudgetMonthCurrent ? today.date() / today.daysInMonth() : null;
+  const budgetDailyAllowance =
+    budgetProgress && isBudgetMonthCurrent && subGroup !== 'fixed'
+      ? dailyAllowance(budgetProgress, today.daysInMonth() - today.date() + 1)
+      : null;
+
   const handleOpenDonutCategorySheet = () => {
     overlay.open(({ isOpen, close, unmount }) => {
       const closeAndUnmount = () => {
@@ -450,22 +486,38 @@ export function BudgetDashboard({ coupleId }: Props) {
 
       {/* 전체 탭은 수입 대비 지출 게이지만 보여준다 (합계 카드·기간 비교 없음) */}
       {group !== 'all' ? (
-        <Link
-          href={historyHrefFor(period, cursor, group)}
-          data-testid="dashboard-total"
-          className="block rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/50"
-        >
-          <div className="flex items-center justify-between">
-            <div className="text-xs text-muted-foreground">{totalLabel}</div>
-            <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
-              {t('viewHistory')}
-              <ChevronRight size={14} />
-            </span>
-          </div>
-          <div className={`mt-1 text-2xl font-semibold tabular-nums ${TOTAL_COLOR[group]}`}>
-            {formatCurrency(displayTotal)}
-          </div>
-        </Link>
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <Link
+            href={historyHrefFor(period, cursor, group)}
+            data-testid="dashboard-total"
+            className="block px-4 py-3 transition-colors hover:bg-muted/50"
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-xs text-muted-foreground">{totalLabel}</div>
+              <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
+                {t('viewHistory')}
+                <ChevronRight size={14} />
+              </span>
+            </div>
+            <div className={`mt-1 text-2xl font-semibold tabular-nums ${TOTAL_COLOR[group]}`}>
+              {formatCurrency(displayTotal)}
+            </div>
+          </Link>
+          {/* 예산이 있을 때만: 합계 카드 안쪽 아래 칸 (링크 밖 — 펼치기 버튼이 있다) */}
+          {budgetProgress ? (
+            <div className="border-t border-border px-4 py-3">
+              <BudgetProgress
+                key={`${cursor.valueOf()}-${subGroup}`}
+                budget={budgetProgress.budget}
+                spent={budgetProgress.spent}
+                unbudgetedSpent={budgetProgress.unbudgetedSpent}
+                paceRatio={budgetPaceRatio}
+                dailyAllowance={budgetDailyAllowance}
+                rows={budgetProgress.rows}
+              />
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {isLoading ? (

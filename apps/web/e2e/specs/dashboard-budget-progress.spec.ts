@@ -114,7 +114,8 @@ test.describe('대시보드 예산 진행', () => {
 
       await dashboard.periodTabMonthly.click();
       await dashboard.groupTabAll.click();
-      await expect(dashboard.meterPercent).toBeVisible();
+      // 수입 없이 지출만 있어 게이지 대신 지출 합계 요약이 보인다
+      await expect(dashboard.meterExpense).toBeVisible();
       await expect(dashboard.budgetProgress).toHaveCount(0);
     });
   });
