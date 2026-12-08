@@ -9,7 +9,7 @@ import { CoupleStatusCard, Sheet, SheetContent, SheetHeader, SheetTitle } from '
 import splashMascot from '@uandi/ui/assets/mascot-splash.png';
 import { userAtom } from '@/stores/auth.store';
 import { useCoupleMembers } from '@/hooks/useCoupleMembers';
-import { useReceivedNudge, useRespondToNudge } from '@/hooks/useReceivedNudge';
+import { useReceivedNudges, useRespondToNudge } from '@/hooks/useReceivedNudge';
 import { AnnualPlanPromptCard, type AnnualPlanPromptVariant } from './AnnualPlanPromptCard';
 import { openInviteSheet } from './CoupleStatusSection';
 import { DashboardNoticeStrip } from './DashboardNoticeStrip';
@@ -47,7 +47,10 @@ export function DashboardNotices({ planPrompt }: DashboardNoticesProps) {
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? null;
 
-  const nudge = useReceivedNudge(coupleId, uid);
+  // 카드는 가장 최근 한 건만 보여 주고, 응답은 쌓인 요청 전부에 한다
+  const nudges = useReceivedNudges(coupleId, uid);
+  const nudge = nudges[0] ?? null;
+  const nudgeIds = nudges.map((n) => n.id);
   const { data: members } = useCoupleMembers(coupleId);
   const respond = useRespondToNudge(coupleId);
 
@@ -70,13 +73,13 @@ export function DashboardNotices({ planPrompt }: DashboardNoticesProps) {
           onAdd={() => {
             done();
             respond.mutate(
-              { nudgeId: nudge.id, status: 'seen' },
+              { nudgeIds, status: 'seen' },
               { onSuccess: () => window.dispatchEvent(new Event('uandi:quick-add')) }
             );
           }}
           onDismiss={() => {
             done();
-            respond.mutate({ nudgeId: nudge.id, status: 'dismissed' });
+            respond.mutate({ nudgeIds, status: 'dismissed' });
           }}
         />
       ),
@@ -138,8 +141,14 @@ export function DashboardNotices({ planPrompt }: DashboardNoticesProps) {
         setTimeout(unmount, 300);
         noticeOverlay.sheetId = null;
       };
+      // 버튼을 누르지 않고 시트를 닫아도(X·바깥 터치·뒤로가기) 콕 찌르기는 확인한 것으로 본다.
+      // 열어 본 뒤에도 한 줄 알림이 남아 있으면 다시 눌러 [나중에]를 골라야만 지울 수 있었다(2026-12 문의).
+      const dismissSheet = () => {
+        done();
+        if (nudgeIds.length > 0) respond.mutate({ nudgeIds, status: 'seen' });
+      };
       return (
-        <Sheet open={isOpen} onOpenChange={(open) => !open && done()}>
+        <Sheet open={isOpen} onOpenChange={(open) => !open && dismissSheet()}>
           <SheetContent
             side="bottom"
             data-testid="dashboard-notice-sheet"

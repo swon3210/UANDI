@@ -29,6 +29,22 @@ describe('buildHistoryHref / parseHistoryLinkParams', () => {
     assert.deepEqual(parseHistoryLinkParams(queryOf(href)), params);
   });
 
+  it('카테고리 여럿은 category를 반복해 만들고 그대로 읽어 온다', () => {
+    const params = {
+      categories: ['월세', '보험'],
+      month: { year: 2026, month: 9 },
+      type: 'expense' as const,
+    };
+    const href = buildHistoryHref(params);
+    assert.deepEqual(queryOf(href).getAll('category'), ['월세', '보험']);
+    assert.deepEqual(parseHistoryLinkParams(queryOf(href)), params);
+    // 하나뿐이면 단일 카테고리 링크와 같다
+    assert.equal(
+      buildHistoryHref({ categories: ['월세'] }),
+      buildHistoryHref({ category: '월세' })
+    );
+  });
+
   it('범위가 있으면 달 대신 범위를 쓴다', () => {
     const href = buildHistoryHref({
       month: { year: 2026, month: 0 },

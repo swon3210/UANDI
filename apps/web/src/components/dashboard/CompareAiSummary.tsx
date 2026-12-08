@@ -19,6 +19,8 @@ export type CompareAiSummaryItem = {
   compare: number | null;
   /** AI 한 줄 이유. 아직 없으면 생략 */
   reason?: string;
+  /** 이 카테고리의 기준 달 내역 링크. 있으면 이름 줄이 링크가 된다 */
+  href?: string;
 };
 
 type Props = {
@@ -105,7 +107,7 @@ export function CompareAiSummary({
             <li
               key={item.category}
               data-testid={`compare-ai-summary-item-${item.category}`}
-              className="space-y-1"
+              className="relative space-y-1 rounded-md transition-colors has-[a:hover]:bg-muted/40"
             >
               <div className="flex items-center gap-2 text-sm">
                 <span
@@ -113,7 +115,23 @@ export function CompareAiSummary({
                   style={{ backgroundColor: item.color }}
                   aria-hidden
                 />
-                <span className="min-w-0 flex-1 truncate">{item.category}</span>
+                {item.href ? (
+                  // 줄 전체가 눌리도록 링크 영역을 행(li)까지 넓힌다
+                  <Link
+                    href={item.href}
+                    aria-label={t('aiSummary.viewEntries', { category: item.category })}
+                    className="flex min-w-0 flex-1 items-center gap-0.5 after:absolute after:inset-0"
+                  >
+                    <span className="truncate">{item.category}</span>
+                    <ChevronRight
+                      size={14}
+                      className="shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                  </Link>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate">{item.category}</span>
+                )}
                 <span
                   className={cn(
                     'shrink-0 text-xs font-medium tabular-nums',

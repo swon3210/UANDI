@@ -19,6 +19,7 @@ import {
   Skeleton,
 } from '@uandi/ui';
 import {
+  buildFixedLookup,
   supportsSubGroup,
   useDashboardData,
   type GroupFilter,
@@ -84,17 +85,24 @@ const TOTAL_COLOR: Record<CategoryGroup, string> = {
  * 대시보드의 기간·그룹 상태를 내역 페이지 딥링크로 변환한다.
  * 월간은 월 스테퍼를 쓸 수 있도록 year/month로, 연간은 start/end(커스텀 기간)로 넘긴다.
  */
-function historyHrefFor(period: PeriodKind, cursor: Dayjs, group?: CategoryGroup): string {
+function historyHrefFor(
+  period: PeriodKind,
+  cursor: Dayjs,
+  group?: CategoryGroup,
+  categories?: string[]
+): string {
   if (period === 'monthly') {
     return buildHistoryHref({
       month: { year: cursor.year(), month: cursor.month() },
       type: group,
+      categories,
     });
   }
   const { start, end } = getPeriodRange(period, cursor);
   return buildHistoryHref({
     range: { start: toLinkDate(start), end: toLinkDate(end) },
     type: group,
+    categories,
   });
 }
 
@@ -419,6 +427,27 @@ export function BudgetDashboard({ coupleId }: Props) {
     });
   };
 
+  // 합계 카드의 [내역 보기]는 합계에 든 내역만 연다: 고정/변동을 골랐거나 도넛에서 카테고리를 골랐으면
+  // 그 카테고리들로 거른다. 고정/변동은 보고 있는 기간에 내역이 없는 카테고리도 넣어, 내역 화면에서
+  // 달을 옮겨도 같은 묶음이 유지되게 한다. 분류에 없는(삭제·이름 변경) 카테고리는 변동으로 센다(filterEntries).
+  const fixedLookup = buildFixedLookup(categories);
+  const totalCategories: string[] | undefined = isDonutFiltered
+    ? donutSlices.map((c) => c.category)
+    : group !== 'all' && supportsSubGroup(group) && subGroup !== 'all'
+      ? [
+          ...new Set([
+            ...byCategory.map((c) => c.category),
+            ...(categories ?? [])
+              .filter(
+                (c) =>
+                  c.group === group &&
+                  fixedLookup.has(`${c.group}:${c.name}`) === (subGroup === 'fixed')
+              )
+              .map((c) => c.name),
+          ]),
+        ]
+      : undefined;
+
   const baseTotalLabel =
     group === 'all'
       ? ''
@@ -451,7 +480,7 @@ export function BudgetDashboard({ coupleId }: Props) {
       {/* 전체 탭은 수입 대비 지출 게이지만 보여준다 (합계 카드·기간 비교 없음) */}
       {group !== 'all' ? (
         <Link
-          href={historyHrefFor(period, cursor, group)}
+          href={historyHrefFor(period, cursor, group, totalCategories)}
           data-testid="dashboard-total"
           className="block rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/50"
         >
@@ -575,7 +604,11 @@ export function BudgetDashboard({ coupleId }: Props) {
                 }
                 currentLabel={cursor.format(dateFormat('monthShort'))}
                 group={group}
-                items={summaryItems}
+                items={summaryItems.map((item) => ({
+                  ...item,
+                  // AI 요약은 월간 탭 전용 — 그 달의 그 카테고리 내역으로 연다
+                  href: historyHrefFor(period, cursor, group, [item.category]),
+                }))}
                 overall={composeOverallSummary({
                   compareLabel: isMedianCompare
                     ? usualLabel
