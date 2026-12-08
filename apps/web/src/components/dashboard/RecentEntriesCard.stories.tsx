@@ -87,6 +87,18 @@ export const SingleEntry: Story = {
 };
 
 /** 4건 이상이면 최근 3건만, 날짜 내림차순 */
+/** 지난 기간을 볼 때 — 제목이 "최근 내역" 대신 기간 이름이 되고, 전체 보기도 그 기간으로 간다 */
+export const PastPeriod: Story = {
+  args: {
+    title: '2026년 10월 내역',
+    historyHref: '/inner/cashbook/history?year=2026&month=9',
+    entries: [
+      makeEntry({ id: 'p1', description: '우버택시', date: day('2026-10-31T09:00:00') }),
+      makeEntry({ id: 'p2', description: '김치찌개', date: day('2026-10-30T12:00:00') }),
+    ],
+  },
+};
+
 export const ThreeOfMany: Story = {
   args: {
     entries: [

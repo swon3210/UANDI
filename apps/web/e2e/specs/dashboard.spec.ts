@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
+import { CashbookPage } from '../page-objects/CashbookPage';
 import { DashboardPage } from '../page-objects/DashboardPage';
 import {
   seedCashbookCategory,
@@ -468,8 +469,73 @@ test.describe('대시보드', () => {
       await expect(cards.nth(2)).toContainText('숙소');
       await expect(dashboard.recentEntries).not.toContainText('책');
 
+      // 이번 달을 볼 때는 제목이 "최근 내역"
+      await expect(dashboard.recentEntries).toContainText('최근 내역');
+
       await dashboard.recentEntriesAll.click();
       await page.waitForURL(/\/inner\/cashbook\/history/);
+    });
+
+    test('지난 달을 보다가 전체 보기를 누르면 내역 화면도 그 달로 열린다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const lastMonth = dayjs().subtract(1, 'month').startOf('month').add(12, 'hour');
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 17700,
+        category: '교통',
+        description: '지난달 택시',
+        date: lastMonth.toISOString(),
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 9000,
+        category: '식비',
+        description: '이번달 김치찌개',
+        date: dayjs().toISOString(),
+      });
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+      await dashboard.periodPrevButton.click();
+
+      // 지난 달의 내역이 보이고, 제목이 "최근 내역" 대신 그 기간 이름으로 바뀐다
+      const lastMonthLabel = lastMonth.format('YYYY년 M월');
+      await expect(dashboard.recentEntries).toContainText('지난달 택시');
+      await expect(dashboard.recentEntries).toContainText(`${lastMonthLabel} 내역`);
+      await expect(dashboard.recentEntries).not.toContainText('최근 내역');
+
+      await dashboard.recentEntriesAll.click();
+      await page.waitForURL(/\/inner\/cashbook\/history/);
+      const cashbook = new CashbookPage(page);
+      await expect(cashbook.periodLabel).toContainText(`${lastMonth.month() + 1}월`);
+      await expect(page.getByText('지난달 택시')).toBeVisible();
+      await expect(page.getByText('이번달 김치찌개')).toHaveCount(0);
+    });
+
+    test('지난 달의 최근 내역 행을 눌러도 내역 화면이 그 달로 열린다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const lastMonth = dayjs().subtract(1, 'month').startOf('month').add(12, 'hour');
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 17700,
+        category: '교통',
+        description: '지난달 택시',
+        date: lastMonth.toISOString(),
+      });
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+      await dashboard.periodPrevButton.click();
+      await dashboard.recentEntries.locator('[data-testid^="entry-card-"]').first().click();
+
+      await page.waitForURL(/\/inner\/cashbook\/history/);
+      await expect(new CashbookPage(page).periodLabel).toContainText(`${lastMonth.month() + 1}월`);
     });
 
     test('지출 탭으로 전환 시 카테고리 도넛에 지출 카테고리만 표시된다', async ({
