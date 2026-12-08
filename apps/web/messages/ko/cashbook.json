@@ -66,13 +66,8 @@
       "viewLabel": "보기 방식",
       "viewList": "목록",
       "viewCalendar": "달력",
-      "addOnDate": "이 날짜에 추가",
-      "dayEmpty": "이 날은 적은 내역이 없어요",
-      "selectHint": "날짜를 누르면 그날 내역이 보여요",
-      "dayExpense": "지출 {amount}",
-      "dayIncome": "수입 {amount}",
-      "dayLabel": "{date}, 지출 {expense}, 수입 {income}",
-      "dayLabelUpcoming": "{date}, 지출 {expense}, 수입 {income}, 예정 {count}건"
+      "dayLabel": "{date}, 지출 {expense}, 수입 {income}, 눌러서 내역 추가",
+      "dayLabelUpcoming": "{date}, 지출 {expense}, 수입 {income}, 예정 {count}건, 눌러서 내역 추가"
     }
   },
   "filterBar": {
@@ -165,7 +160,7 @@
     "kind": "날짜 기준",
     "kindDayOfMonth": "매월 며칠",
     "kindNthWeekday": "매월 몇째 주",
-    "dayLabel": "매월 며칠",
+    "dayLabel": "{date}, 지출 {expense}, 수입 {income}, 눌러서 내역 추가",
     "everyMonth": "매월",
     "daySuffix": "일",
     "dayHint": "해당 월에 그 날이 없으면 말일에 알림을 보내요.",

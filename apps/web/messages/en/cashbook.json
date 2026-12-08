@@ -66,13 +66,8 @@
       "viewLabel": "View",
       "viewList": "List",
       "viewCalendar": "Calendar",
-      "addOnDate": "Add on this date",
-      "dayEmpty": "Nothing recorded on this day",
-      "selectHint": "Tap a date to see that day",
-      "dayExpense": "Spent {amount}",
-      "dayIncome": "Income {amount}",
-      "dayLabel": "{date}, spent {expense}, income {income}",
-      "dayLabelUpcoming": "{date}, spent {expense}, income {income}, {count} upcoming"
+      "dayLabel": "{date}, spent {expense}, income {income}, tap to add an entry",
+      "dayLabelUpcoming": "{date}, spent {expense}, income {income}, {count} upcoming, tap to add an entry"
     }
   },
   "filterBar": {
@@ -165,7 +160,7 @@
     "kind": "Schedule",
     "kindDayOfMonth": "Day of month",
     "kindNthWeekday": "Nth weekday",
-    "dayLabel": "Day of month",
+    "dayLabel": "{date}, spent {expense}, income {income}, tap to add an entry",
     "everyMonth": "Day",
     "daySuffix": "of each month",
     "dayHint": "If a month doesn't have that day, we'll remind you on the last day.",

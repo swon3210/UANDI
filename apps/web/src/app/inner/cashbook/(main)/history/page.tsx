@@ -54,14 +54,9 @@ import { openConfirmDialog } from '@/components/shell/confirmDialog';
 import { PredictionPromptList } from '@/components/cashbook/PredictionPromptList';
 import type { PredictionPromptView } from '@/components/cashbook/PredictionPromptBox';
 import { CashbookCalendar } from '@/components/cashbook/CashbookCalendar';
-import { CashbookCalendarDayPanel } from '@/components/cashbook/CashbookCalendarDayPanel';
 import { HistoryViewToggle, type HistoryView } from '@/components/cashbook/HistoryViewToggle';
 import { formatAmount } from '@/utils/currency';
-import {
-  buildCalendarDays,
-  calendarDayKey,
-  defaultSelectedDayKey,
-} from '@/utils/cashbook-calendar';
+import { buildCalendarDays, calendarDayKey } from '@/utils/cashbook-calendar';
 import type { CashbookEntry, CashbookEntryType, CashbookPrediction } from '@/types';
 
 /**
@@ -144,7 +139,6 @@ export default function CashbookPage() {
   // 달력은 월 모드에서만 뜬다.
   const view: HistoryView =
     (linkView ?? storedView) === 'calendar' && filter.period.mode === 'month' ? 'calendar' : 'list';
-  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(initialLink.date ?? null);
   const range = useMemo(() => resolvePeriod(filter.period), [filter.period]);
 
   const isFilterActive =
@@ -316,7 +310,7 @@ export default function CashbookPage() {
     return [...map.values()].sort((a, b) => (a.date.getTime() - b.date.getTime()) * dir);
   }, [groups, promptViewsByDate, filter.sort]);
 
-  // 달력 보기: 보고 있는 구간의 날짜 칸(필터된 내역·예정 기준)과 선택한 날.
+  // 달력 보기: 보고 있는 구간의 날짜 칸(필터된 내역·예정 기준).
   const calendarDays = useMemo(
     () =>
       view === 'calendar'
@@ -325,11 +319,6 @@ export default function CashbookPage() {
     [view, range, filteredEntries, promptViewsByDate]
   );
   const todayKey = calendarDayKey(now.toDate());
-  // 선택한 날이 보고 있는 달 밖이면(월 이동 등) 기본 규칙으로 다시 고른다.
-  const selectedDay =
-    calendarDays.find((d) => d.key === selectedDayKey) ??
-    calendarDays.find((d) => d.key === defaultSelectedDayKey(calendarDays, todayKey)) ??
-    null;
 
   const handleAdd = (prefill?: {
     type?: CashbookEntryType;
@@ -609,26 +598,16 @@ export default function CashbookPage() {
 
           {view === 'calendar' ? (
             <div className="mt-4 space-y-4">
+              {/* 날짜를 누르면 그 날짜가 채워진 내역 추가 시트가 열린다. 개별 내역은 목록 보기에서 본다. */}
               <CashbookCalendar
                 days={calendarDays}
-                selectedKey={selectedDay?.key ?? null}
                 todayKey={todayKey}
-                onSelect={setSelectedDayKey}
+                onDayClick={(key) => handleAdd({ date: key })}
               />
-              {isFilterActive && filteredEntries.length === 0 && promptViewsByDate.size === 0 ? (
-                listEmptyState
-              ) : (
-                <CashbookCalendarDayPanel
-                  day={selectedDay}
-                  categories={categoryMap}
-                  members={memberMap}
-                  onEntryClick={handleEntryClick}
-                  onAdd={(key) => handleAdd({ date: key })}
-                  onPromptConfirm={handlePromptConfirm}
-                  onPromptReject={handlePromptReject}
-                  onPromptEdit={handlePromptEdit}
-                />
-              )}
+              {isFilterActive &&
+                filteredEntries.length === 0 &&
+                promptViewsByDate.size === 0 &&
+                listEmptyState}
             </div>
           ) : (
             <div className="mt-6">

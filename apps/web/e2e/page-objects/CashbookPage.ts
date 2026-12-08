@@ -48,14 +48,6 @@ export class CashbookPage {
     return this.calendarDay(key).getByTestId('calendar-day-upcoming');
   }
 
-  get calendarDayPanel() {
-    return this.page.getByTestId('calendar-day-panel');
-  }
-
-  get calendarAddOnDate() {
-    return this.page.getByTestId('calendar-add-on-date');
-  }
-
   async openCalendar() {
     await this.viewCalendarTab.click();
     await this.calendar.waitFor({ state: 'visible' });

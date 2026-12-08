@@ -67,14 +67,3 @@ export function toCalendarWeeks(days: CalendarDay[]): (CalendarDay | null)[][] {
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
 }
-
-/**
- * 처음 선택할 날: 구간에 오늘이 있으면 오늘, 없으면 내역이 있는 가장 늦은 날, 그것도 없으면 선택 없음.
- */
-export function defaultSelectedDayKey(days: CalendarDay[], todayKey: string): string | null {
-  if (days.some((d) => d.key === todayKey)) return todayKey;
-  for (let i = days.length - 1; i >= 0; i -= 1) {
-    if (days[i].entries.length > 0) return days[i].key;
-  }
-  return null;
-}
