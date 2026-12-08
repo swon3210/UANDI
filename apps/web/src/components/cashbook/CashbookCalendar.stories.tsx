@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { Timestamp } from 'firebase/firestore';
 import type { CashbookCategory, CashbookEntry } from '@/types';
@@ -100,7 +101,7 @@ const meta: Meta<typeof CashbookCalendar> = {
   // 아래 목 데이터 export 는 스토리가 아니다
   excludeStories: /^([A-Z0-9_]+|makeEntry|dayOf)$/,
   parameters: { layout: 'padded' },
-  args: { todayKey: '2026-12-07', onDayClick: () => {} },
+  args: { todayKey: '2026-12-07', selectedKey: '2026-12-07', onSelect: () => {} },
   decorators: [
     (Story) => (
       <div className="mx-auto w-[416px]">
@@ -116,12 +117,21 @@ type Story = StoryObj<typeof CashbookCalendar>;
 /** 보통 달 — 지출·수입이 섞여 있고 25일에 예정된 고정지출(점) */
 export const Default: Story = { args: { days: DEC_DAYS } };
 
+/** 날짜를 눌러 선택을 옮겨 볼 수 있는 버전 */
+export const Interactive: Story = {
+  args: { days: DEC_DAYS },
+  render: function Render(args) {
+    const [selected, setSelected] = useState<string | null>(args.selectedKey);
+    return <CashbookCalendar {...args} selectedKey={selected} onSelect={setSelected} />;
+  },
+};
+
 /** 내역이 하나도 없는 달 — 격자는 그대로 그린다 */
 export const EmptyMonth: Story = {
   args: { days: buildCalendarDays(DEC_2026.start, DEC_2026.end, [], new Map()) },
 };
 
-/** 1일이 토요일이라 6주가 되는 달. 오늘이 없는 지난 달 */
+/** 1일이 토요일이라 6주가 되는 달. 오늘·선택이 없는 지난 달 */
 export const SixWeeks: Story = {
   args: {
     days: buildCalendarDays(
@@ -130,6 +140,7 @@ export const SixWeeks: Story = {
       [makeEntry(new Date(2026, 7, 1, 12), { amount: 30000 })],
       new Map()
     ),
+    selectedKey: null,
   },
 };
 

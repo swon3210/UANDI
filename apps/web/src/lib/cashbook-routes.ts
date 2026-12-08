@@ -64,7 +64,7 @@ export type HistoryLinkParams = {
   creator?: string;
   /** 처음 보기(목록 | 달력). 생략하면 마지막으로 쓴 보기 (docs/pages/inner/cashbook-calendar.md) */
   view?: HistoryLinkView;
-  /** 이 날(YYYY-MM-DD)이 든 달의 달력 보기로 연다. view·month·range 보다 우선. 미래 달이면 버린다 */
+  /** 달력 보기로 열어 이 날(YYYY-MM-DD)을 선택한다. view·month·range 보다 우선. 미래 달이면 버린다 */
   date?: string;
 };
 

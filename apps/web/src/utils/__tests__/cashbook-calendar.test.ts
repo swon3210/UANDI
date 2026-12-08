@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Timestamp } from 'firebase/firestore';
 import type { CashbookEntry } from '@/types';
-import { buildCalendarDays, toCalendarWeeks } from '@/utils/cashbook-calendar';
+import {
+  buildCalendarDays,
+  defaultSelectedDayKey,
+  toCalendarWeeks,
+} from '@/utils/cashbook-calendar';
 
 const entry = (date: Date, type: 'income' | 'expense', amount: number): CashbookEntry =>
   ({
@@ -70,5 +74,24 @@ describe('toCalendarWeeks', () => {
     );
     assert.equal(weeks[5][1]?.key, '2026-08-31');
     assert.equal(weeks[5][2], null);
+  });
+});
+
+describe('defaultSelectedDayKey', () => {
+  const days = buildCalendarDays(
+    START,
+    END,
+    [entry(new Date(2026, 7, 5, 12), 'expense', 1), entry(new Date(2026, 7, 20, 12), 'expense', 1)],
+    new Map()
+  );
+
+  it('구간에 오늘이 있으면 오늘', () => {
+    assert.equal(defaultSelectedDayKey(days, '2026-08-10'), '2026-08-10');
+  });
+
+  it('오늘이 없으면 내역이 있는 가장 늦은 날, 내역도 없으면 선택 없음', () => {
+    assert.equal(defaultSelectedDayKey(days, '2026-12-07'), '2026-08-20');
+    const empty = buildCalendarDays(START, END, [], new Map());
+    assert.equal(defaultSelectedDayKey(empty, '2026-12-07'), null);
   });
 });

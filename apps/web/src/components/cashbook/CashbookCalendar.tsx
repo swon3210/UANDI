@@ -8,16 +8,16 @@ import { CashbookCalendarDay } from './CashbookCalendarDay';
 type CashbookCalendarProps = {
   /** 구간의 모든 날짜(buildCalendarDays 결과). 달의 1일~말일이 아니어도 된다. */
   days: CalendarDay[];
+  selectedKey: string | null;
   todayKey: string;
-  /** 날짜 칸을 누르면 그 날짜('YYYY-MM-DD')로 내역 추가를 연다 */
-  onDayClick: (key: string) => void;
+  onSelect: (key: string) => void;
 };
 
 /** 2023-01-01 은 일요일 — 요일 머리글(일~토)을 현재 로케일로 뽑는 기준 주 */
 const WEEKDAY_DATES = [1, 2, 3, 4, 5, 6, 7].map((day) => new Date(2023, 0, day));
 
 /** 내역 달력 보기의 날짜 격자(일요일 시작 7열). 명세: docs/pages/inner/cashbook-calendar.md */
-export function CashbookCalendar({ days, todayKey, onDayClick }: CashbookCalendarProps) {
+export function CashbookCalendar({ days, selectedKey, todayKey, onSelect }: CashbookCalendarProps) {
   const weeks = useMemo(() => toCalendarWeeks(days), [days]);
 
   return (
@@ -45,7 +45,8 @@ export function CashbookCalendar({ days, todayKey, onDayClick }: CashbookCalenda
                 <CashbookCalendarDay
                   day={day}
                   isToday={day.key === todayKey}
-                  onClick={onDayClick}
+                  isSelected={day.key === selectedKey}
+                  onSelect={onSelect}
                 />
               )}
             </div>
