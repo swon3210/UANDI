@@ -30,9 +30,8 @@ type Props = {
 const fillWidth = (budget: number, spent: number) =>
   `${Math.min(Math.max(spent / budget, 0), 1) * 100}%`;
 
-/** 바 색은 두 가지뿐 — 예산 안이면 중립색, 넘으면 지출색 */
-const fillColor = (budget: number, spent: number) =>
-  spent > budget ? 'bg-expense' : 'bg-foreground/70';
+/** 바 색은 두 가지뿐 — 예산 안이면 수입색(세이지), 넘으면 지출색 */
+const fillColor = (budget: number, spent: number) => (spent > budget ? 'bg-expense' : 'bg-income');
 
 /**
  * 지출 합계 카드 아래에 붙는 예산 진행 (docs/pages/02-dashboard.md 「예산 진행」).
@@ -90,7 +89,7 @@ export function BudgetProgress({
             data-testid="budget-progress-pace"
             title={t('today')}
             aria-hidden
-            className="absolute -top-1 h-4 w-px -translate-x-1/2 bg-foreground"
+            className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-muted-foreground"
             style={{ left: `${Math.min(Math.max(paceRatio, 0), 1) * 100}%` }}
           />
         ) : null}
