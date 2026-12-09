@@ -276,6 +276,8 @@ test.describe('자연어 가계부 다건 입력', () => {
     await expect(page.getByTestId('ai-bulk-preview-sheet')).toBeVisible();
     await expect(page.getByTestId('ai-bulk-duplicate-banner')).toBeVisible();
     await expect(page.getByTestId('parsed-entry-duplicate-badge')).toBeVisible();
+    // 어떤 기존 내역과 겹치는지 보여 준다
+    await expect(page.getByTestId('parsed-entry-match')).toContainText('김치찌개');
 
     // 카드는 selected=false → 추가 버튼 "0건 추가" + 비활성화
     const card = page.getByTestId('parsed-entry-card').first();
@@ -1196,6 +1198,20 @@ test.describe('중복 감지 보강', () => {
     await expect(cards).toHaveCount(3);
     await expect(cards.nth(1)).toHaveAttribute('data-selected', 'true');
     await expect(cards.nth(2).getByTestId('parsed-entry-batch-badge')).toBeVisible();
+    // 어느 첨부의 어떤 내역과 겹쳤는지 보여 준다
+    await expect(cards.nth(2).getByTestId('parsed-entry-match')).toContainText('1번째 장 · 택시');
+
+    // 그 줄을 누르면 양쪽을 나란히 보는 비교 시트가 열리고, 거기서 추가 대상으로 되돌릴 수 있다
+    await cards.nth(2).getByTestId('parsed-entry-match').click();
+    const compare = page.getByTestId('duplicate-compare-sheet');
+    await expect(compare.getByTestId('duplicate-compare-new')).toContainText('택시');
+    await expect(compare.getByTestId('duplicate-compare-matched')).toContainText(
+      '1번째 장에서 읽은 내역'
+    );
+    await compare.getByTestId('duplicate-compare-include').click();
+    await expect(compare).toBeHidden();
+    await expect(cards.nth(2)).toHaveAttribute('data-selected', 'true');
+    await cards.nth(2).getByTestId('parsed-entry-toggle').click();
     await expect(cards.nth(2)).toHaveAttribute('data-selected', 'false');
     await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
   });
