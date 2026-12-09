@@ -36,8 +36,8 @@ const fillWidth = (budget: number, spent: number) =>
 /** 접힌 상태에서 미리 보여 주는 카테고리 수 */
 const PREVIEW_COUNT = 3;
 
-/** 바는 두 색으로 읽는다 — 쓴 만큼은 지출색, 남은 만큼은 수입색(세이지) */
-const TRACK_CLASS = 'bg-income/30';
+/** 바는 한 색의 짙고 옅음으로 읽는다 — 쓴 만큼은 지출색, 남은 만큼은 같은 색을 옅게 */
+const TRACK_CLASS = 'bg-expense/15';
 const FILL_CLASS = 'bg-expense';
 
 /**
@@ -110,10 +110,7 @@ export function BudgetProgress({
         <div className="flex items-baseline justify-between gap-2">
           <span
             data-testid="budget-progress-status"
-            className={cn(
-              'text-sm font-semibold tabular-nums',
-              isOver ? 'text-expense' : diff > 0 && 'text-income'
-            )}
+            className={cn('text-sm font-semibold tabular-nums', isOver && 'text-expense')}
           >
             {status}
           </span>
