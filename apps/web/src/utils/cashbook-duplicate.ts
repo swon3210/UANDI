@@ -9,6 +9,8 @@ export type DuplicateCandidate = {
   description: string;
   /** 이 내역이 나온 첨부의 순번. 텍스트에서 나온 내역은 없다. */
   sourceIndex?: number;
+  /** 카테고리. 판정에는 쓰지 않고, 짝지어진 내역을 보여 줄 때만 쓴다. */
+  category?: string;
 };
 
 /**
@@ -25,6 +27,15 @@ export type DuplicateMatch = {
   existingId?: string;
   /** 짝지어진 내역의 날짜(YYYY-MM-DD). batch는 자기 날짜. */
   existingDate: string;
+  /**
+   * 짝지어진 내역의 설명(없으면 빈 문자열). 화면이 "어떤 내역과 겹치는지"를 보여 주는 데 쓴다.
+   * 이 필드가 생기기 전에 만든 값에는 없을 수 있다.
+   */
+  matchedDescription?: string;
+  /** batch만: 짝지어진 내역이 나온 첨부의 순번(0부터). */
+  matchedSourceIndex?: number;
+  /** 짝지어진 내역의 카테고리(알 때만). 비교 시트에 보여 준다. */
+  matchedCategory?: string;
 };
 
 /**
@@ -68,35 +79,75 @@ export function isSimilarDescription(a: string, b: string): boolean {
   return na === nb || na.includes(nb) || nb.includes(na);
 }
 
-function batchKey(c: DuplicateCandidate): string {
-  return [c.type, c.amount, c.date, normalizeDescription(c.description)].join('|');
+/** 묶음 안 중복 비교의 1차 키: 구분·금액·날짜. 설명은 따로 비교한다(같거나 비슷하면 같은 거래). */
+function batchMoneyKey(c: DuplicateCandidate): string {
+  return [c.type, c.amount, c.date].join('|');
 }
 
 /**
- * 겹쳐 찍은 스크린샷끼리의 중복을 찾는다.
+ * 묶음 안에서 다른 첨부(스크린샷·PDF 쪽)에 다시 나온 내역을 찾는다 — 겹쳐 찍은 스크린샷,
+ * 그리고 한 문서가 같은 거래를 두 번 적는 경우(카드 명세서의 이용내역 표와 해외매출 상세내역 표).
+ *
  * 같은 첨부 안에서 똑같은 내역이 여러 번 나오는 것은 정상(같은 날 같은 가게 두 번)이므로 건드리지 않고,
- * **다른 첨부**에서 같은 내역(구분·금액·날짜·설명)이 다시 나온 만큼만 중복으로 본다.
+ * **다른 첨부**에서 같은 내역(구분·금액·날짜가 같고 설명이 같거나 비슷함)이 다시 나온 만큼만 중복으로 본다.
  * 예: 1번 캡처에 2건, 2번 캡처에 같은 내역 3건 → 2번의 앞 2건이 중복, 3번째는 새 내역.
+ *
+ * 설명은 똑같은 것끼리 먼저 짝짓고, 남은 것만 비슷한 설명(`isSimilarDescription`)과 짝짓는다.
+ * 모델이 같은 거래를 쪽마다 조금 다르게 적어도("CFA INSTITUTE" / "CFA INSTITUTE 수업료") 잡기 위해서다.
  */
-function findBatchDuplicates(candidates: DuplicateCandidate[]): Set<number> {
-  const duplicates = new Set<number>();
-  // key → 지금까지 본 첨부들에서의 최대 등장 횟수
-  const keptByKey = new Map<string, number>();
+function findBatchDuplicates(candidates: DuplicateCandidate[]): Map<number, number> {
+  // 중복인 내역의 순번 → 짝지어진(앞 첨부의) 내역의 순번
+  const duplicates = new Map<number, number>();
+  // 앞 첨부들에서 남긴(중복이 아닌) 내역. 한 첨부 안에서는 1건이 1건하고만 짝짓는다.
+  const kept: {
+    index: number;
+    moneyKey: string;
+    description: string;
+    normalized: string;
+    usedBy: number;
+  }[] = [];
   const sources = [...new Set(candidates.map((c) => c.sourceIndex))]
     .filter((s): s is number => s !== undefined)
     .sort((a, b) => a - b);
 
   for (const source of sources) {
-    const seenInSource = new Map<string, number>();
-    candidates.forEach((candidate, index) => {
-      if (candidate.sourceIndex !== source) return;
-      const key = batchKey(candidate);
-      const nth = (seenInSource.get(key) ?? 0) + 1;
-      seenInSource.set(key, nth);
-      if (nth <= (keptByKey.get(key) ?? 0)) duplicates.add(index);
-    });
-    for (const [key, count] of seenInSource) {
-      keptByKey.set(key, Math.max(keptByKey.get(key) ?? 0, count));
+    const inSource = candidates
+      .map((candidate, index) => ({ candidate, index }))
+      .filter(({ candidate }) => candidate.sourceIndex === source)
+      .map(({ candidate, index }) => ({
+        index,
+        moneyKey: batchMoneyKey(candidate),
+        description: candidate.description,
+        normalized: normalizeDescription(candidate.description),
+      }));
+
+    const matched = new Set<number>();
+    const pair = (
+      sameDescription: (k: (typeof kept)[number], c: (typeof inSource)[number]) => boolean
+    ) => {
+      for (const c of inSource) {
+        if (matched.has(c.index)) continue;
+        const match = kept.find(
+          (k) => k.usedBy !== source && k.moneyKey === c.moneyKey && sameDescription(k, c)
+        );
+        if (!match) continue;
+        match.usedBy = source;
+        matched.add(c.index);
+        duplicates.set(c.index, match.index);
+      }
+    };
+    pair((k, c) => k.normalized === c.normalized);
+    pair((k, c) => isSimilarDescription(k.description, c.description));
+
+    for (const c of inSource) {
+      if (matched.has(c.index)) continue;
+      kept.push({
+        index: c.index,
+        moneyKey: c.moneyKey,
+        description: c.description,
+        normalized: c.normalized,
+        usedBy: source,
+      });
     }
   }
   return duplicates;
@@ -105,7 +156,7 @@ function findBatchDuplicates(candidates: DuplicateCandidate[]): Set<number> {
 /**
  * 새 내역들의 중복 여부를 한 번에 판정한다. 결과는 입력과 같은 순서이며, 중복이 아니면 null.
  *
- * 1. 묶음 안 중복(batch) — 다른 첨부에서 같은 내역이 다시 나온 것
+ * 1. 묶음 안 중복(batch) — 다른 첨부에서 같은 내역(설명이 같거나 비슷함)이 다시 나온 것
  * 2. 기존 내역과 같은 날·같은 구분·같은 금액(existing)
  * 3. 기존 내역과 하루 차이·같은 구분·같은 금액 — 설명까지 비슷하면 existing(승인일·매입일 차이),
  *    아니면 similar
@@ -120,14 +171,22 @@ export function annotateDuplicates(
   const result: (DuplicateMatch | null)[] = candidates.map(() => null);
 
   const batch = findBatchDuplicates(candidates);
-  for (const index of batch) {
-    result[index] = { kind: 'batch', existingDate: candidates[index].date };
+  for (const [index, matchedIndex] of batch) {
+    const matched = candidates[matchedIndex];
+    result[index] = {
+      kind: 'batch',
+      existingDate: candidates[index].date,
+      matchedDescription: matched.description,
+      ...(matched.sourceIndex === undefined ? {} : { matchedSourceIndex: matched.sourceIndex }),
+      ...(matched.category ? { matchedCategory: matched.category } : {}),
+    };
   }
 
   const pool = existing.map((e) => ({
     id: e.id,
     type: e.type,
     amount: e.amount,
+    category: e.category,
     date: dayjs(e.date.toDate()).format('YYYY-MM-DD'),
     description: e.description ?? '',
     used: false,
@@ -141,7 +200,13 @@ export function annotateDuplicates(
     const match = pool.find((p) => sameMoney(p, candidate) && p.date === candidate.date);
     if (!match) return;
     match.used = true;
-    result[index] = { kind: 'existing', existingId: match.id, existingDate: match.date };
+    result[index] = {
+      kind: 'existing',
+      existingId: match.id,
+      existingDate: match.date,
+      matchedDescription: match.description,
+      ...(match.category ? { matchedCategory: match.category } : {}),
+    };
   });
 
   candidates.forEach((candidate, index) => {
@@ -160,6 +225,8 @@ export function annotateDuplicates(
       kind: similar ? 'existing' : 'similar',
       existingId: match.id,
       existingDate: match.date,
+      matchedDescription: match.description,
+      ...(match.category ? { matchedCategory: match.category } : {}),
     };
   });
 
