@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
+import { AppSidebarPage } from '../page-objects/AppSidebarPage';
 
 /**
  * 당장 관리하지 않는 기능(재테크 /outer, 커뮤니티 /community)과 제거한 갤러리(/inner/photos)는
@@ -39,9 +40,13 @@ test.describe('관리하지 않는 기능 접근 차단', () => {
     await expect(authedPage).toHaveURL(/\/inner\/cashbook$/);
   });
 
-  test('막힌 공간으로 가는 메뉴(사이드바 토글)가 헤더에 없다', async ({ authedPage }) => {
-    await authedPage.goto('/inner/cashbook');
-    await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
-    await expect(authedPage.getByTestId('sidebar-trigger')).toHaveCount(0);
+  test('사이드바에 갤러리·재테크·커뮤니티 메뉴가 없다', async ({ authedPage }) => {
+    const nav = new AppSidebarPage(authedPage);
+    await nav.open();
+    await expect(nav.linkCashbook).toBeVisible();
+    await expect(nav.sidebar.getByRole('link', { name: '갤러리' })).toHaveCount(0);
+    await expect(nav.sidebar.getByRole('link', { name: '환테크' })).toHaveCount(0);
+    await expect(nav.linkOuter).toHaveCount(0);
+    await expect(nav.linkCommunity).toHaveCount(0);
   });
 });

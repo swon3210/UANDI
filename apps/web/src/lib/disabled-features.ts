@@ -5,9 +5,9 @@
  * 갤러리(/inner/photos)는 2026-12에 제거했다. 라우트가 없지만 옛 링크·북마크가 404 대신
  * 가계부로 가도록 목록에 남겨 둔다.
  * - middleware.ts: 해당 경로로 들어오면 가계부로 리다이렉트
+ * - AppSidebarTrigger: 사이드바에서 해당 섹션을 숨김
  *
- * 기능을 다시 열려면 이 배열에서 경로를 빼고(해당 E2E의 test.skip도 함께 해제), 그 공간으로 가는
- * 진입점도 다시 만들어야 한다 — 사이드바 진입 버튼(☰)은 2026-12에 없앴다(docs/08-spaces.md §4).
+ * 기능을 다시 열려면 이 배열에서 경로를 빼면 된다(해당 E2E의 test.skip도 함께 해제).
  */
 export const DISABLED_ROUTE_PREFIXES = ['/outer', '/community', '/inner/photos'] as const;
 

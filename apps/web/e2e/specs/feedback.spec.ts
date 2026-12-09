@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
-import { ProfileMenuPage } from '../page-objects/ProfileMenuPage';
+import { AppSidebarPage } from '../page-objects/AppSidebarPage';
 import {
   createFeedbackAsUser,
   createTestUser,
@@ -46,10 +46,10 @@ async function signInAs(page: Page, email: string) {
 }
 
 test.describe('의견 보내기 (/settings/feedback)', () => {
-  test('프로필 메뉴의 「의견 보내기」로 들어갈 수 있다', async ({ authedPage }) => {
-    const menu = new ProfileMenuPage(authedPage);
-    await menu.open();
-    await menu.feedback.click();
+  test('사이드바 footer의 「의견 보내기」로 들어갈 수 있다', async ({ authedPage }) => {
+    const nav = new AppSidebarPage(authedPage);
+    await nav.open();
+    await nav.sidebar.getByTestId('sidebar-feedback-link').click();
     await authedPage.waitForURL('**/settings/feedback');
     await expect(authedPage.getByTestId('feedback-page')).toBeVisible();
   });
