@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   experimental_streamedQuery as streamedQuery,
+  useIsFetching,
   useQuery,
   type QueryKey,
 } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
-import { cashbookEntriesInRangeOptions } from '@/hooks/useCashbook';
+import { CASHBOOK_ENTRIES_QUERY_KEY, cashbookEntriesInRangeOptions } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { buildFixedLookup, filterEntries } from '@/hooks/useDashboardData';
 import { useMonthWindowEntries } from '@/hooks/useMonthlyMedianComparison';
@@ -255,9 +256,32 @@ export function toCategoryAnalysisRequest(
 }
 
 /**
+ * AI에 보내는 데이터의 지문. 리포트 쿼리 키에 넣어, 내역이 바뀌어 보낼 내용이 달라졌을 때만
+ * 리포트를 다시 만들게 한다. 같은 데이터면 같은 문자열이 나온다.
+ */
+export function categoryAnalysisFingerprint(data: CategoryAnalysisData): string {
+  const source = JSON.stringify([
+    data.currentAmount,
+    data.compareAmount,
+    data.median,
+    data.rows.map((r) => [r.category, r.current, r.compare, r.count]),
+    data.points.map((p) => [p.amount, p.count]),
+    data.entries.map((e) => [toDate(e.date).getTime(), e.category, e.amount, e.description ?? '']),
+  ]);
+  // FNV-1a 32비트 — 키를 짧게 유지하려는 용도라 충돌 저항까지는 필요 없다
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < source.length; i += 1) {
+    hash = Math.imul(hash ^ source.charCodeAt(i), 0x01000193);
+  }
+  return `${source.length}-${(hash >>> 0).toString(36)}`;
+}
+
+/**
  * 분석 범위 전체에 대한 AI 종합 보고서 1개. 데이터가 준비되면 자동으로 스트리밍을 시작하고
- * 청크를 문자열로 누적한다. 같은 범위·달·비교 대상은 캐시를 다시 써서(staleTime 무한)
- * 뒤로 갔다 와도 한도를 소모하지 않는다.
+ * 청크를 문자열로 누적한다. 같은 범위·달·비교 대상에 **데이터도 그대로면** 캐시를 다시 써서
+ * (staleTime 무한) 뒤로 갔다 와도 한도를 소모하지 않는다. 내역이 바뀌면(추가·수정·삭제)
+ * 지문이 달라져 새로 만든다. 내역을 다시 읽는 중에는 시작하지 않는다 — 여러 달이 차례로
+ * 갱신될 때 중간 상태마다 요청해 한도를 낭비하지 않기 위해서다.
  */
 export function useCategoryAnalysisReport(
   coupleId: string | null,
@@ -270,7 +294,9 @@ export function useCategoryAnalysisReport(
     usual: t('usual'),
     usualWithWindow: t('usualWithWindow', { months: MEDIAN_WINDOW_MONTHS }),
   };
-  const enabled = !!coupleId && params !== null && data !== null;
+  const isEntriesFetching = useIsFetching({ queryKey: [CASHBOOK_ENTRIES_QUERY_KEY, coupleId] }) > 0;
+  const fingerprint = useMemo(() => (data ? categoryAnalysisFingerprint(data) : null), [data]);
+  const enabled = !!coupleId && params !== null && data !== null && !isEntriesFetching;
   const queryKey: QueryKey = [
     'categoryAnalysis',
     coupleId,
@@ -279,6 +305,7 @@ export function useCategoryAnalysisReport(
     [...(params?.categories ?? [])].sort().join('|'),
     params?.cursor.format('YYYY-MM'),
     params?.compare === 'median' ? 'median' : params?.compare.format('YYYY-MM'),
+    fingerprint,
   ];
   return useQuery({
     queryKey,

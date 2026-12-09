@@ -147,7 +147,9 @@
 ### 클라이언트
 
 - `useCategoryAnalysisReport`: `useQuery` + `experimental_streamedQuery`(청크를 문자열로 누적)로 **페이지 진입 시 자동 실행**.
-  쿼리 키 `['categoryAnalysis', coupleId, group, sub, 정렬된 카테고리, YYYY-MM, 비교 대상]`, `staleTime: Infinity` → 뒤로 갔다 다시 와도 재호출하지 않는다 (일일 한도 보호)
+  쿼리 키 `['categoryAnalysis', coupleId, group, sub, 정렬된 카테고리, YYYY-MM, 비교 대상, 데이터 지문]`, `staleTime: Infinity` → 데이터가 그대로면 뒤로 갔다 다시 와도 재호출하지 않는다 (일일 한도 보호)
+  - **데이터 지문**(`categoryAnalysisFingerprint`): AI에 보내는 내용(합계·카테고리별 금액·월별 추이·기준 달 내역)의 해시. 내역을 추가·수정·삭제해 이 내용이 달라지면 키가 바뀌어 리포트를 새로 만든다 (대시보드 AI 요약의 한 줄 이유도 같이 갱신)
+  - 내역 쿼리를 다시 읽는 중(`useIsFetching`)에는 시작하지 않는다 — 여러 달이 차례로 갱신되는 중간 상태마다 요청하지 않기 위함
 - "다시 분석"(`category-analysis-retry`)은 `refetch()` (기본 `reset` 모드라 처음부터 다시 스트리밍)
 - 상태: 첫 청크 전 로딩(`category-analysis-loading`) → 스트리밍/완료 본문(`category-analysis-report`, `react-markdown`) → 실패 시 메시지(`category-analysis-error`) + 다시 분석
 

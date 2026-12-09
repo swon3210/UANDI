@@ -136,6 +136,55 @@ test.describe('대시보드 AI 요약', () => {
     await expect(dashboard.compareAiSummaryOverall).toContainText('총 3만원 늘었어요');
     await expect(dashboard.compareAiSummaryOverall).toContainText('식비는 늘고 여행은 줄었어요');
   });
+
+  test('내역을 추가하고 돌아오면 요약을 새 데이터로 다시 만든다', async ({ authedContext }) => {
+    test.slow();
+    const { page, uid, coupleId } = authedContext;
+    await seedThreeCategories(coupleId, uid);
+
+    // AI 분석 요청에 실린 이번 달 합계를 순서대로 모은다
+    const requestedAmounts: number[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/ai/analyze-category')) {
+        requestedAmounts.push(request.postDataJSON().current.amount);
+      }
+    });
+
+    const dashboard = await openVariableExpense(page);
+    await selectCategories(dashboard, ['식비']);
+    await expectSummary(dashboard, '식비');
+    await expect(dashboard.compareAiSummaryOverall).toContainText('총 7만원 늘었어요');
+    expect(requestedAmounts.at(-1)).toBe(100000);
+
+    // 내역 화면에서 식비 3만원을 더 적고 뒤로 돌아온다
+    await page.getByTestId('dashboard-history-link').click();
+    await page.waitForURL(/\/inner\/cashbook\/history/);
+    await page.getByTestId('history-add-fab').click();
+    await page.getByTestId('quick-add-manual').click();
+    const form = page.getByTestId('entry-form-sheet');
+    await form.getByLabel('금액').fill('30000');
+    await form.getByTestId('category-chip-식비').click();
+    await form.getByRole('button', { name: '저장' }).click();
+    await expect(form).toHaveCount(0);
+    await page.getByTestId('header-back').click();
+    await page.waitForURL(/\/inner\/cashbook(\?.*)?$/);
+
+    // 막대·총평은 새 금액(식비 13만원, 전월 대비 ▲10만원)을 바로 따르고,
+    // AI 한 줄 이유도 새 데이터로 다시 받는다(예전 분석을 그대로 두지 않는다)
+    await expect(dashboard.compareAiSummaryItem('식비')).toContainText('▲ 10만원');
+    await expect(dashboard.compareAiSummaryOverall).toContainText('총 10만원 늘었어요');
+    await expect.poll(() => requestedAmounts.at(-1), { timeout: 30000 }).toBe(130000);
+    await expectSummary(dashboard, '식비');
+
+    // 데이터가 그대로면 화면을 오가도 다시 요청하지 않는다(일일 한도 보호)
+    const requestCount = requestedAmounts.length;
+    await dashboard.compareAiAnalysis.click();
+    const analysis = new CategoryAnalysisPage(page);
+    await expect(analysis.report).toBeVisible({ timeout: 30000 });
+    await analysis.backButton.click();
+    await expectSummary(dashboard, '식비');
+    expect(requestedAmounts).toHaveLength(requestCount);
+  });
 });
 
 test.describe('카테고리 AI 분석 페이지', () => {

@@ -305,7 +305,7 @@ query(
   - 막대는 기간 비교 데이터로 바로 그린다. 이유는 AI 리포트 `## 📊 요약` 섹션의 `- 카테고리: 이유` 줄(`parseSummaryReasons`)을 카테고리별로 붙이고, 받기 전엔 스켈레톤
   - 하단 `전체 리포트 보기 ›`(`compare-ai-analysis`) → 분석 페이지 `/inner/cashbook/analysis?group=…[&sub=…][&at=…][&cat=…(반복)][&cmp=median|YYYY-MM-DD]`. 상세: `docs/pages/inner/cashbook-category-analysis.md`
 - **자동 생성**: 범위·기준 달·비교 대상이 **1초 동안 그대로면**(`useDebounce`) 요청한다. 연달아 바꾸는 동안엔 요청하지 않음
-  - 분석 페이지와 **같은 쿼리 키**(`useCategoryAnalysisReport`)라 같은 조건은 한 번만 요청하고, 전체 리포트로 가면 다시 요청하지 않는다 (일일 한도 50회 보호)
+  - 분석 페이지와 **같은 쿼리 키**(`useCategoryAnalysisReport`)라 같은 조건·같은 데이터는 한 번만 요청하고, 전체 리포트로 가면 다시 요청하지 않는다 (일일 한도 50회 보호). 내역이 바뀌어 분석할 데이터가 달라지면 한 줄 이유를 새로 받는다
   - 실패 시(한도 초과 등) 막대는 그대로 두고 메시지 + `다시 시도`(`compare-ai-summary-retry`)
 - 비교할 막대가 없거나 평소 표본 부족 안내 중이면 카드 없음. 연간·전체 탭엔 없음
 
