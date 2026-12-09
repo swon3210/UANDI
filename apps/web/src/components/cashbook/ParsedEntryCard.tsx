@@ -83,85 +83,89 @@ export function ParsedEntryCard({
       data-testid="parsed-entry-card"
       data-duplicate={isDuplicate ? 'true' : 'false'}
       data-selected={entry.selected ? 'true' : 'false'}
-      className={`group relative flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${borderClass}`}
+      className={`group relative w-full rounded-xl border p-3 text-left transition-colors ${borderClass}`}
     >
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={readOnly}
-        className={`flex flex-1 items-center gap-3 min-w-0 text-left transition-opacity ${
-          isUnselected ? 'opacity-50' : ''
-        }`}
-      >
-        <span className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
-          {labels.group(entry.type)}
-        </span>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-sm font-medium truncate">{entry.category}</span>
-            {duplicate?.kind === 'existing' && (
-              <span data-testid="parsed-entry-duplicate-badge" className={RED_BADGE}>
-                {t('duplicate', { date: dayjs(duplicate.existingDate).format('M/D') })}
-              </span>
-            )}
-            {duplicate?.kind === 'batch' && (
-              <span data-testid="parsed-entry-batch-badge" className={RED_BADGE}>
-                {t('batchDuplicate')}
-              </span>
-            )}
-            {isSimilar && (
-              <span data-testid="parsed-entry-similar-badge" className={AMBER_BADGE}>
-                {t('similar', { date: dayjs(duplicate.existingDate).format('M/D') })}
-              </span>
-            )}
-            {entry.isCardPayment && (
-              <span data-testid="parsed-entry-card-payment-badge" className={NEUTRAL_BADGE}>
-                {t('cardPayment')}
-              </span>
-            )}
-            {entry.isTransfer && (
-              <span data-testid="parsed-entry-transfer-badge" className={AMBER_BADGE}>
-                {t('transfer')}
-              </span>
-            )}
-            {!isDuplicate && lowConfidence && (
-              <AlertTriangle
-                size={14}
-                className="shrink-0 text-amber-500"
-                aria-label={t('lowConfidence')}
-              />
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground truncate">
-            {entry.description || t('noMemo')} · {entry.date}
-          </p>
-          {matchLine && (
-            <p
-              data-testid="parsed-entry-match"
-              className={`truncate text-[11px] ${
-                isDuplicate ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'
-              }`}
-            >
-              {matchLine}
-            </p>
-          )}
-        </div>
-        <span
-          className={`text-sm font-semibold tabular-nums shrink-0 ${
-            entry.type === 'income' ? 'text-income' : 'text-expense'
-          } ${isUnselected ? 'line-through' : ''}`}
+      <div className="flex w-full items-center gap-3">
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={readOnly}
+          className={`flex flex-1 items-center gap-3 min-w-0 text-left transition-opacity ${
+            isUnselected ? 'opacity-50' : ''
+          }`}
         >
-          {formatAmount(entry.amount, entry.type)}
-        </span>
-      </button>
-      {!readOnly && (
-        <Switch
-          data-testid="parsed-entry-toggle"
-          aria-label={entry.selected ? t('exclude') : t('include')}
-          checked={entry.selected}
-          onCheckedChange={(v) => onToggleSelected(v)}
-          className="shrink-0"
-        />
+          <span className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
+            {labels.group(entry.type)}
+          </span>
+          <div className="flex-1 min-w-0">
+            {/* 좁은 화면에서 배지가 카테고리 이름을 밀어내지 않도록 배지를 다음 줄로 넘긴다 */}
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="max-w-full truncate text-sm font-medium">{entry.category}</span>
+              {duplicate?.kind === 'existing' && (
+                <span data-testid="parsed-entry-duplicate-badge" className={RED_BADGE}>
+                  {t('duplicate', { date: dayjs(duplicate.existingDate).format('M/D') })}
+                </span>
+              )}
+              {duplicate?.kind === 'batch' && (
+                <span data-testid="parsed-entry-batch-badge" className={RED_BADGE}>
+                  {t('batchDuplicate')}
+                </span>
+              )}
+              {isSimilar && (
+                <span data-testid="parsed-entry-similar-badge" className={AMBER_BADGE}>
+                  {t('similar', { date: dayjs(duplicate.existingDate).format('M/D') })}
+                </span>
+              )}
+              {entry.isCardPayment && (
+                <span data-testid="parsed-entry-card-payment-badge" className={NEUTRAL_BADGE}>
+                  {t('cardPayment')}
+                </span>
+              )}
+              {entry.isTransfer && (
+                <span data-testid="parsed-entry-transfer-badge" className={AMBER_BADGE}>
+                  {t('transfer')}
+                </span>
+              )}
+              {!isDuplicate && lowConfidence && (
+                <AlertTriangle
+                  size={14}
+                  className="shrink-0 text-amber-500"
+                  aria-label={t('lowConfidence')}
+                />
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground truncate">
+              {entry.description || t('noMemo')} · {entry.date}
+            </p>
+          </div>
+          <span
+            className={`text-sm font-semibold tabular-nums shrink-0 ${
+              entry.type === 'income' ? 'text-income' : 'text-expense'
+            } ${isUnselected ? 'line-through' : ''}`}
+          >
+            {formatAmount(entry.amount, entry.type)}
+          </span>
+        </button>
+        {!readOnly && (
+          <Switch
+            data-testid="parsed-entry-toggle"
+            aria-label={entry.selected ? t('exclude') : t('include')}
+            checked={entry.selected}
+            onCheckedChange={(v) => onToggleSelected(v)}
+            className="shrink-0"
+          />
+        )}
+      </div>
+      {/* 짝지어진 내역은 카드 폭을 다 쓰고 줄바꿈한다 — 금액·스위치 옆 좁은 칸에서는 잘려서 읽을 수 없다 */}
+      {matchLine && (
+        <p
+          data-testid="parsed-entry-match"
+          className={`mt-1.5 break-words text-[11px] leading-snug ${
+            isDuplicate ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'
+          } ${isUnselected ? 'opacity-50' : ''}`}
+        >
+          {matchLine}
+        </p>
       )}
     </div>
   );
