@@ -1,24 +1,10 @@
 {
-  "openMenu": "Open menu",
   "goBack": "Go back",
   "home": "Home",
   "profileMenu": "Profile menu",
   "tourAgain": "Replay tutorial",
+  "announcements": "Announcements",
+  "feedback": "Send feedback",
   "settings": "Settings",
-  "logout": "Log out",
-  "sections": {
-    "inner": "Our home",
-    "cashbook": "Budget",
-    "outer": "Side income",
-    "outerHome": "Home",
-    "forex": "Forex",
-    "investment": "Investments",
-    "savings": "Savings",
-    "community": "Community",
-    "communityFeed": "Feed"
-  },
-  "footer": {
-    "announcements": "Announcements",
-    "feedback": "Send feedback"
-  }
+  "logout": "Log out"
 }

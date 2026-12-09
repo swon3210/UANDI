@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
-import { AppSidebarPage } from '../page-objects/AppSidebarPage';
+import { ProfileMenuPage } from '../page-objects/ProfileMenuPage';
 import { getUserLastSeenAnnouncementId, patchUserAnnouncementFields } from '../helpers/emulator';
 import { ANNOUNCEMENTS } from '../../src/content/announcements';
 
@@ -107,20 +107,20 @@ test.describe('공지사항', () => {
   });
 
   test.describe('공지사항 목록 (/announcements)', () => {
-    test('사이드바 footer에서 들어가 모든 공지를 최신순으로 보고, ←로 대시보드에 돌아온다', async ({
+    test('프로필 메뉴에서 들어가 모든 공지를 최신순으로 보고, ←로 대시보드에 돌아온다', async ({
       authedPage,
     }) => {
-      const nav = new AppSidebarPage(authedPage);
-      await nav.open();
+      const menu = new ProfileMenuPage(authedPage);
+      await menu.open();
       // 의견 보내기 위에 공지사항이 있다
-      const footerLinks = nav.sidebar.locator(
-        '[data-testid="sidebar-announcements-link"], [data-testid="sidebar-feedback-link"]'
+      const links = authedPage.locator(
+        '[data-testid="menu-announcements"], [data-testid="menu-feedback"]'
       );
-      await expect(footerLinks).toHaveText(['공지사항', '의견 보내기']);
+      await expect(links).toHaveText(['공지사항', '의견 보내기']);
 
-      await nav.sidebar.getByTestId('sidebar-announcements-link').click();
+      await menu.announcements.click();
       await authedPage.waitForURL('**/announcements');
-      await expect(nav.sidebar).toBeHidden();
+      await expect(menu.announcements).toBeHidden();
 
       const pageRoot = authedPage.getByTestId('announcements-page');
       await expect(pageRoot).toBeVisible();

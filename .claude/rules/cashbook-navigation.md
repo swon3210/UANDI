@@ -5,8 +5,8 @@
 
 ## 규칙
 
-1. **사이드바 토글(☰)은 대시보드에만** 둔다. 하위 페이지 헤더의 좌측은 항상 뒤로가기(←)다.
-   - `PageHeader`를 쓰면 `leftSlot={<BackButton ... />}`를 반드시 넘긴다(생략 시 ☰가 붙는다).
+1. **헤더 좌측은 대시보드만 로고, 하위 페이지는 항상 뒤로가기(←)다.** 사이드바 토글(☰)은 없다(2026-12 제거).
+   - `PageHeader`를 쓰면 `leftSlot={<BackButton ... />}`를 반드시 넘긴다(생략 시 로고가 붙는다).
    - 예외: 기록이 여러 단계 쌓이는 흐름(예산 위저드)을 지나 도착한 페이지는 ←가 대시보드에 닿지 않는다.
      이때만 URL 표식(`?from=onboarding`)으로 헤더 우측에 `@/components/shell/HomeButton`("홈으로")을 함께 둔다.
 2. 뒤로가기는 직접 구현하지 말고 **`@/components/shell/BackButton`** 을 쓴다.
@@ -21,12 +21,13 @@
 ## 현재 트리
 
 ```
-대시보드 /inner/cashbook                (☰ 사이드바)
+대시보드 /inner/cashbook                (좌측 로고)
 ├─ 말랑이 /assistant                    ← 말랑이 버튼(FAB). 내역 추가·이동·설정을 대화로
 │                                         (내역 페이지의 FAB는 말랑이 버튼이 아니라 + 버튼 — 빠른 추가 시트)
 ├─ 내역 /history                        ← 헤더 "내역" 버튼
 │  └─ 현금흐름 /cashflow                 ← 내역의 "현금흐름 보기"
 ├─ 카테고리 AI 분석 /analysis            ← 기간 비교 아래 AI 요약 카드의 "전체 리포트 보기"
+├─ 공지사항 /announcements · 의견 보내기 /settings/feedback   ← 프로필 메뉴 (모든 페이지)
 └─ 가계부 설정 /settings                 ← 프로필 메뉴 → 설정
    ├─ 예산 /plan/annual (+ wizard·items·bulk-edit)
    ├─ 카테고리 /categories → 미분류 /categories/orphans
