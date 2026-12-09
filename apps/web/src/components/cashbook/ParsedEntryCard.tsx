@@ -3,11 +3,13 @@
 import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
-import { AlertTriangle } from 'lucide-react';
-import { Switch } from '@uandi/ui';
+import { overlay } from 'overlay-kit';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
+import { Button, Sheet, Switch } from '@uandi/ui';
 import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import { formatAmount } from '@/utils/currency';
 import { isExcludedByDefault, type DuplicateMatch } from '@/utils/cashbook-duplicate';
+import { DuplicateCompareSheet } from './DuplicateCompareSheet';
 
 export type ParsedEntryCardData = {
   type: CashbookEntryType;
@@ -71,6 +73,29 @@ export function ParsedEntryCard({
       description,
     });
   })();
+
+  const openCompare = () => {
+    if (!duplicate) return;
+    overlay.open(({ isOpen, close, unmount }) => {
+      const dismiss = () => {
+        close();
+        setTimeout(unmount, 300);
+      };
+      return (
+        <Sheet open={isOpen} onOpenChange={(open) => !open && dismiss()}>
+          <DuplicateCompareSheet
+            entry={entry}
+            match={duplicate}
+            selected={entry.selected}
+            readOnly={readOnly}
+            onInclude={() => onToggleSelected(true)}
+            onExclude={() => onToggleSelected(false)}
+            onClose={dismiss}
+          />
+        </Sheet>
+      );
+    });
+  };
 
   const borderClass = isDuplicate
     ? 'border-destructive/60 bg-destructive/5'
@@ -156,16 +181,25 @@ export function ParsedEntryCard({
           />
         )}
       </div>
-      {/* 짝지어진 내역은 카드 폭을 다 쓰고 줄바꿈한다 — 금액·스위치 옆 좁은 칸에서는 잘려서 읽을 수 없다 */}
+      {/* 짝지어진 내역 한 줄 요약. 카드 폭을 다 쓰고 줄바꿈하며, 누르면 양쪽을 나란히 보는 비교 시트가 열린다 */}
       {matchLine && (
-        <p
+        <Button
+          type="button"
+          variant="ghost"
           data-testid="parsed-entry-match"
-          className={`mt-1.5 break-words text-[11px] leading-snug ${
-            isDuplicate ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'
+          onClick={openCompare}
+          className={`mt-1.5 h-auto w-full items-start justify-between gap-2 whitespace-normal p-0 text-left text-[11px] font-normal leading-snug hover:bg-transparent ${
+            isDuplicate
+              ? 'text-destructive hover:text-destructive'
+              : 'text-amber-700 hover:text-amber-700 dark:text-amber-300 dark:hover:text-amber-300'
           } ${isUnselected ? 'opacity-50' : ''}`}
         >
-          {matchLine}
-        </p>
+          <span className="min-w-0 break-words">{matchLine}</span>
+          <span className="flex shrink-0 items-center font-medium">
+            {t('compare')}
+            <ChevronRight size={12} aria-hidden />
+          </span>
+        </Button>
       )}
     </div>
   );

@@ -9,6 +9,8 @@ export type DuplicateCandidate = {
   description: string;
   /** 이 내역이 나온 첨부의 순번. 텍스트에서 나온 내역은 없다. */
   sourceIndex?: number;
+  /** 카테고리. 판정에는 쓰지 않고, 짝지어진 내역을 보여 줄 때만 쓴다. */
+  category?: string;
 };
 
 /**
@@ -32,6 +34,8 @@ export type DuplicateMatch = {
   matchedDescription?: string;
   /** batch만: 짝지어진 내역이 나온 첨부의 순번(0부터). */
   matchedSourceIndex?: number;
+  /** 짝지어진 내역의 카테고리(알 때만). 비교 시트에 보여 준다. */
+  matchedCategory?: string;
 };
 
 /**
@@ -174,6 +178,7 @@ export function annotateDuplicates(
       existingDate: candidates[index].date,
       matchedDescription: matched.description,
       ...(matched.sourceIndex === undefined ? {} : { matchedSourceIndex: matched.sourceIndex }),
+      ...(matched.category ? { matchedCategory: matched.category } : {}),
     };
   }
 
@@ -181,6 +186,7 @@ export function annotateDuplicates(
     id: e.id,
     type: e.type,
     amount: e.amount,
+    category: e.category,
     date: dayjs(e.date.toDate()).format('YYYY-MM-DD'),
     description: e.description ?? '',
     used: false,
@@ -199,6 +205,7 @@ export function annotateDuplicates(
       existingId: match.id,
       existingDate: match.date,
       matchedDescription: match.description,
+      ...(match.category ? { matchedCategory: match.category } : {}),
     };
   });
 
@@ -219,6 +226,7 @@ export function annotateDuplicates(
       existingId: match.id,
       existingDate: match.date,
       matchedDescription: match.description,
+      ...(match.category ? { matchedCategory: match.category } : {}),
     };
   });
 

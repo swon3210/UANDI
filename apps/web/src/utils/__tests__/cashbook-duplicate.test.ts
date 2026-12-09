@@ -149,6 +149,23 @@ describe('annotateDuplicates — 짝지어진 내역 정보', () => {
     ]);
   });
 
+  it('짝지어진 내역의 카테고리를 알면 함께 싣는다(비교 시트용)', () => {
+    const withCategory = {
+      ...existing('e1', '2026-12-02', 9000, '점심'),
+      category: '식비',
+    } as CashbookEntry;
+    const result = annotateDuplicates(
+      [
+        candidate('2026-12-02', 9000, '김밥천국'),
+        candidate('2026-12-03', 15000, '택시', { sourceIndex: 0, category: '교통' }),
+        candidate('2026-12-03', 15000, '택시', { sourceIndex: 1, category: '교통' }),
+      ],
+      [withCategory]
+    );
+    assert.equal(result[0]?.matchedCategory, '식비');
+    assert.equal(result[2]?.matchedCategory, '교통');
+  });
+
   it('기존 내역에 설명이 없으면 빈 문자열을 싣는다', () => {
     const result = annotateDuplicates(
       [candidate('2026-12-02', 9000, '김밥')],
