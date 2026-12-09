@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, Image as ImageIcon, BookOpen } from 'lucide-react';
+import { Lock, CalendarDays, BookOpen } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Tag } from './Tag';
 import { useReveal } from './useReveal';
@@ -17,14 +17,14 @@ const VALUES: Value[] = [
   {
     icon: Lock,
     title: '완전히 프라이빗한 공간',
-    desc: '초대 코드로 연결된 1:1 전용 공간. 우리 둘의 사진, 대화, 지출 내역은 오직 우리만 볼 수 있어요.',
+    desc: '초대 코드로 연결된 1:1 전용 공간. 우리 둘의 지출 내역과 대화는 오직 우리만 볼 수 있어요.',
     iconBg: 'bg-coral-50',
     iconColor: 'text-coral-400',
   },
   {
-    icon: ImageIcon,
-    title: '사진으로 기록하는 우리',
-    desc: '데이트, 여행, 소소한 일상까지 — 폴더와 태그로 체계적으로 관리하고, AI가 자동으로 분류해드려요.',
+    icon: CalendarDays,
+    title: '다가올 돈 흐름까지 미리',
+    desc: '고정 수입과 지출을 반영해 월급날과 카드값 나가는 날의 잔액을 달력으로 미리 보여드려요.',
     iconBg: 'bg-coral-50',
     iconColor: 'text-coral-400',
   },

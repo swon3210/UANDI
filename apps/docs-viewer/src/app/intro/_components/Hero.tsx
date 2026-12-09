@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { Logo } from '@uandi/ui';
 import { ArrowRight } from 'lucide-react';
-import { PhoneMockup, GalleryMock } from './PhoneMockup';
+import { PhoneMockup } from './PhoneMockup';
 import { GoogleIcon } from './GoogleIcon';
 
 export function Hero() {
@@ -48,7 +48,7 @@ export function Hero() {
               textWrap: 'pretty',
             }}
           >
-            추억 사진과 가계부부터 자산 관리, 신혼 커뮤니티까지.
+            가계부부터 자산 관리, 신혼 커뮤니티까지.
             <br />
             신혼부부의 가정생활을 말랑 가계부 하나로 책임져요.
           </p>
@@ -78,14 +78,16 @@ export function Hero() {
         {/* right: stacked phones */}
         <div className="flex flex-[1_1_300px] items-center justify-center">
           <div className="relative" style={{ width: 300, height: 530 }}>
-            {/* back phone — 갤러리 (CSS 목업) */}
+            {/* back phone — 가계부 스크린샷 */}
             <div
               className="landing-float landing-float-delay-1s absolute"
               style={{ top: 20, right: -30 }}
             >
-              <PhoneMockup scale={0.88}>
-                <GalleryMock />
-              </PhoneMockup>
+              <PhoneMockup
+                scale={0.88}
+                screenshot="/screenshots/cashbook.png"
+                alt="말랑 가계부 화면"
+              />
             </div>
             {/* front phone — 실제 대시보드 스크린샷 */}
             <div className="landing-float absolute" style={{ top: 0, left: -20 }}>

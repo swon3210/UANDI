@@ -19,6 +19,7 @@ export function FeatureCashbook() {
 
   return (
     <section
+      id="features"
       className="bg-white"
       style={{ padding: 'clamp(60px,10vh,120px) clamp(20px,5vw,80px)' }}
     >

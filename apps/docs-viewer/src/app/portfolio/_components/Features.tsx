@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Phone, GalleryMock } from './Phone';
+import { Phone } from './Phone';
 import { useReveal } from './useReveal';
 
 type FeatureRowProps = {
@@ -89,24 +89,6 @@ export function Features() {
   return (
     <section className="mb-24 flex flex-col" style={{ gap: 80 }}>
       <FeatureRow
-        tag="사진 갤러리"
-        tagAccent="coral"
-        title="우리 둘만의 앨범, 체계적으로"
-        desc="클라우드에 흩어진 사진을 하나의 공간으로. AI 자동 태깅과 폴더·태그 구조로 수백 장의 사진도 쉽게 탐색합니다."
-        bullets={[
-          '폴더·태그 기반 계층 구조 — Firestore 컬렉션 설계',
-          'AI 이미지 분석으로 장소·상황 자동 태깅',
-          '업로더 식별 뱃지 (나 / 파트너) 실시간 표시',
-          '폴더·태그 단위 슬라이드쇼 재생 모드',
-        ]}
-        mockup={
-          <Phone>
-            <GalleryMock />
-          </Phone>
-        }
-      />
-      <FeatureRow
-        reverse
         tag="가계부"
         tagAccent="sage"
         title="영수증 한 장으로 끝나는 기록"
@@ -120,6 +102,7 @@ export function Features() {
         mockup={<Phone screenshot="/screenshots/cashbook.png" alt="말랑 가계부 화면" />}
       />
       <FeatureRow
+        reverse
         tag="현금흐름"
         tagAccent="coral"
         title="월급날 잔액까지 미리 예측"
@@ -133,7 +116,6 @@ export function Features() {
         mockup={<Phone screenshot="/screenshots/cashflow.png" alt="말랑 가계부 현금흐름 달력 화면" />}
       />
       <FeatureRow
-        reverse
         tag="재테크"
         tagAccent="sage"
         title="개인 + 커플 자산을 한눈에"
@@ -147,6 +129,7 @@ export function Features() {
         mockup={<Phone screenshot="/screenshots/allocation.png" alt="말랑 가계부 자산배분 화면" />}
       />
       <FeatureRow
+        reverse
         tag="커뮤니티"
         tagAccent="coral"
         title="커플을 넘어, 신혼부부끼리"

@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL, OPERATOR_NAME } from './operator';
 import type { LegalDocument } from './types';
 
-const EFFECTIVE_DATE = 'December 2, 2026';
+const EFFECTIVE_DATE = 'December 9, 2026';
 
 /** 한국어 원문(privacy.ko.tsx)의 번역. 원문을 고치면 이 파일도 같이 고친다 */
 function PrivacyPolicyBody() {

@@ -30,8 +30,7 @@ export function FeatureDashboard() {
           className="mx-auto mt-4 text-[15px] text-stone-600"
           style={{ lineHeight: 1.7, maxWidth: 460, textWrap: 'pretty' }}
         >
-          최근 사진과 이번 달 가계부를 한눈에. 오늘 무슨 일이 있었는지, 얼마를 썼는지 — 첫 화면에서
-          바로 파악할 수 있어요.
+          이번 달 수입과 지출을 한눈에. 얼마를 썼고 얼마가 남았는지 — 첫 화면에서 바로 파악할 수 있어요.
         </p>
       </div>
       <div ref={phoneRef} className="landing-fade-up landing-fade-up-d1 flex justify-center">

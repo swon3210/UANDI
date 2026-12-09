@@ -43,7 +43,7 @@ export function Hero() {
           className="mb-7 text-[15px] text-stone-600"
           style={{ lineHeight: 1.75, textWrap: 'pretty' }}
         >
-          사진 갤러리·가계부·재테크·신혼 커뮤니티를 하나로 묶은 커플 전용 서비스. 초대 코드 기반 1:1
+          가계부·현금흐름·재테크·신혼 커뮤니티를 하나로 묶은 커플 전용 서비스. 초대 코드 기반 1:1
           페어링, AI 자동 분류·분석, 자연어 입력을 Next.js 15 + Firebase로 구현하고 Expo로 네이티브
           앱까지 출시했습니다.
         </p>
