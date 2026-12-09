@@ -2,14 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 import { useCategoryLabels } from '@/i18n/cashbook-labels';
-import { Suspense, useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
 import { Timestamp } from 'firebase/firestore';
 import { toast } from 'sonner';
-import { ChevronLeft, Plus, MoreVertical, FolderOpen } from 'lucide-react';
+import { Plus, MoreVertical, FolderOpen } from 'lucide-react';
 import {
   Header,
   Button,
@@ -38,7 +38,13 @@ import {
   filterItemsByGroup,
 } from '@/hooks/useAnnualPlan';
 import { planItemId, spreadAnnualEvenly } from '@/services/annual-plan';
-import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
+import {
+  CASHBOOK_ROUTES,
+  PLAN_ITEMS_EDIT_PARAM,
+  buildPlanItemsHref,
+  buildPlanWizardHref,
+} from '@/lib/cashbook-routes';
+import { BackButton } from '@/components/shell/BackButton';
 import { GOAL_CATEGORY_BY_KEY, type GoalCategoryKey } from '@/constants/goal-categories';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
 import { AnnualPlanItemForm } from '@/components/cashbook/AnnualPlanItemForm';
@@ -135,20 +141,8 @@ function ItemsPageInner() {
     return map;
   }, [sortedRows]);
 
-  if (
-    groupKey === null ||
-    planPending ||
-    catPending ||
-    !plan ||
-    !categories ||
-    (!!plan && itemsPending)
-  ) {
-    return <MascotLoader fullScreen />;
-  }
-
-  const theme = GOAL_CATEGORY_BY_KEY[groupKey];
-
   const openItemForm = (existing?: AnnualPlanItem) => {
+    if (!plan || !coupleId) return;
     overlay.open(({ isOpen, close, unmount }) => (
       <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
         <AnnualPlanItemForm
@@ -173,7 +167,7 @@ function ItemsPageInner() {
               itemId,
               data: {
                 planId: plan.id,
-                coupleId: coupleId!,
+                coupleId,
                 categoryId: category.id,
                 group: category.group,
                 subGroup: category.subGroup,
@@ -195,6 +189,34 @@ function ItemsPageInner() {
       </Sheet>
     ));
   };
+
+  // 대시보드 예산 진행의 "예산 수정"(?edit=카테고리 id)으로 오면 그 항목의 편집 시트를 1회 연다 — 일회성 URL 트리거
+  const editLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (editLinkHandledRef.current) return;
+    const editCategoryId = searchParams.get(PLAN_ITEMS_EDIT_PARAM);
+    if (!editCategoryId || !groupKey || !plan || !categories || !items) return;
+    editLinkHandledRef.current = true;
+    // 새로고침·뒤로가기로 시트가 다시 열리지 않게 쿼리를 지운다
+    window.history.replaceState(null, '', buildPlanItemsHref(groupKey));
+    const target = groupItems.find((it) => it.categoryId === editCategoryId);
+    if (target) openItemForm(target);
+    // openItemForm은 매 렌더 새로 만들어져 deps에서 뺀다(일회성 가드로 충분)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, groupKey, plan, categories, items, groupItems]);
+
+  if (
+    groupKey === null ||
+    planPending ||
+    catPending ||
+    !plan ||
+    !categories ||
+    (!!plan && itemsPending)
+  ) {
+    return <MascotLoader fullScreen />;
+  }
+
+  const theme = GOAL_CATEGORY_BY_KEY[groupKey];
 
   const handleDelete = (item: AnnualPlanItem, categoryName: string) => {
     overlay.open(({ isOpen, close, unmount }) => (
@@ -245,16 +267,8 @@ function ItemsPageInner() {
         data-testid="annual-plan-items-header"
         title={t('title', { label: tGoals(`${theme.key}.label`) })}
         leftSlot={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9"
-            data-testid="annual-plan-items-back"
-            aria-label={t('back')}
-            onClick={() => router.push(ANNUAL_MAIN)}
-          >
-            <ChevronLeft size={20} />
-          </Button>
+          // 대시보드에서 바로 왔으면 대시보드로, 직접 진입이면 예산 메인으로
+          <BackButton fallbackHref={ANNUAL_MAIN} data-testid="annual-plan-items-back" />
         }
         rightSlot={
           availableCategories.length > 0 ? (

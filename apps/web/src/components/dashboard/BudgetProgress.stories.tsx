@@ -24,10 +24,12 @@ export default meta;
 
 type Story = StoryObj<typeof BudgetProgress>;
 
+const EDIT_HREF = '/inner/cashbook/plan/annual/items?group=expense';
+
 const ROWS = [
-  { name: '식비', budget: 500_000, spent: 420_000 },
-  { name: '교통', budget: 100_000, spent: 55_000 },
-  { name: '여가', budget: 300_000, spent: 120_000 },
+  { name: '식비', budget: 500_000, spent: 420_000, editHref: EDIT_HREF },
+  { name: '교통', budget: 100_000, spent: 55_000, editHref: EDIT_HREF },
+  { name: '여가', budget: 300_000, spent: 120_000, editHref: EDIT_HREF },
 ];
 
 /** 이번 달, 예산 안 — 오늘 위치 눈금보다 덜 썼다 */

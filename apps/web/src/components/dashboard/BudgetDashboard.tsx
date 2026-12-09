@@ -56,7 +56,12 @@ import {
   shiftPeriod,
   type PeriodKind,
 } from '@/utils/date';
-import { CASHBOOK_ROUTES, buildHistoryHref, toLinkDate } from '@/lib/cashbook-routes';
+import {
+  CASHBOOK_ROUTES,
+  buildHistoryHref,
+  buildPlanItemsHref,
+  toLinkDate,
+} from '@/lib/cashbook-routes';
 import { BudgetProgress } from './BudgetProgress';
 import { PeriodSelector } from './PeriodSelector';
 import { PeriodNavigator } from './PeriodNavigator';
@@ -336,6 +341,16 @@ export function BudgetDashboard({ coupleId }: Props) {
       : null;
   // 오늘 위치와 하루 쓸 수 있는 돈은 이번 달을 볼 때만
   const today = dayjs();
+  // 예산 항목 페이지는 올해 예산만 다룬다 — 다른 해를 보고 있으면 수정 버튼을 두지 않는다
+  const canEditBudget = cursor.year() === today.year();
+  const budgetRows = (budgetProgress?.rows ?? []).map((row) => ({
+    name: row.name,
+    budget: row.budget,
+    spent: row.spent,
+    editHref: canEditBudget
+      ? buildPlanItemsHref('expense', { editCategoryId: row.editCategoryId })
+      : undefined,
+  }));
   const isBudgetMonthCurrent = isCurrentPeriod(period, cursor);
   const budgetPaceRatio = isBudgetMonthCurrent ? today.date() / today.daysInMonth() : null;
   const budgetDailyAllowance =
@@ -542,7 +557,7 @@ export function BudgetDashboard({ coupleId }: Props) {
                 unbudgetedSpent={budgetProgress.unbudgetedSpent}
                 paceRatio={budgetPaceRatio}
                 dailyAllowance={budgetDailyAllowance}
-                rows={budgetProgress.rows}
+                rows={budgetRows}
               />
             </div>
           ) : null}

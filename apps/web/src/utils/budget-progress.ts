@@ -22,6 +22,11 @@ export type BudgetProgressRow = {
   budget: number;
   /** 상위 + 하위 지출 합 */
   spent: number;
+  /**
+   * 예산을 고칠 때 열 항목의 카테고리 id. 이 줄의 예산이 항목 하나에서만 나오면 그 카테고리,
+   * 상위·하위 여러 항목의 합이면 null(어느 것을 고칠지 정할 수 없다).
+   */
+  editCategoryId: string | null;
 };
 
 export type BudgetProgress = {
@@ -73,11 +78,19 @@ export function computeBudgetProgress(args: {
   const isFixed = (c: ProgressCategory) => c.subGroup === 'fixed_expense';
   const inScope = (fixed: boolean) => scope === 'all' || (scope === 'fixed') === fixed;
 
-  const families = new Map<string, BudgetProgressRow & { fixed: boolean }>();
+  type Family = Omit<BudgetProgressRow, 'editCategoryId'> & { fixed: boolean; itemIds: string[] };
+  const families = new Map<string, Family>();
   const familyOf = (top: ProgressCategory) => {
     let family = families.get(top.id);
     if (!family) {
-      family = { categoryId: top.id, name: top.name, budget: 0, spent: 0, fixed: isFixed(top) };
+      family = {
+        categoryId: top.id,
+        name: top.name,
+        budget: 0,
+        spent: 0,
+        fixed: isFixed(top),
+        itemIds: [],
+      };
       families.set(top.id, family);
     }
     return family;
@@ -87,7 +100,9 @@ export function computeBudgetProgress(args: {
     if (item.group !== 'expense' || !(item.budgetAmount > 0)) continue;
     const category = byId.get(item.categoryId);
     if (!category) continue; // 지워진 카테고리의 예산은 세지 않는다
-    familyOf(topOf(category)).budget += item.budgetAmount;
+    const family = familyOf(topOf(category));
+    family.budget += item.budgetAmount;
+    family.itemIds.push(category.id);
   }
 
   let orphanSpent = 0;
@@ -118,7 +133,13 @@ export function computeBudgetProgress(args: {
     variableBudget: variable.reduce((sum, f) => sum + f.budget, 0),
     variableSpent: variable.reduce((sum, f) => sum + f.spent, 0),
     rows: budgeted
-      .map(({ categoryId, name, budget: b, spent }) => ({ categoryId, name, budget: b, spent }))
+      .map(({ categoryId, name, budget: b, spent, itemIds }) => ({
+        categoryId,
+        name,
+        budget: b,
+        spent,
+        editCategoryId: itemIds.length === 1 ? itemIds[0] : null,
+      }))
       .sort((a, b) => b.spent / b.budget - a.spent / a.budget || b.budget - a.budget),
   };
 }

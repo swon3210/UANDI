@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil } from 'lucide-react';
 import { Button, cn } from '@uandi/ui';
 import { formatMoneyShort } from '@/utils/currency';
 
@@ -10,6 +11,8 @@ export type BudgetProgressRowData = {
   name: string;
   budget: number;
   spent: number;
+  /** 이 카테고리 예산을 고치는 화면. 없으면 수정 버튼을 그리지 않는다 */
+  editHref?: string;
 };
 
 type Props = {
@@ -30,12 +33,16 @@ type Props = {
 const fillWidth = (budget: number, spent: number) =>
   `${Math.min(Math.max(spent / budget, 0), 1) * 100}%`;
 
-/** 바 색은 두 가지뿐 — 예산 안이면 수입색(세이지), 넘으면 지출색 */
-const fillColor = (budget: number, spent: number) => (spent > budget ? 'bg-expense' : 'bg-income');
+/** 접힌 상태에서 미리 보여 주는 카테고리 수 */
+const PREVIEW_COUNT = 3;
+
+/** 바는 두 색으로 읽는다 — 쓴 만큼은 지출색, 남은 만큼은 수입색(세이지) */
+const TRACK_CLASS = 'bg-income/30';
+const FILL_CLASS = 'bg-expense';
 
 /**
  * 지출 합계 카드 아래에 붙는 예산 진행 (docs/pages/02-dashboard.md 「예산 진행」).
- * 접힌 상태는 바 하나와 한 줄 요약뿐이고, 카테고리별 내용은 펼쳐야 보인다.
+ * 소진율이 높은 카테고리 3개까지 미리 보이고, 나머지는 「더보기」로 펼친다.
  */
 export function BudgetProgress({
   budget,
@@ -62,9 +69,13 @@ export function BudgetProgress({
         ? t('pastOver', { amount: formatMoneyShort(-diff) })
         : t('pastExact');
 
-  // 카테고리가 하나뿐이고 예산 없는 지출도 없으면 펼칠 내용이 요약과 같다
-  const hasDetails = rows.length > 1 || unbudgetedSpent > 0;
-  const overCount = rows.filter((row) => row.spent > row.budget).length;
+  const hasMore = rows.length > PREVIEW_COUNT;
+  const showsAll = expanded || !hasMore;
+  const visibleRows = showsAll ? rows : rows.slice(0, PREVIEW_COUNT);
+  // 접혀서 안 보이는 줄 가운데 예산을 넘은 것
+  const hiddenOverCount = rows
+    .slice(visibleRows.length)
+    .filter((row) => row.spent > row.budget).length;
 
   return (
     <div data-testid="budget-progress" className="space-y-2">
@@ -77,10 +88,10 @@ export function BudgetProgress({
           aria-valuemax={100}
           aria-valuenow={Math.min(percent, 100)}
           aria-valuetext={t('valueText', { percent })}
-          className="h-2 w-full overflow-hidden rounded-full bg-muted"
+          className={cn('h-2 w-full overflow-hidden rounded-full', TRACK_CLASS)}
         >
           <div
-            className={cn('h-full rounded-full transition-[width]', fillColor(budget, spent))}
+            className={cn('h-full rounded-full transition-[width]', FILL_CLASS)}
             style={{ width: fillWidth(budget, spent) }}
           />
         </div>
@@ -99,7 +110,10 @@ export function BudgetProgress({
         <div className="flex items-baseline justify-between gap-2">
           <span
             data-testid="budget-progress-status"
-            className={cn('text-sm font-semibold tabular-nums', isOver && 'text-expense')}
+            className={cn(
+              'text-sm font-semibold tabular-nums',
+              isOver ? 'text-expense' : diff > 0 && 'text-income'
+            )}
           >
             {status}
           </span>
@@ -120,73 +134,83 @@ export function BudgetProgress({
         ) : null}
       </div>
 
-      {hasDetails ? (
-        <div>
-          {expanded ? (
-            <ul
-              data-testid="budget-progress-rows"
-              className="space-y-2.5 border-t border-border pt-3"
+      <div>
+        <ul data-testid="budget-progress-rows" className="space-y-2 border-t border-border pt-3">
+          {visibleRows.map((row) => (
+            <li
+              key={row.name}
+              data-testid={`budget-progress-row-${row.name}`}
+              className="flex items-center gap-1"
             >
-              {rows.map((row) => (
-                <li
-                  key={row.name}
-                  data-testid={`budget-progress-row-${row.name}`}
-                  className="space-y-1"
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-baseline justify-between gap-3 text-xs">
+                  <span className="min-w-0 truncate">{row.name}</span>
+                  <span
+                    className={cn(
+                      'shrink-0 tabular-nums',
+                      row.spent > row.budget ? 'text-expense' : 'text-muted-foreground'
+                    )}
+                  >
+                    {t('rowAmount', {
+                      spent: formatMoneyShort(row.spent),
+                      budget: formatMoneyShort(row.budget),
+                    })}
+                  </span>
+                </div>
+                <div className={cn('h-1 w-full overflow-hidden rounded-full', TRACK_CLASS)}>
+                  <div
+                    className={cn('h-full rounded-full', FILL_CLASS)}
+                    style={{ width: fillWidth(row.budget, row.spent) }}
+                  />
+                </div>
+              </div>
+              {row.editHref ? (
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="icon"
+                  className="-mr-2 h-8 w-8 shrink-0 text-muted-foreground"
                 >
-                  <div className="flex items-baseline justify-between gap-3 text-xs">
-                    <span className="min-w-0 truncate">{row.name}</span>
-                    <span
-                      className={cn(
-                        'shrink-0 tabular-nums',
-                        row.spent > row.budget ? 'text-expense' : 'text-muted-foreground'
-                      )}
-                    >
-                      {t('rowAmount', {
-                        spent: formatMoneyShort(row.spent),
-                        budget: formatMoneyShort(row.budget),
-                      })}
-                    </span>
-                  </div>
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      className={cn('h-full rounded-full', fillColor(row.budget, row.spent))}
-                      style={{ width: fillWidth(row.budget, row.spent) }}
-                    />
-                  </div>
-                </li>
-              ))}
-              {unbudgetedSpent > 0 ? (
-                <li
-                  data-testid="budget-progress-unbudgeted"
-                  className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground"
-                >
-                  <span>{t('unbudgeted')}</span>
-                  <span className="shrink-0 tabular-nums">{formatMoneyShort(unbudgetedSpent)}</span>
-                </li>
+                  <Link
+                    href={row.editHref}
+                    aria-label={t('editBudget', { name: row.name })}
+                    data-testid={`budget-progress-edit-${row.name}`}
+                  >
+                    <Pencil size={13} />
+                  </Link>
+                </Button>
               ) : null}
-            </ul>
+            </li>
+          ))}
+          {showsAll && unbudgetedSpent > 0 ? (
+            <li
+              data-testid="budget-progress-unbudgeted"
+              className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground"
+            >
+              <span>{t('unbudgeted')}</span>
+              <span className="shrink-0 tabular-nums">{formatMoneyShort(unbudgetedSpent)}</span>
+            </li>
           ) : null}
+        </ul>
+        {hasMore ? (
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setExpanded((prev) => !prev)}
             aria-expanded={expanded}
             data-testid="budget-progress-toggle"
-            className={cn(
-              '-mx-2 h-7 gap-1 px-2 text-xs font-normal text-muted-foreground',
-              expanded && 'mt-1'
-            )}
+            className="-mx-2 mt-1 h-7 gap-1 px-2 text-xs font-normal text-muted-foreground"
           >
             {expanded ? t('hideCategories') : t('showCategories')}
-            {!expanded && overCount > 0 ? (
+            {!expanded && hiddenOverCount > 0 ? (
               <span data-testid="budget-progress-over-count" className="text-expense">
-                {t('overCount', { count: overCount })}
+                {t('overCount', { count: hiddenOverCount })}
               </span>
             ) : null}
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

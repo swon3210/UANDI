@@ -90,9 +90,10 @@
     "daily": "About {amount} a day for variable spending",
     "unbudgeted": "Unbudgeted spending",
     "rowAmount": "{spent} / {budget}",
-    "showCategories": "By category",
+    "showCategories": "Show more",
     "hideCategories": "Show less",
-    "overCount": "{count} over"
+    "overCount": "{count} over",
+    "editBudget": "Edit {name} budget"
   },
   "compare": {
     "title": "Period comparison",

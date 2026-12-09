@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
 import { DashboardPage } from '../page-objects/DashboardPage';
+import { AnnualPlanItemsPage } from '../page-objects/AnnualPlanItemsPage';
 import {
   seedAnnualPlan,
   seedAnnualPlanItem,
@@ -135,7 +136,8 @@ test.describe('대시보드 예산 진행', () => {
       await expect(dashboard.budgetProgressStatus).toHaveText('40만원 남음');
       await expect(dashboard.budgetProgressPace).toBeVisible();
       await expect(dashboard.budgetProgressBar).toHaveAttribute('aria-valuenow', '33');
-      // 카테고리가 하나뿐이면 펼칠 내용이 없다
+      // 카테고리 줄은 바로 보이고, 3개 이하면 더보기가 없다
+      await expect(dashboard.budgetProgressRow('식비')).toContainText('20만원 / 60만원');
       await expect(dashboard.budgetProgressToggle).toHaveCount(0);
     });
 
@@ -174,7 +176,6 @@ test.describe('대시보드 예산 진행', () => {
       // 지출 합계는 전부(30만), 예산 진행은 식비만(20만 / 60만)
       await expect(dashboard.totalAmount).toContainText('300,000원');
       await expect(dashboard.budgetProgressStatus).toHaveText('40만원 남음');
-      await dashboard.budgetProgressToggle.click();
       await expect(dashboard.budgetProgressUnbudgeted).toContainText('예산 없는 지출');
       await expect(dashboard.budgetProgressUnbudgeted).toContainText('10만원');
       await expect(dashboard.budgetProgressRow('식비')).toBeVisible();
@@ -200,8 +201,9 @@ test.describe('대시보드 예산 진행', () => {
       const dashboard = await openExpenseTab(page);
       await expect(dashboard.budgetProgressBudget).toContainText('60만원');
       await expect(dashboard.budgetProgressStatus).toHaveText('30만원 남음');
-      // 외식 지출이 '예산 없는 지출'로 빠지지 않았다 — 펼칠 내용이 없다
-      await expect(dashboard.budgetProgressToggle).toHaveCount(0);
+      // 외식 지출이 '예산 없는 지출'로 빠지지 않았다
+      await expect(dashboard.budgetProgressRow('식비')).toContainText('30만원 / 60만원');
+      await expect(dashboard.budgetProgressUnbudgeted).toHaveCount(0);
     });
 
     test('하루 쓸 수 있는 돈은 변동 지출 기준이고 고정 탭에는 없다', async ({ authedContext }) => {
@@ -229,7 +231,7 @@ test.describe('대시보드 예산 진행', () => {
       await expect(dashboard.budgetProgressDaily).toBeVisible();
     });
 
-    test('카테고리별 내용은 접혀 있고, 펼치면 소진율이 높은 순서로 보인다', async ({
+    test('소진율이 높은 카테고리 3개가 먼저 보이고, 더보기로 나머지를 편다', async ({
       authedContext,
     }) => {
       const { page, uid, coupleId } = authedContext;
@@ -257,17 +259,51 @@ test.describe('대시보드 예산 진행', () => {
       });
 
       const dashboard = await openExpenseTab(page);
-      await expect(dashboard.budgetProgressRows).toHaveCount(0);
-      await expect(dashboard.budgetProgressOverCount).toHaveText('1개 초과');
+      await expect(dashboard.budgetProgressRows).toHaveCount(3);
+      await expect(dashboard.budgetProgressRows.first()).toContainText('교통');
+      await expect(dashboard.budgetProgressRow('교통')).toContainText('11만원 / 10만원');
+      await expect(dashboard.budgetProgressRow('여가')).toHaveCount(0);
+      await expect(dashboard.budgetProgressToggle).toContainText('더보기');
 
       await dashboard.budgetProgressToggle.click();
       await expect(dashboard.budgetProgressRows).toHaveCount(4);
-      await expect(dashboard.budgetProgressRows.first()).toContainText('교통');
-      await expect(dashboard.budgetProgressRow('교통')).toContainText('11만원 / 10만원');
       await expect(dashboard.budgetProgressRow('여가')).toBeVisible();
 
       await dashboard.budgetProgressToggle.click();
-      await expect(dashboard.budgetProgressRows).toHaveCount(0);
+      await expect(dashboard.budgetProgressRows).toHaveCount(3);
+    });
+
+    test('카테고리 줄의 예산 수정을 누르면 그 항목의 편집 시트가 열리고, 고친 예산이 돌아와서 보인다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedBudget(coupleId, uid, [
+        { name: '식비', monthlyBudget: 600_000 },
+        { name: '교통', monthlyBudget: 100_000 },
+      ]);
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 200_000,
+        category: '식비',
+      });
+
+      const dashboard = await openExpenseTab(page);
+      await dashboard.budgetProgressEdit('식비').click();
+
+      const itemsPage = new AnnualPlanItemsPage(page);
+      await expect(page.getByTestId('annual-plan-item-form-sheet')).toContainText('식비');
+      // 연 720만원 = 한 달 60만원
+      await expect(itemsPage.amountInput).toHaveValue('7,200,000');
+      await expect(page.getByTestId('plan-item-form-monthly')).toContainText('60만원');
+
+      await itemsPage.amountInput.fill('4800000');
+      await itemsPage.saveButton.click();
+      await expect(itemsPage.itemRowAmount('식비')).toContainText('480만');
+
+      // ←는 예산 메인이 아니라 보던 대시보드로 돌아간다
+      await itemsPage.backButton.click();
+      await expect(dashboard.budgetProgressRow('식비')).toContainText('20만원 / 40만원');
+      await expect(dashboard.budgetProgressBudget).toContainText('50만원');
     });
   });
 

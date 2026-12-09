@@ -90,9 +90,10 @@
     "daily": "변동 지출 기준 하루 약 {amount}",
     "unbudgeted": "예산 없는 지출",
     "rowAmount": "{spent} / {budget}",
-    "showCategories": "카테고리별 보기",
+    "showCategories": "더보기",
     "hideCategories": "접기",
-    "overCount": "{count}개 초과"
+    "overCount": "{count}개 초과",
+    "editBudget": "{name} 예산 수정"
   },
   "compare": {
     "title": "기간 비교",

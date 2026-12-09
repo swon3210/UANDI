@@ -56,7 +56,10 @@ describe('computeBudgetProgress', () => {
       categories: [...CATEGORIES],
       scope: 'all',
     });
-    assert.deepEqual(result?.rows, [{ categoryId: 'food', name: '식비', budget: 700, spent: 400 }]);
+    // 예산이 상위·하위 두 항목의 합이라 고칠 항목을 하나로 정할 수 없다
+    assert.deepEqual(result?.rows, [
+      { categoryId: 'food', name: '식비', budget: 700, spent: 400, editCategoryId: null },
+    ]);
     assert.equal(result?.budget, 700);
     assert.equal(result?.spent, 400);
     assert.equal(result?.unbudgetedSpent, 0);
@@ -124,6 +127,26 @@ describe('computeBudgetProgress', () => {
       result?.rows.map((r) => r.name),
       ['월세', '쇼핑', '식비']
     );
+  });
+
+  it('예산이 항목 하나에서만 나오면 그 카테고리를 고칠 대상으로 준다', () => {
+    const own = computeBudgetProgress({
+      entries: [],
+      budgetItems: [budget('food', 600), budget('dining', 0)],
+      categories: [...CATEGORIES],
+      scope: 'all',
+    });
+    assert.equal(own?.rows[0].editCategoryId, 'food');
+
+    // 하위에만 예산이 있으면 줄은 상위 이름이지만 고칠 항목은 하위
+    const child = computeBudgetProgress({
+      entries: [],
+      budgetItems: [budget('dining', 200)],
+      categories: [...CATEGORIES],
+      scope: 'all',
+    });
+    assert.equal(child?.rows[0].name, '식비');
+    assert.equal(child?.rows[0].editCategoryId, 'dining');
   });
 
   it('지워진 카테고리의 예산은 합계에 넣지 않는다', () => {
