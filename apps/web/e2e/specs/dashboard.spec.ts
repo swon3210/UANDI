@@ -409,6 +409,64 @@ test.describe('대시보드', () => {
       await expect(dashboard.meterStatus).toContainText('더 썼어요');
     });
 
+    test('지출이 수입의 5배를 넘으면 게이지 대신 지출 합계 요약을 보여준다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const today = dayjs().toISOString();
+      // 월급 전 이자·캐시백 같은 소액 수입만 잡힌 달 — 2182% 같은 비율은 의미가 없다
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'income',
+        amount: 22000,
+        category: '정기급여',
+        date: today,
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 480000,
+        category: '식비',
+        date: today,
+      });
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+
+      const summary = page.getByTestId('meter-expense-only');
+      await expect(summary).toBeVisible();
+      await expect(summary).toContainText('지출 합계');
+      await expect(page.getByTestId('meter-expense')).toHaveText('480,000원');
+      await expect(page.getByTestId('meter-income')).toHaveText('22,000원');
+      await expect(dashboard.meterPercent).toHaveCount(0);
+      await expect(page.getByRole('meter')).toHaveCount(0);
+      await expect(dashboard.meterStatus).toHaveCount(0);
+    });
+
+    test('지출이 수입의 정확히 5배면 게이지를 유지한다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const today = dayjs().toISOString();
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'income',
+        amount: 100000,
+        category: '정기급여',
+        date: today,
+      });
+      await seedCashbookEntry(coupleId, uid, {
+        type: 'expense',
+        amount: 500000,
+        category: '식비',
+        date: today,
+      });
+
+      const dashboard = new DashboardPage(page);
+      await dashboard.goto();
+
+      await expect(dashboard.meterPercent).toHaveText('500%');
+      await expect(dashboard.meterStatus).toContainText('더 썼어요');
+      await expect(page.getByTestId('meter-expense-only')).toHaveCount(0);
+    });
+
     test('수입 없이 지출만 있으면 게이지 대신 지출 합계 요약을 보여준다', async ({
       authedContext,
     }) => {
