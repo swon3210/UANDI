@@ -12,12 +12,20 @@ type Props = {
 };
 
 /**
+ * 지출이 수입의 이 배수를 넘으면 비율이 더는 정보가 아니다(예: 수입 22,000원에 지출 480,086원 = 2182%).
+ * 월급 전에 이자·캐시백 같은 소액 수입만 잡힌 달이 대부분이라 수입 0원과 같은 요약으로 접는다.
+ * 정확히 이 배수(500%)까지는 게이지를 유지한다.
+ */
+const MAX_METER_RATIO = 5;
+
+/**
  * 전체 탭: 수입(트랙 = 100%) 중 얼마를 지출로 채웠는지, 넘기지는 않았는지 보여주는 게이지.
  * 수입을 넘기면 막대를 가득 채우고 초과 금액을 알린다.
  * 수입 없이 지출만 있으면 비율을 낼 수 없으니 게이지를 접고 지출 합계만 크게 보여준다.
  * 가득 찬 빨간 막대는 수입 초과 경고와 똑같이 보였고, 비율 자리의 `—`는 오류처럼 읽혔다(2026-12).
  * 월급날 전에는 수입이 없는 게 당연해서 "아직 수입을 안 적었어요" 같은 재촉 문구도 두지 않는다
  * (2026-11 걷기). 수입은 "수입 0원" 한 줄로 충분하다.
+ * 수입이 있어도 지출이 그 5배를 넘으면(`MAX_METER_RATIO`) 같은 요약으로 접는다(2026-12).
  */
 export function IncomeExpenseMeter({ income, expense }: Props) {
   const t = useTranslations('dashboard.meter');
@@ -28,7 +36,9 @@ export function IncomeExpenseMeter({ income, expense }: Props) {
   const percent = hasIncome ? Math.round(ratio * 100) : null;
   const fillWidth = `${Math.min(ratio, 1) * 100}%`;
 
-  if (!hasIncome && expense > 0) {
+  const isRatioMeaningless = hasIncome ? ratio > MAX_METER_RATIO : expense > 0;
+
+  if (isRatioMeaningless) {
     return (
       <div data-testid="income-expense-meter" className="space-y-3">
         <dl data-testid="meter-expense-only" className="space-y-1">

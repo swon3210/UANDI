@@ -39,6 +39,16 @@ export const NoIncomeLargeAmount: Story = {
   args: { income: 0, expense: 1_234_567_890 },
 };
 
+/** 지출이 수입의 정확히 5배(500%) — 여기까지는 게이지를 유지한다 */
+export const OverIncomeAtLimit: Story = {
+  args: { income: 100_000, expense: 500_000 },
+};
+
+/** 소액 수입만 있고 지출이 그 5배를 넘을 때 — 2182% 대신 수입 0원과 같은 요약으로 접는다 */
+export const TinyIncome: Story = {
+  args: { income: 22_000, expense: 480_086 },
+};
+
 export const NoExpense: Story = {
   args: { income: 3_200_000, expense: 0 },
 };
