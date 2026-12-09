@@ -95,7 +95,12 @@ export const UnknownFileKind: Story = { args: { fileKind: 'unknown', entries: CA
 /** 직접 쓴 내역인데 이미 같은 내역이 있다 — 기본으로 빼 둔다 */
 export const TypedDuplicate: Story = {
   args: {
-    entries: [entry({ selected: false, duplicate: { kind: 'existing', existingDate: today } })],
+    entries: [
+      entry({
+        selected: false,
+        duplicate: { kind: 'existing', existingDate: today, matchedDescription: '월급' },
+      }),
+    ],
   },
 };
 
@@ -104,18 +109,26 @@ export const MixedWarnings: Story = {
   args: {
     fileKind: 'card',
     entries: [
-      entry({ selected: false, duplicate: { kind: 'existing', existingDate: yesterday } }),
+      entry({
+        selected: false,
+        duplicate: { kind: 'existing', existingDate: yesterday, matchedDescription: '월급' },
+      }),
       entry({
         description: '택시',
         category: '교통',
         amount: 15000,
-        duplicate: { kind: 'similar', existingDate: yesterday },
+        duplicate: { kind: 'similar', existingDate: yesterday, matchedDescription: '점심' },
       }),
       entry({
         description: '편의점',
         amount: 4200,
         selected: false,
-        duplicate: { kind: 'batch', existingDate: today },
+        duplicate: {
+          kind: 'batch',
+          existingDate: today,
+          matchedDescription: '편의점',
+          matchedSourceIndex: 0,
+        },
       }),
       entry({ description: '알 수 없는 결제', category: '소비', amount: 21000, confidence: 0.4 }),
     ],

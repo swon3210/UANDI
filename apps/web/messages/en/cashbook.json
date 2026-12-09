@@ -224,6 +224,8 @@
     "addCount": "Add {count}",
     "similar": "Similar entry · {date}",
     "batchDuplicate": "Captured twice",
+    "matchedExisting": "Already recorded: {date} · {description}",
+    "matchedBatch": "Same as: attachment {n} · {description}",
     "transfer": "Transfer",
     "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out.",
     "cardPayment": "Card bill",

@@ -305,6 +305,14 @@ describe('buildSystemPrompt', () => {
     todayYear: 2026,
   };
 
+  it('같은 거래를 다시 적은 상세 표는 한 건으로만 읽고, 이용일·청구금액을 쓰라고 지시한다', () => {
+    const prompt = buildSystemPrompt(base);
+    assert.match(prompt, /같은 거래를 다시 적은 상세 표/);
+    assert.match(prompt, /한 이미지 안에 .*함께 보이면 .*1건만/);
+    assert.match(prompt, /date는 이용일\(접수일·매입일이 아니다\)/);
+    assert.match(prompt, /환산금액·수수료를 따로 entry로 만들지 마/);
+  });
+
   it('거래가 없으면 빈 배열을 내라고 지시하고, 최소 1건 강제는 없다', () => {
     const prompt = buildSystemPrompt(base);
     assert.match(prompt, /거래가 하나도 없으면 entries는 빈 배열/);

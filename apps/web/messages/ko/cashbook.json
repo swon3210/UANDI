@@ -224,6 +224,8 @@
     "addCount": "{count}건 추가",
     "similar": "비슷한 내역 · {date}",
     "batchDuplicate": "겹쳐 찍힘",
+    "matchedExisting": "이미 기록된 내역: {date} · {description}",
+    "matchedBatch": "같은 내역: {n}번째 장 · {description}",
     "transfer": "송금",
     "reviewNotice": "확인이 필요한 {count}건이 있어요. 송금이거나, 하루 차이로 같은 금액의 내역이 이미 있어요. 넣지 않으려면 우측 스위치를 꺼 주세요.",
     "cardPayment": "카드대금",

@@ -57,7 +57,14 @@ describe('annotateDuplicates — 기존 내역과의 중복', () => {
       [candidate('2026-12-02', 9000, '김밥천국 강남점')],
       [existing('e1', '2026-12-02', 9000, '점심')]
     );
-    assert.deepEqual(result, [{ kind: 'existing', existingId: 'e1', existingDate: '2026-12-02' }]);
+    assert.deepEqual(result, [
+      {
+        kind: 'existing',
+        existingId: 'e1',
+        existingDate: '2026-12-02',
+        matchedDescription: '점심',
+      },
+    ]);
     assert.equal(isExcludedByDefault(result[0]), true);
   });
 
@@ -82,7 +89,14 @@ describe('annotateDuplicates — 기존 내역과의 중복', () => {
       [candidate('2026-12-02', 9000, '김치찌개')],
       [existing('e1', '2026-12-01', 9000, '김치찌개')]
     );
-    assert.deepEqual(result, [{ kind: 'existing', existingId: 'e1', existingDate: '2026-12-01' }]);
+    assert.deepEqual(result, [
+      {
+        kind: 'existing',
+        existingId: 'e1',
+        existingDate: '2026-12-01',
+        matchedDescription: '김치찌개',
+      },
+    ]);
   });
 
   it('하루 차이·같은 금액이지만 설명이 다르면 similar — 기본 제외하지 않는다', () => {
@@ -115,6 +129,32 @@ describe('annotateDuplicates — 기존 내역과의 중복', () => {
       result.map((r) => r?.existingId ?? null),
       ['mon', 'tue', null]
     );
+  });
+});
+
+describe('annotateDuplicates — 짝지어진 내역 정보', () => {
+  it('하루 차이로 짝지어진 기존 내역(existing·similar)도 그 설명을 싣는다', () => {
+    const result = annotateDuplicates(
+      [candidate('2026-12-02', 15000, '카카오T 택시'), candidate('2026-12-05', 8000, '편의점')],
+      [existing('e1', '2026-12-01', 15000, '택시'), existing('e2', '2026-12-04', 8000, '점심')]
+    );
+    assert.deepEqual(result, [
+      {
+        kind: 'existing',
+        existingId: 'e1',
+        existingDate: '2026-12-01',
+        matchedDescription: '택시',
+      },
+      { kind: 'similar', existingId: 'e2', existingDate: '2026-12-04', matchedDescription: '점심' },
+    ]);
+  });
+
+  it('기존 내역에 설명이 없으면 빈 문자열을 싣는다', () => {
+    const result = annotateDuplicates(
+      [candidate('2026-12-02', 9000, '김밥')],
+      [existing('e1', '2026-12-02', 9000)]
+    );
+    assert.equal(result[0]?.matchedDescription, '');
   });
 });
 
@@ -152,6 +192,50 @@ describe('annotateDuplicates — 겹쳐 찍은 스크린샷(batch)', () => {
       []
     );
     assert.deepEqual(kinds(result), [null, 'batch', null]);
+  });
+
+  it('다른 첨부에서 같은 날·같은 금액에 설명이 비슷하면(한쪽이 다른 쪽을 포함) 중복이다', () => {
+    // 카드 명세서: 2쪽 이용내역의 거래가 3쪽 해외매출 상세내역에 다시 적혀 있다
+    const result = annotateDuplicates(
+      [
+        candidate('2026-10-12', 1569993, 'CFA INSTITUTE', { sourceIndex: 1 }),
+        candidate('2026-10-12', 1569993, 'CFA INSTITUTE 수업료', { sourceIndex: 2 }),
+      ],
+      []
+    );
+    assert.deepEqual(kinds(result), [null, 'batch']);
+    // 어느 첨부의 어떤 내역과 겹쳤는지 함께 알려 준다
+    assert.deepEqual(result[1], {
+      kind: 'batch',
+      existingDate: '2026-10-12',
+      matchedDescription: 'CFA INSTITUTE',
+      matchedSourceIndex: 1,
+    });
+  });
+
+  it('다른 첨부에서 같은 날·같은 금액이어도 설명이 다르면 중복이 아니다', () => {
+    const result = annotateDuplicates(
+      [
+        candidate('2026-10-12', 12900, '쿠팡', { sourceIndex: 0 }),
+        candidate('2026-10-12', 12900, '삼정약국', { sourceIndex: 1 }),
+      ],
+      []
+    );
+    assert.deepEqual(kinds(result), [null, null]);
+  });
+
+  it('설명이 똑같은 짝을 먼저 짓고, 비슷한 설명은 남은 것끼리 짝짓는다', () => {
+    const result = annotateDuplicates(
+      [
+        candidate('2026-10-12', 11000, '엔에이치엔한국사이버결제', { sourceIndex: 0 }),
+        candidate('2026-10-12', 11000, '엔에이치엔한국사이버결제 주식회사', { sourceIndex: 0 }),
+        candidate('2026-10-12', 11000, '엔에이치엔한국사이버결제 주식회사', { sourceIndex: 1 }),
+        candidate('2026-10-12', 11000, '엔에이치엔한국사이버결제', { sourceIndex: 1 }),
+        candidate('2026-10-12', 11000, '엔에이치엔한국사이버결제', { sourceIndex: 1 }),
+      ],
+      []
+    );
+    assert.deepEqual(kinds(result), [null, null, 'batch', 'batch', null]);
   });
 
   it('첨부 순번이 없는 내역(텍스트 입력)은 묶음 중복 검사에서 빠진다', () => {

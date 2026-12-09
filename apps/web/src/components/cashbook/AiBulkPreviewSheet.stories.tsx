@@ -180,7 +180,12 @@ export const DuplicatesAndReviewItems: Story = {
         { ...threeEntries[0], selected: true },
         {
           ...threeEntries[1],
-          duplicate: { kind: 'existing', existingId: 'e1', existingDate: today },
+          duplicate: {
+            kind: 'existing',
+            existingId: 'e1',
+            existingDate: today,
+            matchedDescription: '택시',
+          },
           selected: false,
         },
         {
@@ -190,7 +195,12 @@ export const DuplicatesAndReviewItems: Story = {
           description: '택시',
           date: today,
           confidence: 0.9,
-          duplicate: { kind: 'batch', existingDate: today },
+          duplicate: {
+            kind: 'batch',
+            existingDate: today,
+            matchedDescription: '택시',
+            matchedSourceIndex: 0,
+          },
           selected: false,
         },
         {
@@ -200,7 +210,12 @@ export const DuplicatesAndReviewItems: Story = {
           description: '김밥천국',
           date: today,
           confidence: 0.9,
-          duplicate: { kind: 'similar', existingId: 'e2', existingDate: yesterday },
+          duplicate: {
+            kind: 'similar',
+            existingId: 'e2',
+            existingDate: yesterday,
+            matchedDescription: '점심',
+          },
           selected: true,
         },
         {

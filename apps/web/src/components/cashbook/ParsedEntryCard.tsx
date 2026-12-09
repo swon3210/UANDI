@@ -58,6 +58,19 @@ export function ParsedEntryCard({
   const isSimilar = duplicate?.kind === 'similar';
   const needsReview = isSimilar || !!entry.isTransfer;
   const isUnselected = !entry.selected;
+  // 어떤 내역과 겹치는지 한 줄로 알려 준다(배지만으로는 상대가 무엇인지 알 수 없다)
+  const matchLine = (() => {
+    if (!duplicate || duplicate.matchedDescription === undefined) return null;
+    const description = duplicate.matchedDescription || t('noMemo');
+    if (duplicate.kind === 'batch') {
+      if (duplicate.matchedSourceIndex === undefined) return null;
+      return t('matchedBatch', { n: duplicate.matchedSourceIndex + 1, description });
+    }
+    return t('matchedExisting', {
+      date: dayjs(duplicate.existingDate).format('M/D'),
+      description,
+    });
+  })();
 
   const borderClass = isDuplicate
     ? 'border-destructive/60 bg-destructive/5'
@@ -122,6 +135,16 @@ export function ParsedEntryCard({
           <p className="text-xs text-muted-foreground truncate">
             {entry.description || t('noMemo')} · {entry.date}
           </p>
+          {matchLine && (
+            <p
+              data-testid="parsed-entry-match"
+              className={`truncate text-[11px] ${
+                isDuplicate ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              {matchLine}
+            </p>
+          )}
         </div>
         <span
           className={`text-sm font-semibold tabular-nums shrink-0 ${

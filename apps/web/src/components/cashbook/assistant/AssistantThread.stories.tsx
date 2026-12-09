@@ -135,7 +135,7 @@ const FILE: AssistantMessage[] = [
             date: today,
             confidence: 0.95,
             selected: false,
-            duplicate: { kind: 'existing', existingDate: today },
+            duplicate: { kind: 'existing', existingDate: today, matchedDescription: '김치찌개' },
           },
         ],
       },
