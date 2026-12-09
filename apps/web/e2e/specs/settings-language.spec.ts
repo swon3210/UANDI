@@ -38,13 +38,14 @@ test.describe('설정 — 언어', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(settings.header).toContainText('Settings');
 
-    // 대시보드·프로필 메뉴도 영어로 보인다 (Phase 2 1차 추출 범위)
+    // 대시보드·사이드바도 영어로 보인다 (Phase 2 1차 추출 범위)
     await page.goto('/inner/cashbook');
     await expect(page.getByTestId('dashboard-header')).toContainText('Dashboard');
-    await page.getByTestId('profile-menu-trigger').click();
-    await expect(page.getByTestId('menu-announcements')).toContainText('Announcements');
+    await page.getByTestId('sidebar-trigger').click();
+    await expect(page.getByTestId('app-sidebar')).toContainText('Budget');
     await page.keyboard.press('Escape');
-    await expect(page.getByTestId('menu-announcements')).toBeHidden();
+    // 사이드바가 닫히며 history 를 정리하는 동안 이동하면 goto 가 ERR_ABORTED 로 끊긴다
+    await expect(page.getByTestId('app-sidebar')).toBeHidden();
 
     // 가계부 내역·카테고리 설정도 영어다 (Phase 2 2차 추출 범위)
     await page.goto('/inner/cashbook/history');
