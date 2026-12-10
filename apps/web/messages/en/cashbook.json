@@ -566,7 +566,8 @@
       "annualAmount": "Annual amount",
       "placeholder": "e.g. 12000000",
       "note": "The amount is spread evenly across 12 months. Use bulk edit on the main screen to adjust individual months.",
-      "save": "Save"
+      "save": "Save",
+      "monthlyHint": "About {amount} a month"
     },
     "toasts": {
       "createFailed": "Couldn't create the annual plan.",

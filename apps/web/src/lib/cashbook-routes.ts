@@ -190,8 +190,20 @@ export function buildPlanWizardHref(stepQuery: string | null = null): string {
   return `${CASHBOOK_ROUTES.planWizard}${stepQuery ?? PLAN_WIZARD_INTRO_QUERY}`;
 }
 
-export function buildPlanItemsHref(group: 'income' | 'expense'): string {
-  return withQuery(CASHBOOK_ROUTES.planItems, new URLSearchParams({ group }));
+/** 항목 페이지가 읽는 쿼리 키: 이 카테고리의 편집 시트를 바로 연다. 읽은 뒤 URL에서 지운다. */
+export const PLAN_ITEMS_EDIT_PARAM = 'edit';
+
+/**
+ * 예산 항목 페이지 링크. `editCategoryId`를 주면 그 카테고리의 편집 시트가 열린 채로 도착한다
+ * (대시보드 예산 진행의 줄별 "예산 수정").
+ */
+export function buildPlanItemsHref(
+  group: 'income' | 'expense',
+  options: { editCategoryId?: string | null } = {}
+): string {
+  const query = new URLSearchParams({ group });
+  if (options.editCategoryId) query.set(PLAN_ITEMS_EDIT_PARAM, options.editCategoryId);
+  return withQuery(CASHBOOK_ROUTES.planItems, query);
 }
 
 // ── 카테고리 AI 분석 (/analysis) ──

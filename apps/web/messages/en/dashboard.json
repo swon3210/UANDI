@@ -77,6 +77,24 @@
     "overSuffix": " more than income",
     "leftPrefix": "Left over "
   },
+  "budget": {
+    "title": "Spending vs. budget",
+    "valueText": "{percent}% of budget used",
+    "budget": "Budget {amount}",
+    "today": "Today",
+    "left": "{amount} left",
+    "over": "{amount} over",
+    "pastUnder": "{amount} under budget",
+    "pastOver": "{amount} over budget",
+    "pastExact": "Right on budget",
+    "daily": "About {amount} a day for variable spending",
+    "unbudgeted": "Unbudgeted spending",
+    "rowAmount": "{spent} / {budget}",
+    "showCategories": "Show more",
+    "hideCategories": "Show less",
+    "overCount": "{count} over",
+    "editBudget": "Edit {name} budget"
+  },
   "compare": {
     "title": "Period comparison",
     "usual": "Usual",

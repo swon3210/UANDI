@@ -77,6 +77,24 @@
     "overSuffix": " 더 썼어요",
     "leftPrefix": "남은 금액 "
   },
+  "budget": {
+    "title": "예산 대비 지출",
+    "valueText": "예산의 {percent}% 사용",
+    "budget": "예산 {amount}",
+    "today": "오늘",
+    "left": "{amount} 남음",
+    "over": "{amount} 초과",
+    "pastUnder": "예산보다 {amount} 덜 썼어요",
+    "pastOver": "예산보다 {amount} 더 썼어요",
+    "pastExact": "예산에 딱 맞게 썼어요",
+    "daily": "변동 지출 기준 하루 약 {amount}",
+    "unbudgeted": "예산 없는 지출",
+    "rowAmount": "{spent} / {budget}",
+    "showCategories": "더보기",
+    "hideCategories": "접기",
+    "overCount": "{count}개 초과",
+    "editBudget": "{name} 예산 수정"
+  },
   "compare": {
     "title": "기간 비교",
     "usual": "평소",

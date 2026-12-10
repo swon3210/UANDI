@@ -70,6 +70,28 @@ export class DashboardPage {
   readonly recentEntries: Locator;
   readonly recentEntriesAll: Locator;
 
+  // 예산 진행 (지출 합계 카드 안)
+  readonly budgetProgress: Locator;
+  readonly budgetProgressBar: Locator;
+  readonly budgetProgressBudget: Locator;
+  readonly budgetProgressPace: Locator;
+  readonly budgetProgressStatus: Locator;
+  readonly budgetProgressDaily: Locator;
+  readonly budgetProgressUnbudgeted: Locator;
+  readonly budgetProgressRows: Locator;
+  readonly budgetProgressToggle: Locator;
+  readonly budgetProgressOverCount: Locator;
+
+  /** 카테고리 줄의 예산 수정 버튼 */
+  budgetProgressEdit(name: string): Locator {
+    return this.page.getByTestId(`budget-progress-edit-${name}`);
+  }
+
+  /** 예산이 있는 상위 카테고리 한 줄 */
+  budgetProgressRow(name: string): Locator {
+    return this.page.getByTestId(`budget-progress-row-${name}`);
+  }
+
   /** AI 요약의 큰 변화 카테고리 행 */
   compareAiSummaryItem(name: string): Locator {
     return this.page.getByTestId(`compare-ai-summary-item-${name}`);
@@ -159,6 +181,16 @@ export class DashboardPage {
     this.compareSummaryCaption = page.getByTestId('compare-summary-caption');
     this.donutCategoryButton = page.getByTestId('donut-category-button');
     this.meterPercent = page.getByTestId('meter-percent');
+    this.budgetProgress = page.getByTestId('budget-progress');
+    this.budgetProgressBar = page.getByTestId('budget-progress-bar');
+    this.budgetProgressBudget = page.getByTestId('budget-progress-budget');
+    this.budgetProgressPace = page.getByTestId('budget-progress-pace');
+    this.budgetProgressStatus = page.getByTestId('budget-progress-status');
+    this.budgetProgressDaily = page.getByTestId('budget-progress-daily');
+    this.budgetProgressUnbudgeted = page.getByTestId('budget-progress-unbudgeted');
+    this.budgetProgressRows = page.locator('li[data-testid^="budget-progress-row-"]');
+    this.budgetProgressToggle = page.getByTestId('budget-progress-toggle');
+    this.budgetProgressOverCount = page.getByTestId('budget-progress-over-count');
     this.meterIncome = page.getByTestId('meter-income');
     this.meterExpense = page.getByTestId('meter-expense');
     this.meterStatus = page.getByTestId('meter-status');
