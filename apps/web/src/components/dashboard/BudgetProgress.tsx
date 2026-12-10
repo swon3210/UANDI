@@ -36,9 +36,12 @@ const fillWidth = (budget: number, spent: number) =>
 /** 접힌 상태에서 미리 보여 주는 카테고리 수 */
 const PREVIEW_COUNT = 3;
 
-/** 바는 한 색의 짙고 옅음으로 읽는다 — 쓴 만큼은 지출색, 남은 만큼은 같은 색을 옅게 */
-const TRACK_CLASS = 'bg-expense/15';
-const FILL_CLASS = 'bg-expense';
+/**
+ * 바는 초록(세이지) 한 계열의 짙고 옅음으로 읽는다 — 쓴 만큼은 짙게, 남은 만큼은 옅게.
+ * 붉은색은 예산을 넘었을 때만 쓴다.
+ */
+const TRACK_CLASS = 'bg-income/20';
+const fillClass = (budget: number, spent: number) => (spent > budget ? 'bg-expense' : 'bg-income');
 
 /**
  * 지출 합계 카드 아래에 붙는 예산 진행 (docs/pages/02-dashboard.md 「예산 진행」).
@@ -92,7 +95,7 @@ export function BudgetProgress({
           className={cn('h-2 w-full overflow-hidden rounded-full', TRACK_CLASS)}
         >
           <div
-            className={cn('h-full rounded-full transition-[width]', FILL_CLASS)}
+            className={cn('h-full rounded-full transition-[width]', fillClass(budget, spent))}
             style={{ width: fillWidth(budget, spent) }}
           />
         </div>
@@ -161,7 +164,7 @@ export function BudgetProgress({
                 </div>
                 <div className={cn('h-1 w-full overflow-hidden rounded-full', TRACK_CLASS)}>
                   <div
-                    className={cn('h-full rounded-full', FILL_CLASS)}
+                    className={cn('h-full rounded-full', fillClass(row.budget, row.spent))}
                     style={{ width: fillWidth(row.budget, row.spent) }}
                   />
                 </div>
