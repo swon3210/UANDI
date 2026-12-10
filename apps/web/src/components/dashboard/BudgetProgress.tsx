@@ -79,7 +79,8 @@ export function BudgetProgress({
 
   return (
     <div data-testid="budget-progress" className="space-y-2">
-      <div className="relative">
+      {/* 오늘 눈금의 이름표가 바 위에 놓일 자리를 둔다 */}
+      <div className={cn('relative', paceRatio !== null && 'pt-5')}>
         <div
           role="meter"
           data-testid="budget-progress-bar"
@@ -98,11 +99,15 @@ export function BudgetProgress({
         {paceRatio !== null ? (
           <span
             data-testid="budget-progress-pace"
-            title={t('today')}
             aria-hidden
-            className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-muted-foreground"
+            className="pointer-events-none absolute top-0 flex -translate-x-1/2 flex-col items-center gap-0.5"
             style={{ left: `${Math.min(Math.max(paceRatio, 0), 1) * 100}%` }}
-          />
+          >
+            <span className="text-[10px] font-medium leading-none text-muted-foreground">
+              {t('today')}
+            </span>
+            <span className="h-4 w-0.5 rounded-full bg-muted-foreground" />
+          </span>
         ) : null}
       </div>
 
