@@ -158,7 +158,9 @@ export function BudgetDashboard({ coupleId }: Props) {
     compareCursor,
   });
 
-  // 비교 대상을 "평소"(직전 6개월 중위값)로 골랐을 때만 지난 달들을 조회한다.
+  // AI 요약은 월간 탭에서 항상 "평소"(직전 6개월 중위값)와 비교한다 — 기간 비교 대상과 무관
+  const hasAiSummary = period === 'monthly' && supportsSubGroup(group);
+  // 평소 비교(기간 비교 대상으로 골랐거나 AI 요약이 있을 때)에만 지난 달들을 조회한다.
   const {
     comparison: medianComparison,
     medianOf,
@@ -168,7 +170,7 @@ export function BudgetDashboard({ coupleId }: Props) {
     cursor,
     group,
     subGroup,
-    enabled: isMedianCompare && group !== 'all',
+    enabled: (isMedianCompare || hasAiSummary) && group !== 'all',
   });
 
   // 기간 단위/기준 기간이 바뀌면 비교 기간과 비교 대상 카테고리는 기본값으로 돌아간다.
@@ -346,17 +348,34 @@ export function BudgetDashboard({ coupleId }: Props) {
     isMedianCompare && !isMedianLoading && !medianComparison
       ? t('compare.medianUnavailable', { months: MEDIAN_MIN_SAMPLE_MONTHS })
       : undefined;
-  // AI 종합 분석은 월간 탭 전용 (평소·월별 추이를 근거로 쓴다)
+  // AI 종합 분석은 월간 탭 전용. 기간 비교 대상이 전월·특정 달이어도 요약과 리포트는
+  // 한 달의 튐에 흔들리지 않게 항상 평소(최근 6개월 중위값)와 비교한다.
   const analysisHref =
-    period === 'monthly' && supportsSubGroup(group)
+    hasAiSummary && supportsSubGroup(group)
       ? buildCategoryAnalysisHref({
           group,
           subGroup,
           cursor,
           categories: comparedCategories,
-          compare: isMedianCompare ? 'median' : compareCursor,
+          compare: 'median',
         })
       : undefined;
+  // 요약 막대: 비교 중인 카테고리(없으면 범위 전체)의 이번 달 vs 카테고리별 평소.
+  // 고른 카테고리가 평소·이번 달 모두 0원이어도(전월에만 기록) 0원 행으로 남긴다.
+  const medianRows = medianComparison?.rows ?? [];
+  const summaryRows =
+    comparedCategories.length > 0
+      ? comparedCategories.map(
+          (name) =>
+            medianRows.find((r) => r.category === name) ?? {
+              category: name,
+              current: 0,
+              compare: 0,
+            }
+        )
+      : medianRows;
+  // 요약 합계의 평소는 묶음 합계의 중위값 (카테고리별 평소의 합과 다를 수 있다)
+  const summaryCompareTotal = medianOf(comparedCategories.length > 0 ? comparedCategories : null);
 
   // AI 요약: 비교 중인 범위(분석 페이지와 같은 조건)를 1초 동안 그대로 두면 리포트를 만들고
   // 요약 섹션만 보여준다. 같은 쿼리 키라 "전체 리포트 보기"로 가면 다시 요청하지 않는다.
@@ -364,10 +383,12 @@ export function BudgetDashboard({ coupleId }: Props) {
     analysisHref !== undefined &&
     !isLoading &&
     hasEntries &&
-    !compareUnavailableMessage &&
-    shownComparison.rows.length > 0 &&
-    // 비교 대상에 기록이 없으면(가계부 첫 달) 설명할 변화가 없다 — 요약을 만들지 않는다
-    shownComparison.rows.some((r) => r.compare !== 0);
+    // 고른 카테고리는 기간 비교 데이터로 확정되므로 그 로딩이 끝난 뒤에 범위를 정한다
+    !(isMedianCompare ? isMedianLoading : isCompareLoading) &&
+    // 지난 기록이 2개월 미만이면 평소를 낼 수 없다 — 요약을 만들지 않는다
+    medianComparison !== null &&
+    // 평소에 기록이 없으면 설명할 변화가 없다
+    summaryRows.some((r) => r.compare !== 0);
   const summaryQuery = showSummary ? (analysisHref.split('?')[1] ?? '') : null;
   const debouncedSummaryQuery = useDebounce(summaryQuery, 1000);
   // 조건이 1초 동안 그대로일 때만 요청 대상이 된다
@@ -389,12 +410,8 @@ export function BudgetDashboard({ coupleId }: Props) {
     summaryScope?.scope ?? ''
   );
   const summary = extractReportSummary(summaryReport.data ?? '');
-  // 막대는 지금 비교 중인 데이터로 바로 그리고, AI 요약 섹션의 한 줄 이유를 카테고리별로 붙인다
+  // 막대는 평소 비교 데이터로 바로 그리고, AI 요약 섹션의 한 줄 이유를 카테고리별로 붙인다
   const summaryReasons = parseSummaryReasons(summary.text);
-  const summaryRows =
-    comparedCategories.length > 0
-      ? shownComparison.rows.filter((r) => comparedCategories.includes(r.category))
-      : shownComparison.rows;
   const summaryItems = pickTopChanges(summaryRows).map((r) => ({
     ...r,
     color: colorOf(r.category),
@@ -599,9 +616,8 @@ export function BudgetDashboard({ coupleId }: Props) {
                       ? comparedCategories[0]
                       : t('aiSummary.selectedCategories', { count: comparedCategories.length })
                 }
-                compareLabel={
-                  isMedianCompare ? usualLabel : compareCursor.format(dateFormat('monthShort'))
-                }
+                compareLabel={usualLabel}
+                compareCaption={t('aiSummary.versusUsual', { months: MEDIAN_WINDOW_MONTHS })}
                 currentLabel={cursor.format(dateFormat('monthShort'))}
                 group={group}
                 items={summaryItems.map((item) => ({
@@ -610,11 +626,9 @@ export function BudgetDashboard({ coupleId }: Props) {
                   href: historyHrefFor(period, cursor, group, [item.category]),
                 }))}
                 overall={composeOverallSummary({
-                  compareLabel: isMedianCompare
-                    ? usualLabel
-                    : getPeriodLabel(period, compareCursor),
+                  compareLabel: usualLabel,
                   currentTotal: summaryRows.reduce((sum, r) => sum + r.current, 0),
-                  compareTotal: compareTotal ?? summaryRows.reduce((sum, r) => sum + r.compare, 0),
+                  compareTotal: summaryCompareTotal,
                   rows: summaryRows,
                 })}
                 status={summaryParams ? summaryStatus : 'loading'}

@@ -16,7 +16,7 @@ export type CategoryAnalysisParams = {
   categories: string[];
   /** 기준 달 (1일) */
   cursor: Dayjs;
-  /** 대시보드 기간 비교에서 고른 비교 대상 (기본: 전월) */
+  /** 비교 대상. 대시보드 AI 요약에서 오면 항상 평소('median'), URL에 없으면 전월 */
   compare: CategoryAnalysisCompare;
 };
 
