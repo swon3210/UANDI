@@ -105,6 +105,7 @@ export class DashboardPage {
   readonly compareUnavailable: Locator;
   readonly compareAiAnalysis: Locator;
   readonly compareAiSummary: Locator;
+  readonly compareAiSummaryCard: Locator;
   readonly compareAiSummaryRetry: Locator;
   readonly compareAiSummaryOverall: Locator;
 
@@ -169,6 +170,7 @@ export class DashboardPage {
     this.compareUnavailable = page.getByTestId('compare-unavailable');
     this.compareAiAnalysis = page.getByTestId('compare-ai-analysis');
     this.compareAiSummary = page.getByTestId('compare-ai-summary');
+    this.compareAiSummaryCard = page.getByTestId('compare-ai-summary-card');
     this.compareAiSummaryRetry = page.getByTestId('compare-ai-summary-retry');
     this.compareAiSummaryOverall = page.getByTestId('compare-ai-summary-overall');
 

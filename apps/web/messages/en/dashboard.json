@@ -109,6 +109,7 @@
   "aiSummary": {
     "title": "AI summary",
     "versus": "vs. {label}",
+    "versusUsual": "vs. {months}-month median",
     "noChange": "No change",
     "error": "Couldn't build the AI summary. Please try again",
     "retry": "Retry",

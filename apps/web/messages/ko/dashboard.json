@@ -109,6 +109,7 @@
   "aiSummary": {
     "title": "AI 요약",
     "versus": "{label} 대비",
+    "versusUsual": "최근 {months}개월 중위값 대비",
     "noChange": "변동 없음",
     "error": "AI 요약을 만들지 못했어요. 다시 시도해 주세요",
     "retry": "다시 시도",

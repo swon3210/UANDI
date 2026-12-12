@@ -28,6 +28,8 @@ type Props = {
   scopeTitle: string;
   /** 비교 대상 라벨 (예: 평소, 9월) */
   compareLabel: string;
+  /** 헤더 우측 비교 기준 설명 (예: 최근 6개월 중위값 대비). 생략하면 `{compareLabel} 대비` */
+  compareCaption?: string;
   /** 기준 달 라벨 (예: 10월) */
   currentLabel: string;
   group: CategoryGroup;
@@ -60,6 +62,7 @@ function deltaOf(item: CompareAiSummaryItem): number {
 export function CompareAiSummary({
   scopeTitle,
   compareLabel,
+  compareCaption,
   currentLabel,
   group,
   items,
@@ -83,7 +86,7 @@ export function CompareAiSummary({
           <span className="truncate">· {scopeTitle}</span>
         </h3>
         <span className="shrink-0 text-[11px] text-muted-foreground">
-          {t('aiSummary.versus', { label: compareLabel })}
+          {compareCaption ?? t('aiSummary.versus', { label: compareLabel })}
         </span>
       </div>
 

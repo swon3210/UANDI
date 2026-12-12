@@ -114,6 +114,54 @@ test.describe('대시보드 AI 요약', () => {
     await expect(analysis.report).toContainText('큰 금액 한두 건');
   });
 
+  test('기간 비교 대상이 전월이어도 요약은 최근 6개월 중위값(평소)과 비교한다', async ({
+    authedContext,
+  }) => {
+    test.slow();
+    const { page, uid, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    // 2~4개월 전 식비 3만원, 전월만 9만원으로 튀었다 → 평소(중위값) 3만원, 이번 달 1만원
+    for (const offset of [2, 3, 4]) {
+      await seedMonth(coupleId, uid, offset, [['식비', 30000]]);
+    }
+    await seedMonth(coupleId, uid, 1, [['식비', 90000]]);
+    await seedMonth(coupleId, uid, 0, [['식비', 10000, '김밥']]);
+
+    const dashboard = await openVariableExpense(page);
+
+    // 기간 비교 차트는 기본값인 전월(9만원)과 비교한다
+    await expect(dashboard.compareDelta).toContainText('80,000', { timeout: 15000 });
+
+    // AI 요약은 전월(▼8만원)이 아니라 평소(▼2만원) 기준
+    await expect(dashboard.compareAiSummaryItem('식비')).toContainText('▼ 2만원', {
+      timeout: 15000,
+    });
+    await expect(dashboard.compareAiSummaryCard).toContainText('최근 6개월 중위값 대비');
+    await expect(dashboard.compareAiSummaryBar('식비', 'compare')).toContainText('평소');
+    await expect(dashboard.compareAiSummaryBar('식비', 'compare')).toContainText('3만원');
+    await expect(dashboard.compareAiSummaryBar('식비', 'current')).toContainText('1만원');
+    await expect(dashboard.compareAiSummaryOverall).toContainText('평소보다 총 2만원 줄었어요');
+
+    // 전체 리포트도 같은 기준(평소)으로 열린다
+    await dashboard.compareAiAnalysis.click();
+    await expect(page).toHaveURL(/cmp=median/, { timeout: 30000 });
+    const analysis = new CategoryAnalysisPage(page);
+    await expect(analysis.compareLabel).toContainText('평소', { timeout: 30000 });
+    await expect(analysis.compare).toContainText('30,000원');
+  });
+
+  test('지난 기록이 2개월 미만이면 요약을 띄우지 않는다', async ({ authedContext }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await seedMonth(coupleId, uid, 1, [['식비', 30000]]);
+    await seedMonth(coupleId, uid, 0, [['식비', 10000]]);
+
+    const dashboard = await openVariableExpense(page);
+    // 기간 비교(전월)는 그대로 보이지만, 평소를 낼 표본이 없어 요약 카드는 없다
+    await expect(dashboard.compareDelta).toContainText('20,000', { timeout: 15000 });
+    await expect(dashboard.compareAiSummaryCard).toHaveCount(0);
+  });
+
   test('카테고리를 바꾸면 그 범위로 요약을 다시 만든다', async ({ authedContext }) => {
     test.slow();
     const { page, uid, coupleId } = authedContext;
@@ -126,7 +174,7 @@ test.describe('대시보드 AI 요약', () => {
 
     await selectCategories(dashboard, ['여행']);
     await expect(dashboard.compareAiSummaryItem('여행')).toContainText('▼ 4만원');
-    // 카테고리마다 비교 대상(전월)과 이번 달 막대 두 줄: 여행 5만원 → 1만원
+    // 카테고리마다 비교 대상(평소)과 이번 달 막대 두 줄: 여행 5만원 → 1만원
     await expect(dashboard.compareAiSummaryBar('여행', 'compare')).toContainText('5만원');
     await expect(dashboard.compareAiSummaryBar('여행', 'current')).toContainText('1만원');
     await expect(dashboard.compareAiSummaryBar('식비', 'compare')).toContainText('3만원');
@@ -158,11 +206,9 @@ test.describe('카테고리 AI 분석 페이지', () => {
     await expect(analysis.chip('여행')).toHaveCount(0);
     await expect(analysis.month).toContainText(dayjs().format('YYYY년 M월'));
 
-    // 선택한 카테고리 합계(식비+교통)를 대시보드의 비교 대상(기본: 전월)과 비교한다
+    // 선택한 카테고리 합계(식비+교통)를 AI 요약과 같은 기준(평소)과 비교한다
     await expect(analysis.current).toContainText('120,000원');
-    await expect(analysis.compareLabel).toContainText(
-      dayjs().subtract(1, 'month').format('YYYY년 M월')
-    );
+    await expect(analysis.compareLabel).toContainText('평소');
     await expect(analysis.compare).toContainText('50,000원');
     await expect(analysis.delta).toContainText('70,000');
     await expect(analysis.chart).toBeVisible();
@@ -275,12 +321,15 @@ test.describe('카테고리 AI 분석 페이지', () => {
     const { page, uid, coupleId } = authedContext;
     await seedDefaultCategories(coupleId);
     const names = ['월세', '보험', '식비', '교통', '여행', '소비'];
-    await seedMonth(
-      coupleId,
-      uid,
-      1,
-      names.map((name) => [name, 10000])
-    );
+    // 평소(중위값)를 내려면 지난 기록이 2개월 이상 필요하다
+    for (const offset of [1, 2]) {
+      await seedMonth(
+        coupleId,
+        uid,
+        offset,
+        names.map((name) => [name, 10000])
+      );
+    }
     // 변화량: 월세 +100k > 보험 +80k > 식비 +60k > 교통 +40k > 여행 +20k > 소비 +5k
     const increases = [100000, 80000, 60000, 40000, 20000, 5000];
     await seedMonth(

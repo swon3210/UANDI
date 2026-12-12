@@ -49,6 +49,7 @@ const meta: Meta<typeof CompareAiSummary> = {
   args: {
     scopeTitle: '전체 변동 지출',
     compareLabel: '평소',
+    compareCaption: '최근 6개월 중위값 대비',
     currentLabel: '10월',
     group: 'expense',
     items: ITEMS,
@@ -87,7 +88,6 @@ export const Streaming: Story = {
 export const Income: Story = {
   args: {
     scopeTitle: '전체 수입',
-    compareLabel: '9월',
     group: 'income',
     items: [
       {
