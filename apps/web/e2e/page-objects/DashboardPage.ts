@@ -69,6 +69,9 @@ export class DashboardPage {
   readonly meterStatus: Locator;
   readonly recentEntries: Locator;
   readonly recentEntriesAll: Locator;
+  readonly upcomingIncome: Locator;
+  readonly upcomingIncomeCashflow: Locator;
+  readonly meterUpcomingIncome: Locator;
 
   /** AI 요약의 큰 변화 카테고리 행 */
   compareAiSummaryItem(name: string): Locator {
@@ -165,6 +168,9 @@ export class DashboardPage {
     this.meterStatus = page.getByTestId('meter-status');
     this.recentEntries = page.getByTestId('recent-entries');
     this.recentEntriesAll = page.getByTestId('recent-entries-all');
+    this.upcomingIncome = page.getByTestId('upcoming-income');
+    this.upcomingIncomeCashflow = page.getByTestId('upcoming-income-cashflow');
+    this.meterUpcomingIncome = page.getByTestId('meter-upcoming-income');
 
     this.compareTargetMedian = page.getByTestId('compare-target-median');
     this.compareUnavailable = page.getByTestId('compare-unavailable');

@@ -6,6 +6,12 @@
   "viewAll": "View all",
   "recentEntries": "Recent entries",
   "periodEntries": "{period} entries",
+  "upcomingIncome": {
+    "title": "Money coming in",
+    "cashflowLink": "View cash flow",
+    "dueDate": "Due {date}",
+    "more": "+{count} more"
+  },
   "partnerFallback": "your partner",
   "meFallback": "Me",
   "group": {
@@ -75,7 +81,8 @@
     "empty": "No income or spending in this period",
     "overPrefix": "Spent ",
     "overSuffix": " more than income",
-    "leftPrefix": "Left over "
+    "leftPrefix": "Left over ",
+    "upcoming": "{amount} expected"
   },
   "compare": {
     "title": "Period comparison",
