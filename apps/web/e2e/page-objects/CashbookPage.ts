@@ -238,6 +238,50 @@ export class CashbookPage {
     return this.page.getByTestId(`entry-card-${id}`);
   }
 
+  // 내역 나누기 (docs/pages/inner/cashbook-split.md)
+  get splitButton() {
+    return this.page.getByTestId('entry-form-split');
+  }
+
+  get splitSheet() {
+    return this.page.getByTestId('split-entry-sheet');
+  }
+
+  get splitRemainderAmount() {
+    return this.page.getByTestId('split-remainder-amount');
+  }
+
+  get splitRows() {
+    return this.page.getByTestId('split-row');
+  }
+
+  get splitAddRow() {
+    return this.page.getByTestId('split-add-row');
+  }
+
+  get splitSubmit() {
+    return this.page.getByTestId('split-submit');
+  }
+
+  /** 내역 카드를 눌러 수정 시트를 열고 나누기 시트로 넘어간다. */
+  async openSplit(entryId: string) {
+    await this.entryCard(entryId).click();
+    await this.splitButton.click();
+    await this.splitSheet.waitFor({ state: 'visible' });
+  }
+
+  /** n번째(0부터) 추가 줄의 카테고리 선택지를 연다. */
+  async openSplitRowCategory(index: number) {
+    await this.splitRows.nth(index).getByTestId('split-row-category').click();
+  }
+
+  /** n번째(0부터) 추가 줄에 카테고리와 금액을 채운다. */
+  async fillSplitRow(index: number, category: string, amount: number) {
+    await this.openSplitRowCategory(index);
+    await this.page.getByRole('option', { name: category, exact: true }).click();
+    await this.splitRows.nth(index).getByTestId('split-row-amount').fill(String(amount));
+  }
+
   // 예측 점선 박스 (SYNC-02~05)
   get predictionPrompt() {
     return this.page.getByTestId('prediction-prompt-box');

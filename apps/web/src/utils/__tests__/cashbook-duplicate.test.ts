@@ -275,6 +275,58 @@ describe('annotateDuplicates — 겹쳐 찍은 스크린샷(batch)', () => {
   });
 });
 
+describe('annotateDuplicates — 내역 나누기 묶음', () => {
+  const part = (id: string, date: string, amount: number, category: string, total: number) =>
+    ({
+      ...existing(id, date, amount, '코스트코'),
+      category,
+      splitGroup: { id: 'g1', total },
+    }) as CashbookEntry;
+
+  it('나눈 내역은 원래 금액의 한 건으로 짝짓는다', () => {
+    const result = annotateDuplicates(
+      [candidate('2026-12-14', 140000, '코스트코')],
+      [
+        part('p1', '2026-12-14', 92000, '식비', 140000),
+        part('p2', '2026-12-14', 48000, '소모품', 140000),
+      ]
+    );
+    assert.equal(result[0]?.kind, 'existing');
+    assert.equal(result[0]?.existingId, 'p1');
+    assert.equal(result[0]?.matchedCategory, '식비, 소모품');
+  });
+
+  it('묶음의 낱개 금액과는 짝짓지 않는다', () => {
+    const result = annotateDuplicates(
+      [candidate('2026-12-14', 48000, '다이소')],
+      [
+        part('p1', '2026-12-14', 92000, '식비', 140000),
+        part('p2', '2026-12-14', 48000, '소모품', 140000),
+      ]
+    );
+    assert.deepEqual(kinds(result), [null]);
+  });
+
+  it('묶음 하나는 새 내역 한 건하고만 짝짓는다', () => {
+    const result = annotateDuplicates(
+      [candidate('2026-12-14', 140000, '코스트코'), candidate('2026-12-14', 140000, '코스트코')],
+      [
+        part('p1', '2026-12-14', 92000, '식비', 140000),
+        part('p2', '2026-12-14', 48000, '소모품', 140000),
+      ]
+    );
+    assert.deepEqual(kinds(result), ['existing', null]);
+  });
+
+  it('낱개가 지워져도 남은 내역이 원래 금액으로 짝짓는다', () => {
+    const result = annotateDuplicates(
+      [candidate('2026-12-14', 140000, '코스트코')],
+      [part('p1', '2026-12-14', 92000, '식비', 140000)]
+    );
+    assert.equal(result[0]?.kind, 'existing');
+  });
+});
+
 describe('isSelectedByDefault', () => {
   it('중복이 아니고 카드대금도 아니면 기본으로 넣는다', () => {
     assert.equal(isSelectedByDefault({}, null), true);

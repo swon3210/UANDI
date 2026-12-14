@@ -486,6 +486,8 @@ export async function seedCashbookEntry(
     autoRecord?: { categoryId: string; month: string };
     /** AI 입력으로 추가됐고 카테고리를 바꾸지 않은 내역의 출처(docs/pages/05-ai-features.md) */
     categorySource?: 'ai' | 'hint';
+    /** 내역 나누기로 생긴 내역의 묶음(docs/pages/inner/cashbook-split.md) */
+    splitGroup?: { id: string; total: number };
   }
 ): Promise<string> {
   const entryId =
@@ -505,6 +507,16 @@ export async function seedCashbookEntry(
   };
   if (options.categorySource) {
     fields.categorySource = { stringValue: options.categorySource };
+  }
+  if (options.splitGroup) {
+    fields.splitGroup = {
+      mapValue: {
+        fields: {
+          id: { stringValue: options.splitGroup.id },
+          total: { integerValue: String(options.splitGroup.total) },
+        },
+      },
+    };
   }
   if (options.autoRecord) {
     fields.autoRecord = {
@@ -535,6 +547,9 @@ type EmulatorCashbookEntry = {
   type: string;
   amount: number;
   category: string;
+  description: string;
+  /** 내역 나누기 묶음. 나눈 내역이 아니면 없다. */
+  splitGroup?: { id: string; total: number };
 };
 
 /** 커플의 가계부 내역 전체를 읽는다(검증용). 카테고리 이동 등 쓰기 결과를 확인할 때 사용. */
@@ -546,15 +561,35 @@ export async function listCashbookEntries(coupleId: string): Promise<EmulatorCas
   const json = (await res.json()) as {
     documents?: {
       name: string;
-      fields: Record<string, { stringValue?: string; integerValue?: string; doubleValue?: number }>;
+      fields: Record<
+        string,
+        {
+          stringValue?: string;
+          integerValue?: string;
+          doubleValue?: number;
+          mapValue?: { fields?: Record<string, { stringValue?: string; integerValue?: string }> };
+        }
+      >;
     }[];
   };
-  return (json.documents ?? []).map((d) => ({
-    id: d.name.split('/').pop() ?? '',
-    type: d.fields.type?.stringValue ?? '',
-    amount: Number(d.fields.amount?.integerValue ?? d.fields.amount?.doubleValue ?? 0),
-    category: d.fields.category?.stringValue ?? '',
-  }));
+  return (json.documents ?? []).map((d) => {
+    const group = d.fields.splitGroup?.mapValue?.fields;
+    return {
+      id: d.name.split('/').pop() ?? '',
+      type: d.fields.type?.stringValue ?? '',
+      amount: Number(d.fields.amount?.integerValue ?? d.fields.amount?.doubleValue ?? 0),
+      category: d.fields.category?.stringValue ?? '',
+      description: d.fields.description?.stringValue ?? '',
+      ...(group
+        ? {
+            splitGroup: {
+              id: group.id?.stringValue ?? '',
+              total: Number(group.total?.integerValue ?? 0),
+            },
+          }
+        : {}),
+    };
+  });
 }
 
 export async function seedPrediction(

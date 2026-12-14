@@ -129,6 +129,10 @@ type CashbookEntry = {
   // 'ai' = AI가 스스로 고름(힌트로 배우지 않음), 'hint' = 과거 내역 힌트와 같은 카테고리(사용자 결정 계승).
   // 카테고리를 바꾸면 지운다 (pages/05-ai-features.md 「힌트는 사용자가 정한 카테고리만 배운다」)
   categorySource?: 'ai' | 'hint';
+  // 내역 나누기로 생긴 내역이면 존재. 같은 결제에서 나온 내역끼리 id가 같고, total은 나누기 전 원래 금액.
+  // 중복 판정은 묶음을 total 금액의 한 건으로 보고, 카테고리 힌트는 이 내역을 세지 않는다
+  // (pages/inner/cashbook-split.md)
+  splitGroup?: { id: string; total: number };
 };
 ```
 

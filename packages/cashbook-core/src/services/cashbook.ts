@@ -17,7 +17,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import dayjs from 'dayjs';
-import type { CashbookEntry, NewCashbookEntry } from '../types';
+import type { CashbookEntry, EntrySplitPart, NewCashbookEntry } from '../types';
 import { toWonAmount } from '../utils/currency';
 
 const MAX_BATCH_WRITES = 500;
@@ -86,6 +86,9 @@ function toEntryDocFields(data: NewCashbookEntry) {
     date: data.date,
     ...(data.autoRecord ? { autoRecord: data.autoRecord } : {}),
     ...(data.categorySource ? { categorySource: data.categorySource } : {}),
+    ...(data.splitGroup
+      ? { splitGroup: { id: data.splitGroup.id, total: toWonAmount(data.splitGroup.total) } }
+      : {}),
   };
 }
 
@@ -170,6 +173,75 @@ export async function updateEntry(
 export async function deleteEntry(db: Firestore, coupleId: string, entryId: string): Promise<void> {
   const ref = doc(db, `couples/${coupleId}/cashbookEntries/${entryId}`);
   await deleteDoc(ref);
+}
+
+export type SplitEntryErrorCode =
+  | 'SPLIT_TOO_FEW_PARTS'
+  | 'SPLIT_INVALID_PART'
+  | 'SPLIT_SUM_MISMATCH';
+
+/**
+ * 나누기 조각이 저장할 수 있는 모양인지 본다. 문제가 없으면 null.
+ * 조각은 2개 이상, 카테고리가 있고 금액은 0보다 큰 정수, 합은 원래 금액과 같아야 한다.
+ */
+export function validateSplitParts(
+  originalAmount: number,
+  parts: EntrySplitPart[]
+): SplitEntryErrorCode | null {
+  if (parts.length < 2) return 'SPLIT_TOO_FEW_PARTS';
+  if (parts.some((p) => !p.category.trim() || !Number.isInteger(p.amount) || p.amount <= 0)) {
+    return 'SPLIT_INVALID_PART';
+  }
+  const sum = parts.reduce((acc, p) => acc + p.amount, 0);
+  return sum === toWonAmount(originalAmount) ? null : 'SPLIT_SUM_MISMATCH';
+}
+
+/**
+ * 내역 1건을 카테고리별 여러 건으로 바꾼다(docs/pages/inner/cashbook-split.md).
+ * 원본 삭제와 새 내역 생성을 한 batch로 처리해 중간 상태가 남지 않는다.
+ *
+ * 새 내역은 원본의 구분·날짜·메모·작성자·생성 시각을 물려받고 카테고리와 금액만 다르다.
+ * 같은 묶음(splitGroup)으로 이어 두며, 이미 나눈 내역을 다시 나누면 원래 묶음을 그대로 잇는다.
+ * categorySource는 남기지 않는다 — 사용자가 정한 카테고리다.
+ *
+ * @returns 새 내역의 id (parts와 같은 순서)
+ * @throws SplitEntryErrorCode를 message로 가진 Error
+ */
+export async function splitEntry(
+  db: Firestore,
+  coupleId: string,
+  original: CashbookEntry,
+  parts: EntrySplitPart[]
+): Promise<string[]> {
+  const error = validateSplitParts(original.amount, parts);
+  if (error) throw new Error(error);
+
+  const splitGroup = original.splitGroup ?? {
+    id: doc(entriesCol(db, coupleId)).id,
+    total: toWonAmount(original.amount),
+  };
+  const batch = writeBatch(db);
+  batch.delete(doc(db, `couples/${coupleId}/cashbookEntries/${original.id}`));
+  const ids: string[] = [];
+  for (const part of parts) {
+    const ref = doc(entriesCol(db, coupleId));
+    batch.set(ref, {
+      ...toEntryDocFields({
+        createdBy: original.createdBy,
+        type: original.type,
+        amount: part.amount,
+        category: part.category.trim(),
+        description: original.description ?? '',
+        date: original.date,
+        splitGroup,
+      }),
+      coupleId,
+      createdAt: original.createdAt ?? Timestamp.now(),
+    });
+    ids.push(ref.id);
+  }
+  await batch.commit();
+  return ids;
 }
 
 export async function countEntriesByCategory(

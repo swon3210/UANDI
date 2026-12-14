@@ -153,6 +153,47 @@ function findBatchDuplicates(candidates: DuplicateCandidate[]): Map<number, numb
   return duplicates;
 }
 
+type PoolEntry = {
+  id: string;
+  type: CashbookEntryType;
+  amount: number;
+  category: string;
+  date: string;
+  description: string;
+  used: boolean;
+};
+
+/**
+ * 기존 내역을 비교용 목록으로 바꾼다. 내역 나누기로 생긴 내역(splitGroup)은 **묶음마다 한 건**으로 합치고
+ * 금액은 나누기 전 원래 금액(total)을 쓴다 — 카드 내역에는 나누기 전 결제 한 줄만 있기 때문이다
+ * (docs/pages/inner/cashbook-split.md). 날짜·설명은 묶음의 첫 내역, 카테고리는 묶음의 카테고리를 이어 붙인다.
+ */
+function toDuplicatePool(existing: CashbookEntry[]): PoolEntry[] {
+  const pool: PoolEntry[] = [];
+  const groups = new Map<string, PoolEntry>();
+  for (const e of existing) {
+    const group = e.splitGroup ? groups.get(e.splitGroup.id) : undefined;
+    if (group) {
+      if (e.category && !group.category.split(', ').includes(e.category)) {
+        group.category = group.category ? `${group.category}, ${e.category}` : e.category;
+      }
+      continue;
+    }
+    const item: PoolEntry = {
+      id: e.id,
+      type: e.type,
+      amount: e.splitGroup ? e.splitGroup.total : e.amount,
+      category: e.category ?? '',
+      date: dayjs(e.date.toDate()).format('YYYY-MM-DD'),
+      description: e.description ?? '',
+      used: false,
+    };
+    if (e.splitGroup) groups.set(e.splitGroup.id, item);
+    pool.push(item);
+  }
+  return pool;
+}
+
 /**
  * 새 내역들의 중복 여부를 한 번에 판정한다. 결과는 입력과 같은 순서이며, 중복이 아니면 null.
  *
@@ -163,6 +204,8 @@ function findBatchDuplicates(candidates: DuplicateCandidate[]): Map<number, numb
  *
  * 기존 내역 1건은 새 내역 1건하고만 짝짓는다. 그래서 기존에 커피 1건이 있고 새로 2건이 들어오면
  * 1건만 중복이 되고 나머지 1건은 추가된다.
+ *
+ * 내역 나누기로 생긴 기존 내역은 묶음을 원래 금액의 한 건으로 보고 짝짓는다(`toDuplicatePool`).
  */
 export function annotateDuplicates(
   candidates: DuplicateCandidate[],
@@ -182,16 +225,8 @@ export function annotateDuplicates(
     };
   }
 
-  const pool = existing.map((e) => ({
-    id: e.id,
-    type: e.type,
-    amount: e.amount,
-    category: e.category,
-    date: dayjs(e.date.toDate()).format('YYYY-MM-DD'),
-    description: e.description ?? '',
-    used: false,
-  }));
-  const sameMoney = (p: (typeof pool)[number], c: DuplicateCandidate) =>
+  const pool = toDuplicatePool(existing);
+  const sameMoney = (p: PoolEntry, c: DuplicateCandidate) =>
     !p.used && p.type === c.type && p.amount === c.amount;
 
   // 같은 날짜부터 짝짓는다(하루 차이 후보가 같은 날 후보를 먼저 가져가지 않도록)

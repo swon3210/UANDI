@@ -47,6 +47,15 @@ export function EntryCard({ entry, category, onClick, showDate = false, author }
               {t('autoRecordBadge')}
             </Badge>
           )}
+          {entry.splitGroup && (
+            <Badge
+              variant="secondary"
+              data-testid="entry-split-badge"
+              className="h-5 shrink-0 whitespace-nowrap px-1.5 text-[11px] font-normal text-muted-foreground"
+            >
+              {t('splitBadge')}
+            </Badge>
+          )}
         </span>
         {entry.description && (
           <p className="text-xs text-muted-foreground truncate">{entry.description}</p>

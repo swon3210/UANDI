@@ -39,6 +39,8 @@ function mostFrequent(votes: Map<string, number>): string {
  *   없을 때만 `'hint'`(예전 사용자 결정을 따라간 내역)로 정한다.
  * - 같은 설명이 여러 번 나오면 **가장 자주 쓰인 카테고리** 하나만 남긴다
  *   (동률이면 최근 것 우선 — entries는 date desc 정렬을 가정).
+ * - 내역 나누기로 생긴 내역(splitGroup)은 세지 않는다. "코스트코 → 소모품" 같은 낱개가
+ *   "코스트코 → 식비" 힌트를 흔들지 않게 한다(docs/pages/inner/cashbook-split.md).
  * - 설명이 비어 있는 내역은 제외한다.
  * - 자주 등장한 설명부터 MAX_CATEGORY_HINTS개까지 자른다.
  */
@@ -55,7 +57,7 @@ export function buildCategoryHints(entries: CashbookEntry[]): CategoryHint[] {
   const buckets = new Map<string, Bucket>();
 
   entries.forEach((entry, index) => {
-    if (entry.categorySource === 'ai') return;
+    if (entry.categorySource === 'ai' || entry.splitGroup) return;
     const key = normalizeDescription(entry.description ?? '');
     if (!key || !entry.category) return;
     let bucket = buckets.get(key);

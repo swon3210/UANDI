@@ -145,7 +145,23 @@
     "deleteConfirmTitle": "이 내역을 삭제할까요?",
     "deleteConfirmDescription": "삭제한 내역은 되돌릴 수 없어요.",
     "cancel": "취소",
-    "save": "저장"
+    "save": "저장",
+    "split": "여러 카테고리로 나누기"
+  },
+  "split": {
+    "title": "내역 나누기",
+    "description": "한 번에 결제한 내역을 카테고리별로 나눠요.",
+    "sourceWithMemo": "{date} · {memo}",
+    "remainderHint": "남는 금액은 이 카테고리에 둬요",
+    "remainderCategoryLabel": "남는 금액의 카테고리",
+    "categoryPlaceholder": "카테고리 선택",
+    "rowCategoryLabel": "{n}번째 줄 카테고리",
+    "rowAmountLabel": "{n}번째 줄 금액",
+    "removeRow": "{n}번째 줄 지우기",
+    "addRow": "카테고리 추가",
+    "overMessage": "떼어 낸 금액이 원래 금액보다 적어야 해요.",
+    "cancel": "취소",
+    "submit": "{count}건으로 나누기"
   },
   "recurrenceFields": {
     "incomeDay": "들어오는 날",
@@ -270,7 +286,9 @@
     "categoryUpdateFailed": "카테고리 수정에 실패했습니다",
     "categoryDeleteFailed": "카테고리 삭제에 실패했습니다",
     "displaySaved": "배경 설정이 저장되었습니다.",
-    "displaySaveFailed": "배경 설정 저장에 실패했습니다."
+    "displaySaveFailed": "배경 설정 저장에 실패했습니다.",
+    "entrySplit": "{count}건으로 나눴어요",
+    "splitFailed": "내역을 나누지 못했어요. 다시 시도해주세요."
   },
   "categories": {
     "title": "카테고리 설정",
@@ -858,6 +876,7 @@
     "loadFailed": "내역을 불러오지 못했어요"
   },
   "autoRecordBadge": "자동",
+  "splitBadge": "나눔",
   "autoRecordMark": "· 자동 기록",
   "liveSync": {
     "partnerAdded": "{name}님이 내역을 적었어요",

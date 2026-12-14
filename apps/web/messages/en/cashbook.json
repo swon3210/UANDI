@@ -145,7 +145,23 @@
     "deleteConfirmTitle": "Delete this entry?",
     "deleteConfirmDescription": "A deleted entry can't be restored.",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "split": "Split across categories"
+  },
+  "split": {
+    "title": "Split entry",
+    "description": "Divide one payment across categories.",
+    "sourceWithMemo": "{date} · {memo}",
+    "remainderHint": "Whatever is left stays in this category",
+    "remainderCategoryLabel": "Category for the remaining amount",
+    "categoryPlaceholder": "Select category",
+    "rowCategoryLabel": "Row {n} category",
+    "rowAmountLabel": "Row {n} amount",
+    "removeRow": "Remove row {n}",
+    "addRow": "Add category",
+    "overMessage": "The split amounts must add up to less than the original.",
+    "cancel": "Cancel",
+    "submit": "Split into {count}"
   },
   "recurrenceFields": {
     "incomeDay": "the day it comes in",
@@ -270,7 +286,9 @@
     "categoryUpdateFailed": "Couldn't update the category",
     "categoryDeleteFailed": "Couldn't delete the category",
     "displaySaved": "Background settings saved.",
-    "displaySaveFailed": "Couldn't save background settings."
+    "displaySaveFailed": "Couldn't save background settings.",
+    "entrySplit": "Split into {count} entries",
+    "splitFailed": "Couldn't split the entry. Please try again."
   },
   "categories": {
     "title": "Categories",
@@ -858,6 +876,7 @@
     "loadFailed": "Couldn't load that entry"
   },
   "autoRecordBadge": "Auto",
+  "splitBadge": "Split",
   "autoRecordMark": "· Auto-record",
   "liveSync": {
     "partnerAdded": "{name} added an entry",

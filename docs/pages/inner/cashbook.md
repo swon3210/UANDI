@@ -132,6 +132,7 @@
 - 항목 카드 클릭 → Bottom Sheet를 수정 모드로 열기
 - 기존 값 미리 채워진 상태
 - "삭제" 버튼 추가 — 누르면 확인 다이얼로그("이 내역을 삭제할까요?")를 띄우고, 확인하면 삭제 후 Sheet 닫힘. 취소하면 Sheet는 그대로 유지
+- 금액 입력 아래 [여러 카테고리로 나누기] — 한 번에 결제한 내역을 카테고리별 여러 건으로 바꾼다. 자동 기록 내역에는 없다. 상세: `cashbook-split.md`
 
 ### 내역 필터
 
@@ -323,6 +324,7 @@ formatCurrency(amount: number): string
 - 카테고리 체계 및 관리: `04a-cashbook-categories.md`
 - 연간 예산 계획: `04b-cashbook-annual-plan.md`
 - 내역 달력 보기(목록 | 달력 전환): `cashbook-calendar.md`
+- 내역 나누기: `cashbook-split.md`
 
 ## 제거된 기능: 점검(월 결산) — 2026-11-07
 

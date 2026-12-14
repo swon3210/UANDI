@@ -123,3 +123,28 @@ export const AutoRecorded: Story = {
     author: { displayName: '현우', photoURL: null },
   },
 };
+
+/** 내역 나누기로 생긴 내역: 카테고리 옆 "나눔" 배지 (docs/pages/inner/cashbook-split.md). */
+export const SplitPart: Story = {
+  args: {
+    entry: makeEntry({
+      amount: 92000,
+      description: '코스트코',
+      splitGroup: { id: 'group-1', total: 140000 },
+    }),
+    author: { displayName: '지은', photoURL: null },
+  },
+};
+
+/** 나눈 내역 + 긴 카테고리 이름·긴 메모: 배지가 밀려나지 않고 메모는 말줄임. */
+export const SplitPartLongText: Story = {
+  args: {
+    entry: makeEntry({
+      amount: 48000,
+      category: '반려동물 병원·사료·용품',
+      description: '코스트코 양재점 연말 장보기(부모님 선물 세트 + 생필품 + 크리스마스 파티 음식)',
+      splitGroup: { id: 'group-1', total: 140000 },
+    }),
+    author: { displayName: '지은', photoURL: null },
+  },
+};

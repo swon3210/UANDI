@@ -9,7 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Split } from 'lucide-react';
 import {
   Form,
   FormField,
@@ -80,6 +80,11 @@ type EntryFormProps = {
   onSubmit: (data: NewCashbookEntry) => void;
   /** 삭제 요청. false 를 돌려주면(확인 취소 등) 시트를 닫지 않는다. */
   onDelete?: () => void | boolean | Promise<boolean>;
+  /**
+   * 내역 나누기 시트로 넘어간다(docs/pages/inner/cashbook-split.md). 넘기면 수정 모드에서 나누기 버튼이 보인다.
+   * 자동 기록 내역은 카테고리에 묶인 고정 id라 버튼을 숨긴다.
+   */
+  onSplit?: () => void;
   onClose: () => void;
   createdBy: string;
   /** 시트 제목 override. 예측 추가/수정 등 재사용 시 사용. 미지정 시 내역 추가/수정. */
@@ -93,6 +98,7 @@ export function EntryForm({
   prefill,
   onSubmit,
   onDelete,
+  onSplit,
   onClose,
   createdBy,
   title,
@@ -212,6 +218,22 @@ export function EntryForm({
                     />
                   </FormControl>
                   <FormMessage />
+                  {editingEntry && onSplit && !editingEntry.autoRecord && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="-mr-2 self-end text-muted-foreground"
+                      data-testid="entry-form-split"
+                      onClick={() => {
+                        onClose();
+                        onSplit();
+                      }}
+                    >
+                      <Split className="mr-1 h-4 w-4" />
+                      {t('split')}
+                    </Button>
+                  )}
                 </FormItem>
               )}
             />
