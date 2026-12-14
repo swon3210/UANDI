@@ -391,7 +391,11 @@ export function useSplitEntry(coupleId: string | null) {
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
       toast.success(t('entrySplit', { count: ids.length }));
     },
-    onError: () => toast.error(t('splitFailed')),
+    onError: (error) => {
+      const changed = error instanceof Error && error.message === 'SPLIT_ORIGINAL_CHANGED';
+      if (changed) qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
+      toast.error(t(changed ? 'splitOriginalChanged' : 'splitFailed'));
+    },
   });
 }
 

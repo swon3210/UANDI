@@ -299,6 +299,7 @@
     "displaySaveFailed": "배경 설정 저장에 실패했습니다.",
     "entrySplit": "{count}건으로 나눴어요",
     "splitFailed": "내역을 나누지 못했어요. 다시 시도해주세요.",
+    "splitOriginalChanged": "그 사이 내역이 바뀌었거나 삭제됐어요. 목록을 새로 불러왔어요.",
     "receiptEmpty": "영수증에서 품목을 찾지 못했어요",
     "receiptFailed": "영수증을 읽지 못했어요"
   },

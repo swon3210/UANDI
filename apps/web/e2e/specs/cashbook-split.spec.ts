@@ -1,6 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
-import { listCashbookEntries, seedCashbookEntry, seedDefaultCategories } from '../helpers/emulator';
+import {
+  deleteCashbookEntry,
+  listCashbookEntries,
+  seedCashbookEntry,
+  seedDefaultCategories,
+} from '../helpers/emulator';
 import { CashbookPage } from '../page-objects/CashbookPage';
 
 // docs/pages/inner/cashbook-split.md
@@ -14,12 +19,12 @@ function todayNoonISO(): string {
 async function seedCostco(
   coupleId: string,
   uid: string,
-  overrides: { amount?: number; description?: string } = {}
+  overrides: { amount?: number; description?: string; category?: string } = {}
 ): Promise<string> {
   return seedCashbookEntry(coupleId, uid, {
     type: 'expense',
     amount: overrides.amount ?? 140000,
-    category: '식비',
+    category: overrides.category ?? '식비',
     description: overrides.description ?? '코스트코',
     date: todayNoonISO(),
   });
@@ -120,6 +125,28 @@ test.describe('가계부 내역 나누기', () => {
       await cashbook.splitRows.nth(1).getByTestId('split-row-remove').click();
       await expect(cashbook.splitRows).toHaveCount(1);
       await expect(cashbook.splitRemainderAmount).toContainText('92,000');
+    });
+  });
+
+  test.describe('그 사이 바뀐 내역', () => {
+    test('시트를 연 사이 내역이 지워졌으면 나누지 않고 알린다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.fillSplitRow(0, '소비', 48000);
+
+      // 짝꿍이 다른 기기에서 같은 내역을 지웠다
+      await deleteCashbookEntry(coupleId, entryId);
+      await cashbook.splitSubmit.click();
+
+      await expect(page.getByText('그 사이 내역이 바뀌었거나 삭제됐어요')).toBeVisible();
+      // 없는 원본에 대해 조각이 생기지 않는다
+      expect(await listCashbookEntries(coupleId)).toEqual([]);
+      await expect(cashbook.entryCard(entryId)).toHaveCount(0);
     });
   });
 
@@ -325,6 +352,34 @@ test.describe('가계부 내역 나누기', () => {
       await cashbook.splitSubmit.click();
 
       await expect(cashbook.splitSheet).toBeHidden();
+      await expect
+        .poll(async () =>
+          (await listCashbookEntries(coupleId)).map((e) => `${e.category}:${e.amount}`).sort()
+        )
+        .toEqual(['소비:48000', '식비:92000']);
+    });
+  });
+
+  test.describe('영수증 품목과 내역 카테고리가 겹치지 않을 때', () => {
+    test('가장 큰 카테고리가 첫 줄로 올라와 바로 나눌 수 있다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      // 목 품목은 식비 92,000 · 소비 48,000 — 내역 카테고리(여행)와 하나도 겹치지 않는다
+      const entryId = await seedCostco(coupleId, uid, { category: '여행' });
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+      await expect(page.getByTestId('split-remainder-category')).toContainText('식비');
+      await expect(cashbook.splitRemainderAmount).toContainText('92,000');
+      await expect(cashbook.splitRows).toHaveCount(1);
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-row-amount')).toHaveValue('48,000');
+      await expect(cashbook.splitSubmit).toHaveText('2건으로 나누기');
+      await cashbook.splitSubmit.click();
+
       await expect
         .poll(async () =>
           (await listCashbookEntries(coupleId)).map((e) => `${e.category}:${e.amount}`).sort()

@@ -165,7 +165,13 @@ export function SplitEntrySheet({
     try {
       const receipt = await onReadReceipt(file);
       if (!receipt) return;
-      applyDraft(draftFromReceiptItems(receipt.items, form.getValues('remainderCategory')));
+      const draft = draftFromReceiptItems(
+        receipt.items,
+        form.getValues('remainderCategory'),
+        entry.amount
+      );
+      form.setValue('remainderCategory', draft.remainderCategory);
+      applyDraft(draft);
       setReceiptTotal(receipt.receiptTotal);
     } finally {
       setIsReading(false);

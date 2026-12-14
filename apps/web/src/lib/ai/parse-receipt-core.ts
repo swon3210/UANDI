@@ -91,14 +91,18 @@ export function fromReceiptOutput(
   const items = output.items.flatMap((raw): ReceiptItem[] => {
     const name = sanitizeItemName(raw.name);
     const amount = Number.isFinite(raw.amount) ? toMinorUnits(raw.amount, currency) : 0;
-    if (!name || amount <= 0) return [];
+    // 바코드·승인번호를 금액으로 읽은 값은 버린다 — 응답 검증(정수 금액)에서 전체가 거부된다
+    if (!name || amount <= 0 || !Number.isSafeInteger(amount)) return [];
     return [{ name, amount, category: byName.get(normalizeCategoryName(raw.category)) ?? '' }];
   });
   const total =
     output.receiptTotal != null && Number.isFinite(output.receiptTotal)
       ? toMinorUnits(output.receiptTotal, currency)
       : null;
-  return { items, receiptTotal: total != null && total > 0 ? total : null };
+  return {
+    items,
+    receiptTotal: total != null && total > 0 && Number.isSafeInteger(total) ? total : null,
+  };
 }
 
 export function buildReceiptSystemPrompt(options: {

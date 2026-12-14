@@ -85,6 +85,24 @@ describe('fromReceiptOutput', () => {
     });
   });
 
+  it('바코드처럼 터무니없이 큰 숫자는 금액으로 받지 않는다', () => {
+    const result = fromReceiptOutput(
+      {
+        items: [
+          { name: '우유', amount: 5980, category: '식비' },
+          { name: '바코드', amount: 8.8e21, category: '식비' },
+        ],
+        receiptTotal: 1e30,
+      },
+      expense,
+      'KRW'
+    );
+    assert.deepEqual(result, {
+      items: [{ name: '우유', amount: 5980, category: '식비' }],
+      receiptTotal: null,
+    });
+  });
+
   it('소수 통화는 최소 단위로 바꾼다', () => {
     const result = fromReceiptOutput(
       { items: [{ name: 'Milk', amount: 12.5, category: '식비' }], receiptTotal: 12.5 },

@@ -57,15 +57,24 @@ export type SplitDraft = {
   items: SplitItem[];
 };
 
+/** 영수증으로 채운 결과. 남는 금액 줄의 카테고리가 바뀌었을 수 있다(아래 「줄 올리기」). */
+export type ReceiptDraft = SplitDraft & { remainderCategory: string };
+
 /**
  * 영수증 품목을 나누기 시트의 줄로 묶는다.
  * 원래 카테고리(남는 금액 줄)가 아닌 카테고리마다 추가 줄 하나를 만들고(영수증에 나온 순서), 금액은 품목의 합이다.
  * 원래 카테고리로 분류된 품목과 분류하지 못한 품목(빈 문자열)은 남는 금액 줄에 둔다.
+ *
+ * 줄 올리기 — `total`(내역 금액)을 넘기면: 남는 금액 줄에 놓인 품목이 하나도 없고 추가 줄만으로 금액이
+ * 다 차면(남는 금액 0 이하), 금액이 가장 큰 줄을 남는 금액 줄로 올린다. 카드 내역 줄만 보고 고른 카테고리
+ * ("코스트코" → 장보기)가 품목 카테고리(식비·소모품)와 하나도 겹치지 않으면 영수증을 제대로 읽고도
+ * 남는 금액이 0이라 나눌 수 없게 되기 때문이다. 올려도 남는 금액이 0 이하면(다른 영수증) 그대로 둔다.
  */
 export function draftFromReceiptItems(
   receiptItems: { name: string; amount: number; category: string }[],
-  remainderCategory: string
-): SplitDraft {
+  remainderCategory: string,
+  total?: number
+): ReceiptDraft {
   const rows: SplitRowDraft[] = [];
   const items = receiptItems.map((item, index): SplitItem => {
     const category = item.category === remainderCategory ? '' : item.category;
@@ -76,7 +85,20 @@ export function draftFromReceiptItems(
     }
     return { id: `item-${index}`, name: item.name, amount: item.amount, category };
   });
-  return { rows, items };
+
+  const nothingOnRemainder = items.every((item) => item.category);
+  if (total != null && rows.length >= 2 && nothingOnRemainder && splitRemainder(total, rows) <= 0) {
+    const largest = rows.reduce((max, row) => ((row.amount ?? 0) > (max.amount ?? 0) ? row : max));
+    const rest = rows.filter((row) => row !== largest);
+    if (largest.category && splitRemainder(total, rest) > 0) {
+      return {
+        rows: rest,
+        items: reassignSplitItems(items, largest.category, ''),
+        remainderCategory: largest.category,
+      };
+    }
+  }
+  return { rows, items, remainderCategory };
 }
 
 /**
@@ -139,7 +161,8 @@ export type EntrySplitProposal = {
 
 /**
  * 같이 올린 영수증의 품목으로 내역의 나누기 제안을 만든다. 나눌 수 없으면 null —
- * 조각이 2개 미만이거나(품목이 전부 같은 카테고리), 남는 금액이 0 이하(다른 영수증)인 경우다.
+ * 조각이 2개 미만이거나(품목이 전부 같은 카테고리), 줄을 올려도 남는 금액이 0 이하(다른 영수증)인 경우다.
+ * 줄을 올렸으면 첫 조각의 카테고리가 내역의 카테고리와 다르다 — `withSplitProposal`이 내역 카테고리를 맞춘다.
  */
 export function splitProposalFromReceipt(
   entry: { amount: number; category: string },
@@ -148,8 +171,8 @@ export function splitProposalFromReceipt(
     receiptTotal: number | null;
   }
 ): EntrySplitProposal | null {
-  const draft = draftFromReceiptItems(receipt.items, entry.category);
-  const parts = toSplitParts(entry.amount, entry.category, draft.rows);
+  const draft = draftFromReceiptItems(receipt.items, entry.category, entry.amount);
+  const parts = toSplitParts(entry.amount, draft.remainderCategory, draft.rows);
   if (!parts) return null;
   return { parts, items: draft.items, receiptTotal: receipt.receiptTotal };
 }
@@ -169,7 +192,9 @@ export function withSplitProposal<
 >(entry: T): Omit<T, 'receipt'> & { split?: EntrySplitProposal } {
   const { receipt, ...rest } = entry;
   const split = receipt ? splitProposalFromReceipt(entry, receipt) : null;
-  return split ? { ...rest, split } : rest;
+  if (!split) return rest;
+  // 줄을 올려 첫 조각의 카테고리가 달라졌으면 내역 카테고리도 따라간다(품목에서 온 것이라 출처 표시는 뗀다)
+  return applySplitChange({ ...rest, split } as Omit<T, 'receipt'> & { split: EntrySplitProposal }, split);
 }
 
 /** 이 카드를 추가하면 저장되는 내역 수 — 나눠진 카드는 조각 수만큼이다. */

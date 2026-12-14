@@ -541,6 +541,14 @@ export async function seedCashbookEntry(
   return entryId;
 }
 
+/** 가계부 내역 1건을 지운다 — 짝꿍이 다른 기기에서 지운 상황을 만들 때 쓴다. */
+export async function deleteCashbookEntry(coupleId: string, entryId: string): Promise<void> {
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/cashbookEntries/${entryId}`,
+    { method: 'DELETE', headers: { Authorization: 'Bearer owner' } }
+  );
+}
+
 // 현금흐름 캘린더 예측 (couples/{coupleId}/cashbookPredictions/{predictionId})
 type EmulatorCashbookEntry = {
   id: string;

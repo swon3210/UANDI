@@ -13,6 +13,7 @@ import {
   deleteField,
   doc,
   writeBatch,
+  runTransaction,
   Timestamp,
   type Firestore,
 } from 'firebase/firestore';
@@ -178,7 +179,9 @@ export async function deleteEntry(db: Firestore, coupleId: string, entryId: stri
 export type SplitEntryErrorCode =
   | 'SPLIT_TOO_FEW_PARTS'
   | 'SPLIT_INVALID_PART'
-  | 'SPLIT_SUM_MISMATCH';
+  | 'SPLIT_SUM_MISMATCH'
+  // 나누려는 사이 원본이 지워졌거나(짝꿍이 삭제·이미 나눔) 금액이 바뀌었다
+  | 'SPLIT_ORIGINAL_CHANGED';
 
 /**
  * 나누기 조각이 저장할 수 있는 모양인지 본다. 문제가 없으면 null.
@@ -220,28 +223,33 @@ export async function splitEntry(
     id: doc(entriesCol(db, coupleId)).id,
     total: toWonAmount(original.amount),
   };
-  const batch = writeBatch(db);
-  batch.delete(doc(db, `couples/${coupleId}/cashbookEntries/${original.id}`));
-  const ids: string[] = [];
-  for (const part of parts) {
-    const ref = doc(entriesCol(db, coupleId));
-    batch.set(ref, {
-      ...toEntryDocFields({
-        createdBy: original.createdBy,
-        type: original.type,
-        amount: part.amount,
-        category: part.category.trim(),
-        description: original.description ?? '',
-        date: original.date,
-        splitGroup,
-      }),
-      coupleId,
-      createdAt: original.createdAt ?? Timestamp.now(),
+  const originalRef = doc(db, `couples/${coupleId}/cashbookEntries/${original.id}`);
+  const refs = parts.map(() => doc(entriesCol(db, coupleId)));
+  // 화면이 들고 있던 내역이 지금도 그대로일 때만 나눈다. 그냥 지우고 만들면, 그 사이 짝꿍이
+  // 지웠거나 다른 기기에서 이미 나눈 내역에 대해 조각이 한 번 더 생겨 금액이 두 배가 된다.
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(originalRef);
+    if (!snap.exists() || toWonAmount(snap.data().amount) !== toWonAmount(original.amount)) {
+      throw new Error('SPLIT_ORIGINAL_CHANGED' satisfies SplitEntryErrorCode);
+    }
+    tx.delete(originalRef);
+    parts.forEach((part, i) => {
+      tx.set(refs[i], {
+        ...toEntryDocFields({
+          createdBy: original.createdBy,
+          type: original.type,
+          amount: part.amount,
+          category: part.category.trim(),
+          description: original.description ?? '',
+          date: original.date,
+          splitGroup,
+        }),
+        coupleId,
+        createdAt: original.createdAt ?? Timestamp.now(),
+      });
     });
-    ids.push(ref.id);
-  }
-  await batch.commit();
-  return ids;
+  });
+  return refs.map((ref) => ref.id);
 }
 
 export async function countEntriesByCategory(

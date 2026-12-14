@@ -119,6 +119,68 @@ describe('draftFromReceiptItems', () => {
   });
 });
 
+describe('draftFromReceiptItems — 줄 올리기', () => {
+  const ITEMS = [
+    { name: '불고기', amount: 92000, category: '식비' },
+    { name: '키친타월', amount: 48000, category: '소모품' },
+  ];
+
+  it('내역 카테고리와 겹치는 품목이 없고 금액이 다 차면 가장 큰 줄을 남는 금액 줄로 올린다', () => {
+    const draft = draftFromReceiptItems(ITEMS, '장보기', 140000);
+    assert.equal(draft.remainderCategory, '식비');
+    assert.deepEqual(draft.rows, [{ category: '소모품', amount: 48000 }]);
+    assert.deepEqual(
+      draft.items.map((i) => i.category),
+      ['', '소모품']
+    );
+  });
+
+  it('영수증 전체 할인으로 품목 합이 결제 금액보다 커도 올린 줄이 차액을 받는다', () => {
+    const draft = draftFromReceiptItems(ITEMS, '장보기', 130000);
+    assert.equal(draft.remainderCategory, '식비');
+    assert.deepEqual(toSplitParts(130000, draft.remainderCategory, draft.rows), [
+      { category: '식비', amount: 82000 },
+      { category: '소모품', amount: 48000 },
+    ]);
+  });
+
+  it('남는 금액이 있으면 올리지 않는다', () => {
+    const draft = draftFromReceiptItems(ITEMS, '장보기', 150000);
+    assert.equal(draft.remainderCategory, '장보기');
+    assert.equal(draft.rows.length, 2);
+  });
+
+  it('남는 금액 줄에 품목이 있으면 올리지 않는다(다른 영수증)', () => {
+    const draft = draftFromReceiptItems(
+      [...ITEMS, { name: '모름', amount: 1000, category: '' }],
+      '장보기',
+      140000
+    );
+    assert.equal(draft.remainderCategory, '장보기');
+  });
+
+  it('올려도 남는 금액이 0 이하면 그대로 둔다(다른 영수증)', () => {
+    const draft = draftFromReceiptItems(ITEMS, '장보기', 40000);
+    assert.equal(draft.remainderCategory, '장보기');
+    assert.equal(draft.rows.length, 2);
+  });
+
+  it('withSplitProposal은 올린 줄의 카테고리를 내역 카테고리로 삼고 출처 표시를 뗀다', () => {
+    const entry = withSplitProposal({
+      amount: 140000,
+      category: '장보기',
+      categorySource: 'ai' as const,
+      receipt: { items: ITEMS, receiptTotal: 140000 },
+    });
+    assert.equal(entry.category, '식비');
+    assert.equal(entry.categorySource, undefined);
+    assert.deepEqual(entry.split?.parts, [
+      { category: '식비', amount: 92000 },
+      { category: '소모품', amount: 48000 },
+    ]);
+  });
+});
+
 describe('moveSplitItem', () => {
   const draft = draftFromReceiptItems(RECEIPT, '식비');
   const idOf = (name: string) => draft.items.find((i) => i.name === name)!.id;
