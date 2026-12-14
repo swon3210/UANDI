@@ -282,6 +282,27 @@ export class CashbookPage {
     await this.splitRows.nth(index).getByTestId('split-row-amount').fill(String(amount));
   }
 
+  // 영수증으로 채우기 (docs/pages/inner/cashbook-split.md 「2단계」)
+  get splitItems() {
+    return this.page.getByTestId('split-item');
+  }
+
+  /** 이름으로 찾은 품목 줄 */
+  splitItem(name: string) {
+    return this.splitItems.filter({ hasText: name });
+  }
+
+  /** 영수증 사진을 올리고 품목이 채워질 때까지 기다린다. */
+  async attachSplitReceipt(file: { name: string; mimeType: string; buffer: Buffer }) {
+    await this.page.getByTestId('split-receipt-file-input').setInputFiles(file);
+  }
+
+  /** 품목을 다른 카테고리로 옮긴다. */
+  async moveSplitItem(name: string, category: string) {
+    await this.splitItem(name).getByTestId('split-item-move').click();
+    await this.page.getByRole('option', { name: category, exact: true }).click();
+  }
+
   // 예측 점선 박스 (SYNC-02~05)
   get predictionPrompt() {
     return this.page.getByTestId('prediction-prompt-box');

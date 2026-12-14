@@ -291,3 +291,40 @@ export async function* streamCategoryAnalysis(
 
   yield* readSseText(res);
 }
+
+// ── 영수증 품목 읽기 (내역 나누기) ──
+
+/** 영수증에서 읽은 품목 1개 (docs/pages/inner/cashbook-split.md 「2단계」). */
+export type ReceiptItem = {
+  name: string;
+  /** 커플 통화의 최소 단위 정수 */
+  amount: number;
+  /** 목록의 카테고리 이름. 분류하지 못했으면 빈 문자열 */
+  category: string;
+};
+
+export type ParseReceiptResult = {
+  /** 품목을 찾지 못했으면 빈 배열 */
+  items: ReceiptItem[];
+  /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
+  receiptTotal: number | null;
+};
+
+/** 영수증 사진 1장의 품목을 읽어 카테고리를 붙인다. */
+export async function parseReceipt(input: {
+  /** 영수증 사진 data URL */
+  image: string;
+  type: CashbookEntryType;
+  categories: ParseCategoryInput[];
+  /** 나눌 내역의 메모(가맹점 이름 등) */
+  description?: string;
+}): Promise<ParseReceiptResult> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/ai/parse-receipt', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw aiRequestError(res);
+  return (await res.json()) as ParseReceiptResult;
+}

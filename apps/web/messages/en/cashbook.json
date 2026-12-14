@@ -161,7 +161,11 @@
     "addRow": "Add category",
     "overMessage": "The split amounts must add up to less than the original.",
     "cancel": "Cancel",
-    "submit": "Split into {count}"
+    "submit": "Split into {count}",
+    "receiptAttach": "Fill from receipt",
+    "receiptReading": "Reading receipt…",
+    "receiptMismatch": "The receipt total ({receipt}) differs from the entry amount ({amount}). The difference stays in the remaining amount.",
+    "itemMoveLabel": "Category for {name}"
   },
   "recurrenceFields": {
     "incomeDay": "the day it comes in",
@@ -288,7 +292,9 @@
     "displaySaved": "Background settings saved.",
     "displaySaveFailed": "Couldn't save background settings.",
     "entrySplit": "Split into {count} entries",
-    "splitFailed": "Couldn't split the entry. Please try again."
+    "splitFailed": "Couldn't split the entry. Please try again.",
+    "receiptEmpty": "Couldn't find any items on the receipt",
+    "receiptFailed": "Couldn't read the receipt"
   },
   "categories": {
     "title": "Categories",

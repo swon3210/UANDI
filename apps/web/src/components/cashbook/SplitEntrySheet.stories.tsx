@@ -145,3 +145,124 @@ export const OrphanCategory: Story = {
 export const Submitting: Story = {
   args: { initialRows: [{ category: '소모품', amount: 48000 }], isSubmitting: true },
 };
+
+// ── 영수증으로 채우기 (2단계) ──
+
+const COSTCO_RECEIPT = {
+  items: [
+    { name: '불고기', amount: 38000, category: '식비' },
+    { name: '연어', amount: 34000, category: '식비' },
+    { name: '우유', amount: 20000, category: '식비' },
+    { name: '키친타월', amount: 26000, category: '소모품' },
+    { name: '세제', amount: 22000, category: '소모품' },
+  ],
+  receiptTotal: 140000,
+};
+
+/** 영수증 버튼이 있는 처음 상태 — 누르면 1초 뒤 코스트코 영수증으로 채워진다 */
+export const WithReceiptButton: Story = {
+  args: {
+    onReadReceipt: () => new Promise((resolve) => setTimeout(() => resolve(COSTCO_RECEIPT), 1000)),
+  },
+};
+
+/** 영수증으로 채운 상태 — 소모품 줄 48,000원, 품목은 자기 카테고리 줄 아래. 품목의 카테고리를 바꾸면 옮겨진다 */
+export const ReceiptFilled: Story = {
+  args: { onReadReceipt: async () => COSTCO_RECEIPT, initialReceipt: COSTCO_RECEIPT },
+};
+
+/** 영수증을 읽는 중 — 버튼이 비활성으로 바뀌고 입력해 둔 줄은 그대로 보인다 */
+export const ReceiptReading: Story = {
+  args: {
+    initialRows: [{ category: '소모품', amount: 48000 }],
+    onReadReceipt: () => new Promise(() => {}),
+  },
+  // 숨겨 둔 파일 입력에 사진을 넣어 "읽는 중" 상태로 만든다
+  play: async ({ canvasElement }) => {
+    const input = canvasElement.ownerDocument.querySelector<HTMLInputElement>(
+      '[data-testid="split-receipt-file-input"]'
+    );
+    if (!input) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['x'], 'receipt.png', { type: 'image/png' }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  },
+};
+
+/** 영수증 합계(138,000)가 내역 금액(140,000)과 다름 — 안내가 뜨고 차액은 남는 금액에 남는다 */
+export const ReceiptMismatch: Story = {
+  args: {
+    onReadReceipt: async () => COSTCO_RECEIPT,
+    initialReceipt: {
+      items: [
+        ...COSTCO_RECEIPT.items.slice(0, 2),
+        { name: '우유', amount: 18000, category: '식비' },
+      ].concat(COSTCO_RECEIPT.items.slice(3)),
+      receiptTotal: 138000,
+    },
+  },
+};
+
+/** 분류하지 못한 품목(카테고리 빈 문자열)은 남는 금액 줄에 놓인다 */
+export const ReceiptUnclassified: Story = {
+  args: {
+    onReadReceipt: async () => COSTCO_RECEIPT,
+    initialReceipt: {
+      items: [
+        { name: '불고기', amount: 38000, category: '식비' },
+        { name: 'KS 멀티팩 A-12', amount: 54000, category: '' },
+        { name: '키친타월', amount: 26000, category: '소모품' },
+        { name: '세제', amount: 22000, category: '소모품' },
+      ],
+      receiptTotal: 140000,
+    },
+  },
+};
+
+/** 품목이 많고 이름이 긴 영수증 — 세 카테고리, 시트 안에서 스크롤 */
+export const ReceiptManyItems: Story = {
+  args: {
+    entry: {
+      type: 'expense',
+      amount: 312400,
+      category: '식비',
+      description: '코스트코 양재점',
+      date: new Date('2026-12-14T12:00:00'),
+    },
+    onReadReceipt: async () => COSTCO_RECEIPT,
+    initialReceipt: {
+      items: [
+        { name: '커클랜드 시그니처 유기농 냉동 블루베리 1.36kg', amount: 15990, category: '식비' },
+        { name: '호주산 와규 불고기', amount: 42900, category: '식비' },
+        { name: '노르웨이 생연어 필렛', amount: 38500, category: '식비' },
+        { name: '서울우유 2.3L x 2', amount: 9980, category: '식비' },
+        { name: '로티세리 치킨', amount: 7990, category: '식비' },
+        { name: '베이글 6입 x 2', amount: 8990, category: '식비' },
+        { name: '커클랜드 키친타월 12롤', amount: 26990, category: '소모품' },
+        { name: '다우니 세탁세제 5.03L', amount: 22490, category: '소모품' },
+        { name: '크리넥스 화장지 30롤', amount: 24990, category: '소모품' },
+        { name: '지퍼백 대용량', amount: 13990, category: '소모품' },
+        { name: '캠핑 의자', amount: 49900, category: '여행' },
+        { name: '보냉백', amount: 19900, category: '여행' },
+        { name: '타이어 공기압 게이지', amount: 29800, category: '' },
+      ],
+      receiptTotal: 312400,
+    },
+  },
+};
+
+/** 영수증 금액이 내역보다 큼(다른 영수증) — 남는 금액이 0 이하라 나눌 수 없다 */
+export const ReceiptOverAmount: Story = {
+  args: {
+    entry: {
+      type: 'expense',
+      amount: 40000,
+      category: '식비',
+      description: '코스트코',
+      date: new Date('2026-12-14T12:00:00'),
+    },
+    onReadReceipt: async () => COSTCO_RECEIPT,
+    initialReceipt: COSTCO_RECEIPT,
+  },
+};

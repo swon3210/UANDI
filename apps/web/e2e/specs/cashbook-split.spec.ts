@@ -11,15 +11,30 @@ function todayNoonISO(): string {
   return new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12, 0, 0).toISOString();
 }
 
-async function seedCostco(coupleId: string, uid: string): Promise<string> {
+async function seedCostco(
+  coupleId: string,
+  uid: string,
+  overrides: { amount?: number; description?: string } = {}
+): Promise<string> {
   return seedCashbookEntry(coupleId, uid, {
     type: 'expense',
-    amount: 140000,
+    amount: overrides.amount ?? 140000,
     category: '식비',
-    description: '코스트코',
+    description: overrides.description ?? '코스트코',
     date: todayNoonISO(),
   });
 }
+
+// 1x1 PNG — 목(USE_AI_MOCK)은 사진 내용과 상관없이 정해진 품목을 돌려준다:
+// 식비 불고기 38,000 · 연어 34,000 · 우유 20,000 / 소비 키친타월 26,000 · 세제 22,000 (합계 140,000)
+const RECEIPT_PNG = {
+  name: 'receipt.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64'
+  ),
+};
 
 test.describe('가계부 내역 나누기', () => {
   test.describe('내역 나누기', () => {
@@ -219,6 +234,147 @@ test.describe('가계부 내역 나누기', () => {
         'false'
       );
       await expect(page.getByTestId('ai-bulk-confirm')).toBeDisabled();
+    });
+  });
+
+  test.describe('영수증으로 채우기', () => {
+    test('영수증을 올리면 카테고리별 금액과 품목이 채워진다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+      await expect(cashbook.splitRows).toHaveCount(1);
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-row-category')).toContainText(
+        '소비'
+      );
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-row-amount')).toHaveValue('48,000');
+      await expect(cashbook.splitRemainderAmount).toContainText('92,000');
+      // 품목은 자기 카테고리 줄 아래에 놓인다
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-item')).toHaveCount(2);
+      await expect(cashbook.splitItem('키친타월')).toContainText('26,000');
+      await expect(page.getByTestId('split-receipt-mismatch')).toHaveCount(0);
+      await expect(cashbook.splitSubmit).toHaveText('2건으로 나누기');
+    });
+
+    test('품목을 다른 카테고리로 옮기면 두 줄의 금액이 함께 바뀐다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+
+      // 우유(20,000)를 식비 → 소비로
+      await cashbook.moveSplitItem('우유', '소비');
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-row-amount')).toHaveValue('68,000');
+      await expect(cashbook.splitRemainderAmount).toContainText('72,000');
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-item')).toHaveCount(3);
+
+      // 연어(34,000)를 줄이 없는 여행으로 → 새 줄이 생긴다
+      await cashbook.moveSplitItem('연어', '여행');
+      await expect(cashbook.splitRows).toHaveCount(2);
+      await expect(cashbook.splitRows.nth(1).getByTestId('split-row-category')).toContainText(
+        '여행'
+      );
+      await expect(cashbook.splitRows.nth(1).getByTestId('split-row-amount')).toHaveValue('34,000');
+      await expect(cashbook.splitRemainderAmount).toContainText('38,000');
+      await expect(cashbook.splitSubmit).toHaveText('3건으로 나누기');
+    });
+
+    test('품목을 모두 옮긴 줄은 사라진다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+
+      await cashbook.moveSplitItem('키친타월', '여행');
+      await cashbook.moveSplitItem('세제', '여행');
+
+      await expect(cashbook.splitRows).toHaveCount(1);
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-row-category')).toContainText(
+        '여행'
+      );
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-row-amount')).toHaveValue('48,000');
+      await expect(cashbook.splitRemainderAmount).toContainText('92,000');
+    });
+
+    test('영수증으로 채운 뒤 나누면 채워진 금액대로 저장된다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+      await cashbook.splitSubmit.click();
+
+      await expect(cashbook.splitSheet).toBeHidden();
+      await expect
+        .poll(async () =>
+          (await listCashbookEntries(coupleId)).map((e) => `${e.category}:${e.amount}`).sort()
+        )
+        .toEqual(['소비:48000', '식비:92000']);
+    });
+  });
+
+  test.describe('영수증 예외', () => {
+    test('영수증 합계가 내역 금액과 다르면 차액 안내가 보이고 남는 금액에 반영된다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      // 목 영수증 합계는 140,000 — 내역은 150,000
+      const entryId = await seedCostco(coupleId, uid, { amount: 150000 });
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+
+      const notice = page.getByTestId('split-receipt-mismatch');
+      await expect(notice).toContainText('140,000');
+      await expect(notice).toContainText('150,000');
+      // 소비 48,000을 뺀 나머지 102,000(식비 품목 92,000 + 차액 10,000)
+      await expect(cashbook.splitRemainderAmount).toContainText('102,000');
+      await expect(cashbook.splitSubmit).toBeEnabled();
+    });
+
+    test('영수증에서 품목을 찾지 못하면 입력해 둔 줄이 그대로 남는다', async ({
+      authedContext,
+    }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid, { description: '코스트코 내역없음' });
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.fillSplitRow(0, '소비', 48000);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+
+      await expect(page.getByText('영수증에서 품목을 찾지 못했어요')).toBeVisible({
+        timeout: 30000,
+      });
+      await expect(cashbook.splitItems).toHaveCount(0);
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-row-amount')).toHaveValue('48,000');
+      await expect(cashbook.splitRemainderAmount).toContainText('92,000');
     });
   });
 });

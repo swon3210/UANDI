@@ -161,7 +161,11 @@
     "addRow": "카테고리 추가",
     "overMessage": "떼어 낸 금액이 원래 금액보다 적어야 해요.",
     "cancel": "취소",
-    "submit": "{count}건으로 나누기"
+    "submit": "{count}건으로 나누기",
+    "receiptAttach": "영수증으로 채우기",
+    "receiptReading": "영수증 읽는 중…",
+    "receiptMismatch": "영수증 합계({receipt})가 내역 금액({amount})과 달라요. 차액은 남는 금액에 뒀어요.",
+    "itemMoveLabel": "{name} 카테고리"
   },
   "recurrenceFields": {
     "incomeDay": "들어오는 날",
@@ -288,7 +292,9 @@
     "displaySaved": "배경 설정이 저장되었습니다.",
     "displaySaveFailed": "배경 설정 저장에 실패했습니다.",
     "entrySplit": "{count}건으로 나눴어요",
-    "splitFailed": "내역을 나누지 못했어요. 다시 시도해주세요."
+    "splitFailed": "내역을 나누지 못했어요. 다시 시도해주세요.",
+    "receiptEmpty": "영수증에서 품목을 찾지 못했어요",
+    "receiptFailed": "영수증을 읽지 못했어요"
   },
   "categories": {
     "title": "카테고리 설정",
