@@ -37,7 +37,10 @@ type ParsedEntryCardProps = {
   entry: ParsedEntryCardData;
   onClick: () => void;
   onToggleSelected: (selected: boolean) => void;
-  /** 조각 줄을 눌렀을 때(나누기 시트를 연다). 나눠진 내역에서만 쓴다. */
+  /**
+   * 나누기 시트를 연다. 나눠진 내역이면 조각 줄에서, 아니면 카드 아래 [여러 카테고리로 나누기] 줄에서 부른다
+   * (추가에 포함된 카드에만 보인다 — docs/pages/inner/cashbook-split.md 「추가하기 전에 나누기」).
+   */
   onEditSplit?: () => void;
   /** 결과만 보여 준다 — 눌러서 수정할 수 없고 포함/제외 스위치도 없다(말랑이 대화의 지난 카드). */
   readOnly?: boolean;
@@ -218,6 +221,20 @@ export function ParsedEntryCard({
               <ChevronRight size={12} aria-hidden />
             </span>
           )}
+        </Button>
+      )}
+      {/* 아직 나누지 않은 내역 — 나눌 수 있다는 것을 카드에서 바로 알 수 있게 한다 */}
+      {!entry.split && !readOnly && onEditSplit && entry.selected && (
+        <Button
+          type="button"
+          variant="ghost"
+          data-testid="parsed-entry-split-start"
+          onClick={onEditSplit}
+          className="-mb-1 mt-1.5 h-auto w-full justify-start gap-1 p-0 text-[11px] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+        >
+          <Split size={12} aria-hidden />
+          {t('splitStart')}
+          <ChevronRight size={12} aria-hidden />
         </Button>
       )}
       {/* 짝지어진 내역 한 줄 요약. 카드 폭을 다 쓰고 줄바꿈하며, 누르면 양쪽을 나란히 보는 비교 시트가 열린다 */}

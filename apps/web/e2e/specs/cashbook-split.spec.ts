@@ -578,6 +578,33 @@ test.describe('가계부 내역 나누기', () => {
       expect(entries.every((e) => e.splitGroup?.total === 9000)).toBe(true);
     });
 
+    test('카드의 [여러 카테고리로 나누기]로 바로 나누기 시트를 연다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await page.goto('/overlay/quick-add');
+      await page.getByTestId('ai-parse-input').fill('김치찌개 9000');
+      await page.getByTestId('ai-parse-submit').click();
+      const card = page.getByTestId('parsed-entry-card');
+      await expect(card).toBeVisible({ timeout: 30000 });
+
+      await card.getByTestId('parsed-entry-split-start').click();
+      const cashbook = new CashbookPage(page);
+      await expect(cashbook.splitSheet).toBeVisible();
+      await cashbook.fillSplitRow(0, '소비', 3000);
+      await cashbook.splitSubmit.click();
+
+      // 나눈 뒤에는 조각 줄이 그 자리를 대신한다
+      await expect(card.getByTestId('parsed-entry-split')).toContainText('소비 3,000');
+      await expect(card.getByTestId('parsed-entry-split-start')).toHaveCount(0);
+
+      // 추가에서 빼면 나누기 줄도 사라진다
+      await card.getByTestId('parsed-entry-split').click();
+      await page.getByTestId('split-unsplit').click();
+      await expect(card.getByTestId('parsed-entry-split-start')).toBeVisible();
+      await card.getByTestId('parsed-entry-toggle').click();
+      await expect(card.getByTestId('parsed-entry-split-start')).toHaveCount(0);
+    });
+
     test('나누기 시트에서 영수증을 올려 채울 수 있다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);

@@ -316,6 +316,16 @@ const costcoEntry = {
 const splitHandlers = { ...commonHandlers, onEditSplit: () => console.log('edit split') };
 
 /** 카드 내역과 영수증을 함께 올려 나눠진 내역 — 배지와 조각 줄. 조각 줄을 누르면 나누기 시트가 열린다 */
+/** 아직 나누지 않은 카드 — 추가에 포함돼 있으면 아래에 [여러 카테고리로 나누기] 줄이 보인다. */
+export const SplitStartAvailable: Story = {
+  args: { ...splitHandlers, entry: { ...costcoEntry, split: undefined } },
+};
+
+/** 추가에서 뺀 카드(중복 의심 등)에는 나누기 줄이 없다. */
+export const SplitStartHiddenWhenExcluded: Story = {
+  args: { ...splitHandlers, entry: { ...costcoEntry, split: undefined, selected: false } },
+};
+
 export const SplitByReceipt: Story = { args: { ...splitHandlers, entry: costcoEntry } };
 
 /** 세 조각 + 긴 메모·카테고리 이름 — 조각 줄이 줄바꿈된다 */

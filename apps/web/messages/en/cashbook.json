@@ -264,6 +264,7 @@
     "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them.",
     "splitBadge": "Split by receipt",
     "splitNotice": "{count, plural, one {# payment that matches a receipt was} other {# payments that match receipts were}} split by category. Tap to adjust.",
+    "splitStart": "Split across categories",
     "splitEdit": "Adjust",
     "splitPart": "{category} {amount}"
   },
