@@ -164,6 +164,7 @@
     "submit": "Split into {count}",
     "receiptAttach": "Fill from receipt or order details",
     "receiptReading": "Reading items…",
+    "receiptHint": "For long orders, upload up to {max} screenshots at once",
     "receiptMismatch": "The receipt total ({receipt}) differs from the entry amount ({amount}). The difference stays in the remaining amount.",
     "itemMoveLabel": "Category for {name}",
     "unsplit": "Don't split",
@@ -302,7 +303,8 @@
     "splitFailed": "Couldn't split the entry. Please try again.",
     "splitOriginalChanged": "This entry was changed or deleted in the meantime. The list has been refreshed.",
     "receiptEmpty": "Couldn't find any items in the photo",
-    "receiptFailed": "Couldn't read the photo"
+    "receiptFailed": "Couldn't read the photo",
+    "receiptTooMany": "You can upload up to {max} photos at a time"
   },
   "categories": {
     "title": "Categories",

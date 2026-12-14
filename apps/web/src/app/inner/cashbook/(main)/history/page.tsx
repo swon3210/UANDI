@@ -429,9 +429,9 @@ export default function CashbookPage() {
             }}
             categoryNames={categoryNames}
             currency={currency}
-            onReadReceipt={(file) =>
+            onReadReceipt={(files) =>
               readReceipt({
-                file,
+                files,
                 type: entry.type,
                 categories: categories ?? [],
                 description: entry.description,

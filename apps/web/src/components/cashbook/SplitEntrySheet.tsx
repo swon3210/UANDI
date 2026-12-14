@@ -24,6 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@uandi/ui';
+import { MAX_RECEIPT_IMAGES } from '@/lib/ai/parse-receipt-core';
 import type { CashbookEntryType, EntrySplitPart } from '@/types';
 import { formatDay } from '@/utils/date';
 import {
@@ -83,7 +84,7 @@ type SplitEntrySheetProps = {
    * 영수증 사진을 읽는다. 주지 않으면 [영수증으로 채우기] 버튼이 없다.
    * 품목을 찾지 못했거나 실패했으면 null — 시트는 줄을 그대로 두고, 안내는 호출한 쪽이 한다.
    */
-  onReadReceipt?: (file: File) => Promise<SplitReceipt | null>;
+  onReadReceipt?: (files: File[]) => Promise<SplitReceipt | null>;
   isSubmitting?: boolean;
   /** 확인 버튼 문구. 없으면 "N건으로 나누기" */
   submitLabel?: string;
@@ -157,13 +158,13 @@ export function SplitEntrySheet({
   };
 
   const handleReceiptFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     // 같은 파일을 다시 골라도 change가 나도록 비운다
     event.target.value = '';
-    if (!file || !onReadReceipt) return;
+    if (files.length === 0 || !onReadReceipt) return;
     setIsReading(true);
     try {
-      const receipt = await onReadReceipt(file);
+      const receipt = await onReadReceipt(files);
       if (!receipt) return;
       const draft = draftFromReceiptItems(
         receipt.items,
@@ -262,6 +263,7 @@ export function SplitEntrySheet({
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
+                  multiple
                   className="hidden"
                   data-testid="split-receipt-file-input"
                   onChange={handleReceiptFile}
@@ -281,6 +283,12 @@ export function SplitEntrySheet({
                   )}
                   {isReading ? t('receiptReading') : t('receiptAttach')}
                 </Button>
+                <p
+                  className="-mt-2 text-center text-[11px] text-muted-foreground"
+                  data-testid="split-receipt-hint"
+                >
+                  {t('receiptHint', { max: MAX_RECEIPT_IMAGES })}
+                </p>
               </>
             )}
 

@@ -20,7 +20,7 @@ const IMAGE = 'data:image/png;base64,AAAA';
 describe('parseReceiptInputSchema', () => {
   it('이미지·구분·카테고리를 받는다', () => {
     const parsed = parseReceiptInputSchema.safeParse({
-      image: IMAGE,
+      images: [IMAGE],
       type: 'expense',
       categories: CATEGORIES,
       description: '코스트코',
@@ -31,7 +31,7 @@ describe('parseReceiptInputSchema', () => {
 
   it('이미지가 아니면 거절한다', () => {
     const parsed = parseReceiptInputSchema.safeParse({
-      image: 'data:application/pdf;base64,AAAA',
+      images: ['data:application/pdf;base64,AAAA'],
       type: 'expense',
       categories: CATEGORIES,
     });
@@ -40,13 +40,58 @@ describe('parseReceiptInputSchema', () => {
 
   it('너무 긴 메모는 없는 것으로 본다', () => {
     const parsed = parseReceiptInputSchema.safeParse({
-      image: IMAGE,
+      images: [IMAGE],
       type: 'expense',
       categories: CATEGORIES,
       description: 'a'.repeat(201),
     });
     assert.ok(parsed.success);
     assert.equal(parsed.data.description, undefined);
+  });
+});
+
+describe('parseReceiptInputSchema — 사진 수', () => {
+  const base = { type: 'expense', categories: CATEGORIES };
+
+  it('같은 결제를 나눠 찍은 사진을 5장까지 받는다', () => {
+    const parsed = parseReceiptInputSchema.safeParse({ ...base, images: Array(5).fill(IMAGE) });
+    assert.ok(parsed.success);
+    assert.equal(parsed.data.images.length, 5);
+  });
+
+  it('사진이 없거나 5장을 넘으면 거절한다', () => {
+    assert.equal(parseReceiptInputSchema.safeParse({ ...base, images: [] }).success, false);
+    assert.equal(
+      parseReceiptInputSchema.safeParse({ ...base, images: Array(6).fill(IMAGE) }).success,
+      false
+    );
+  });
+
+  it('여러 장 중 하나라도 이미지가 아니면 거절한다', () => {
+    const parsed = parseReceiptInputSchema.safeParse({
+      ...base,
+      images: [IMAGE, 'data:application/pdf;base64,AAAA'],
+    });
+    assert.equal(parsed.success, false);
+  });
+});
+
+describe('buildReceiptSystemPrompt — 여러 장', () => {
+  const options = {
+    categories: CATEGORIES,
+    type: 'expense' as const,
+    currency: 'KRW' as const,
+    locale: 'ko' as const,
+  };
+
+  it('한 장이면 겹친 품목 규칙을 넣지 않는다', () => {
+    assert.ok(!buildReceiptSystemPrompt(options).includes('같은 결제 한 건'));
+  });
+
+  it('여러 장이면 같은 결제로 읽고 겹친 품목을 한 번만 세게 한다', () => {
+    const prompt = buildReceiptSystemPrompt({ ...options, imageCount: 3 });
+    assert.ok(prompt.includes('이미지 3장'));
+    assert.ok(prompt.includes('한 번만'));
   });
 });
 

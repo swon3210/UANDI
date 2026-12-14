@@ -182,8 +182,8 @@ export function AiBulkPreviewSheetBody({
       categories,
       currency,
       submitLabel: tSplit('apply'),
-      onReadReceipt: (file) =>
-        readReceipt({ file, type: target.type, categories, description: target.description }),
+      onReadReceipt: (files) =>
+        readReceipt({ files, type: target.type, categories, description: target.description }),
       onChange: (split: EntrySplitProposal | null) =>
         setEntries((prev) => prev.map((e, i) => (i === index ? applySplitChange(e, split) : e))),
     });

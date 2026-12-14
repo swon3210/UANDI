@@ -157,9 +157,9 @@ export default function CashbookAssistantPage() {
       categories: categories ?? [],
       currency,
       submitLabel: tSplit('apply'),
-      onReadReceipt: (file) =>
+      onReadReceipt: (files) =>
         readReceipt({
-          file,
+          files,
           type: entry.type,
           categories: categories ?? [],
           description: entry.description,

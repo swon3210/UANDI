@@ -164,6 +164,7 @@
     "submit": "{count}건으로 나누기",
     "receiptAttach": "영수증·주문 내역으로 채우기",
     "receiptReading": "품목 읽는 중…",
+    "receiptHint": "긴 내역은 나눠 캡처해 한 번에 {max}장까지 올릴 수 있어요",
     "receiptMismatch": "영수증 합계({receipt})가 내역 금액({amount})과 달라요. 차액은 남는 금액에 뒀어요.",
     "itemMoveLabel": "{name} 카테고리",
     "unsplit": "나누지 않기",
@@ -302,7 +303,8 @@
     "splitFailed": "내역을 나누지 못했어요. 다시 시도해주세요.",
     "splitOriginalChanged": "그 사이 내역이 바뀌었거나 삭제됐어요. 목록을 새로 불러왔어요.",
     "receiptEmpty": "사진에서 품목을 찾지 못했어요",
-    "receiptFailed": "사진을 읽지 못했어요"
+    "receiptFailed": "사진을 읽지 못했어요",
+    "receiptTooMany": "사진은 한 번에 {max}장까지 올릴 수 있어요"
   },
   "categories": {
     "title": "카테고리 설정",

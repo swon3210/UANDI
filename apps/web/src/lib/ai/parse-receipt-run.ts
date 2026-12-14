@@ -16,7 +16,7 @@ import {
 } from './parse-receipt-core';
 
 /**
- * 영수증 사진 1장에서 품목을 읽는다(서버 전용) — docs/pages/inner/cashbook-split.md 「2단계」.
+ * 영수증 사진(같은 결제를 나눠 찍은 1~5장)에서 품목을 읽는다(서버 전용) — docs/pages/inner/cashbook-split.md 「2단계」.
  * 호출 방식은 parse-entries와 같다: Responses API + Structured Outputs, 원본 해상도, 저장하지 않음.
  */
 export async function runParseReceipt(
@@ -35,7 +35,7 @@ export async function runParseReceipt(
     currency,
     categories,
     type: input.type,
-    image: input.image,
+    images: input.images,
     description: input.description,
     locale: context.locale,
   });
@@ -50,21 +50,33 @@ export async function readReceiptWithModel(options: {
   currency: CurrencyCode;
   categories: ParseCategory[];
   type: 'income' | 'expense';
-  image: string;
+  /** 같은 결제 한 건을 찍은 사진들 */
+  images: string[];
   description?: string;
   locale: Locale;
 }): Promise<ParseReceiptOutput> {
-  const { client, currency, categories, type, image, description, locale } = options;
+  const { client, currency, categories, type, images, description, locale } = options;
   const response = await client.responses.parse({
     model: PARSE_MODEL,
     store: false,
     max_output_tokens: 16000,
     reasoning: { effort: 'low' },
-    instructions: buildReceiptSystemPrompt({ categories, type, description, currency, locale }),
+    instructions: buildReceiptSystemPrompt({
+      categories,
+      type,
+      description,
+      currency,
+      locale,
+      imageCount: images.length,
+    }),
     input: [
       {
         role: 'user',
-        content: [{ type: 'input_image', image_url: image, detail: 'original' }],
+        content: images.map((image) => ({
+          type: 'input_image' as const,
+          image_url: image,
+          detail: 'original' as const,
+        })),
       },
     ],
     text: { format: zodTextFormat(receiptOutputSchema, 'parse_receipt') },

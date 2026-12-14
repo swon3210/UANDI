@@ -411,6 +411,44 @@ test.describe('가계부 내역 나누기', () => {
       await expect(cashbook.splitSubmit).toBeEnabled();
     });
 
+    test('스크린샷 여러 장을 한 번에 올려 채울 수 있다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.attachSplitReceipt([
+        { ...RECEIPT_PNG, name: 'order-1.png' },
+        { ...RECEIPT_PNG, name: 'order-2.png' },
+        { ...RECEIPT_PNG, name: 'order-3.png' },
+      ]);
+
+      // 여러 장이어도 한 번의 결제로 읽어 한 벌의 품목으로 채운다
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+      await expect(cashbook.splitRemainderAmount).toContainText('92,000');
+      await expect(cashbook.splitSubmit).toHaveText('2건으로 나누기');
+    });
+
+    test('사진을 5장 넘게 고르면 읽지 않고 알려 준다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.fillSplitRow(0, '소비', 48000);
+      await cashbook.attachSplitReceipt(
+        Array.from({ length: 6 }, (_, i) => ({ ...RECEIPT_PNG, name: `order-${i}.png` }))
+      );
+
+      await expect(page.getByText('사진은 한 번에 5장까지 올릴 수 있어요')).toBeVisible();
+      await expect(cashbook.splitItems).toHaveCount(0);
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-row-amount')).toHaveValue('48,000');
+    });
+
     test('영수증에서 품목을 찾지 못하면 입력해 둔 줄이 그대로 남는다', async ({
       authedContext,
     }) => {

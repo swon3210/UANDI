@@ -266,7 +266,7 @@ export async function runParseEntries(
         currency,
         categories: categoriesForType(categories, statement.type),
         type: statement.type,
-        image: attachments[pair.imageIndex],
+        images: [attachments[pair.imageIndex]],
         description: statement.description,
         locale: context.locale,
       }).catch((error: unknown) => {

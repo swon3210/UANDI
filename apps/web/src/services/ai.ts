@@ -312,10 +312,10 @@ export type ParseReceiptResult = {
   receiptTotal: number | null;
 };
 
-/** 영수증 사진 1장의 품목을 읽어 카테고리를 붙인다. */
+/** 영수증 사진(같은 결제를 나눠 찍은 여러 장 가능)의 품목을 읽어 카테고리를 붙인다. */
 export async function parseReceipt(input: {
-  /** 영수증 사진 data URL */
-  image: string;
+  /** 영수증 사진 data URL들 — 같은 결제 한 건 */
+  images: string[];
   type: CashbookEntryType;
   categories: ParseCategoryInput[];
   /** 나눌 내역의 메모(가맹점 이름 등) */

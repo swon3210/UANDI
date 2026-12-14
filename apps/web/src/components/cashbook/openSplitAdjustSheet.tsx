@@ -31,7 +31,7 @@ export function openSplitAdjustSheet(options: {
   categories: CashbookCategory[];
   currency: CurrencyCode;
   submitLabel: string;
-  onReadReceipt?: (file: File) => Promise<SplitReceipt | null>;
+  onReadReceipt?: (files: File[]) => Promise<SplitReceipt | null>;
   onChange: (split: EntrySplitProposal | null) => void;
 }) {
   const { entry, categories, currency, submitLabel, onReadReceipt, onChange } = options;

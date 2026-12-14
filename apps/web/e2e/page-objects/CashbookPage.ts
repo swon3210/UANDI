@@ -293,7 +293,11 @@ export class CashbookPage {
   }
 
   /** 영수증 사진을 올리고 품목이 채워질 때까지 기다린다. */
-  async attachSplitReceipt(file: { name: string; mimeType: string; buffer: Buffer }) {
+  async attachSplitReceipt(
+    file:
+      | { name: string; mimeType: string; buffer: Buffer }
+      | { name: string; mimeType: string; buffer: Buffer }[]
+  ) {
     await this.page.getByTestId('split-receipt-file-input').setInputFiles(file);
   }
 
