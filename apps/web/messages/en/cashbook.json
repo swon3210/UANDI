@@ -162,8 +162,8 @@
     "overMessage": "The split amounts must add up to less than the original.",
     "cancel": "Cancel",
     "submit": "Split into {count}",
-    "receiptAttach": "Fill from receipt",
-    "receiptReading": "Reading receipt…",
+    "receiptAttach": "Fill from receipt or order details",
+    "receiptReading": "Reading items…",
     "receiptMismatch": "The receipt total ({receipt}) differs from the entry amount ({amount}). The difference stays in the remaining amount.",
     "itemMoveLabel": "Category for {name}",
     "unsplit": "Don't split",
@@ -300,8 +300,8 @@
     "entrySplit": "Split into {count} entries",
     "splitFailed": "Couldn't split the entry. Please try again.",
     "splitOriginalChanged": "This entry was changed or deleted in the meantime. The list has been refreshed.",
-    "receiptEmpty": "Couldn't find any items on the receipt",
-    "receiptFailed": "Couldn't read the receipt"
+    "receiptEmpty": "Couldn't find any items in the photo",
+    "receiptFailed": "Couldn't read the photo"
   },
   "categories": {
     "title": "Categories",

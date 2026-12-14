@@ -424,7 +424,7 @@ test.describe('가계부 내역 나누기', () => {
       await cashbook.fillSplitRow(0, '소비', 48000);
       await cashbook.attachSplitReceipt(RECEIPT_PNG);
 
-      await expect(page.getByText('영수증에서 품목을 찾지 못했어요')).toBeVisible({
+      await expect(page.getByText('사진에서 품목을 찾지 못했어요')).toBeVisible({
         timeout: 30000,
       });
       await expect(cashbook.splitItems).toHaveCount(0);
