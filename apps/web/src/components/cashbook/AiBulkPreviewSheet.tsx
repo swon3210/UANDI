@@ -4,24 +4,39 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
-import { Sparkles, AlertCircle, CreditCard } from 'lucide-react';
+import { Sparkles, AlertCircle, CreditCard, Split } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, Skeleton } from '@uandi/ui';
 import type { CashbookCategory, NewCashbookEntry } from '@/types';
 import { useDuplicateScopeEntries } from '@/hooks/useCashbook';
+import { useCurrency } from '@/hooks/useCurrency';
 import {
   annotateDuplicates,
   isExcludedByDefault,
   isSelectedByDefault,
 } from '@/utils/cashbook-duplicate';
 import { toNewEntry } from '@/utils/cashbook-entry-draft';
+import {
+  applySplitChange,
+  expandSplitEntry,
+  savedEntryCount,
+  withSplitProposal,
+  type EntrySplitProposal,
+} from '@/utils/split-entry';
 import { EntryForm } from './EntryForm';
+import { openSplitAdjustSheet } from './openSplitAdjustSheet';
 import { ParsedEntryCard, type ParsedEntryCardData } from './ParsedEntryCard';
+import type { SplitReceipt } from './SplitEntrySheet';
 
 /** 저장할 내역. AI가 고른 카테고리를 그대로 추가할 때만 `categorySource`가 있다(사용자가 바꿨으면 없다). */
 export type ConfirmedEntry = NewCashbookEntry;
 
-/** 외부에서 받는 entry 타입 (selected/duplicate는 내부에서 계산) */
-export type InitialParsedEntry = Omit<ParsedEntryCardData, 'selected' | 'duplicate'>;
+/**
+ * 외부에서 받는 entry 타입 (selected/duplicate는 내부에서 계산).
+ * 같이 올린 영수증의 품목(`receipt`)이 붙어 오면 나누기 제안(`split`)으로 바꿔 보여 준다.
+ */
+export type InitialParsedEntry = Omit<ParsedEntryCardData, 'selected' | 'duplicate' | 'split'> & {
+  receipt?: SplitReceipt;
+};
 
 type AiBulkPreviewSheetProps = {
   initialEntries: InitialParsedEntry[];
@@ -49,7 +64,7 @@ export function AiBulkPreviewSheet(props: AiBulkPreviewSheetProps) {
 
   const duplicates = annotateDuplicates(props.initialEntries, existing);
   const annotated = props.initialEntries.map<ParsedEntryCardData>((e, i) => ({
-    ...e,
+    ...withSplitProposal(e),
     duplicate: duplicates[i],
     selected: isSelectedByDefault(e, duplicates[i]),
   }));
@@ -135,6 +150,8 @@ export function AiBulkPreviewSheetBody({
   fullScreen,
 }: AiBulkPreviewSheetBodyProps) {
   const t = useTranslations('cashbook.parsed');
+  const tSplit = useTranslations('cashbook.split');
+  const currency = useCurrency();
   const [entries, setEntries] = useState<ParsedEntryCardData[]>(initialAnnotatedEntries);
 
   const duplicateCount = entries.filter((e) => isExcludedByDefault(e.duplicate)).length;
@@ -146,10 +163,27 @@ export function AiBulkPreviewSheetBody({
   const cardPaymentCount = entries.filter(
     (e) => e.isCardPayment && !isExcludedByDefault(e.duplicate)
   ).length;
-  const selectedCount = entries.filter((e) => e.selected).length;
+  const splitCount = entries.filter((e) => e.split).length;
+  // 나눠진 카드는 조각 수만큼 저장된다 — 버튼의 건수는 실제로 저장되는 내역 수다
+  const selectedCount = entries
+    .filter((e) => e.selected)
+    .reduce((sum, e) => sum + savedEntryCount(e), 0);
 
   const handleToggle = (index: number, next: boolean) => {
     setEntries((prev) => prev.map((e, i) => (i === index ? { ...e, selected: next } : e)));
+  };
+
+  const handleEditSplit = (index: number) => {
+    const target = entries[index];
+    if (!target.split) return;
+    openSplitAdjustSheet({
+      entry: { ...target, split: target.split },
+      categories,
+      currency,
+      submitLabel: tSplit('apply'),
+      onChange: (split: EntrySplitProposal | null) =>
+        setEntries((prev) => prev.map((e, i) => (i === index ? applySplitChange(e, split) : e))),
+    });
   };
 
   const handleEdit = (index: number) => {
@@ -184,6 +218,10 @@ export function AiBulkPreviewSheetBody({
                       ...(data.category === e.category && e.categorySource
                         ? { categorySource: e.categorySource }
                         : {}),
+                      // 금액·카테고리를 바꾸면 조각의 합이 맞지 않으므로 나누기를 푼다
+                      ...(e.split && data.amount === e.amount && data.category === e.category
+                        ? { split: e.split }
+                        : {}),
                     }
                   : e
               )
@@ -201,7 +239,9 @@ export function AiBulkPreviewSheetBody({
   const handleConfirm = () => {
     const confirmed = entries
       .filter((e) => e.selected)
-      .map<ConfirmedEntry>((e) => toNewEntry(e, createdBy));
+      .flatMap<ConfirmedEntry>((e) =>
+        expandSplitEntry(e).map((draft) => toNewEntry(draft, createdBy))
+      );
     onConfirm(confirmed);
     onClose();
   };
@@ -247,6 +287,15 @@ export function AiBulkPreviewSheetBody({
             <span>{t('cardPaymentNotice', { count: cardPaymentCount })}</span>
           </div>
         )}
+        {splitCount > 0 && (
+          <div
+            data-testid="ai-bulk-split-banner"
+            className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-3 text-xs text-secondary-foreground"
+          >
+            <Split size={14} className="mt-0.5 shrink-0" />
+            <span>{t('splitNotice', { count: splitCount })}</span>
+          </div>
+        )}
         <p className="mb-3 text-xs text-muted-foreground">{t('hint')}</p>
         <div className="space-y-2">
           {entries.map((entry, index) => (
@@ -255,6 +304,7 @@ export function AiBulkPreviewSheetBody({
               entry={entry}
               onClick={() => handleEdit(index)}
               onToggleSelected={(next) => handleToggle(index, next)}
+              onEditSplit={() => handleEditSplit(index)}
             />
           ))}
         </div>

@@ -68,6 +68,7 @@ import {
   defaultSelectedDayKey,
 } from '@/utils/cashbook-calendar';
 import { SUB_GROUPS_BY_GROUP } from '@/constants/default-categories';
+import { splitCategoryNames } from '@/utils/split-entry';
 import type { CashbookEntry, CashbookEntryType, CashbookPrediction } from '@/types';
 
 /**
@@ -406,19 +407,11 @@ export default function CashbookPage() {
   const handleSplit = (entry: CashbookEntry) => {
     // 같은 이름이 공통·개인에 함께 있을 수 있어 이름으로 한 번만 남긴다
     // 수정 시트의 카테고리 칩과 같은 순서(세부 구분 → 정렬 순서)로 늘어놓는다
-    const subGroups = SUB_GROUPS_BY_GROUP[entry.type];
-    const categoryNames = [
-      ...new Set(
-        (categories ?? [])
-          .filter((c) => c.group === entry.type)
-          .sort(
-            (a, b) =>
-              subGroups.indexOf(a.subGroup) - subGroups.indexOf(b.subGroup) ||
-              a.sortOrder - b.sortOrder
-          )
-          .map((c) => c.name)
-      ),
-    ];
+    const categoryNames = splitCategoryNames(
+      categories ?? [],
+      entry.type,
+      SUB_GROUPS_BY_GROUP[entry.type]
+    );
     overlay.open(({ isOpen, close, unmount }) => {
       const closeSheet = () => {
         close();

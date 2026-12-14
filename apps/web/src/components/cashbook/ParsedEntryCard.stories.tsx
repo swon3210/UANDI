@@ -284,3 +284,73 @@ export const TransferWithLongCategory: Story = {
     },
   },
 };
+
+// ── 영수증으로 나눠진 내역 (docs/pages/inner/cashbook-split.md 「3단계」) ──
+
+const COSTCO_SPLIT = {
+  parts: [
+    { category: '식비', amount: 92000 },
+    { category: '소모품', amount: 48000 },
+  ],
+  items: [
+    { id: 'item-0', name: '불고기', amount: 38000, category: '' },
+    { id: 'item-1', name: '연어', amount: 34000, category: '' },
+    { id: 'item-2', name: '우유', amount: 20000, category: '' },
+    { id: 'item-3', name: '키친타월', amount: 26000, category: '소모품' },
+    { id: 'item-4', name: '세제', amount: 22000, category: '소모품' },
+  ],
+  receiptTotal: 140000,
+};
+
+const costcoEntry = {
+  type: 'expense' as const,
+  amount: 140000,
+  category: '식비',
+  description: '코스트코',
+  date: today,
+  confidence: 0.95,
+  selected: true,
+  split: COSTCO_SPLIT,
+};
+
+const splitHandlers = { ...commonHandlers, onEditSplit: () => console.log('edit split') };
+
+/** 카드 내역과 영수증을 함께 올려 나눠진 내역 — 배지와 조각 줄. 조각 줄을 누르면 나누기 시트가 열린다 */
+export const SplitByReceipt: Story = { args: { ...splitHandlers, entry: costcoEntry } };
+
+/** 세 조각 + 긴 메모·카테고리 이름 — 조각 줄이 줄바꿈된다 */
+export const SplitThreeWayLongText: Story = {
+  args: {
+    ...splitHandlers,
+    entry: {
+      ...costcoEntry,
+      amount: 312400,
+      description: '코스트코 양재점 연말 장보기 겸 캠핑 준비',
+      split: {
+        ...COSTCO_SPLIT,
+        parts: [
+          { category: '식비', amount: 154140 },
+          { category: '생활용품·소모품', amount: 88460 },
+          { category: '여행', amount: 69800 },
+        ],
+      },
+    },
+  },
+};
+
+/** 이미 기록된 결제라 중복 의심으로 빠진 나눠진 내역 */
+export const SplitDuplicate: Story = {
+  args: {
+    ...splitHandlers,
+    entry: {
+      ...costcoEntry,
+      selected: false,
+      duplicate: { kind: 'existing', existingDate: today, matchedDescription: '코스트코' },
+    },
+  },
+};
+
+/** 지난 카드(읽기 전용) — 조각은 보이지만 누를 수 없다 */
+export const SplitReadOnly: Story = {
+  args: { ...splitHandlers, entry: costcoEntry, readOnly: true },
+};

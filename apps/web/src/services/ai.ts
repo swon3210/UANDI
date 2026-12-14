@@ -48,6 +48,8 @@ export type ParsedEntry = {
   sourceIndex?: number;
   /** 카테고리 출처. 그대로 추가하면 내역에 함께 저장되어 힌트 생성에서 구분된다. */
   categorySource?: EntryCategorySource;
+  /** 같이 올린 영수증에서 읽은 품목. 있으면 화면이 이 내역을 나눠서 추가하도록 제안한다. */
+  receipt?: ParseReceiptResult;
 };
 
 /** 파싱에 넘기는 카테고리. 이름만 줄 수도 있고, 구분·설명·예시를 함께 줄 수도 있다. */

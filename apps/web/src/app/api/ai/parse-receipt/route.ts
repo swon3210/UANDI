@@ -34,9 +34,6 @@ export async function POST(req: NextRequest) {
     }
     // 아무것도 돌려주지 못했으니 방금 차감한 사용 횟수를 되돌린다.
     await refundUsage(authResult.coupleId);
-    return NextResponse.json(
-      { error: 'AI service temporarily unavailable' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'AI service temporarily unavailable' }, { status: 500 });
   }
 }

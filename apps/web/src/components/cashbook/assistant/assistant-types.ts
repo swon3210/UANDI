@@ -274,7 +274,9 @@ export type AssistantCardAction =
   | { type: 'undo' }
   | { type: 'go' }
   | { type: 'toggleEntry'; index: number; selected: boolean }
-  | { type: 'editEntry'; index: number };
+  | { type: 'editEntry'; index: number }
+  /** 나눠진 내역의 조각 줄을 눌렀다(나누기 시트를 연다) */
+  | { type: 'editSplit'; index: number };
 
 // ── 메시지 ──
 

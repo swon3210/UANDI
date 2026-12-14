@@ -4,11 +4,12 @@ import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
 import { overlay } from 'overlay-kit';
-import { AlertTriangle, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Split } from 'lucide-react';
 import { Button, Sheet, Switch } from '@uandi/ui';
 import type { CashbookEntryType, EntryCategorySource } from '@/types';
-import { formatAmount } from '@/utils/currency';
+import { formatAmount, formatCurrency } from '@/utils/currency';
 import { isExcludedByDefault, type DuplicateMatch } from '@/utils/cashbook-duplicate';
+import type { EntrySplitProposal } from '@/utils/split-entry';
 import { DuplicateCompareSheet } from './DuplicateCompareSheet';
 
 export type ParsedEntryCardData = {
@@ -27,6 +28,8 @@ export type ParsedEntryCardData = {
   sourceIndex?: number;
   /** 카테고리 출처. 사용자가 카테고리를 바꾸면 없앤다. 화면에는 쓰지 않는다. */
   categorySource?: EntryCategorySource;
+  /** 같이 올린 영수증으로 나눠서 추가하는 내역이면 그 조각(docs/pages/inner/cashbook-split.md 「3단계」) */
+  split?: EntrySplitProposal;
   selected: boolean;
 };
 
@@ -34,6 +37,8 @@ type ParsedEntryCardProps = {
   entry: ParsedEntryCardData;
   onClick: () => void;
   onToggleSelected: (selected: boolean) => void;
+  /** 조각 줄을 눌렀을 때(나누기 시트를 연다). 나눠진 내역에서만 쓴다. */
+  onEditSplit?: () => void;
   /** 결과만 보여 준다 — 눌러서 수정할 수 없고 포함/제외 스위치도 없다(말랑이 대화의 지난 카드). */
   readOnly?: boolean;
 };
@@ -49,6 +54,7 @@ export function ParsedEntryCard({
   entry,
   onClick,
   onToggleSelected,
+  onEditSplit,
   readOnly = false,
 }: ParsedEntryCardProps) {
   const t = useTranslations('cashbook.parsed');
@@ -141,6 +147,11 @@ export function ParsedEntryCard({
                   {t('similar', { date: dayjs(duplicate.existingDate).format('M/D') })}
                 </span>
               )}
+              {entry.split && (
+                <span data-testid="parsed-entry-split-badge" className={NEUTRAL_BADGE}>
+                  {t('splitBadge')}
+                </span>
+              )}
               {entry.isCardPayment && (
                 <span data-testid="parsed-entry-card-payment-badge" className={NEUTRAL_BADGE}>
                   {t('cardPayment')}
@@ -181,6 +192,34 @@ export function ParsedEntryCard({
           />
         )}
       </div>
+      {/* 영수증으로 나눈 조각. 누르면 나누기 시트가 열려 품목을 옮기거나 나누지 않게 할 수 있다 */}
+      {entry.split && (
+        <Button
+          type="button"
+          variant="ghost"
+          data-testid="parsed-entry-split"
+          onClick={onEditSplit}
+          disabled={readOnly || !onEditSplit}
+          className={`mt-2 h-auto w-full items-start justify-between gap-2 whitespace-normal rounded-lg bg-secondary/60 px-2.5 py-2 text-left text-xs font-normal leading-snug text-secondary-foreground hover:bg-secondary disabled:opacity-100 ${
+            isUnselected ? 'opacity-50 disabled:opacity-50' : ''
+          }`}
+        >
+          <Split size={14} className="mt-px shrink-0 text-muted-foreground" aria-hidden />
+          <span className="min-w-0 flex-1 break-keep tabular-nums">
+            {entry.split.parts
+              .map((part) =>
+                t('splitPart', { category: part.category, amount: formatCurrency(part.amount) })
+              )
+              .join(' · ')}
+          </span>
+          {!readOnly && onEditSplit && (
+            <span className="flex shrink-0 items-center font-medium">
+              {t('splitEdit')}
+              <ChevronRight size={12} aria-hidden />
+            </span>
+          )}
+        </Button>
+      )}
       {/* 짝지어진 내역 한 줄 요약. 카드 폭을 다 쓰고 줄바꿈하며, 누르면 양쪽을 나란히 보는 비교 시트가 열린다 */}
       {matchLine && (
         <Button

@@ -7,6 +7,7 @@ import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
 import { Header, Sheet } from '@uandi/ui';
 import { EntryForm } from '@/components/cashbook/EntryForm';
+import { openSplitAdjustSheet } from '@/components/cashbook/openSplitAdjustSheet';
 import { AssistantThread } from '@/components/cashbook/assistant/AssistantThread';
 import {
   ChatComposer,
@@ -20,6 +21,7 @@ import { BackButton } from '@/components/shell/BackButton';
 import { useAssistant } from '@/hooks/useAssistant';
 import { useAddEntry } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
+import { useCurrency } from '@/hooks/useCurrency';
 import {
   MAX_ATTACHMENTS,
   MAX_PAYLOAD_CHARS,
@@ -53,6 +55,8 @@ type EntryPrefill = {
 export default function CashbookAssistantPage() {
   const t = useTranslations('cashbook.assistant');
   const tParse = useTranslations('cashbook.aiParse');
+  const tSplit = useTranslations('cashbook.split');
+  const currency = useCurrency();
   const user = useAtomValue(userAtom);
   const uid = user?.uid ?? null;
   const coupleId = user?.coupleId ?? null;
@@ -139,6 +143,20 @@ export default function CashbookAssistantPage() {
   };
 
   const handleCardAction = (messageId: string, cardId: string, action: AssistantCardAction) => {
+    if (action.type === 'editSplit') {
+      // 나눠진 내역의 조각 줄을 누르면 나누기 시트로 고친다(카드의 값만 바뀐다)
+      const card = uid ? findCard(assistantState, uid, messageId, cardId) : null;
+      const entry = card?.kind === 'entryProposal' ? card.entries[action.index] : null;
+      if (!entry?.split) return;
+      openSplitAdjustSheet({
+        entry: { ...entry, split: entry.split },
+        categories: categories ?? [],
+        currency,
+        submitLabel: tSplit('apply'),
+        onChange: (split) => assistant.applyEntrySplit(messageId, cardId, action.index, split),
+      });
+      return;
+    }
     if (action.type !== 'editEntry') {
       void assistant.handleCardAction(messageId, cardId, action);
       return;

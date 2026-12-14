@@ -27,6 +27,9 @@ import {
   type ParseResponse,
   type SourceKind,
 } from './parse-entries-core';
+import { categoriesForType } from './parse-receipt-core';
+import { readReceiptWithModel } from './parse-receipt-run';
+import { applyMockReceiptPairing, applyReceiptPairs, findReceiptPairs } from './receipt-pairing';
 
 /**
  * 내역 파싱 입력. `/api/ai/parse-entries` 요청 본문이자, 다른 서버 경로(말랑이 대화)가
@@ -174,7 +177,15 @@ export async function runParseEntries(
       (images?.length ?? 0) + (pdfs ?? []).reduce((sum, pdf) => sum + pdf.pages.length, 0);
     for (let done = 1; done <= mockTotal; done += 1) options.onProgress?.(done, mockTotal);
     return finalize({
-      entries: keepCardPaymentForAccountOnly(mock.entries, imageKind ?? mock.sourceKind),
+      entries: applyMockReceiptPairing(
+        keepCardPaymentForAccountOnly(mock.entries, imageKind ?? mock.sourceKind),
+        {
+          text,
+          attachmentsCount: (images?.length ?? 0) + (pdfs?.length ?? 0),
+          categories,
+          today,
+        }
+      ),
       imageKindMismatch: mock.imageKindMismatch,
       suggested: mock.suggestedCategories ?? [],
       failedCount: mock.failedCount,
@@ -244,9 +255,31 @@ export async function runParseEntries(
   failures.forEach(logFailure);
   if (results.length === 0) throw new AllParseCallsFailedError();
 
+  // 카드·계좌 내역과 같은 결제의 영수증이 함께 왔으면 품목까지 읽어 그 내역에 붙인다
+  // (docs/pages/inner/cashbook-split.md 「3단계」). 품목 읽기가 실패해도 요청은 그대로 돌려준다.
+  const pairs = findReceiptPairs(results, { imageCount: images?.length ?? 0, imageKind });
+  const receipts = await Promise.all(
+    pairs.map((pair) => {
+      const statement = results[pair.statementResult].entries[pair.statementEntry];
+      return readReceiptWithModel({
+        client,
+        currency,
+        categories: categoriesForType(categories, statement.type),
+        type: statement.type,
+        image: attachments[pair.imageIndex],
+        description: statement.description,
+        locale: context.locale,
+      }).catch((error: unknown) => {
+        console.error('[parse-entries] receipt items failed:', error);
+        return null;
+      });
+    })
+  );
+  const pairedResults = applyReceiptPairs(results, pairs, receipts);
+
   return finalize({
     // 카드대금 출금 표시는 계좌 내역에서 읽은 것만 남긴다(첨부별로 판단)
-    entries: results.flatMap((r) =>
+    entries: pairedResults.flatMap((r) =>
       keepCardPaymentForAccountOnly(r.entries, imageKind ?? r.sourceKind)
     ),
     imageKindMismatch: results.some((r) => r.imageKindMismatch),

@@ -298,6 +298,36 @@ test.describe('말랑이 대화', () => {
       await expect.poll(async () => (await listEntries(coupleId)).length).toBe(1);
     });
 
+    // docs/pages/inner/cashbook-split.md 「3단계」 — mock 신호 '영수증첨부' + 첨부 2장
+    test('카드 내역과 영수증을 함께 올리면 같은 결제를 나눠서 저장한다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.sendWithFiles('영수증첨부', [tinyPng('card.png'), tinyPng('receipt.png')]);
+
+      const proposal = assistant.entryProposal;
+      await expect(proposal).toHaveAttribute('data-status', 'pending');
+      const costco = proposal.getByTestId('parsed-entry-card').filter({ hasText: '코스트코' });
+      await expect(costco.getByTestId('parsed-entry-split-badge')).toBeVisible();
+      await expect(costco.getByTestId('parsed-entry-split')).toContainText('소비 48,000');
+      await expect(proposal.getByTestId('entry-proposal-split-notice')).toBeVisible();
+
+      await assistant.confirmIn(proposal).click();
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () =>
+          (await listEntries(coupleId))
+            .filter((e) => e.description === '코스트코')
+            .map((e) => `${e.category}:${e.amount}`)
+            .sort()
+        )
+        .toEqual(['소비:48000', '식비:92000']);
+    });
+
     test('계좌 내역 사진이면 계좌 내역이라고 알려 준다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);

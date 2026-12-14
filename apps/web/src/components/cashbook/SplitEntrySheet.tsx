@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable react-hooks/incompatible-library -- RHF watch() is known-incompatible with React Compiler */
 
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -77,16 +76,21 @@ type SplitEntrySheetProps = {
   currency: CurrencyCode;
   /** 처음에 채워 둘 추가 줄. 없으면 빈 줄 하나로 연다. */
   initialRows?: SplitRowDraft[];
-  /** 처음부터 영수증으로 채워 둘 때. 주면 `initialRows` 대신 품목에서 줄을 만든다. */
-  initialReceipt?: SplitReceipt;
+  /** 처음부터 영수증으로 채워 둘 때의 품목(`initialRows`와 짝이 맞아야 한다)과 영수증 합계 */
+  initialItems?: SplitItem[];
+  initialReceiptTotal?: number | null;
   /**
    * 영수증 사진을 읽는다. 주지 않으면 [영수증으로 채우기] 버튼이 없다.
    * 품목을 찾지 못했거나 실패했으면 null — 시트는 줄을 그대로 두고, 안내는 호출한 쪽이 한다.
    */
   onReadReceipt?: (file: File) => Promise<SplitReceipt | null>;
   isSubmitting?: boolean;
-  /** 첫 조각이 남는 금액 줄이고, 합은 항상 원래 금액과 같다. */
-  onSubmit: (parts: EntrySplitPart[]) => void;
+  /** 확인 버튼 문구. 없으면 "N건으로 나누기" */
+  submitLabel?: string;
+  /** 주면 아래에 [나누지 않기]가 생긴다(미리보기에서 나누기 제안을 물릴 때). */
+  onUnsplit?: () => void;
+  /** 첫 조각이 남는 금액 줄이고, 합은 항상 원래 금액과 같다. `items`는 그때의 품목 배치. */
+  onSubmit: (parts: EntrySplitPart[], items: SplitItem[]) => void;
   onClose: () => void;
 };
 
@@ -104,8 +108,11 @@ export function SplitEntrySheet({
   categoryNames,
   currency,
   initialRows,
-  initialReceipt,
+  initialItems,
+  initialReceiptTotal = null,
   onReadReceipt,
+  submitLabel,
+  onUnsplit,
   isSubmitting = false,
   onSubmit,
   onClose,
@@ -114,16 +121,11 @@ export function SplitEntrySheet({
   const locale = useLocale();
   // 금액 입력칸과 같은 통화로 보여 준다(전역 통화가 아니라 넘겨받은 값)
   const formatCurrency = (amount: number) => formatMoney(amount, locale, currency);
-  const [initialDraft] = useState<SplitDraft>(() =>
-    initialReceipt
-      ? draftFromReceiptItems(initialReceipt.items, entry.category)
-      : { rows: initialRows ?? [], items: [] }
-  );
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       remainderCategory: entry.category,
-      rows: initialDraft.rows.length > 0 ? initialDraft.rows : [EMPTY_ROW],
+      rows: initialRows && initialRows.length > 0 ? initialRows : [EMPTY_ROW],
     },
   });
   const { fields, append, remove, replace } = useFieldArray({
@@ -131,10 +133,8 @@ export function SplitEntrySheet({
     name: 'rows',
   });
   // 영수증에서 읽은 품목. 줄(RHF)과 함께 움직이며, 바꿀 때는 이벤트 핸들러에서 둘을 같이 바꾼다.
-  const [items, setItems] = useState<SplitItem[]>(initialDraft.items);
-  const [receiptTotal, setReceiptTotal] = useState<number | null>(
-    initialReceipt?.receiptTotal ?? null
-  );
+  const [items, setItems] = useState<SplitItem[]>(initialItems ?? []);
+  const [receiptTotal, setReceiptTotal] = useState<number | null>(initialReceiptTotal);
   const [isReading, setIsReading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -213,7 +213,7 @@ export function SplitEntrySheet({
   };
 
   const handleSubmit = () => {
-    if (parts) onSubmit(parts);
+    if (parts) onSubmit(parts, items);
   };
 
   return (
@@ -440,6 +440,17 @@ export function SplitEntrySheet({
             )}
           </div>
 
+          {onUnsplit && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="mb-1 h-9 w-full text-muted-foreground"
+              data-testid="split-unsplit"
+              onClick={onUnsplit}
+            >
+              {t('unsplit')}
+            </Button>
+          )}
           <div className="flex gap-2 border-t border-border pt-3">
             <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
               {t('cancel')}
@@ -450,7 +461,7 @@ export function SplitEntrySheet({
               data-testid="split-submit"
               disabled={!parts || isSubmitting}
             >
-              {t('submit', { count: fields.length + 1 })}
+              {submitLabel ?? t('submit', { count: fields.length + 1 })}
             </Button>
           </div>
         </form>

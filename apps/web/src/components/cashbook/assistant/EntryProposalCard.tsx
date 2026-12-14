@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { CreditCard, FileQuestion, Landmark } from 'lucide-react';
 import { isExcludedByDefault } from '@/utils/cashbook-duplicate';
+import { savedEntryCount } from '@/utils/split-entry';
 import { ParsedEntryCard, type ParsedEntryCardData } from '../ParsedEntryCard';
 import { ActionCard } from './ActionCard';
 import type { FileKind, ProposalStatus } from './assistant-types';
@@ -25,6 +26,8 @@ type EntryProposalCardProps = {
   totalCount?: number;
   onToggleEntry: (index: number, selected: boolean) => void;
   onEditEntry: (index: number) => void;
+  /** 나눠진 내역의 조각 줄을 눌렀을 때 */
+  onEditSplit: (index: number) => void;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -44,13 +47,18 @@ export function EntryProposalCard({
   totalCount = 0,
   onToggleEntry,
   onEditEntry,
+  onEditSplit,
   onConfirm,
   onCancel,
 }: EntryProposalCardProps) {
   const t = useTranslations('cashbook.assistant.entryProposal');
 
   const editable = status === 'pending' || status === 'failed';
-  const selectedCount = entries.filter((e) => e.selected).length;
+  // 나눠진 내역은 조각 수만큼 저장된다
+  const selectedCount = entries
+    .filter((e) => e.selected)
+    .reduce((sum, e) => sum + savedEntryCount(e), 0);
+  const splitCount = entries.filter((e) => e.split).length;
   const duplicateCount = entries.filter((e) => isExcludedByDefault(e.duplicate ?? null)).length;
   const reviewCount = entries.filter((e) => e.duplicate?.kind === 'similar' || e.isTransfer).length;
   const cardPaymentCount = entries.filter(
@@ -108,6 +116,14 @@ export function EntryProposalCard({
             {t('cardPaymentNotice', { count: cardPaymentCount })}
           </p>
         )}
+        {editable && splitCount > 0 && (
+          <p
+            data-testid="entry-proposal-split-notice"
+            className="text-xs text-muted-foreground break-keep"
+          >
+            {t('splitNotice', { count: splitCount })}
+          </p>
+        )}
         {failedCount > 0 && (
           <p data-testid="entry-proposal-partial-failure" className="text-xs text-muted-foreground">
             {t('partialFailure', { total: totalCount, failed: failedCount })}
@@ -122,6 +138,7 @@ export function EntryProposalCard({
                 readOnly={!editable}
                 onClick={() => onEditEntry(index)}
                 onToggleSelected={(selected) => onToggleEntry(index, selected)}
+                onEditSplit={() => onEditSplit(index)}
               />
             </li>
           ))}

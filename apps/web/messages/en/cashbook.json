@@ -165,7 +165,9 @@
     "receiptAttach": "Fill from receipt",
     "receiptReading": "Reading receipt…",
     "receiptMismatch": "The receipt total ({receipt}) differs from the entry amount ({amount}). The difference stays in the remaining amount.",
-    "itemMoveLabel": "Category for {name}"
+    "itemMoveLabel": "Category for {name}",
+    "unsplit": "Don't split",
+    "apply": "Apply"
   },
   "recurrenceFields": {
     "incomeDay": "the day it comes in",
@@ -259,7 +261,11 @@
     "transfer": "Transfer",
     "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out.",
     "cardPayment": "Card bill",
-    "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
+    "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them.",
+    "splitBadge": "Split by receipt",
+    "splitNotice": "{count, plural, one {# payment that matches a receipt was} other {# payments that match receipts were}} split by category. Tap to adjust.",
+    "splitEdit": "Adjust",
+    "splitPart": "{category} {amount}"
   },
   "pdf": {
     "passwordRequired": "Please enter the password",
@@ -990,7 +996,8 @@
         "unknown": "Couldn't tell whether this is a card or account statement",
         "accountHint": "Transfers may not be spending, so I marked them."
       },
-      "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
+      "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them.",
+      "splitNotice": "{count, plural, one {# payment that matches a receipt was} other {# payments that match receipts were}} split by category. Tap to adjust."
     },
     "entryEdit": {
       "updateTitle": "Change these entries?",

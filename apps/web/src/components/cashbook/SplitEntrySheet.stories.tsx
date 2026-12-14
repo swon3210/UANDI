@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { Sheet } from '@uandi/ui';
-import { SplitEntrySheet } from './SplitEntrySheet';
+import { draftFromReceiptItems } from '@/utils/split-entry';
+import { SplitEntrySheet, type SplitReceipt } from './SplitEntrySheet';
 
 const EXPENSE_CATEGORIES = ['식비', '소모품', '데이트', '여행', '여가', '개인 식비', '교통'];
 
@@ -148,7 +149,17 @@ export const Submitting: Story = {
 
 // ── 영수증으로 채우기 (2단계) ──
 
-const COSTCO_RECEIPT = {
+/** 영수증을 시트의 처음 값(줄·품목·합계)으로 바꾼다 — 남는 금액 줄은 식비 */
+function filledWith(receipt: SplitReceipt) {
+  const draft = draftFromReceiptItems(receipt.items, '식비');
+  return {
+    initialRows: draft.rows,
+    initialItems: draft.items,
+    initialReceiptTotal: receipt.receiptTotal,
+  };
+}
+
+const COSTCO_RECEIPT: SplitReceipt = {
   items: [
     { name: '불고기', amount: 38000, category: '식비' },
     { name: '연어', amount: 34000, category: '식비' },
@@ -168,7 +179,7 @@ export const WithReceiptButton: Story = {
 
 /** 영수증으로 채운 상태 — 소모품 줄 48,000원, 품목은 자기 카테고리 줄 아래. 품목의 카테고리를 바꾸면 옮겨진다 */
 export const ReceiptFilled: Story = {
-  args: { onReadReceipt: async () => COSTCO_RECEIPT, initialReceipt: COSTCO_RECEIPT },
+  args: { onReadReceipt: async () => COSTCO_RECEIPT, ...filledWith(COSTCO_RECEIPT) },
 };
 
 /** 영수증을 읽는 중 — 버튼이 비활성으로 바뀌고 입력해 둔 줄은 그대로 보인다 */
@@ -194,13 +205,13 @@ export const ReceiptReading: Story = {
 export const ReceiptMismatch: Story = {
   args: {
     onReadReceipt: async () => COSTCO_RECEIPT,
-    initialReceipt: {
+    ...filledWith({
       items: [
         ...COSTCO_RECEIPT.items.slice(0, 2),
         { name: '우유', amount: 18000, category: '식비' },
       ].concat(COSTCO_RECEIPT.items.slice(3)),
       receiptTotal: 138000,
-    },
+    }),
   },
 };
 
@@ -208,7 +219,7 @@ export const ReceiptMismatch: Story = {
 export const ReceiptUnclassified: Story = {
   args: {
     onReadReceipt: async () => COSTCO_RECEIPT,
-    initialReceipt: {
+    ...filledWith({
       items: [
         { name: '불고기', amount: 38000, category: '식비' },
         { name: 'KS 멀티팩 A-12', amount: 54000, category: '' },
@@ -216,7 +227,7 @@ export const ReceiptUnclassified: Story = {
         { name: '세제', amount: 22000, category: '소모품' },
       ],
       receiptTotal: 140000,
-    },
+    }),
   },
 };
 
@@ -231,7 +242,7 @@ export const ReceiptManyItems: Story = {
       date: new Date('2026-12-14T12:00:00'),
     },
     onReadReceipt: async () => COSTCO_RECEIPT,
-    initialReceipt: {
+    ...filledWith({
       items: [
         { name: '커클랜드 시그니처 유기농 냉동 블루베리 1.36kg', amount: 15990, category: '식비' },
         { name: '호주산 와규 불고기', amount: 42900, category: '식비' },
@@ -248,7 +259,7 @@ export const ReceiptManyItems: Story = {
         { name: '타이어 공기압 게이지', amount: 29800, category: '' },
       ],
       receiptTotal: 312400,
-    },
+    }),
   },
 };
 
@@ -263,6 +274,15 @@ export const ReceiptOverAmount: Story = {
       date: new Date('2026-12-14T12:00:00'),
     },
     onReadReceipt: async () => COSTCO_RECEIPT,
-    initialReceipt: COSTCO_RECEIPT,
+    ...filledWith(COSTCO_RECEIPT),
+  },
+};
+
+/** 미리보기(카드 내역 + 영수증)에서 연 상태 — 영수증 버튼이 없고, [적용]과 [나누지 않기]가 있다 */
+export const AdjustFromPreview: Story = {
+  args: {
+    ...filledWith(COSTCO_RECEIPT),
+    submitLabel: '적용',
+    onUnsplit: () => console.log('unsplit'),
   },
 };

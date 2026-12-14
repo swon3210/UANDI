@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import { listCashbookEntries, seedCashbookEntry, seedDefaultCategories } from '../helpers/emulator';
 import { CashbookPage } from '../page-objects/CashbookPage';
@@ -375,6 +375,107 @@ test.describe('가계부 내역 나누기', () => {
       await expect(cashbook.splitItems).toHaveCount(0);
       await expect(cashbook.splitRows.nth(0).getByTestId('split-row-amount')).toHaveValue('48,000');
       await expect(cashbook.splitRemainderAmount).toContainText('92,000');
+    });
+  });
+
+  // 3단계: 카드 내역과 영수증을 함께 올리기. 미리보기 동작은 빠른 추가 페이지에서 검증한다.
+  // mock 신호 '영수증첨부' + 첨부 2장 → 첫 첨부의 내역이 코스트코 140,000원(품목 5개)이 되고 영수증 쪽 내역은 빠진다.
+  // 글 한 줄도 내역 1건(김치찌개 9,000원)으로 읽히므로 카드는 2장이다.
+  test.describe('미리보기에서 나누기', () => {
+    async function uploadStatementWithReceipt(page: Page) {
+      await page.goto('/overlay/quick-add');
+      await page.getByTestId('ai-parse-file-input').setInputFiles([
+        { ...RECEIPT_PNG, name: 'card-statement.png' },
+        { ...RECEIPT_PNG, name: 'receipt.png' },
+      ]);
+      await expect(page.getByTestId('ai-parse-thumbnail-1')).toBeVisible();
+      await page.getByTestId('ai-parse-input').fill('영수증첨부');
+      await page.getByTestId('ai-parse-submit').click();
+      await expect(page.getByTestId('ai-bulk-preview-sheet')).toBeVisible({ timeout: 30000 });
+      return page.getByTestId('parsed-entry-card').filter({ hasText: '코스트코' });
+    }
+
+    test('카드 내역과 영수증을 함께 올리면 같은 결제가 나눠진 카드로 보인다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const costco = await uploadStatementWithReceipt(page);
+
+      await expect(page.getByTestId('parsed-entry-card')).toHaveCount(2);
+      await expect(costco.getByTestId('parsed-entry-split-badge')).toBeVisible();
+      await expect(costco).toContainText('140,000');
+      const parts = costco.getByTestId('parsed-entry-split');
+      await expect(parts).toContainText('식비 92,000');
+      await expect(parts).toContainText('소비 48,000');
+      await expect(page.getByTestId('ai-bulk-split-banner')).toBeVisible();
+      // 나눠진 카드는 조각 수만큼 센다(김치찌개 1 + 코스트코 2)
+      await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('3건 추가');
+    });
+
+    test('나눠진 카드를 추가하면 조각마다 내역이 저장되고 같은 묶음이 된다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await uploadStatementWithReceipt(page);
+      await page.getByTestId('ai-bulk-confirm').click();
+
+      await expect
+        .poll(async () =>
+          (await listCashbookEntries(coupleId)).map((e) => `${e.category}:${e.amount}`).sort()
+        )
+        .toEqual(['소비:48000', '식비:9000', '식비:92000']);
+      const split = (await listCashbookEntries(coupleId)).filter((e) => e.splitGroup);
+      expect(split).toHaveLength(2);
+      expect(split.every((e) => e.description === '코스트코')).toBe(true);
+      expect(split.every((e) => e.splitGroup?.total === 140000)).toBe(true);
+      expect(new Set(split.map((e) => e.splitGroup?.id)).size).toBe(1);
+    });
+
+    test('조각 줄을 눌러 품목을 옮기면 카드의 조각이 바뀐다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const costco = await uploadStatementWithReceipt(page);
+
+      await costco.getByTestId('parsed-entry-split').click();
+      const cashbook = new CashbookPage(page);
+      await expect(cashbook.splitItems).toHaveCount(5);
+      // 이미 영수증으로 채운 상태라 영수증 버튼은 없다
+      await expect(page.getByTestId('split-receipt-attach')).toHaveCount(0);
+      await cashbook.moveSplitItem('우유', '소비');
+      await expect(cashbook.splitSubmit).toHaveText('적용');
+      await cashbook.splitSubmit.click();
+      await expect(cashbook.splitSheet).toBeHidden();
+
+      const parts = costco.getByTestId('parsed-entry-split');
+      await expect(parts).toContainText('식비 72,000');
+      await expect(parts).toContainText('소비 68,000');
+
+      // 다시 열면 옮긴 상태 그대로다
+      await parts.click();
+      await expect(cashbook.splitRows.nth(0).getByTestId('split-item')).toHaveCount(3);
+    });
+
+    test('나누지 않기를 누르면 내역 한 건으로 추가된다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const costco = await uploadStatementWithReceipt(page);
+
+      await costco.getByTestId('parsed-entry-split').click();
+      await page.getByTestId('split-unsplit').click();
+      await expect(page.getByTestId('split-entry-sheet')).toBeHidden();
+      await expect(costco.getByTestId('parsed-entry-split-badge')).toHaveCount(0);
+      await expect(page.getByTestId('ai-bulk-split-banner')).toHaveCount(0);
+      await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
+      await page.getByTestId('ai-bulk-confirm').click();
+
+      await expect
+        .poll(async () =>
+          (await listCashbookEntries(coupleId)).map((e) => `${e.category}:${e.amount}`).sort()
+        )
+        .toEqual(['식비:140000', '식비:9000']);
+      expect((await listCashbookEntries(coupleId)).some((e) => e.splitGroup)).toBe(false);
     });
   });
 });

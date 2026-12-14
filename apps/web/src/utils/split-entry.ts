@@ -124,3 +124,134 @@ export function reassignSplitItems(items: SplitItem[], from: string, to: string)
   if (!from) return items;
   return items.map((item) => (item.category === from ? { ...item, category: to } : item));
 }
+
+// ── 카드 내역과 영수증을 함께 올리기 (docs/pages/inner/cashbook-split.md 「3단계」) ──
+
+/** 미리보기·말랑이 확인 카드의 내역 1건에 붙는 나누기 제안. 직렬화할 수 있는 값만 담는다. */
+export type EntrySplitProposal = {
+  /** 첫 조각이 남는 금액 줄(그 내역의 카테고리). 합은 내역 금액과 같다 */
+  parts: EntrySplitPart[];
+  /** 영수증에서 읽은 품목 — 나누기 시트를 다시 열 때 쓴다 */
+  items: SplitItem[];
+  /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
+  receiptTotal: number | null;
+};
+
+/**
+ * 같이 올린 영수증의 품목으로 내역의 나누기 제안을 만든다. 나눌 수 없으면 null —
+ * 조각이 2개 미만이거나(품목이 전부 같은 카테고리), 남는 금액이 0 이하(다른 영수증)인 경우다.
+ */
+export function splitProposalFromReceipt(
+  entry: { amount: number; category: string },
+  receipt: {
+    items: { name: string; amount: number; category: string }[];
+    receiptTotal: number | null;
+  }
+): EntrySplitProposal | null {
+  const draft = draftFromReceiptItems(receipt.items, entry.category);
+  const parts = toSplitParts(entry.amount, entry.category, draft.rows);
+  if (!parts) return null;
+  return { parts, items: draft.items, receiptTotal: receipt.receiptTotal };
+}
+
+/**
+ * 서버가 내역에 붙여 준 `receipt`를 화면용 `split`으로 바꾼다. 나눌 수 없는 영수증이면 보통 내역으로 둔다.
+ */
+export function withSplitProposal<
+  T extends {
+    amount: number;
+    category: string;
+    receipt?: {
+      items: { name: string; amount: number; category: string }[];
+      receiptTotal: number | null;
+    };
+  },
+>(entry: T): Omit<T, 'receipt'> & { split?: EntrySplitProposal } {
+  const { receipt, ...rest } = entry;
+  const split = receipt ? splitProposalFromReceipt(entry, receipt) : null;
+  return split ? { ...rest, split } : rest;
+}
+
+/** 이 카드를 추가하면 저장되는 내역 수 — 나눠진 카드는 조각 수만큼이다. */
+export function savedEntryCount(entry: { split?: EntrySplitProposal }): number {
+  return entry.split ? entry.split.parts.length : 1;
+}
+
+type SplittableDraft = {
+  type: 'income' | 'expense';
+  amount: number;
+  category: string;
+  description: string;
+  date: string;
+  categorySource?: 'ai' | 'hint';
+  split?: EntrySplitProposal;
+};
+
+/** 저장용 초안. 나눠진 조각에는 `splitGroup`이 붙는다. */
+export type ExpandedEntryDraft = Omit<SplittableDraft, 'split'> & {
+  splitGroup?: { id: string; total: number };
+};
+
+/**
+ * 카드 1건을 저장할 내역 초안으로 편다. 나눠진 카드는 조각마다 1건이 되고 같은 `splitGroup`을 가진다
+ * (`total`은 나누기 전 금액). 첫 조각(원래 카테고리)만 카테고리 출처를 물려받는다.
+ */
+export function expandSplitEntry(
+  entry: SplittableDraft,
+  newGroupId: () => string = () => crypto.randomUUID()
+): ExpandedEntryDraft[] {
+  const { split, type, amount, category, description, date, categorySource } = entry;
+  const source = categorySource ? { categorySource } : {};
+  if (!split) return [{ type, amount, category, description, date, ...source }];
+  const splitGroup = { id: newGroupId(), total: amount };
+  return split.parts.map((part, index) => ({
+    type,
+    amount: part.amount,
+    category: part.category,
+    description,
+    date,
+    splitGroup,
+    ...(index === 0 && part.category === category ? source : {}),
+  }));
+}
+
+/** 나누기 시트의 카테고리 선택지 — 내역과 같은 구분, 수정 시트의 칩과 같은 순서(세부 구분 → 정렬 순서), 이름 중복 제거. */
+export function splitCategoryNames(
+  categories: { name: string; group: string; subGroup: string; sortOrder: number }[],
+  type: 'income' | 'expense',
+  subGroupOrder: readonly string[]
+): string[] {
+  return [
+    ...new Set(
+      categories
+        .filter((c) => c.group === type)
+        .sort(
+          (a, b) =>
+            subGroupOrder.indexOf(a.subGroup) - subGroupOrder.indexOf(b.subGroup) ||
+            a.sortOrder - b.sortOrder
+        )
+        .map((c) => c.name)
+    ),
+  ];
+}
+
+/**
+ * 카드 내역의 나누기 제안을 바꾼다. `split`이 null이면 나누지 않는다(보통 내역 한 건).
+ * 남는 금액 줄의 카테고리를 바꿨으면 내역의 카테고리도 따라가고, 사용자가 정한 것이 되므로 카테고리 출처를 뗀다.
+ */
+export function applySplitChange<
+  T extends { category: string; categorySource?: 'ai' | 'hint'; split?: EntrySplitProposal },
+>(entry: T, split: EntrySplitProposal | null): T {
+  const next = { ...entry };
+  if (!split) {
+    delete next.split;
+    return next;
+  }
+  next.split = split;
+  const category = split.parts[0].category;
+  if (category !== entry.category) {
+    next.category = category;
+    delete next.categorySource;
+  }
+  return next;
+}

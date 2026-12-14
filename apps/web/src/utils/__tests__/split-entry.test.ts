@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  applySplitChange,
+  expandSplitEntry,
+  savedEntryCount,
+  splitCategoryNames,
+  splitProposalFromReceipt,
+  withSplitProposal,
   draftFromReceiptItems,
   moveSplitItem,
   reassignSplitItems,
@@ -178,5 +184,169 @@ describe('reassignSplitItems', () => {
 
   it('카테고리가 없던 줄이면 남는 금액 줄의 품목을 건드리지 않는다', () => {
     assert.equal(reassignSplitItems(items, '', '여행'), items);
+  });
+});
+
+describe('splitProposalFromReceipt', () => {
+  const receipt = { items: RECEIPT.slice(0, 4), receiptTotal: 120000 };
+
+  it('남는 금액 줄을 첫 조각으로 조각을 만든다', () => {
+    const split = splitProposalFromReceipt({ amount: 120000, category: '식비' }, receipt);
+    assert.deepEqual(split?.parts, [
+      { category: '식비', amount: 72000 },
+      { category: '소모품', amount: 48000 },
+    ]);
+    assert.equal(split?.items.length, 4);
+    assert.equal(split?.receiptTotal, 120000);
+  });
+
+  it('내역 금액이 영수증보다 크면 차액은 첫 조각에 남는다', () => {
+    const split = splitProposalFromReceipt({ amount: 130000, category: '식비' }, receipt);
+    assert.equal(split?.parts[0].amount, 82000);
+  });
+
+  it('품목이 전부 내역의 카테고리면 나누지 않는다', () => {
+    assert.equal(
+      splitProposalFromReceipt(
+        { amount: 120000, category: '소모품' },
+        {
+          items: RECEIPT.filter((i) => i.category === '소모품'),
+          receiptTotal: 48000,
+        }
+      ),
+      null
+    );
+  });
+
+  it('다른 카테고리 품목의 합이 내역 금액 이상이면 나누지 않는다', () => {
+    assert.equal(splitProposalFromReceipt({ amount: 48000, category: '식비' }, receipt), null);
+  });
+});
+
+describe('withSplitProposal', () => {
+  it('receipt를 split으로 바꾸고 receipt는 뗀다', () => {
+    const next = withSplitProposal({
+      amount: 120000,
+      category: '식비',
+      description: '코스트코',
+      receipt: { items: RECEIPT.slice(0, 4), receiptTotal: 120000 },
+    });
+    assert.equal(next.split?.parts.length, 2);
+    assert.equal('receipt' in next, false);
+    assert.equal(next.description, '코스트코');
+  });
+
+  it('나눌 수 없는 영수증이면 보통 내역으로 둔다', () => {
+    const next = withSplitProposal({
+      amount: 1000,
+      category: '식비',
+      receipt: { items: RECEIPT, receiptTotal: null },
+    });
+    assert.equal('split' in next, false);
+    assert.equal('receipt' in next, false);
+  });
+
+  it('receipt가 없으면 그대로다', () => {
+    assert.deepEqual(withSplitProposal({ amount: 1000, category: '식비' }), {
+      amount: 1000,
+      category: '식비',
+    });
+  });
+});
+
+describe('expandSplitEntry', () => {
+  const base = {
+    type: 'expense' as const,
+    amount: 120000,
+    category: '식비',
+    description: '코스트코',
+    date: '2026-12-14',
+    categorySource: 'ai' as const,
+  };
+  const split = splitProposalFromReceipt(base, {
+    items: RECEIPT.slice(0, 4),
+    receiptTotal: 120000,
+  })!;
+
+  it('나누지 않은 내역은 그대로 1건이다', () => {
+    assert.deepEqual(expandSplitEntry(base), [base]);
+    assert.equal(savedEntryCount({}), 1);
+  });
+
+  it('조각마다 1건이 되고 같은 묶음(원래 금액)을 가진다', () => {
+    const drafts = expandSplitEntry({ ...base, split }, () => 'group-1');
+    assert.deepEqual(
+      drafts.map((d) => [d.category, d.amount]),
+      [
+        ['식비', 72000],
+        ['소모품', 48000],
+      ]
+    );
+    assert.ok(drafts.every((d) => d.splitGroup?.id === 'group-1' && d.splitGroup.total === 120000));
+    assert.ok(drafts.every((d) => d.description === '코스트코' && d.date === '2026-12-14'));
+    assert.equal(savedEntryCount({ split }), 2);
+  });
+
+  it('첫 조각만 카테고리 출처를 물려받는다', () => {
+    const drafts = expandSplitEntry({ ...base, split }, () => 'g');
+    assert.equal(drafts[0].categorySource, 'ai');
+    assert.equal(drafts[1].categorySource, undefined);
+  });
+
+  it('카드 전용 값은 싣지 않는다', () => {
+    const drafts = expandSplitEntry({ ...base, split, selected: true } as never, () => 'g');
+    assert.equal('selected' in drafts[0], false);
+    assert.equal('split' in drafts[0], false);
+  });
+});
+
+describe('splitCategoryNames', () => {
+  it('같은 구분만, 세부 구분 → 정렬 순서로, 이름은 한 번만', () => {
+    const names = splitCategoryNames(
+      [
+        { name: '월급', group: 'income', subGroup: 'regular_income', sortOrder: 0 },
+        { name: '여행', group: 'expense', subGroup: 'b', sortOrder: 0 },
+        { name: '소모품', group: 'expense', subGroup: 'a', sortOrder: 2 },
+        { name: '식비', group: 'expense', subGroup: 'a', sortOrder: 1 },
+        { name: '식비', group: 'expense', subGroup: 'b', sortOrder: 5 },
+      ],
+      'expense',
+      ['a', 'b']
+    );
+    assert.deepEqual(names, ['식비', '소모품', '여행']);
+  });
+});
+
+describe('applySplitChange', () => {
+  const split = splitProposalFromReceipt(
+    { amount: 120000, category: '식비' },
+    { items: RECEIPT.slice(0, 4), receiptTotal: 120000 }
+  )!;
+  const card = { amount: 120000, category: '식비', categorySource: 'ai' as const, split };
+
+  it('null이면 나누기를 풀고 나머지는 그대로 둔다', () => {
+    assert.deepEqual(applySplitChange(card, null), {
+      amount: 120000,
+      category: '식비',
+      categorySource: 'ai',
+    });
+  });
+
+  it('조각을 바꾼다', () => {
+    const next = { ...split, parts: [{ category: '식비', amount: 100000 }, split.parts[1]] };
+    assert.equal(applySplitChange(card, next).split, next);
+    assert.equal(applySplitChange(card, next).categorySource, 'ai');
+  });
+
+  it('남는 금액 줄의 카테고리를 바꾸면 내역의 카테고리가 따라가고 출처를 뗀다', () => {
+    const next = { ...split, parts: [{ category: '여행', amount: 72000 }, split.parts[1]] };
+    const changed = applySplitChange(card, next);
+    assert.equal(changed.category, '여행');
+    assert.equal('categorySource' in changed, false);
+  });
+
+  it('원본을 바꾸지 않는다', () => {
+    applySplitChange(card, null);
+    assert.equal(card.split, split);
   });
 });

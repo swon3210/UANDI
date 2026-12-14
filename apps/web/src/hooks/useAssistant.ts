@@ -80,6 +80,12 @@ import {
 } from '@/services/annual-plan';
 import { streamAssistantTurn } from '@/services/assistant';
 import {
+  applySplitChange,
+  expandSplitEntry,
+  withSplitProposal,
+  type EntrySplitProposal,
+} from '@/utils/split-entry';
+import {
   addEntryDrafts,
   countEntriesByCategory,
   deleteEntry,
@@ -303,7 +309,8 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
 
     const duplicates = await findEntryDuplicates(coupleId!, action.entries);
     const annotated = action.entries.map((entry, index) => ({
-      ...entry,
+      // 같이 올린 영수증의 품목이 붙어 왔으면 나누기 제안으로 바꾼다
+      ...withSplitProposal(entry),
       duplicate: duplicates[index] ?? null,
       selected: isSelectedByDefault(entry, duplicates[index]),
     }));
@@ -1182,7 +1189,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     if (selected.length === 0) return;
     setProposalStatus(messageId, card.id, 'running');
     try {
-      const ids = await addEntryDrafts(coupleId!, uid!, selected.map(toEntryDraft));
+      // 나눠진 내역은 조각마다 1건으로 편다(같은 splitGroup)
+      const drafts = selected.flatMap((entry) => expandSplitEntry(entry));
+      const ids = await addEntryDrafts(coupleId!, uid!, drafts);
       trackEvent('entries_added', { source: 'assistant', count: ids.length });
       invalidateEntries();
       patchCard(messageId, card.id, (c) =>
@@ -1518,6 +1527,12 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
                       ...(edited.category === entry.category && entry.categorySource
                         ? { categorySource: entry.categorySource }
                         : {}),
+                      // 금액·카테고리를 바꾸면 조각의 합이 맞지 않으므로 나누기를 푼다
+                      ...(entry.split &&
+                      edited.amount === entry.amount &&
+                      edited.category === entry.category
+                        ? { split: entry.split }
+                        : {}),
                     }
                   : entry
               ),
@@ -1562,6 +1577,25 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     }
   };
 
+  /** 확인 카드의 나눠진 내역 조각을 바꾼다. null이면 나누지 않는다(보통 내역 한 건). */
+  const applyEntrySplit = (
+    messageId: string,
+    cardId: string,
+    index: number,
+    split: EntrySplitProposal | null
+  ) => {
+    patchCard(messageId, cardId, (c) =>
+      c.kind === 'entryProposal'
+        ? {
+            ...c,
+            entries: c.entries.map((entry, i) =>
+              i === index ? applySplitChange(entry, split) : entry
+            ),
+          }
+        : c
+    );
+  };
+
   return {
     messages,
     send,
@@ -1569,5 +1603,6 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     showAttachGuide,
     handleCardAction,
     applyEntryEdit,
+    applyEntrySplit,
   };
 }

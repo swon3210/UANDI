@@ -232,3 +232,43 @@ export const DuplicatesAndReviewItems: Story = {
     />
   ),
 };
+
+/** 카드 내역과 영수증을 함께 올린 경우 — 코스트코 결제가 나눠진 카드로 보이고, 버튼의 건수는 조각 수로 센다 */
+export const WithReceiptSplit: Story = {
+  render: () => (
+    <AiBulkPreviewSheetBody
+      {...commonArgs}
+      categories={[
+        ...mockCategories,
+        { ...mockCategories[0], id: 'c-supplies', name: '소모품', icon: 'package', sortOrder: 9 },
+      ]}
+      initialAnnotatedEntries={[
+        { ...threeEntries[0], selected: true },
+        {
+          type: 'expense',
+          amount: 140000,
+          category: '식비',
+          description: '코스트코',
+          date: today,
+          confidence: 0.95,
+          selected: true,
+          split: {
+            parts: [
+              { category: '식비', amount: 92000 },
+              { category: '소모품', amount: 48000 },
+            ],
+            items: [
+              { id: 'item-0', name: '불고기', amount: 38000, category: '' },
+              { id: 'item-1', name: '연어', amount: 34000, category: '' },
+              { id: 'item-2', name: '우유', amount: 20000, category: '' },
+              { id: 'item-3', name: '키친타월', amount: 26000, category: '소모품' },
+              { id: 'item-4', name: '세제', amount: 22000, category: '소모품' },
+            ],
+            receiptTotal: 140000,
+          },
+        },
+        { ...threeEntries[1], selected: true },
+      ]}
+    />
+  ),
+};

@@ -99,6 +99,7 @@ export function AssistantThread({
             totalCount={card.totalCount}
             onToggleEntry={(index, selected) => act({ type: 'toggleEntry', index, selected })}
             onEditEntry={(index) => act({ type: 'editEntry', index })}
+            onEditSplit={(index) => act({ type: 'editSplit', index })}
             onConfirm={confirm}
             onCancel={cancel}
           />

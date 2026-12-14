@@ -33,6 +33,10 @@ export const entryDraftSchema = z.object({
    * 과거 내역 힌트가 AI의 분류를 다시 배우지 않게 한다(docs/pages/05-ai-features.md).
    */
   categorySource: z.enum(['ai', 'hint']).optional(),
+  /** 영수증으로 나눠서 추가하는 조각이면 그 묶음(docs/pages/inner/cashbook-split.md 「3단계」) */
+  splitGroup: z
+    .object({ id: z.string().min(1).max(64), total: z.number().int().positive() })
+    .optional(),
 });
 
 export type EntryDraft = z.infer<typeof entryDraftSchema>;
@@ -47,5 +51,6 @@ export function toNewEntry(draft: EntryDraft, createdBy: string): NewCashbookEnt
     date: Timestamp.fromDate(dayjs(draft.date).toDate()),
     createdBy,
     ...(draft.categorySource ? { categorySource: draft.categorySource } : {}),
+    ...(draft.splitGroup ? { splitGroup: draft.splitGroup } : {}),
   };
 }

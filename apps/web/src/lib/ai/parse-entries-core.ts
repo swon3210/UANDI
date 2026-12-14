@@ -490,6 +490,14 @@ export const parsedEntrySchema = z.object({
   sourceIndex: z.number().int().min(0).optional(),
   // 카테고리 출처(모델 출력이 아니라 서버가 붙인다 — annotateCategorySource).
   categorySource: z.enum(['ai', 'hint']).optional(),
+  // 같이 올린 영수증에서 읽은 품목(모델 출력이 아니라 서버가 붙인다 — receipt-pairing.ts).
+  // 화면이 이 내역을 카테고리별로 나눠서 추가하도록 제안한다(docs/pages/inner/cashbook-split.md 「3단계」).
+  receipt: z
+    .object({
+      items: z.array(z.object({ name: z.string(), amount: z.number(), category: z.string() })),
+      receiptTotal: z.number().nullable(),
+    })
+    .optional(),
 });
 
 export type ParsedEntry = z.infer<typeof parsedEntrySchema>;

@@ -165,7 +165,9 @@
     "receiptAttach": "영수증으로 채우기",
     "receiptReading": "영수증 읽는 중…",
     "receiptMismatch": "영수증 합계({receipt})가 내역 금액({amount})과 달라요. 차액은 남는 금액에 뒀어요.",
-    "itemMoveLabel": "{name} 카테고리"
+    "itemMoveLabel": "{name} 카테고리",
+    "unsplit": "나누지 않기",
+    "apply": "적용"
   },
   "recurrenceFields": {
     "incomeDay": "들어오는 날",
@@ -259,7 +261,11 @@
     "transfer": "송금",
     "reviewNotice": "확인이 필요한 {count}건이 있어요. 송금이거나, 하루 차이로 같은 금액의 내역이 이미 있어요. 넣지 않으려면 우측 스위치를 꺼 주세요.",
     "cardPayment": "카드대금",
-    "cardPaymentNotice": "카드대금 출금 {count}건은 빼 뒀어요. 카드로 쓴 내역과 겹칠 수 있어요. 카드 내역을 따로 적지 않는다면 스위치를 켜 주세요."
+    "cardPaymentNotice": "카드대금 출금 {count}건은 빼 뒀어요. 카드로 쓴 내역과 겹칠 수 있어요. 카드 내역을 따로 적지 않는다면 스위치를 켜 주세요.",
+    "splitBadge": "영수증으로 나눔",
+    "splitNotice": "영수증과 같은 결제 {count}건은 카테고리별로 나눠 뒀어요. 눌러서 고칠 수 있어요.",
+    "splitEdit": "고치기",
+    "splitPart": "{category} {amount}"
   },
   "pdf": {
     "passwordRequired": "비밀번호를 입력해주세요",
@@ -990,7 +996,8 @@
         "unknown": "카드 내역인지 계좌 내역인지 알아보지 못했어요",
         "accountHint": "송금은 소비가 아닐 수 있어 따로 표시해 뒀어요."
       },
-      "cardPaymentNotice": "카드대금 출금 {count}건은 빼 뒀어요. 카드로 쓴 내역과 겹칠 수 있어요. 카드 내역을 따로 적지 않는다면 스위치를 켜 주세요."
+      "cardPaymentNotice": "카드대금 출금 {count}건은 빼 뒀어요. 카드로 쓴 내역과 겹칠 수 있어요. 카드 내역을 따로 적지 않는다면 스위치를 켜 주세요.",
+      "splitNotice": "영수증과 같은 결제 {count}건은 카테고리별로 나눠 뒀어요. 눌러서 고칠 수 있어요."
     },
     "entryEdit": {
       "updateTitle": "내역을 고칠까요?",
