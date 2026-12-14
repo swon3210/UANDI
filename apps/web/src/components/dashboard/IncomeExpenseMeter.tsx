@@ -2,13 +2,18 @@
 
 import { useTranslations } from 'next-intl';
 import { cn } from '@uandi/ui';
-import { formatCurrency } from '@/utils/currency';
+import { formatAmount, formatCurrency } from '@/utils/currency';
 
 type Props = {
   /** 기간 수입 합계 */
   income: number;
   /** 기간 지출 합계 */
   expense: number;
+  /**
+   * 아직 들어오지 않은 고정 수입 합계(이번 달 예정분). 0보다 크면 수입 금액 옆에 "예정 +N"을 덧붙인다.
+   * 비율·남은 금액 계산에는 넣지 않는다 — 실제 내역만으로 계산한다.
+   */
+  upcomingIncome?: number;
 };
 
 /**
@@ -27,7 +32,7 @@ const MAX_METER_RATIO = 5;
  * (2026-11 걷기). 수입은 "수입 0원" 한 줄로 충분하다.
  * 수입이 있어도 지출이 그 5배를 넘으면(`MAX_METER_RATIO`) 같은 요약으로 접는다(2026-12).
  */
-export function IncomeExpenseMeter({ income, expense }: Props) {
+export function IncomeExpenseMeter({ income, expense, upcomingIncome = 0 }: Props) {
   const t = useTranslations('dashboard.meter');
   const tTotal = useTranslations('dashboard.total');
   const hasIncome = income > 0;
@@ -37,6 +42,8 @@ export function IncomeExpenseMeter({ income, expense }: Props) {
   const fillWidth = `${Math.min(ratio, 1) * 100}%`;
 
   const isRatioMeaningless = hasIncome ? ratio > MAX_METER_RATIO : expense > 0;
+  const upcomingLabel =
+    upcomingIncome > 0 ? t('upcoming', { amount: formatAmount(upcomingIncome, 'income') }) : null;
 
   if (isRatioMeaningless) {
     return (
@@ -52,6 +59,14 @@ export function IncomeExpenseMeter({ income, expense }: Props) {
           <span data-testid="meter-income" className="tabular-nums">
             {formatCurrency(income)}
           </span>
+          {upcomingLabel ? (
+            <>
+              {' · '}
+              <span data-testid="meter-upcoming-income" className="tabular-nums text-income">
+                {upcomingLabel}
+              </span>
+            </>
+          ) : null}
         </p>
       </div>
     );
@@ -94,6 +109,11 @@ export function IncomeExpenseMeter({ income, expense }: Props) {
           <dd data-testid="meter-income" className="mt-0.5 text-sm font-semibold tabular-nums">
             {formatCurrency(income)}
           </dd>
+          {upcomingLabel ? (
+            <dd data-testid="meter-upcoming-income" className="mt-0.5 tabular-nums text-income">
+              {upcomingLabel}
+            </dd>
+          ) : null}
         </div>
         <div className="rounded-lg bg-muted/50 px-3 py-2">
           <dt className="flex items-center gap-1.5 text-muted-foreground">

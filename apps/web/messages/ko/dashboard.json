@@ -6,6 +6,12 @@
   "viewAll": "전체 보기",
   "recentEntries": "최근 내역",
   "periodEntries": "{period} 내역",
+  "upcomingIncome": {
+    "title": "들어올 돈",
+    "cashflowLink": "현금흐름 보기",
+    "dueDate": "{date} 예정",
+    "more": "외 {count}건"
+  },
   "partnerFallback": "짝꿍",
   "meFallback": "나",
   "group": {
@@ -75,7 +81,8 @@
     "empty": "이 기간엔 수입·지출 내역이 없어요",
     "overPrefix": "수입보다 ",
     "overSuffix": " 더 썼어요",
-    "leftPrefix": "남은 금액 "
+    "leftPrefix": "남은 금액 ",
+    "upcoming": "예정 {amount}"
   },
   "compare": {
     "title": "기간 비교",
