@@ -12,8 +12,15 @@ import {
   addEntries,
   updateEntry,
   deleteEntry,
+  splitEntry,
 } from '@/services/cashbook';
-import type { CashbookCategory, CashbookEntry, CashbookEntryType, NewCashbookEntry } from '@/types';
+import type {
+  CashbookCategory,
+  CashbookEntry,
+  CashbookEntryType,
+  EntrySplitPart,
+  NewCashbookEntry,
+} from '@/types';
 import { buildCategoryHints, type CategoryHint } from '@/utils/category-hints';
 import { duplicateScopeRange } from '@/utils/cashbook-duplicate';
 import { compareEntriesByTime } from '@/utils/cashbook-entry-order';
@@ -370,6 +377,21 @@ export function useUpdateEntry(coupleId: string | null) {
     }) => updateEntry(coupleId!, entryId, data, { clearCategorySource: categoryChanged }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
     onError: () => toast.error(t('updateFailed')),
+  });
+}
+
+/** 내역 1건을 카테고리별 여러 건으로 나눈다(docs/pages/inner/cashbook-split.md). */
+export function useSplitEntry(coupleId: string | null) {
+  const t = useTranslations('cashbook.toasts');
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ entry, parts }: { entry: CashbookEntry; parts: EntrySplitPart[] }) =>
+      splitEntry(coupleId!, entry, parts),
+    onSuccess: (ids) => {
+      qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
+      toast.success(t('entrySplit', { count: ids.length }));
+    },
+    onError: () => toast.error(t('splitFailed')),
   });
 }
 

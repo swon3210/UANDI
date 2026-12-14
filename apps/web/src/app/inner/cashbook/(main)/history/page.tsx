@@ -21,6 +21,7 @@ import {
   useAddEntry,
   useUpdateEntry,
   useDeleteEntry,
+  useSplitEntry,
   createDefaultFilterState,
   isDateSort,
   type CashbookFilterState,
@@ -28,6 +29,7 @@ import {
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useCoupleMemberMap, useCoupleMembers } from '@/hooks/useCoupleMembers';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
+import { useCurrency } from '@/hooks/useCurrency';
 import { useDayPredictions, toPromptView } from '@/hooks/useDayPredictions';
 import {
   useConfirmPrediction,
@@ -50,6 +52,7 @@ import { MonthlySummary } from '@/components/cashbook/MonthlySummary';
 import { EntryList } from '@/components/cashbook/EntryList';
 import { EntryCard } from '@/components/cashbook/EntryCard';
 import { EntryForm } from '@/components/cashbook/EntryForm';
+import { SplitEntrySheet } from '@/components/cashbook/SplitEntrySheet';
 import { openConfirmDialog } from '@/components/shell/confirmDialog';
 import { PredictionPromptList } from '@/components/cashbook/PredictionPromptList';
 import type { PredictionPromptView } from '@/components/cashbook/PredictionPromptBox';
@@ -63,6 +66,7 @@ import {
   calendarDayKey,
   defaultSelectedDayKey,
 } from '@/utils/cashbook-calendar';
+import { SUB_GROUPS_BY_GROUP } from '@/constants/default-categories';
 import type { CashbookEntry, CashbookEntryType, CashbookPrediction } from '@/types';
 
 /**
@@ -256,6 +260,8 @@ export default function CashbookPage() {
   const addMutation = useAddEntry(coupleId, 'history');
   const updateMutation = useUpdateEntry(coupleId);
   const deleteMutation = useDeleteEntry(coupleId);
+  const splitMutation = useSplitEntry(coupleId);
+  const currency = useCurrency();
 
   const confirmPredictionMutation = useConfirmPrediction(coupleId);
   const rejectPredictionMutation = useRejectPrediction(coupleId);
@@ -394,6 +400,51 @@ export default function CashbookPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, categories]);
 
+  // 내역 나누기 시트(docs/pages/inner/cashbook-split.md). 수정 시트의 [여러 카테고리로 나누기]에서 연다.
+  const handleSplit = (entry: CashbookEntry) => {
+    // 같은 이름이 공통·개인에 함께 있을 수 있어 이름으로 한 번만 남긴다
+    // 수정 시트의 카테고리 칩과 같은 순서(세부 구분 → 정렬 순서)로 늘어놓는다
+    const subGroups = SUB_GROUPS_BY_GROUP[entry.type];
+    const categoryNames = [
+      ...new Set(
+        (categories ?? [])
+          .filter((c) => c.group === entry.type)
+          .sort(
+            (a, b) =>
+              subGroups.indexOf(a.subGroup) - subGroups.indexOf(b.subGroup) ||
+              a.sortOrder - b.sortOrder
+          )
+          .map((c) => c.name)
+      ),
+    ];
+    overlay.open(({ isOpen, close, unmount }) => {
+      const closeSheet = () => {
+        close();
+        setTimeout(unmount, 300);
+      };
+      return (
+        <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
+          <SplitEntrySheet
+            entry={{
+              type: entry.type,
+              amount: entry.amount,
+              category: entry.category,
+              description: entry.description ?? '',
+              date: entry.date.toDate(),
+            }}
+            categoryNames={categoryNames}
+            currency={currency}
+            onSubmit={(parts) => {
+              splitMutation.mutate({ entry, parts });
+              closeSheet();
+            }}
+            onClose={closeSheet}
+          />
+        </Sheet>
+      );
+    });
+  };
+
   const handleEntryClick = (entry: CashbookEntry) => {
     overlay.open(({ isOpen, close, unmount }) => (
       <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
@@ -425,6 +476,7 @@ export default function CashbookPage() {
             if (confirmed) deleteMutation.mutate(entry.id);
             return confirmed;
           }}
+          onSplit={() => handleSplit(entry)}
           onClose={() => {
             close();
             setTimeout(unmount, 300);
