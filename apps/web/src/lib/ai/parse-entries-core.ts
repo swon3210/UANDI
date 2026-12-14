@@ -546,7 +546,7 @@ export const parseOutputSchema = z.object({
   entries: z
     .array(
       parsedEntrySchema
-        .omit({ sourceIndex: true, categorySource: true })
+        .omit({ sourceIndex: true, categorySource: true, receipt: true })
         .extend({ isTransfer: z.boolean().nullable(), isCardPayment: z.boolean().nullable() })
     )
     .max(MAX_ENTRIES),
