@@ -250,7 +250,12 @@ export async function runParseEntries(
 
   // 한 장이 실패해도 나머지는 살린다. 전부 실패했을 때만 오류로 처리한다.
   const settled = await Promise.allSettled(jobs);
-  const results = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  // 첨부 순번을 함께 둔다 — 내역이 한 건도 없는 장(영수증의 뒷장 등)도 어느 첨부인지 알 수 있게
+  const results = settled.flatMap((r, index) =>
+    r.status === 'fulfilled'
+      ? [{ ...r.value, ...(hasImages ? { attachmentIndex: index } : {}) }]
+      : []
+  );
   const failures = settled.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []));
   failures.forEach(logFailure);
   if (results.length === 0) throw new AllParseCallsFailedError();
@@ -266,7 +271,7 @@ export async function runParseEntries(
         currency,
         categories: categoriesForType(categories, statement.type),
         type: statement.type,
-        images: [attachments[pair.imageIndex]],
+        images: pair.imageIndexes.map((index) => attachments[index]),
         description: statement.description,
         locale: context.locale,
       }).catch((error: unknown) => {

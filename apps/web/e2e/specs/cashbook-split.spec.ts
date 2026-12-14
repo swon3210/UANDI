@@ -506,6 +506,31 @@ test.describe('가계부 내역 나누기', () => {
       await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('3건 추가');
     });
 
+    test('영수증이 여러 장이어도 같은 결제 한 건으로 묶어 나눈다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await page.goto('/overlay/quick-add');
+      await page.getByTestId('ai-parse-file-input').setInputFiles([
+        { ...RECEIPT_PNG, name: 'card-statement.png' },
+        { ...RECEIPT_PNG, name: 'order-1.png' },
+        { ...RECEIPT_PNG, name: 'order-2.png' },
+        { ...RECEIPT_PNG, name: 'order-3.png' },
+      ]);
+      await expect(page.getByTestId('ai-parse-thumbnail-3')).toBeVisible();
+      await page.getByTestId('ai-parse-input').fill('영수증첨부 여러장');
+      await page.getByTestId('ai-parse-submit').click();
+      await expect(page.getByTestId('ai-bulk-preview-sheet')).toBeVisible({ timeout: 30000 });
+
+      // 주문 내역 3장은 코스트코 결제 한 건에 묶이고, 장마다 따로 내역이 생기지 않는다
+      const cards = page.getByTestId('parsed-entry-card');
+      await expect(cards.filter({ hasText: '코스트코' })).toHaveCount(1);
+      await expect(cards).toHaveCount(2);
+      await expect(
+        cards.filter({ hasText: '코스트코' }).getByTestId('parsed-entry-split')
+      ).toContainText('식비 92,000');
+      await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('3건 추가');
+    });
+
     test('나눠진 카드를 추가하면 조각마다 내역이 저장되고 같은 묶음이 된다', async ({
       authedContext,
     }) => {
