@@ -27,6 +27,7 @@ import {
 } from '@/hooks/useDashboardData';
 import type { AiReportStatus } from '@/components/cashbook/AiReportCard';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
+import { useUpcomingIncome } from '@/hooks/useUpcomingIncome';
 import { useCoupleMemberMap } from '@/hooks/useCoupleMembers';
 import { useCategoryAnalysisData, useCategoryAnalysisReport } from '@/hooks/useCategoryAnalysis';
 import { MEDIAN_COMPARE, useDashboardFilters } from '@/hooks/useDashboardFilters';
@@ -63,6 +64,7 @@ import { CategoryDonutChart } from './CategoryDonutChart';
 import { CategoryBreakdown } from './CategoryBreakdown';
 import { IncomeExpenseMeter } from './IncomeExpenseMeter';
 import { RecentEntriesCard } from './RecentEntriesCard';
+import { UpcomingIncomeCard } from './UpcomingIncomeCard';
 import { PeriodCompareChart } from './PeriodCompareChart';
 import { CompareAiSummary } from './CompareAiSummary';
 import { CompareTargetPicker } from './CompareTargetPicker';
@@ -137,6 +139,15 @@ export function BudgetDashboard({ coupleId }: Props) {
   const { data: categories } = useCashbookCategories(coupleId);
   // 최근 내역 카드의 작성자 아바타용(커플 카드와 같은 쿼리를 공유한다)
   const memberMap = useCoupleMemberMap(coupleId);
+
+  // 들어올 돈: 전체 탭에서 이번 달(월간)을 볼 때만. 합계에는 넣지 않고 예정으로 따로 보여 준다.
+  const upcomingIncome = useUpcomingIncome(
+    coupleId,
+    group === 'all' && period === 'monthly' && isCurrentPeriod(period, cursor)
+  );
+  const upcomingIncomeCard = (
+    <UpcomingIncomeCard items={upcomingIncome.items} cashflowHref={CASHBOOK_ROUTES.cashflow} />
+  );
 
   const {
     byCategory,
@@ -520,26 +531,38 @@ export function BudgetDashboard({ coupleId }: Props) {
           <Skeleton className="h-[260px] w-full rounded-xl" />
         </>
       ) : !hasEntries ? (
-        <div data-testid="dashboard-empty" className="rounded-xl border border-border bg-card p-6">
-          <EmptyState
-            icon={<BookOpen size={32} />}
-            title={t('empty.title')}
-            description={t('empty.description')}
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href={CASHBOOK_ROUTES.import} data-testid="dashboard-import-link">
-                  <Upload size={14} aria-hidden />
-                  {t('empty.import')}
-                </Link>
-              </Button>
-            }
-          />
-        </div>
+        <>
+          <div
+            data-testid="dashboard-empty"
+            className="rounded-xl border border-border bg-card p-6"
+          >
+            <EmptyState
+              icon={<BookOpen size={32} />}
+              title={t('empty.title')}
+              description={t('empty.description')}
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link href={CASHBOOK_ROUTES.import} data-testid="dashboard-import-link">
+                    <Upload size={14} aria-hidden />
+                    {t('empty.import')}
+                  </Link>
+                </Button>
+              }
+            />
+          </div>
+          {/* 이번 달 내역이 아직 없어도 들어올 고정 수입은 보여 준다 */}
+          {upcomingIncomeCard}
+        </>
       ) : group === 'all' ? (
         <>
           <div className="rounded-xl border border-border bg-card p-4">
-            <IncomeExpenseMeter income={typeTotals.income} expense={typeTotals.expense} />
+            <IncomeExpenseMeter
+              income={typeTotals.income}
+              expense={typeTotals.expense}
+              upcomingIncome={upcomingIncome.total}
+            />
           </div>
+          {upcomingIncomeCard}
           {/* 카드는 보고 있는 기간의 내역이므로, 내역 화면도 같은 기간으로 연다 */}
           <RecentEntriesCard
             entries={recentEntries}

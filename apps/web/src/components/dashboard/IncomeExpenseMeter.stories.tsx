@@ -56,3 +56,18 @@ export const NoExpense: Story = {
 export const Empty: Story = {
   args: { income: 0, expense: 0 },
 };
+
+/** 월급 전: 소액 수입만 잡혀 요약으로 접힌 모습 + 이번 달 예정 고정 수입 */
+export const TinyIncomeWithUpcoming: Story = {
+  args: { income: 22_000, expense: 1_979_600, upcomingIncome: 3_200_000 },
+};
+
+/** 수입 0원 + 예정 고정 수입 */
+export const NoIncomeWithUpcoming: Story = {
+  args: { income: 0, expense: 420_000, upcomingIncome: 3_000_000 },
+};
+
+/** 게이지 모습에서도 수입 칸 아래에 예정분을 덧붙인다 (비율은 실제 수입 기준 그대로) */
+export const GaugeWithUpcoming: Story = {
+  args: { income: 2_800_000, expense: 2_100_000, upcomingIncome: 3_000_000 },
+};
