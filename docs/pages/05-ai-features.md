@@ -20,6 +20,7 @@ Next.js API Route를 통해 서버 사이드에서 호출한다 (API 키 보호)
 ```
 apps/web/src/app/api/ai/
 ├── parse-entries/route.ts    # 자연어·영수증·거래내역 가계부 파싱 (다건)
+├── parse-receipt/route.ts    # 영수증 품목 읽기 — 내역 나누기 시트 채우기 (pages/inner/cashbook-split.md)
 ├── analyze-spending/route.ts # 지출 패턴 분석
 └── analyze-category/route.ts # 카테고리 하나 심층 분석 (대시보드 중위값 카드 드릴다운)
 ```

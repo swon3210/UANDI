@@ -26,6 +26,7 @@ import {
   isDateSort,
   type CashbookFilterState,
 } from '@/hooks/useCashbook';
+import { useReadReceipt } from '@/hooks/useReadReceipt';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useCoupleMemberMap, useCoupleMembers } from '@/hooks/useCoupleMembers';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
@@ -261,6 +262,7 @@ export default function CashbookPage() {
   const updateMutation = useUpdateEntry(coupleId);
   const deleteMutation = useDeleteEntry(coupleId);
   const splitMutation = useSplitEntry(coupleId);
+  const readReceipt = useReadReceipt();
   const currency = useCurrency();
 
   const confirmPredictionMutation = useConfirmPrediction(coupleId);
@@ -434,6 +436,14 @@ export default function CashbookPage() {
             }}
             categoryNames={categoryNames}
             currency={currency}
+            onReadReceipt={(file) =>
+              readReceipt({
+                file,
+                type: entry.type,
+                categories: categories ?? [],
+                description: entry.description,
+              })
+            }
             onSubmit={(parts) => {
               splitMutation.mutate({ entry, parts });
               closeSheet();
