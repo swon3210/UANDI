@@ -298,6 +298,43 @@ test.describe('말랑이 대화', () => {
       await expect.poll(async () => (await listEntries(coupleId)).length).toBe(1);
     });
 
+    // docs/pages/inner/cashbook-split.md 「추가하기 전에 나누기」
+    test('확인 카드의 내역을 저장 전에 나눈다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.sendWithFiles('영수증첨부', [tinyPng('card.png'), tinyPng('receipt.png')]);
+      const proposal = assistant.entryProposal;
+      await expect(proposal).toHaveAttribute('data-status', 'pending');
+
+      // 영수증과 짝지어지지 않은 보통 내역(김치찌개 9,000원)을 손으로 나눈다
+      const plain = proposal.getByTestId('parsed-entry-card').filter({ hasText: '김치찌개' });
+      await expect(plain.getByTestId('parsed-entry-split-badge')).toHaveCount(0);
+      await plain.click();
+      await page.getByTestId('entry-form-split').click();
+      const sheet = page.getByTestId('split-entry-sheet');
+      await expect(sheet).toBeVisible();
+      await sheet.getByTestId('split-row').nth(0).getByTestId('split-row-category').click();
+      await page.getByRole('option', { name: '소비', exact: true }).click();
+      await sheet.getByTestId('split-row').nth(0).getByTestId('split-row-amount').fill('3000');
+      await sheet.getByTestId('split-submit').click();
+      await expect(sheet).toBeHidden();
+      await expect(plain.getByTestId('parsed-entry-split')).toContainText('소비 3,000');
+
+      await assistant.confirmIn(proposal).click();
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () =>
+          (await listEntries(coupleId))
+            .filter((e) => e.description !== '코스트코')
+            .map((e) => `${e.category}:${e.amount}`)
+            .sort()
+        )
+        .toEqual(['소비:3000', '식비:6000']);
+    });
+
     // docs/pages/inner/cashbook-split.md 「3단계」 — mock 신호 '영수증첨부' + 첨부 2장
     test('카드 내역과 영수증을 함께 올리면 같은 결제를 나눠서 저장한다', async ({
       authedContext,

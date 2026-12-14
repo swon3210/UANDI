@@ -22,6 +22,7 @@ import { useAssistant } from '@/hooks/useAssistant';
 import { useAddEntry } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useCurrency } from '@/hooks/useCurrency';
+import { useReadReceipt } from '@/hooks/useReadReceipt';
 import {
   MAX_ATTACHMENTS,
   MAX_PAYLOAD_CHARS,
@@ -57,6 +58,7 @@ export default function CashbookAssistantPage() {
   const tParse = useTranslations('cashbook.aiParse');
   const tSplit = useTranslations('cashbook.split');
   const currency = useCurrency();
+  const readReceipt = useReadReceipt();
   const user = useAtomValue(userAtom);
   const uid = user?.uid ?? null;
   const coupleId = user?.coupleId ?? null;
@@ -74,6 +76,8 @@ export default function CashbookAssistantPage() {
   const openEntryForm = (options: {
     prefill?: EntryPrefill;
     onSubmit: (data: NewCashbookEntry) => void;
+    /** 확인 카드의 내역이면 저장 전에 나눌 수 있다 */
+    onSplit?: () => void;
   }) => {
     overlay.open(({ isOpen, close, unmount }) => (
       <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
@@ -83,6 +87,7 @@ export default function CashbookAssistantPage() {
           createdBy={uid ?? ''}
           prefill={options.prefill}
           onSubmit={options.onSubmit}
+          onSplit={options.onSplit}
           onClose={() => {
             close();
             setTimeout(unmount, 300);
@@ -142,19 +147,31 @@ export default function CashbookAssistantPage() {
     }
   };
 
+  /** 확인 카드의 내역을 나누기 시트로 나누거나 고친다(카드의 값만 바뀐다). */
+  const openCardSplit = (messageId: string, cardId: string, index: number) => {
+    const card = uid ? findCard(assistantState, uid, messageId, cardId) : null;
+    const entry = card?.kind === 'entryProposal' ? card.entries[index] : null;
+    if (!entry) return;
+    openSplitAdjustSheet({
+      entry,
+      categories: categories ?? [],
+      currency,
+      submitLabel: tSplit('apply'),
+      onReadReceipt: (file) =>
+        readReceipt({
+          file,
+          type: entry.type,
+          categories: categories ?? [],
+          description: entry.description,
+        }),
+      onChange: (split) => assistant.applyEntrySplit(messageId, cardId, index, split),
+    });
+  };
+
   const handleCardAction = (messageId: string, cardId: string, action: AssistantCardAction) => {
     if (action.type === 'editSplit') {
-      // 나눠진 내역의 조각 줄을 누르면 나누기 시트로 고친다(카드의 값만 바뀐다)
-      const card = uid ? findCard(assistantState, uid, messageId, cardId) : null;
-      const entry = card?.kind === 'entryProposal' ? card.entries[action.index] : null;
-      if (!entry?.split) return;
-      openSplitAdjustSheet({
-        entry: { ...entry, split: entry.split },
-        categories: categories ?? [],
-        currency,
-        submitLabel: tSplit('apply'),
-        onChange: (split) => assistant.applyEntrySplit(messageId, cardId, action.index, split),
-      });
+      // 나눠진 내역의 조각 줄을 누르면 나누기 시트로 고친다
+      openCardSplit(messageId, cardId, action.index);
       return;
     }
     if (action.type !== 'editEntry') {
@@ -175,6 +192,10 @@ export default function CashbookAssistantPage() {
         date: entry.date,
       },
       onSubmit: (data) => void assistant.applyEntryEdit(messageId, cardId, action.index, data),
+      // 아직 저장하지 않은 확인 카드만 — 저장된 내역은 내역 화면에서 나눈다
+      ...(card.kind === 'entryProposal'
+        ? { onSplit: () => openCardSplit(messageId, cardId, action.index) }
+        : {}),
     });
   };
 

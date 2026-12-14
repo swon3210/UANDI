@@ -90,7 +90,7 @@ type SplitEntrySheetProps = {
   /** 주면 아래에 [나누지 않기]가 생긴다(미리보기에서 나누기 제안을 물릴 때). */
   onUnsplit?: () => void;
   /** 첫 조각이 남는 금액 줄이고, 합은 항상 원래 금액과 같다. `items`는 그때의 품목 배치. */
-  onSubmit: (parts: EntrySplitPart[], items: SplitItem[]) => void;
+  onSubmit: (parts: EntrySplitPart[], items: SplitItem[], receiptTotal: number | null) => void;
   onClose: () => void;
 };
 
@@ -219,7 +219,7 @@ export function SplitEntrySheet({
   };
 
   const handleSubmit = () => {
-    if (parts) onSubmit(parts, items);
+    if (parts) onSubmit(parts, items, receiptTotal);
   };
 
   return (

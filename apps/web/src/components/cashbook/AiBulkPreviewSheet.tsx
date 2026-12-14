@@ -9,6 +9,7 @@ import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, Skeleton } from '
 import type { CashbookCategory, NewCashbookEntry } from '@/types';
 import { useDuplicateScopeEntries } from '@/hooks/useCashbook';
 import { useCurrency } from '@/hooks/useCurrency';
+import { useReadReceipt } from '@/hooks/useReadReceipt';
 import {
   annotateDuplicates,
   isExcludedByDefault,
@@ -152,6 +153,7 @@ export function AiBulkPreviewSheetBody({
   const t = useTranslations('cashbook.parsed');
   const tSplit = useTranslations('cashbook.split');
   const currency = useCurrency();
+  const readReceipt = useReadReceipt();
   const [entries, setEntries] = useState<ParsedEntryCardData[]>(initialAnnotatedEntries);
 
   const duplicateCount = entries.filter((e) => isExcludedByDefault(e.duplicate)).length;
@@ -175,12 +177,13 @@ export function AiBulkPreviewSheetBody({
 
   const handleEditSplit = (index: number) => {
     const target = entries[index];
-    if (!target.split) return;
     openSplitAdjustSheet({
-      entry: { ...target, split: target.split },
+      entry: target,
       categories,
       currency,
       submitLabel: tSplit('apply'),
+      onReadReceipt: (file) =>
+        readReceipt({ file, type: target.type, categories, description: target.description }),
       onChange: (split: EntrySplitProposal | null) =>
         setEntries((prev) => prev.map((e, i) => (i === index ? applySplitChange(e, split) : e))),
     });
@@ -227,6 +230,8 @@ export function AiBulkPreviewSheetBody({
               )
             );
           }}
+          // 추가하기 전에 나누기 — 카드의 값으로 나누기 시트를 연다
+          onSplit={() => handleEditSplit(index)}
           onClose={() => {
             close();
             setTimeout(unmount, 300);

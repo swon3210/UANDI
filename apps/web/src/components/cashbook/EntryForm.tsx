@@ -81,7 +81,8 @@ type EntryFormProps = {
   /** 삭제 요청. false 를 돌려주면(확인 취소 등) 시트를 닫지 않는다. */
   onDelete?: () => void | boolean | Promise<boolean>;
   /**
-   * 내역 나누기 시트로 넘어간다(docs/pages/inner/cashbook-split.md). 넘기면 수정 모드에서 나누기 버튼이 보인다.
+   * 내역 나누기 시트로 넘어간다(docs/pages/inner/cashbook-split.md). 넘기면 나누기 버튼이 보인다 —
+   * 저장된 내역의 수정 폼, 그리고 미리보기·말랑이 확인 카드의 내역을 고치는 폼(`prefill`)에서 쓴다.
    * 자동 기록 내역은 카테고리에 묶인 고정 id라 버튼을 숨긴다.
    */
   onSplit?: () => void;
@@ -218,7 +219,7 @@ export function EntryForm({
                     />
                   </FormControl>
                   <FormMessage />
-                  {editingEntry && onSplit && !editingEntry.autoRecord && (
+                  {onSplit && !editingEntry?.autoRecord && (
                     <Button
                       type="button"
                       variant="ghost"

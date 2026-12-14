@@ -533,4 +533,61 @@ test.describe('가계부 내역 나누기', () => {
       expect((await listCashbookEntries(coupleId)).some((e) => e.splitGroup)).toBe(false);
     });
   });
+
+  // 추가 시점에 나누기: 영수증을 같이 올리지 않은 내역도 저장 전에 나눌 수 있다.
+  // 글 한 줄은 목에서 내역 1건(김치찌개 9,000원 · 식비)으로 읽힌다.
+  test.describe('추가하기 전에 나누기', () => {
+    async function openPreviewSplit(page: Page) {
+      await page.goto('/overlay/quick-add');
+      await page.getByTestId('ai-parse-input').fill('김치찌개 9000');
+      await page.getByTestId('ai-parse-submit').click();
+      await expect(page.getByTestId('ai-bulk-preview-sheet')).toBeVisible({ timeout: 30000 });
+      const card = page.getByTestId('parsed-entry-card');
+      await card.click();
+      await page.getByTestId('entry-form-split').click();
+      await expect(page.getByTestId('split-entry-sheet')).toBeVisible();
+      return card;
+    }
+
+    test('미리보기 카드의 수정 폼에서 나누면 조각마다 저장된다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const card = await openPreviewSplit(page);
+
+      const cashbook = new CashbookPage(page);
+      await expect(cashbook.splitRemainderAmount).toContainText('9,000');
+      // 아직 나누지 않은 내역이라 [나누지 않기]는 없다
+      await expect(page.getByTestId('split-unsplit')).toHaveCount(0);
+      await cashbook.fillSplitRow(0, '소비', 3000);
+      await expect(cashbook.splitSubmit).toHaveText('적용');
+      await cashbook.splitSubmit.click();
+      await expect(cashbook.splitSheet).toBeHidden();
+
+      const parts = card.getByTestId('parsed-entry-split');
+      await expect(parts).toContainText('식비 6,000');
+      await expect(parts).toContainText('소비 3,000');
+      await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('2건 추가');
+      await page.getByTestId('ai-bulk-confirm').click();
+
+      await expect
+        .poll(async () =>
+          (await listCashbookEntries(coupleId)).map((e) => `${e.category}:${e.amount}`).sort()
+        )
+        .toEqual(['소비:3000', '식비:6000']);
+      const entries = await listCashbookEntries(coupleId);
+      expect(entries.every((e) => e.splitGroup?.total === 9000)).toBe(true);
+    });
+
+    test('나누기 시트에서 영수증을 올려 채울 수 있다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await openPreviewSplit(page);
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+      // 목 품목 5개(합계 140,000)가 채워진다 — 금액이 다른 영수증이라 차액 안내가 뜬다
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+      await expect(page.getByTestId('split-receipt-mismatch')).toBeVisible();
+    });
+  });
 });
