@@ -24,6 +24,7 @@ import {
 } from '@uandi/ui';
 import type { AnnualPlanItem, CashbookCategory } from '@/types';
 import { useCurrency } from '@/hooks/useCurrency';
+import { formatMoneyShort } from '@/utils/currency';
 
 type ItemFormMessages = { numberOnly: string; min: string; integer: string; tooLarge: string };
 const buildSchema = (msg: ItemFormMessages) =>
@@ -70,6 +71,10 @@ export function AnnualPlanItemForm({
       annualAmount: editingItem?.annualAmount ?? ('' as unknown as number),
     },
   });
+
+  const annualAmount = form.watch('annualAmount');
+  const monthlyAmount =
+    typeof annualAmount === 'number' && annualAmount > 0 ? Math.floor(annualAmount / 12) : null;
 
   const handleSubmit = async (data: FormValues) => {
     if (!isEditing && !data.categoryId) {
@@ -151,6 +156,14 @@ export function AnnualPlanItemForm({
                     onValueChange={onChange}
                   />
                 </FormControl>
+                {monthlyAmount !== null ? (
+                  <p
+                    data-testid="plan-item-form-monthly"
+                    className="text-xs tabular-nums text-stone-500"
+                  >
+                    {t('monthlyHint', { amount: formatMoneyShort(monthlyAmount) })}
+                  </p>
+                ) : null}
                 <FormMessage />
               </FormItem>
             )}

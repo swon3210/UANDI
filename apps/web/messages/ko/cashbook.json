@@ -566,7 +566,8 @@
       "annualAmount": "연간 금액",
       "placeholder": "예: 12000000",
       "note": "월별 분배는 12개월 균등으로 설정돼요. 월별 비균등 조정은 메인 화면의 일괄수정에서 가능해요.",
-      "save": "저장"
+      "save": "저장",
+      "monthlyHint": "한 달에 약 {amount}"
     },
     "toasts": {
       "createFailed": "연간 계획 생성에 실패했어요.",

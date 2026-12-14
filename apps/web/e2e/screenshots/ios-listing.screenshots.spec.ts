@@ -26,7 +26,12 @@ const OUT_DIR = 'phoneScreenshots.ios';
 // iOS 노출 화면 = 가계부만. 파일명 앞 숫자가 노출 순서.
 type Screen = { path: string; file: string; label: string; waitFor?: string };
 const SCREENS: Screen[] = [
-  { path: '/inner', file: '1-dashboard', label: '대시보드', waitFor: '[data-testid="dashboard-header"]' },
+  {
+    path: '/inner',
+    file: '1-dashboard',
+    label: '대시보드',
+    waitFor: '[data-testid="dashboard-header"]',
+  },
   { path: '/inner/cashbook/history', file: '2-cashbook', label: '가계부 내역' },
   { path: '/inner/cashbook/cashflow', file: '3-cashflow', label: '현금흐름 캘린더' },
 ];

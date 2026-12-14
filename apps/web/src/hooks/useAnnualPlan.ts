@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import {
@@ -19,6 +19,7 @@ import {
   type AnnualPlanValidation,
 } from '@/services/annual-plan';
 import { trackEvent } from '@/lib/analytics';
+import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
 import type { AnnualPlanItem, AnnualPlanRevision, CategoryGroup } from '@/types';
 
 export const ANNUAL_PLAN_QUERY_KEY = 'annualPlan';
@@ -64,6 +65,11 @@ export function useAnnualPlanRevisions(coupleId: string | null, planId: string |
 
 // ── Mutations ──
 
+/** 예산 금액이 바뀌면 그 달 예산(대시보드 예산 진행·초과 배너)도 다시 읽게 한다 */
+function invalidateMonthlyBudget(qc: QueryClient, coupleId: string | null) {
+  qc.invalidateQueries({ queryKey: [MONTHLY_BUDGET_QUERY_KEY, coupleId] });
+}
+
 export function useCreateAnnualPlan(coupleId: string | null) {
   const t = useTranslations('cashbook.goals.toasts');
   const qc = useQueryClient();
@@ -84,7 +90,10 @@ export function useUpsertPlanItem(coupleId: string | null, planId: string | null
   return useMutation({
     mutationFn: ({ itemId, data }: { itemId: string; data: Omit<AnnualPlanItem, 'id'> }) =>
       upsertPlanItem(coupleId!, planId!, itemId, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] });
+      invalidateMonthlyBudget(qc, coupleId);
+    },
     onError: () => toast.error(t('itemSaveFailed')),
   });
 }
@@ -105,7 +114,10 @@ export function useUpdatePlanItemAmount(coupleId: string | null, planId: string 
         annualAmount?: number;
       };
     }) => updatePlanItemAmount(coupleId!, planId!, itemId, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] });
+      invalidateMonthlyBudget(qc, coupleId);
+    },
     onError: () => toast.error(t('amountFailed')),
   });
 }
@@ -115,7 +127,10 @@ export function useDeletePlanItem(coupleId: string | null, planId: string | null
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (itemId: string) => deletePlanItem(coupleId!, planId!, itemId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] });
+      invalidateMonthlyBudget(qc, coupleId);
+    },
     onError: () => toast.error(t('itemDeleteFailed')),
   });
 }
@@ -139,6 +154,7 @@ export function useBulkUpdatePlanItems(coupleId: string | null, planId: string |
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] });
       qc.invalidateQueries({ queryKey: [REVISIONS_KEY, coupleId, planId] });
+      invalidateMonthlyBudget(qc, coupleId);
     },
     onError: () => toast.error(t('bulkFailed')),
   });
