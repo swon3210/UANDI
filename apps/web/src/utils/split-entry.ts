@@ -194,7 +194,10 @@ export function withSplitProposal<
   const split = receipt ? splitProposalFromReceipt(entry, receipt) : null;
   if (!split) return rest;
   // 줄을 올려 첫 조각의 카테고리가 달라졌으면 내역 카테고리도 따라간다(품목에서 온 것이라 출처 표시는 뗀다)
-  return applySplitChange({ ...rest, split } as Omit<T, 'receipt'> & { split: EntrySplitProposal }, split);
+  return applySplitChange(
+    { ...rest, split } as Omit<T, 'receipt'> & { split: EntrySplitProposal },
+    split
+  );
 }
 
 /** 이 카드를 추가하면 저장되는 내역 수 — 나눠진 카드는 조각 수만큼이다. */
