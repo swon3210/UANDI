@@ -6,6 +6,7 @@ import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
 import { Button, Textarea } from '@uandi/ui';
 import { openAttachPurposeSheet } from '../AttachPurposeSheet';
 import { AttachmentThumbnail } from '../AttachmentThumbnail';
+import { ReceiptStrip } from '../ReceiptStrip';
 
 /** 입력창에 올려 둔(아직 보내지 않은) 첨부 */
 export type ComposerAttachment = {
@@ -154,6 +155,15 @@ export function ChatComposer({
         </p>
       )}
 
+      {receiptZone && (
+        <ReceiptStrip
+          receipts={receiptZone.receipts}
+          onRemove={receiptZone.onRemove}
+          needsEntries={value.trim().length === 0 && attachments.length === 0}
+          testIdPrefix="assistant-receipt"
+        />
+      )}
+
       <div className="flex items-end gap-1 rounded-3xl border border-input bg-background p-1.5 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
         <input
           ref={fileInputRef}
@@ -215,37 +225,15 @@ export function ChatComposer({
       </div>
 
       {receiptZone && (
-        <div className="space-y-1.5">
-          {receiptCount > 0 && (
-            <div data-testid="assistant-receipt-strip" className="space-y-1">
-              <p className="px-1 text-xs font-medium text-muted-foreground">
-                {tParse('receiptStripLabel')}
-              </p>
-              <div className="flex gap-2 overflow-x-auto py-1">
-                {receiptZone.receipts.map((receipt, index) => (
-                  <AttachmentThumbnail
-                    key={receipt.id}
-                    kind="image"
-                    name={receipt.name}
-                    dataUrl={receipt.dataUrl}
-                    index={index}
-                    testIdPrefix="assistant-receipt-thumbnail"
-                    onRemove={() => receiptZone.onRemove(receipt.id)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-          <input
-            ref={receiptInputRef}
-            data-testid="assistant-receipt-file-input"
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={handleReceiptSelect}
-          />
-        </div>
+        <input
+          ref={receiptInputRef}
+          data-testid="assistant-receipt-file-input"
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={handleReceiptSelect}
+        />
       )}
     </div>
   );

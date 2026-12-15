@@ -16,6 +16,7 @@ import {
 } from '@/services/ai';
 import { openAttachPurposeSheet } from './AttachPurposeSheet';
 import { AttachmentThumbnail } from './AttachmentThumbnail';
+import { ReceiptStrip } from './ReceiptStrip';
 import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 import { MAX_PAYLOAD_CHARS, useParseAttachments } from '@/hooks/useParseAttachments';
 import { useReceiptAttachments } from '@/hooks/useReceiptAttachments';
@@ -261,6 +262,15 @@ export function AiParseInput({
         </div>
       )}
 
+      {receiptZone && (
+        <ReceiptStrip
+          receipts={receiptFiles.receipts}
+          onRemove={receiptFiles.remove}
+          needsEntries={!text.trim() && attachments.length === 0}
+          testIdPrefix="ai-parse-receipt"
+        />
+      )}
+
       <div className="relative rounded-md border border-input bg-background transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
         <Sparkles
           size={16}
@@ -329,40 +339,15 @@ export function AiParseInput({
         </div>
       </div>
       {receiptZone && (
-        <div className="space-y-1.5">
-          {receiptFiles.receipts.length > 0 && (
-            <div
-              data-testid="ai-parse-receipt-strip"
-              className="rounded-md bg-muted/60 px-2 py-1.5"
-            >
-              <p className="mb-1 text-[11px] font-medium text-muted-foreground">
-                {t('receiptStripLabel')}
-              </p>
-              <div className="flex gap-2 overflow-x-auto py-0.5">
-                {receiptFiles.receipts.map((receipt, index) => (
-                  <AttachmentThumbnail
-                    key={receipt.id}
-                    kind="image"
-                    name={receipt.name}
-                    dataUrl={receipt.dataUrl}
-                    index={index}
-                    testIdPrefix="ai-parse-receipt-thumbnail"
-                    onRemove={() => receiptFiles.remove(receipt.id)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-          <input
-            ref={receiptInputRef}
-            data-testid="ai-parse-receipt-file-input"
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={handleReceiptSelect}
-          />
-        </div>
+        <input
+          ref={receiptInputRef}
+          data-testid="ai-parse-receipt-file-input"
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={handleReceiptSelect}
+        />
       )}
       {mutation.error &&
         (mutation.error.message === AI_NO_ENTRIES ? (

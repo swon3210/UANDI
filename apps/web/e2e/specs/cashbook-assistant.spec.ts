@@ -478,6 +478,14 @@ test.describe('말랑이 대화', () => {
       await assistant.goto();
 
       await page.getByTestId('assistant-receipt-file-input').setInputFiles(tinyPng('receipt.png'));
+      // 영수증만으로는 보낼 수 없다는 것을 보내기 전에, 영수증 줄 안에서 알린다
+      const needs = page.getByTestId('assistant-receipt-needs-entries');
+      await expect(needs).toContainText('나눌 내역이 필요해요');
+      await assistant.input.fill('코스트코 140000원');
+      await expect(needs).toHaveCount(0);
+      await assistant.input.fill('');
+      await expect(needs).toBeVisible();
+
       await page.getByTestId('assistant-send').click();
       await expect(page.getByText('내역을 읽을 글이나 사진도 함께 올려 주세요')).toBeVisible();
       await expect(page.getByTestId('assistant-receipt-thumbnail-0')).toBeVisible();

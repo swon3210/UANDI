@@ -611,6 +611,10 @@ test.describe('가계부 내역 나누기', () => {
       await seedDefaultCategories(coupleId);
       await page.goto('/overlay/quick-add');
       await attachReceipts(page);
+      // 보내기 전에 영수증 줄 안에서 먼저 알린다
+      await expect(page.getByTestId('ai-parse-receipt-needs-entries')).toContainText(
+        '나눌 내역이 필요해요'
+      );
       await page.getByTestId('ai-parse-submit').click();
       await expect(page.getByText('내역을 읽을 글이나 사진도 함께 올려 주세요')).toBeVisible();
       await expect(page.getByTestId('ai-bulk-preview-sheet')).toHaveCount(0);

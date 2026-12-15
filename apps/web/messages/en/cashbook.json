@@ -244,6 +244,7 @@
     "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts",
     "receiptStripLabel": "Receipt to split by",
     "receiptOnly": "Add text or a photo to read entries from as well",
+    "receiptNeedsEntries": "This receipt needs an entry to split. Add a card or account statement, or type the amount.",
     "receiptUnread": "Couldn't read items from the receipt. Entries were imported without it"
   },
   "parsed": {
