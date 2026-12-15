@@ -305,11 +305,11 @@ test.describe('말랑이 대화', () => {
       const assistant = new AssistantPage(page);
       await assistant.goto();
 
-      await assistant.sendWithFiles('영수증첨부', [tinyPng('card.png'), tinyPng('receipt.png')]);
+      await assistant.sendWithFiles('김치찌개', [tinyPng('card.png')]);
       const proposal = assistant.entryProposal;
       await expect(proposal).toHaveAttribute('data-status', 'pending');
 
-      // 영수증과 짝지어지지 않은 보통 내역(김치찌개 9,000원)을 손으로 나눈다
+      // 보통 내역(김치찌개 9,000원)을 손으로 나눈다
       const plain = proposal.getByTestId('parsed-entry-card').filter({ hasText: '김치찌개' });
       await expect(plain.getByTestId('parsed-entry-split-badge')).toHaveCount(0);
       await plain.click();
@@ -328,15 +328,16 @@ test.describe('말랑이 대화', () => {
       await expect
         .poll(async () =>
           (await listEntries(coupleId))
-            .filter((e) => e.description !== '코스트코')
+            .filter((e) => e.description === '김치찌개')
             .map((e) => `${e.category}:${e.amount}`)
             .sort()
         )
         .toEqual(['소비:3000', '식비:6000']);
     });
 
-    // docs/pages/inner/cashbook-split.md 「3단계」 — mock 신호 '영수증첨부' + 첨부 2장
-    test('카드 내역과 영수증을 함께 올리면 같은 결제를 나눠서 저장한다', async ({
+    // 말랑이 대화에는 나눌 영수증 칸이 없다 — 카드에서 나누기 시트를 열어 영수증을 올린다
+    // (docs/pages/inner/cashbook-split.md 「추가하기 전에 나누기」). mock: 글의 '코스트코' → 140,000원
+    test('확인 카드에서 영수증을 올려 나누고, 저장하면 조각마다 저장된다', async ({
       authedContext,
     }) => {
       const { page, coupleId } = authedContext;
@@ -344,14 +345,19 @@ test.describe('말랑이 대화', () => {
       const assistant = new AssistantPage(page);
       await assistant.goto();
 
-      await assistant.sendWithFiles('영수증첨부', [tinyPng('card.png'), tinyPng('receipt.png')]);
+      await assistant.sendWithFiles('코스트코', [tinyPng('card.png')]);
 
       const proposal = assistant.entryProposal;
       await expect(proposal).toHaveAttribute('data-status', 'pending');
       const costco = proposal.getByTestId('parsed-entry-card').filter({ hasText: '코스트코' });
-      await expect(costco.getByTestId('parsed-entry-split-badge')).toBeVisible();
+      await expect(costco.getByTestId('parsed-entry-split-badge')).toHaveCount(0);
+      await costco.getByTestId('parsed-entry-split-start').click();
+      const sheet = page.getByTestId('split-entry-sheet');
+      await sheet.getByTestId('split-receipt-file-input').setInputFiles(tinyPng('receipt.png'));
+      await expect(sheet.getByTestId('split-item')).toHaveCount(5, { timeout: 30000 });
+      await sheet.getByTestId('split-submit').click();
+      await expect(sheet).toBeHidden();
       await expect(costco.getByTestId('parsed-entry-split')).toContainText('소비 48,000');
-      await expect(proposal.getByTestId('entry-proposal-split-notice')).toBeVisible();
 
       await assistant.confirmIn(proposal).click();
       await expect(proposal).toHaveAttribute('data-status', 'done');

@@ -4,12 +4,14 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
-import { Sparkles, AlertCircle, CreditCard, Split } from 'lucide-react';
+import { toast } from 'sonner';
+import { Sparkles, AlertCircle, CreditCard, ReceiptText, Split } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, Skeleton } from '@uandi/ui';
 import type { CashbookCategory, NewCashbookEntry } from '@/types';
 import { useDuplicateScopeEntries } from '@/hooks/useCashbook';
 import { useCurrency } from '@/hooks/useCurrency';
 import { useReadReceipt } from '@/hooks/useReadReceipt';
+import { formatCurrency } from '@/utils/currency';
 import {
   annotateDuplicates,
   isExcludedByDefault,
@@ -18,6 +20,7 @@ import {
 import { toNewEntry } from '@/utils/cashbook-entry-draft';
 import {
   applySplitChange,
+  assignReceipt,
   expandSplitEntry,
   savedEntryCount,
   withSplitProposal,
@@ -41,6 +44,11 @@ export type InitialParsedEntry = Omit<ParsedEntryCardData, 'selected' | 'duplica
 
 type AiBulkPreviewSheetProps = {
   initialEntries: InitialParsedEntry[];
+  /**
+   * 나눌 영수증 칸에 올린 사진에서 읽은 품목. 금액이 같은 내역이 한 건이면 그 내역에 붙이고,
+   * 아니면 사용자가 고르게 한다 — docs/pages/inner/cashbook-split.md 「3단계」.
+   */
+  receipt?: SplitReceipt;
   categories: CashbookCategory[];
   coupleId: string | null;
   createdBy: string;
@@ -64,7 +72,8 @@ export function AiBulkPreviewSheet(props: AiBulkPreviewSheetProps) {
   }
 
   const duplicates = annotateDuplicates(props.initialEntries, existing);
-  const annotated = props.initialEntries.map<ParsedEntryCardData>((e, i) => ({
+  const assigned = assignReceipt(props.initialEntries, props.receipt);
+  const annotated = assigned.entries.map<ParsedEntryCardData>((e, i) => ({
     ...withSplitProposal(e),
     duplicate: duplicates[i],
     selected: isSelectedByDefault(e, duplicates[i]),
@@ -73,6 +82,7 @@ export function AiBulkPreviewSheet(props: AiBulkPreviewSheetProps) {
   return (
     <AiBulkPreviewSheetBody
       initialAnnotatedEntries={annotated}
+      unassignedReceipt={assigned.unassigned ?? undefined}
       categories={props.categories}
       coupleId={props.coupleId}
       createdBy={props.createdBy}
@@ -129,6 +139,8 @@ function AiBulkPreviewLoading({
 
 export type AiBulkPreviewSheetBodyProps = {
   initialAnnotatedEntries: ParsedEntryCardData[];
+  /** 어느 내역에 쓸지 정하지 못한 영수증 — 카드에서 고르게 한다 */
+  unassignedReceipt?: SplitReceipt;
   categories: CashbookCategory[];
   coupleId: string | null;
   createdBy: string;
@@ -143,6 +155,7 @@ export type AiBulkPreviewSheetBodyProps = {
  */
 export function AiBulkPreviewSheetBody({
   initialAnnotatedEntries,
+  unassignedReceipt,
   categories,
   coupleId,
   createdBy,
@@ -155,6 +168,9 @@ export function AiBulkPreviewSheetBody({
   const currency = useCurrency();
   const readReceipt = useReadReceipt();
   const [entries, setEntries] = useState<ParsedEntryCardData[]>(initialAnnotatedEntries);
+  const [pendingReceipt, setPendingReceipt] = useState<SplitReceipt | null>(
+    unassignedReceipt ?? null
+  );
 
   const duplicateCount = entries.filter((e) => isExcludedByDefault(e.duplicate)).length;
   // 확인만 필요한 항목: 송금으로 보이는 내역, 하루 차이로 비슷한 기존 내역이 있는 내역
@@ -173,6 +189,18 @@ export function AiBulkPreviewSheetBody({
 
   const handleToggle = (index: number, next: boolean) => {
     setEntries((prev) => prev.map((e, i) => (i === index ? { ...e, selected: next } : e)));
+  };
+
+  /** 고르지 못한 영수증을 이 내역에 쓴다. 나눌 수 없으면 알리고 영수증은 그대로 둔다. */
+  const handleApplyReceipt = (index: number) => {
+    if (!pendingReceipt) return;
+    const next = withSplitProposal({ ...entries[index], receipt: pendingReceipt });
+    if (!next.split) {
+      toast.error(t('receiptCannotSplit'));
+      return;
+    }
+    setEntries((prev) => prev.map((e, i) => (i === index ? next : e)));
+    setPendingReceipt(null);
   };
 
   const handleEditSplit = (index: number) => {
@@ -301,6 +329,29 @@ export function AiBulkPreviewSheetBody({
             <span>{t('splitNotice', { count: splitCount })}</span>
           </div>
         )}
+        {pendingReceipt && (
+          <div
+            data-testid="ai-bulk-receipt-pick"
+            className="mb-3 flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs text-foreground"
+          >
+            <ReceiptText size={14} className="mt-0.5 shrink-0 text-primary" />
+            <span className="flex-1">
+              {pendingReceipt.receiptTotal != null
+                ? t('receiptPick', { total: formatCurrency(pendingReceipt.receiptTotal) })
+                : t('receiptPickNoTotal')}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-testid="ai-bulk-receipt-dismiss"
+              className="-my-1 h-7 shrink-0 px-2 text-xs text-muted-foreground"
+              onClick={() => setPendingReceipt(null)}
+            >
+              {t('receiptDismiss')}
+            </Button>
+          </div>
+        )}
         <p className="mb-3 text-xs text-muted-foreground">{t('hint')}</p>
         <div className="space-y-2">
           {entries.map((entry, index) => (
@@ -310,6 +361,11 @@ export function AiBulkPreviewSheetBody({
               onClick={() => handleEdit(index)}
               onToggleSelected={(next) => handleToggle(index, next)}
               onEditSplit={() => handleEditSplit(index)}
+              onApplyReceipt={
+                pendingReceipt && entry.type === 'expense'
+                  ? () => handleApplyReceipt(index)
+                  : undefined
+              }
             />
           ))}
         </div>

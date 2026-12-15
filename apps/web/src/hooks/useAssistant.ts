@@ -79,12 +79,7 @@ import {
   setCategoryBudget,
 } from '@/services/annual-plan';
 import { streamAssistantTurn } from '@/services/assistant';
-import {
-  applySplitChange,
-  expandSplitEntry,
-  withSplitProposal,
-  type EntrySplitProposal,
-} from '@/utils/split-entry';
+import { applySplitChange, expandSplitEntry, type EntrySplitProposal } from '@/utils/split-entry';
 import {
   addEntryDrafts,
   countEntriesByCategory,
@@ -309,8 +304,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
 
     const duplicates = await findEntryDuplicates(coupleId!, action.entries);
     const annotated = action.entries.map((entry, index) => ({
-      // 같이 올린 영수증의 품목이 붙어 왔으면 나누기 제안으로 바꾼다
-      ...withSplitProposal(entry),
+      ...entry,
       duplicate: duplicates[index] ?? null,
       selected: isSelectedByDefault(entry, duplicates[index]),
     }));

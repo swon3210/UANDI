@@ -490,14 +490,6 @@ export const parsedEntrySchema = z.object({
   sourceIndex: z.number().int().min(0).optional(),
   // 카테고리 출처(모델 출력이 아니라 서버가 붙인다 — annotateCategorySource).
   categorySource: z.enum(['ai', 'hint']).optional(),
-  // 같이 올린 영수증에서 읽은 품목(모델 출력이 아니라 서버가 붙인다 — receipt-pairing.ts).
-  // 화면이 이 내역을 카테고리별로 나눠서 추가하도록 제안한다(docs/pages/inner/cashbook-split.md 「3단계」).
-  receipt: z
-    .object({
-      items: z.array(z.object({ name: z.string(), amount: z.number(), category: z.string() })),
-      receiptTotal: z.number().nullable(),
-    })
-    .optional(),
 });
 
 export type ParsedEntry = z.infer<typeof parsedEntrySchema>;
@@ -546,7 +538,7 @@ export const parseOutputSchema = z.object({
   entries: z
     .array(
       parsedEntrySchema
-        .omit({ sourceIndex: true, categorySource: true, receipt: true })
+        .omit({ sourceIndex: true, categorySource: true })
         .extend({ isTransfer: z.boolean().nullable(), isCardPayment: z.boolean().nullable() })
     )
     .max(MAX_ENTRIES),
@@ -910,6 +902,18 @@ export function buildMockParseResponse(
     const date =
       explicitDate(segment) ??
       (segment?.includes('지난달') ? lastMonthFirst : dates[i % dates.length]);
+    // 테스트용 결정적 신호: 줄에 '코스트코'가 있으면 코스트코 140,000원(목 영수증 합계와 같은 금액)
+    if (segment?.includes('코스트코')) {
+      return {
+        type: 'expense',
+        amount: 140000,
+        category: '식비',
+        description: segment,
+        date,
+        confidence: 0.95,
+        isTransfer: false,
+      };
+    }
     const base = { ...MOCK_TEMPLATES[i % MOCK_TEMPLATES.length], date, ...source };
     if (allowNewCategories && segment && segment.includes(MOCK_SUGGESTION.name)) {
       return {

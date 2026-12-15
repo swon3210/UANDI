@@ -27,9 +27,8 @@ import {
   type ParseResponse,
   type SourceKind,
 } from './parse-entries-core';
-import { categoriesForType } from './parse-receipt-core';
-import { readReceiptWithModel } from './parse-receipt-run';
-import { applyMockReceiptPairing, applyReceiptPairs, findReceiptPairs } from './receipt-pairing';
+import { MAX_RECEIPT_IMAGES, type ParseReceiptOutput } from './parse-receipt-core';
+import { runParseReceipt } from './parse-receipt-run';
 
 /**
  * 내역 파싱 입력. `/api/ai/parse-entries` 요청 본문이자, 다른 서버 경로(말랑이 대화)가
@@ -65,6 +64,12 @@ export const parseEntriesInputSchema = z
     categoryHints: categoryHintsSchema,
     // true면 목록에 맞는 게 없을 때 새 카테고리를 제안해도 된다(지난 내역 가져오기 전용).
     allowNewCategories: z.boolean().optional(),
+    // 나눌 영수증·주문 내역(한 결제를 찍은 1~5장). 내역으로 읽지 않고 품목만 읽어 돌려준다
+    // — 어느 내역에 쓸지는 화면이 정한다(docs/pages/inner/cashbook-split.md 「3단계」).
+    receiptImages: z
+      .array(z.string().regex(imageDataUrlRegex, '지원하지 않는 이미지 형식입니다'))
+      .max(MAX_RECEIPT_IMAGES)
+      .optional(),
     // 사용자 기기의 오늘 날짜(YYYY-MM-DD). 서버는 UTC라 이 값을 기준 날짜로 쓴다(resolveToday가 검증).
     // 문자열이 아니면 없는 것으로 본다.
     today: z.string().optional().catch(undefined),
@@ -97,6 +102,10 @@ export type ParseEntriesOutput = {
   totalCount: number;
   /** 첨부가 카드 내역인지 계좌 내역인지(모델의 판별). 첨부가 없으면 null */
   sourceKind: SourceKind | null;
+  /** 나눌 영수증에서 읽은 품목(1개 이상 읽었을 때만) */
+  receipt?: ParseReceiptOutput;
+  /** receiptImages를 보냈을 때만: 품목을 읽었는지, 없었는지, 호출이 실패했는지 */
+  receiptStatus?: 'read' | 'empty' | 'failed';
 };
 
 export type ParseEntriesContext = {
@@ -120,6 +129,32 @@ export async function runParseEntries(
     /** 첨부를 한 장(쪽) 읽을 때마다 불린다. 첨부가 없으면 불리지 않는다 */
     onProgress?: ParseProgressListener;
   } = {}
+): Promise<ParseEntriesOutput> {
+  const receiptImages = input.receiptImages ?? [];
+  if (receiptImages.length === 0) return parseEntriesOnly(context, input, options);
+
+  // 나눌 영수증은 내역 파싱과 나란히 읽는다. 품목 읽기가 실패해도 내역은 그대로 돌려준다.
+  const [output, receipt] = await Promise.all([
+    parseEntriesOnly(context, input, options),
+    runParseReceipt(context, {
+      images: receiptImages,
+      type: 'expense',
+      categories: input.categories,
+    }).catch((error: unknown) => {
+      console.error('[parse-entries] 나눌 영수증 읽기 실패:', error);
+      return null;
+    }),
+  ]);
+  if (!receipt) return { ...output, receiptStatus: 'failed' };
+  if (receipt.items.length === 0) return { ...output, receiptStatus: 'empty' };
+  return { ...output, receipt, receiptStatus: 'read' };
+}
+
+/** 내역 읽기 칸의 글·첨부만 읽는다(나눌 영수증 제외). */
+async function parseEntriesOnly(
+  context: ParseEntriesContext,
+  input: ParseEntriesInput,
+  options: { onProgress?: ParseProgressListener }
 ): Promise<ParseEntriesOutput> {
   const { text, categories, images, pdfs, imageKind, categoryHints, allowNewCategories } = input;
   const today = resolveToday(input.today);
@@ -177,15 +212,7 @@ export async function runParseEntries(
       (images?.length ?? 0) + (pdfs ?? []).reduce((sum, pdf) => sum + pdf.pages.length, 0);
     for (let done = 1; done <= mockTotal; done += 1) options.onProgress?.(done, mockTotal);
     return finalize({
-      entries: applyMockReceiptPairing(
-        keepCardPaymentForAccountOnly(mock.entries, imageKind ?? mock.sourceKind),
-        {
-          text,
-          attachmentsCount: (images?.length ?? 0) + (pdfs?.length ?? 0),
-          categories,
-          today,
-        }
-      ),
+      entries: keepCardPaymentForAccountOnly(mock.entries, imageKind ?? mock.sourceKind),
       imageKindMismatch: mock.imageKindMismatch,
       suggested: mock.suggestedCategories ?? [],
       failedCount: mock.failedCount,
@@ -250,41 +277,14 @@ export async function runParseEntries(
 
   // 한 장이 실패해도 나머지는 살린다. 전부 실패했을 때만 오류로 처리한다.
   const settled = await Promise.allSettled(jobs);
-  // 첨부 순번을 함께 둔다 — 내역이 한 건도 없는 장(영수증의 뒷장 등)도 어느 첨부인지 알 수 있게
-  const results = settled.flatMap((r, index) =>
-    r.status === 'fulfilled'
-      ? [{ ...r.value, ...(hasImages ? { attachmentIndex: index } : {}) }]
-      : []
-  );
+  const results = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   const failures = settled.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []));
   failures.forEach(logFailure);
   if (results.length === 0) throw new AllParseCallsFailedError();
 
-  // 카드·계좌 내역과 같은 결제의 영수증이 함께 왔으면 품목까지 읽어 그 내역에 붙인다
-  // (docs/pages/inner/cashbook-split.md 「3단계」). 품목 읽기가 실패해도 요청은 그대로 돌려준다.
-  const pairs = findReceiptPairs(results, { imageCount: images?.length ?? 0, imageKind });
-  const receipts = await Promise.all(
-    pairs.map((pair) => {
-      const statement = results[pair.statementResult].entries[pair.statementEntry];
-      return readReceiptWithModel({
-        client,
-        currency,
-        categories: categoriesForType(categories, statement.type),
-        type: statement.type,
-        images: pair.imageIndexes.map((index) => attachments[index]),
-        description: statement.description,
-        locale: context.locale,
-      }).catch((error: unknown) => {
-        console.error('[parse-entries] receipt items failed:', error);
-        return null;
-      });
-    })
-  );
-  const pairedResults = applyReceiptPairs(results, pairs, receipts);
-
   return finalize({
     // 카드대금 출금 표시는 계좌 내역에서 읽은 것만 남긴다(첨부별로 판단)
-    entries: pairedResults.flatMap((r) =>
+    entries: results.flatMap((r) =>
       keepCardPaymentForAccountOnly(r.entries, imageKind ?? r.sourceKind)
     ),
     imageKindMismatch: results.some((r) => r.imageKindMismatch),

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  assignReceipt,
   applySplitChange,
   expandSplitEntry,
   savedEntryCount,
@@ -410,5 +411,59 @@ describe('applySplitChange', () => {
   it('원본을 바꾸지 않는다', () => {
     applySplitChange(card, null);
     assert.equal(card.split, split);
+  });
+});
+
+describe('assignReceipt', () => {
+  const receipt = {
+    items: [
+      { name: '불고기', amount: 92000, category: '식비' },
+      { name: '세제', amount: 48000, category: '소모품' },
+    ],
+    receiptTotal: 140000,
+  };
+  const entry = (overrides: object = {}) => ({
+    type: 'expense' as const,
+    amount: 140000,
+    category: '식비',
+    ...overrides,
+  });
+
+  it('금액이 영수증 합계와 같은 지출이 한 건이면 그 내역에 붙인다', () => {
+    const result = assignReceipt([entry({ amount: 9000 }), entry()], receipt);
+    assert.equal(result.unassigned, null);
+    assert.equal(result.entries[0].receipt, undefined);
+    assert.deepEqual(result.entries[1].receipt, receipt);
+  });
+
+  it('금액이 같은 내역이 여럿이면 붙이지 않고 고르게 한다', () => {
+    const result = assignReceipt([entry(), entry()], receipt);
+    assert.deepEqual(result.unassigned, receipt);
+    assert.ok(result.entries.every((e) => e.receipt === undefined));
+  });
+
+  it('금액이 같은 내역이 없으면 붙이지 않고 고르게 한다', () => {
+    assert.deepEqual(assignReceipt([entry({ amount: 138000 })], receipt).unassigned, receipt);
+  });
+
+  it('수입·송금·카드대금 내역은 후보가 아니다', () => {
+    const entries = [
+      entry({ type: 'income' }),
+      entry({ isTransfer: true }),
+      entry({ isCardPayment: true }),
+    ];
+    assert.deepEqual(assignReceipt(entries, receipt).unassigned, receipt);
+    assert.equal(assignReceipt([...entries, entry()], receipt).unassigned, null);
+  });
+
+  it('합계를 읽지 못한 영수증은 고르게 한다', () => {
+    const noTotal = { ...receipt, receiptTotal: null };
+    assert.deepEqual(assignReceipt([entry()], noTotal).unassigned, noTotal);
+  });
+
+  it('영수증이 없거나 품목이 없으면 그대로 둔다', () => {
+    const entries = [entry()];
+    assert.deepEqual(assignReceipt(entries, undefined), { entries, unassigned: null });
+    assert.equal(assignReceipt(entries, { items: [], receiptTotal: 140000 }).unassigned, null);
   });
 });

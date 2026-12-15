@@ -232,7 +232,12 @@
     "noEntries": "내역을 찾지 못했어요. 금액이 보이도록 다시 입력하거나 올려 주세요",
     "partialFailure": "첨부 {total}장 중 {failed}장은 읽지 못했어요. 빠진 부분은 다시 올려 주세요",
     "kindMismatch": "선택한 내역 종류와 다른 이미지 같아요. 결과를 확인해 주세요",
-    "textTooLong": "한 번에 {max}자까지 입력할 수 있어요. 나눠서 보내 주세요"
+    "textTooLong": "한 번에 {max}자까지 입력할 수 있어요. 나눠서 보내 주세요",
+    "receiptAttach": "나눌 영수증·주문 내역 추가",
+    "receiptHint": "한 결제의 영수증만 · {max}장까지",
+    "receiptStripLabel": "나눌 영수증",
+    "receiptOnly": "내역을 읽을 글이나 사진도 함께 올려 주세요",
+    "receiptUnread": "영수증에서 품목을 읽지 못했어요. 내역만 가져왔어요"
   },
   "parsed": {
     "duplicate": "중복 의심 · {date}",
@@ -267,6 +272,11 @@
     "splitNotice": "영수증과 같은 결제 {count}건은 카테고리별로 나눠 뒀어요. 눌러서 고칠 수 있어요.",
     "splitEdit": "고치기",
     "splitStart": "여러 카테고리로 나누기",
+    "receiptApply": "이 내역에 영수증 쓰기",
+    "receiptPick": "영수증(합계 {total})을 어느 내역에 쓸지 골라 주세요.",
+    "receiptPickNoTotal": "영수증을 어느 내역에 쓸지 골라 주세요.",
+    "receiptDismiss": "쓰지 않기",
+    "receiptCannotSplit": "이 영수증으로는 이 내역을 나눌 수 없어요",
     "splitPart": "{category} {amount}"
   },
   "pdf": {

@@ -326,6 +326,15 @@ export const SplitStartHiddenWhenExcluded: Story = {
   args: { ...splitHandlers, entry: { ...costcoEntry, split: undefined, selected: false } },
 };
 
+/** 따로 올린 영수증을 어느 내역에 쓸지 정해지지 않았을 때 — 나누기 줄 자리에 [이 내역에 영수증 쓰기] */
+export const ReceiptApplyAvailable: Story = {
+  args: {
+    ...splitHandlers,
+    onApplyReceipt: () => console.log('apply receipt'),
+    entry: { ...costcoEntry, split: undefined },
+  },
+};
+
 export const SplitByReceipt: Story = { args: { ...splitHandlers, entry: costcoEntry } };
 
 /** 세 조각 + 긴 메모·카테고리 이름 — 조각 줄이 줄바꿈된다 */

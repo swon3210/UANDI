@@ -232,7 +232,12 @@
     "noEntries": "We couldn't find any entries. Enter or upload it again with the amounts visible",
     "partialFailure": "{failed} of {total} attachments couldn't be read. Please upload the missing ones again",
     "kindMismatch": "These images don't look like the statement type you picked. Please check the results",
-    "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts"
+    "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts",
+    "receiptAttach": "Add a receipt to split by",
+    "receiptHint": "One purchase only · up to {max} photos",
+    "receiptStripLabel": "Receipt to split by",
+    "receiptOnly": "Add text or a photo to read entries from as well",
+    "receiptUnread": "Couldn't read items from the receipt. Entries were imported without it"
   },
   "parsed": {
     "duplicate": "Possible duplicate · {date}",
@@ -266,6 +271,11 @@
     "splitBadge": "Split by receipt",
     "splitNotice": "{count, plural, one {# payment that matches a receipt was} other {# payments that match receipts were}} split by category. Tap to adjust.",
     "splitStart": "Split across categories",
+    "receiptApply": "Use the receipt for this entry",
+    "receiptPick": "Choose which entry the receipt (total {total}) is for.",
+    "receiptPickNoTotal": "Choose which entry the receipt is for.",
+    "receiptDismiss": "Don't use",
+    "receiptCannotSplit": "This receipt can't split this entry",
     "splitEdit": "Adjust",
     "splitPart": "{category} {amount}"
   },

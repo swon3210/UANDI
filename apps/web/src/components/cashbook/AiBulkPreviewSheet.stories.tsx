@@ -233,7 +233,28 @@ export const DuplicatesAndReviewItems: Story = {
   ),
 };
 
-/** 카드 내역과 영수증을 함께 올린 경우 — 코스트코 결제가 나눠진 카드로 보이고, 버튼의 건수는 조각 수로 센다 */
+/** 따로 올린 영수증과 금액이 같은 내역이 여럿(또는 없음) — 어느 내역에 쓸지 고르게 한다. 수입 카드에는 버튼이 없다 */
+export const ReceiptToPick: Story = {
+  render: () => (
+    <AiBulkPreviewSheetBody
+      {...commonArgs}
+      unassignedReceipt={{
+        items: [
+          { name: '불고기', amount: 92000, category: '식비' },
+          { name: '세제', amount: 48000, category: '쇼핑' },
+        ],
+        receiptTotal: 140000,
+      }}
+      initialAnnotatedEntries={[
+        { ...threeEntries[0], amount: 140000, description: '코스트코 양재', selected: true },
+        { ...threeEntries[0], amount: 140000, description: '코스트코 광명', selected: true },
+        { ...threeEntries[2], selected: true },
+      ]}
+    />
+  ),
+};
+
+/** 나눌 영수증이 금액이 같은 내역 한 건에 붙은 경우 — 코스트코 결제가 나눠진 카드로 보이고, 버튼의 건수는 조각 수로 센다 */
 export const WithReceiptSplit: Story = {
   render: () => (
     <AiBulkPreviewSheetBody

@@ -4,7 +4,7 @@ import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
 import { overlay } from 'overlay-kit';
-import { AlertTriangle, ChevronRight, Split } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Split, ReceiptText } from 'lucide-react';
 import { Button, Sheet, Switch } from '@uandi/ui';
 import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import { formatAmount, formatCurrency } from '@/utils/currency';
@@ -42,6 +42,11 @@ type ParsedEntryCardProps = {
    * (추가에 포함된 카드에만 보인다 — docs/pages/inner/cashbook-split.md 「추가하기 전에 나누기」).
    */
   onEditSplit?: () => void;
+  /**
+   * 따로 올린 영수증을 이 내역에 쓴다. 넘기면 [여러 카테고리로 나누기] 자리에 [이 내역에 영수증 쓰기]가 보인다
+   * (영수증을 어느 내역에 쓸지 정해지지 않았을 때 — docs/pages/inner/cashbook-split.md 「3단계」).
+   */
+  onApplyReceipt?: () => void;
   /** 결과만 보여 준다 — 눌러서 수정할 수 없고 포함/제외 스위치도 없다(말랑이 대화의 지난 카드). */
   readOnly?: boolean;
 };
@@ -58,6 +63,7 @@ export function ParsedEntryCard({
   onClick,
   onToggleSelected,
   onEditSplit,
+  onApplyReceipt,
   readOnly = false,
 }: ParsedEntryCardProps) {
   const t = useTranslations('cashbook.parsed');
@@ -224,7 +230,20 @@ export function ParsedEntryCard({
         </Button>
       )}
       {/* 아직 나누지 않은 내역 — 나눌 수 있다는 것을 카드에서 바로 알 수 있게 한다 */}
-      {!entry.split && !readOnly && onEditSplit && entry.selected && (
+      {!entry.split && !readOnly && onApplyReceipt && entry.selected && (
+        <Button
+          type="button"
+          variant="ghost"
+          data-testid="parsed-entry-receipt-apply"
+          onClick={onApplyReceipt}
+          className="-mb-1 mt-1.5 h-auto w-full justify-start gap-1 p-0 text-[11px] font-medium text-primary hover:bg-transparent hover:text-primary/80"
+        >
+          <ReceiptText size={12} aria-hidden />
+          {t('receiptApply')}
+          <ChevronRight size={12} aria-hidden />
+        </Button>
+      )}
+      {!entry.split && !readOnly && onEditSplit && !onApplyReceipt && entry.selected && (
         <Button
           type="button"
           variant="ghost"

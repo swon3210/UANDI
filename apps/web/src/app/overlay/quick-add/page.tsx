@@ -71,19 +71,22 @@ export default function OverlayQuickAddPage() {
 
       <AiParseInput
         categories={toParseCategories(categories ?? [])}
-        parseFn={async (text, parseCategories, images, pdfs) =>
+        receiptZone
+        parseFn={async (text, parseCategories, images, pdfs, receiptImages) =>
           parseEntriesWithSuggestions(text, parseCategories, images, {
             categoryHints: await resolveCategoryHints(),
             pdfs,
+            receiptImages,
           })
         }
         textareaClassName="focus-visible:ring-inset focus-visible:ring-offset-0"
         onEmptySubmit={openManualForm}
-        onParsed={(results) => {
+        onParsed={(results, _inputText, _hasAttachments, receipt) => {
           overlay.open(({ isOpen, close, unmount }) => (
             <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
               <AiBulkPreviewSheet
                 initialEntries={results}
+                receipt={receipt}
                 categories={categories ?? []}
                 coupleId={coupleId}
                 createdBy={uid}

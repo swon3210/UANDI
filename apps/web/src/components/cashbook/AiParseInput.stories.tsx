@@ -151,6 +151,18 @@ export const WithImageAttach: Story = {
   },
 };
 
+/** 나눌 영수증 칸 — 내역을 읽을 첨부(클립)와 따로, 한 결제의 영수증·주문 내역을 5장까지 올린다 */
+export const WithReceiptZone: Story = {
+  name: 'With Receipt Zone (나눌 영수증 칸)',
+  args: {
+    categories: mockCategories,
+    parseFn: mockParseFnSingle,
+    receiptZone: true,
+    onParsed: (results, _text, _hasAttachments, receipt) =>
+      console.log('Parsed:', results, 'receipt:', receipt),
+  },
+};
+
 export const SubmittingLoading: Story = {
   name: 'Submitting (Loading)',
   args: {

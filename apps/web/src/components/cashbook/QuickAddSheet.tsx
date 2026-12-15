@@ -81,16 +81,18 @@ function QuickAddSheetContent({
       <div className="py-4">
         <AiParseInput
           categories={toParseCategories(categories ?? [])}
-          parseFn={async (text, parseCategories, images, pdfs) =>
+          receiptZone
+          parseFn={async (text, parseCategories, images, pdfs, receiptImages) =>
             parseEntriesWithSuggestions(text, parseCategories, images, {
               categoryHints: await resolveCategoryHints(),
               pdfs,
+              receiptImages,
             })
           }
           textareaClassName="focus-visible:ring-inset focus-visible:ring-offset-0"
           onEmptySubmit={openManualForm}
           initialText={initialText}
-          onParsed={(parsed, inputText, hasAttachments) => {
+          onParsed={(parsed, inputText, hasAttachments, receipt) => {
             const today = dayjs().format('YYYY-MM-DD');
             const results =
               defaultDate && !hasAttachments
@@ -113,6 +115,7 @@ function QuickAddSheetContent({
                 <Sheet open={isOpen} onOpenChange={(open) => !open && finish()}>
                   <AiBulkPreviewSheet
                     initialEntries={results}
+                    receipt={receipt}
                     categories={categories ?? []}
                     coupleId={coupleId}
                     createdBy={uid}

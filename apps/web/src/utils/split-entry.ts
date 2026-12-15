@@ -147,7 +147,7 @@ export function reassignSplitItems(items: SplitItem[], from: string, to: string)
   return items.map((item) => (item.category === from ? { ...item, category: to } : item));
 }
 
-// ── 카드 내역과 영수증을 함께 올리기 (docs/pages/inner/cashbook-split.md 「3단계」) ──
+// ── 올릴 때 나눌 영수증 붙이기 (docs/pages/inner/cashbook-split.md 「3단계」) ──
 
 /** 미리보기·말랑이 확인 카드의 내역 1건에 붙는 나누기 제안. 직렬화할 수 있는 값만 담는다. */
 export type EntrySplitProposal = {
@@ -160,7 +160,7 @@ export type EntrySplitProposal = {
 };
 
 /**
- * 같이 올린 영수증의 품목으로 내역의 나누기 제안을 만든다. 나눌 수 없으면 null —
+ * 영수증의 품목으로 내역의 나누기 제안을 만든다. 나눌 수 없으면 null —
  * 조각이 2개 미만이거나(품목이 전부 같은 카테고리), 줄을 올려도 남는 금액이 0 이하(다른 영수증)인 경우다.
  * 줄을 올렸으면 첫 조각의 카테고리가 내역의 카테고리와 다르다 — `withSplitProposal`이 내역 카테고리를 맞춘다.
  */
@@ -177,8 +177,50 @@ export function splitProposalFromReceipt(
   return { parts, items: draft.items, receiptTotal: receipt.receiptTotal };
 }
 
+type ReceiptForSplit = {
+  items: { name: string; amount: number; category: string }[];
+  receiptTotal: number | null;
+};
+
 /**
- * 서버가 내역에 붙여 준 `receipt`를 화면용 `split`으로 바꾼다. 나눌 수 없는 영수증이면 보통 내역으로 둔다.
+ * 따로 올린 나눌 영수증을 어느 내역에 쓸지 정한다 — docs/pages/inner/cashbook-split.md 「3단계」.
+ *
+ * 후보는 지출이고, 송금·카드대금 표시가 없고, 금액이 영수증 합계와 같은 내역이다.
+ * 후보가 정확히 한 건일 때만 그 내역에 붙인다. 없거나 여럿이면 붙이지 않고 `unassigned`로 돌려준다
+ * (화면이 사용자에게 고르게 한다). 영수증이 없으면 그대로.
+ */
+export function assignReceipt<
+  T extends {
+    type: 'income' | 'expense';
+    amount: number;
+    isTransfer?: boolean;
+    isCardPayment?: boolean;
+  },
+>(
+  entries: T[],
+  receipt: ReceiptForSplit | null | undefined
+): { entries: (T & { receipt?: ReceiptForSplit })[]; unassigned: ReceiptForSplit | null } {
+  if (!receipt || receipt.items.length === 0) return { entries, unassigned: null };
+  const candidates = entries.flatMap((entry, index) =>
+    entry.type === 'expense' &&
+    !entry.isTransfer &&
+    !entry.isCardPayment &&
+    receipt.receiptTotal != null &&
+    entry.amount === receipt.receiptTotal
+      ? [index]
+      : []
+  );
+  if (candidates.length !== 1) return { entries, unassigned: receipt };
+  return {
+    entries: entries.map((entry, index) =>
+      index === candidates[0] ? { ...entry, receipt } : entry
+    ),
+    unassigned: null,
+  };
+}
+
+/**
+ * 내역에 붙은 `receipt`를 화면용 `split`으로 바꾼다. 나눌 수 없는 영수증이면 보통 내역으로 둔다.
  */
 export function withSplitProposal<
   T extends {

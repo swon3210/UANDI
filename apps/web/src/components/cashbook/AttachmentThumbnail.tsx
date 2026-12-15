@@ -15,6 +15,8 @@ type AttachmentThumbnailProps = {
   /** 테스트 id·접근성 라벨에 쓰는 순번 */
   index: number;
   onRemove: () => void;
+  /** 테스트 id 접두어. 나눌 영수증 줄은 내역 첨부와 구분되게 다른 접두어를 쓴다 */
+  testIdPrefix?: string;
 };
 
 /**
@@ -28,11 +30,12 @@ export function AttachmentThumbnail({
   caption,
   index,
   onRemove,
+  testIdPrefix = 'ai-parse-thumbnail',
 }: AttachmentThumbnailProps) {
   const t = useTranslations('cashbook.aiParse');
   return (
     <div
-      data-testid={`ai-parse-thumbnail-${index}`}
+      data-testid={`${testIdPrefix}-${index}`}
       data-kind={kind}
       className="relative h-16 shrink-0 overflow-hidden rounded-md border border-border"
     >
@@ -53,7 +56,7 @@ export function AttachmentThumbnail({
       )}
       <button
         type="button"
-        data-testid={`ai-parse-thumbnail-remove-${index}`}
+        data-testid={`${testIdPrefix}-remove-${index}`}
         aria-label={t('remove', { name })}
         onClick={onRemove}
         className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-background/90 text-foreground shadow hover:bg-background"
