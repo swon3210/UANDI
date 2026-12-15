@@ -452,6 +452,25 @@ test.describe('말랑이 대화', () => {
       await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveCount(0);
     });
 
+    test('"카드·계좌 내역 올리기" 칩도 용도를 고르는 시트를 거치고, 나눌 영수증을 고를 수 있다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await assistant.suggestion('attachFile').click();
+      const sheet = page.getByTestId('attach-purpose-sheet');
+      await expect(sheet.getByTestId('attach-purpose-entries')).toBeVisible();
+
+      const chooser = page.waitForEvent('filechooser');
+      await sheet.getByTestId('attach-purpose-receipt').click();
+      await (await chooser).setFiles(tinyPng('receipt.png'));
+      await expect(sheet).toBeHidden();
+      await expect(page.getByTestId('assistant-receipt-thumbnail-0')).toBeVisible();
+    });
+
     test('영수증만 붙이고 보내면 내역도 함께 올려 달라고 안내한다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
@@ -577,7 +596,7 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.suggestion('attachFile')).toHaveText('카드·계좌 내역 올리기');
     });
 
-    test('첫 화면의 "사진·캡처로 내역 남기기"를 누르면 파일 선택이 열리고, 올린 사진은 확인한 뒤에 저장한다', async ({
+    test('첫 화면의 "사진·캡처로 내역 남기기"를 누르면 용도를 고른 뒤 파일 선택이 열리고, 올린 사진은 확인한 뒤에 저장한다', async ({
       authedContext,
     }) => {
       const { page, coupleId } = authedContext;
@@ -586,8 +605,10 @@ test.describe('말랑이 대화', () => {
       await assistant.goto();
 
       await expect(assistant.suggestion('attachPhoto')).toHaveText('사진·캡처로 내역 남기기');
-      const chooserPromise = page.waitForEvent('filechooser');
+      // 첨부 버튼과 같은 흐름 — 무엇에 쓸 파일인지 먼저 고른다
       await assistant.suggestion('attachPhoto').click();
+      const chooserPromise = page.waitForEvent('filechooser');
+      await page.getByTestId('attach-purpose-entries').click();
       const chooser = await chooserPromise;
       await chooser.setFiles([tinyPng('receipt.png')]);
       await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
@@ -631,8 +652,9 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.attachHint).toHaveCount(1);
       expect(await listEntries(coupleId)).toHaveLength(4);
 
-      const chooser = page.waitForEvent('filechooser');
       await assistant.attachHint.getByTestId('assistant-attach-hint-action').click();
+      const chooser = page.waitForEvent('filechooser');
+      await page.getByTestId('attach-purpose-entries').click();
       await chooser;
     });
 
@@ -678,8 +700,9 @@ test.describe('말랑이 대화', () => {
       await expect(guide).toContainText('이미 적은 내역');
       await expect(page.getByTestId('assistant-notice')).toHaveCount(0);
 
-      const chooser = page.waitForEvent('filechooser');
       await guide.getByTestId('assistant-attach-guide-action').click();
+      const chooser = page.waitForEvent('filechooser');
+      await page.getByTestId('attach-purpose-entries').click();
       await chooser;
     });
 

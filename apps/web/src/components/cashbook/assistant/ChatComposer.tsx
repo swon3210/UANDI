@@ -21,6 +21,7 @@ export type ComposerAttachment = {
 /** 바깥(제안 칩 등)에서 입력창을 조작할 때 쓰는 핸들 */
 export type ChatComposerHandle = {
   focus: () => void;
+  /** 첨부 버튼을 누른 것과 같다 — 영수증 칸이 있으면 용도 고르기 시트를 먼저 연다 */
   openFilePicker: () => void;
 };
 
@@ -78,11 +79,6 @@ export function ChatComposer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
 
-  useImperativeHandle(ref, () => ({
-    focus: () => textareaRef.current?.focus(),
-    openFilePicker: () => fileInputRef.current?.click(),
-  }));
-
   const receiptCount = receiptZone?.receipts.length ?? 0;
   // 영수증만 올려도 보내기는 눌린다 — 바깥이 "내역도 함께 올려 달라"고 안내한다
   const hasInput = value.trim().length > 0 || attachments.length > 0 || receiptCount > 0;
@@ -115,6 +111,12 @@ export function ChatComposer({
         (purpose === 'receipt' ? receiptInputRef : fileInputRef).current?.click(),
     });
   };
+
+  // 제안 칩·안내 버튼도 첨부 버튼과 같은 흐름(용도 고르기)을 탄다
+  useImperativeHandle(ref, () => ({
+    focus: () => textareaRef.current?.focus(),
+    openFilePicker: handleAttachClick,
+  }));
 
   const handleReceiptSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
