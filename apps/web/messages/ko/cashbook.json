@@ -275,7 +275,9 @@
     "reviewNotice": "확인이 필요한 {count}건이 있어요. 송금이거나, 하루 차이로 같은 금액의 내역이 이미 있어요. 넣지 않으려면 우측 스위치를 꺼 주세요.",
     "cardPayment": "카드대금",
     "cardPaymentNotice": "카드대금 출금 {count}건은 빼 뒀어요. 카드로 쓴 내역과 겹칠 수 있어요. 카드 내역을 따로 적지 않는다면 스위치를 켜 주세요.",
-    "splitBadge": "영수증으로 나눔",
+    "splitBadge": "{count}건으로 나눠 저장",
+    "splitSavedAs": "아래 {count}건으로 나뉘어 저장돼요",
+    "splitTotalLine": "{date} · 결제 합계",
     "splitNotice": "영수증과 같은 결제 {count}건은 카테고리별로 나눠 뒀어요. 눌러서 고칠 수 있어요.",
     "splitEdit": "고치기",
     "splitStart": "여러 카테고리로 나누기",
@@ -284,8 +286,7 @@
     "receiptPickNoTotal": "영수증을 어느 내역에 쓸지 골라 주세요.",
     "receiptPickForeign": "외화({currency}) 영수증이에요. 어느 내역에 쓸지 골라 주세요.",
     "receiptDismiss": "쓰지 않기",
-    "receiptCannotSplit": "이 영수증으로는 이 내역을 나눌 수 없어요",
-    "splitPart": "{category} {amount}"
+    "receiptCannotSplit": "이 영수증으로는 이 내역을 나눌 수 없어요"
   },
   "pdf": {
     "passwordRequired": "비밀번호를 입력해주세요",

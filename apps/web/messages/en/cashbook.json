@@ -275,7 +275,9 @@
     "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out.",
     "cardPayment": "Card bill",
     "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them.",
-    "splitBadge": "Split by receipt",
+    "splitBadge": "Saved as {count}",
+    "splitSavedAs": "Saved as these {count} entries",
+    "splitTotalLine": "{date} · payment total",
     "splitNotice": "{count, plural, one {# payment that matches a receipt was} other {# payments that match receipts were}} split by category. Tap to adjust.",
     "splitStart": "Split across categories",
     "receiptApply": "Use the receipt for this entry",
@@ -284,8 +286,7 @@
     "receiptPickForeign": "This receipt is in {currency}. Choose which entry to use it for.",
     "receiptDismiss": "Don't use",
     "receiptCannotSplit": "This receipt can't split this entry",
-    "splitEdit": "Adjust",
-    "splitPart": "{category} {amount}"
+    "splitEdit": "Adjust"
   },
   "pdf": {
     "passwordRequired": "Please enter the password",

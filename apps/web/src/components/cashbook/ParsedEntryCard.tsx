@@ -140,7 +140,13 @@ export function ParsedEntryCard({
           <div className="flex-1 min-w-0">
             {/* 좁은 화면에서 배지가 카테고리 이름을 밀어내지 않도록 배지를 다음 줄로 넘긴다 */}
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span className="max-w-full truncate text-sm font-medium">{entry.category}</span>
+              {/* 나눠진 카드는 한 카테고리로 저장되는 것처럼 보이지 않게, 카테고리 대신 결제처를 제목으로 쓴다 */}
+              <span
+                data-testid="parsed-entry-title"
+                className="max-w-full truncate text-sm font-medium"
+              >
+                {entry.split ? entry.description || t('noMemo') : entry.category}
+              </span>
               {duplicate?.kind === 'existing' && (
                 <span data-testid="parsed-entry-duplicate-badge" className={RED_BADGE}>
                   {t('duplicate', { date: dayjs(duplicate.existingDate).format('M/D') })}
@@ -158,7 +164,7 @@ export function ParsedEntryCard({
               )}
               {entry.split && (
                 <span data-testid="parsed-entry-split-badge" className={NEUTRAL_BADGE}>
-                  {t('splitBadge')}
+                  {t('splitBadge', { count: entry.split.parts.length })}
                 </span>
               )}
               {entry.isCardPayment && (
@@ -180,7 +186,9 @@ export function ParsedEntryCard({
               )}
             </div>
             <p className="text-xs text-muted-foreground truncate">
-              {entry.description || t('noMemo')} · {entry.date}
+              {entry.split
+                ? t('splitTotalLine', { date: entry.date })
+                : `${entry.description || t('noMemo')} · ${entry.date}`}
             </p>
           </div>
           <span
@@ -201,7 +209,7 @@ export function ParsedEntryCard({
           />
         )}
       </div>
-      {/* 영수증으로 나눈 조각. 누르면 나누기 시트가 열려 품목을 옮기거나 나누지 않게 할 수 있다 */}
+      {/* 나눠서 저장되는 조각. 조각마다 한 줄씩 보여 주고, 누르면 나누기 시트가 열려 고치거나 나누지 않게 할 수 있다 */}
       {entry.split && (
         <Button
           type="button"
@@ -209,24 +217,36 @@ export function ParsedEntryCard({
           data-testid="parsed-entry-split"
           onClick={onEditSplit}
           disabled={readOnly || !onEditSplit}
-          className={`mt-2 h-auto w-full items-start justify-between gap-2 whitespace-normal rounded-lg bg-secondary/60 px-2.5 py-2 text-left text-xs font-normal leading-snug text-secondary-foreground hover:bg-secondary disabled:opacity-100 ${
+          className={`mt-2 h-auto w-full flex-col items-stretch gap-1.5 whitespace-normal rounded-lg bg-secondary/60 px-2.5 py-2 text-left text-xs font-normal leading-snug text-secondary-foreground hover:bg-secondary disabled:opacity-100 ${
             isUnselected ? 'opacity-50 disabled:opacity-50' : ''
           }`}
         >
-          <Split size={14} className="mt-px shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1 break-keep tabular-nums">
-            {entry.split.parts
-              .map((part) =>
-                t('splitPart', { category: part.category, amount: formatCurrency(part.amount) })
-              )
-              .join(' · ')}
-          </span>
-          {!readOnly && onEditSplit && (
-            <span className="flex shrink-0 items-center font-medium">
-              {t('splitEdit')}
-              <ChevronRight size={12} aria-hidden />
+          <span className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1.5 font-medium">
+              <Split size={14} className="shrink-0 text-muted-foreground" aria-hidden />
+              <span className="break-keep">
+                {t('splitSavedAs', { count: entry.split.parts.length })}
+              </span>
             </span>
-          )}
+            {!readOnly && onEditSplit && (
+              <span className="flex shrink-0 items-center font-medium">
+                {t('splitEdit')}
+                <ChevronRight size={12} aria-hidden />
+              </span>
+            )}
+          </span>
+          {entry.split.parts.map((part, index) => (
+            <span
+              key={`${part.category}-${index}`}
+              data-testid="parsed-entry-split-part"
+              className="flex items-baseline justify-between gap-2 border-t border-border/60 pt-1.5"
+            >
+              <span className="min-w-0 truncate">{part.category}</span>{' '}
+              <span className="shrink-0 font-medium tabular-nums">
+                {formatCurrency(part.amount)}
+              </span>
+            </span>
+          ))}
         </Button>
       )}
       {/* 아직 나누지 않은 내역 — 나눌 수 있다는 것을 카드에서 바로 알 수 있게 한다 */}

@@ -532,9 +532,13 @@ test.describe('가계부 내역 나누기', () => {
       const costco = await uploadStatementWithReceipt(page);
 
       await expect(page.getByTestId('parsed-entry-card')).toHaveCount(2);
-      await expect(costco.getByTestId('parsed-entry-split-badge')).toBeVisible();
+      // 한 카테고리로 저장되는 것처럼 보이지 않게: 제목은 결제처, 배지·조각 줄로 몇 건으로 저장되는지 알린다
+      await expect(costco.getByTestId('parsed-entry-split-badge')).toHaveText('2건으로 나눠 저장');
+      await expect(costco.getByTestId('parsed-entry-title')).toContainText('코스트코');
       await expect(costco).toContainText('140,000');
       const parts = costco.getByTestId('parsed-entry-split');
+      await expect(parts).toContainText('아래 2건으로 나뉘어 저장돼요');
+      await expect(parts.getByTestId('parsed-entry-split-part')).toHaveCount(2);
       await expect(parts).toContainText('식비 92,000');
       await expect(parts).toContainText('소비 48,000');
       await expect(page.getByTestId('ai-bulk-split-banner')).toBeVisible();
