@@ -241,7 +241,7 @@
     "purposeEntriesTitle": "내역으로 읽기",
     "purposeEntriesDescription": "이 사진에 찍힌 결제를 내역으로 추가해요.",
     "purposeReceiptTitle": "나눌 영수증으로 쓰기",
-    "purposeReceiptDescription": "내역으로 추가하지 않고, 금액이 같은 내역을 품목별로 나누는 데 써요.",
+    "purposeReceiptDescription": "같은 금액의 내역을 품목별로 나눠요.",
     "purposeHint": "영수증·주문 내역 사진이면 사진 아래 버튼에서 ‘나눌 영수증으로 쓰기’를 골라 주세요. 금액이 같은 내역을 품목별로 나눠 드려요.",
     "receiptNeedsEntries": "나눌 내역이 필요해요. 카드·계좌 내역을 함께 올리거나 결제 금액을 적어 주세요.",
     "receiptUnread": "영수증에서 품목을 읽지 못했어요. 내역만 가져왔어요"

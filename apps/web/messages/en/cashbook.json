@@ -241,7 +241,7 @@
     "purposeEntriesTitle": "Read as entries",
     "purposeEntriesDescription": "Add the payments in this photo as entries.",
     "purposeReceiptTitle": "Use as a receipt to split by",
-    "purposeReceiptDescription": "Not added as an entry. Used to split the entry with the same amount by item.",
+    "purposeReceiptDescription": "Splits the entry with the same amount by item.",
     "purposeHint": "If a photo is a receipt or order details, choose “Use as a receipt to split by” from the button below it. I’ll split the entry with the same amount by item.",
     "receiptNeedsEntries": "This needs an entry to split. Add a card or account statement, or type the amount.",
     "receiptUnread": "Couldn't read items from the receipt. Entries were imported without it"
