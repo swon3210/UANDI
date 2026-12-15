@@ -558,7 +558,7 @@ test.describe('가계부 내역 나누기', () => {
         'entries'
       );
       await expect(page.getByTestId('ai-parse-thumbnail-purpose-0')).toHaveText('내역 읽기');
-      await expect(page.getByTestId('ai-parse-purpose-hint')).toContainText('나누기');
+      await expect(page.getByTestId('ai-parse-purpose-hint')).toContainText('나눌 영수증으로 쓰기');
       // 긴 주문 내역 3장 — 한 결제
       await attachReceipts(page, 3, 1);
       await expect(page.getByTestId('ai-parse-thumbnail-purpose-1')).toHaveText('나누기용');

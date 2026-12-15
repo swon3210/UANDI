@@ -394,7 +394,9 @@ test.describe('말랑이 대화', () => {
       await assistant.goto();
 
       await page.getByTestId('assistant-file-input').setInputFiles(tinyPng('card.png'));
-      await expect(page.getByTestId('assistant-purpose-hint')).toContainText('나누기');
+      await expect(page.getByTestId('assistant-purpose-hint')).toContainText(
+        '나눌 영수증으로 쓰기'
+      );
       await attachReceipts(page, [tinyPng('receipt-1.png'), tinyPng('receipt-2.png')], 1);
       await assistant.send('코스트코');
       // 보낸 뒤에는 첨부가 비워진다
