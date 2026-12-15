@@ -7,19 +7,16 @@ import { toast } from 'sonner';
 import { Sparkles, Loader2, ArrowUp, Paperclip, Plus } from 'lucide-react';
 import { Textarea, Button, cn } from '@uandi/ui';
 import { MAX_PARSE_TEXT_LENGTH } from '@/lib/ai/parse-entries-core';
-import { MAX_RECEIPT_IMAGES } from '@/lib/ai/parse-receipt-core';
 import {
   AI_NO_ENTRIES,
   type ParsedEntry,
   type ParseCategoryInput,
   type ParseReceiptResult,
 } from '@/services/ai';
-import { openAttachPurposeSheet } from './AttachPurposeSheet';
 import { AttachmentThumbnail } from './AttachmentThumbnail';
-import { ReceiptStrip } from './ReceiptStrip';
 import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 import { MAX_PAYLOAD_CHARS, useParseAttachments } from '@/hooks/useParseAttachments';
-import { useReceiptAttachments } from '@/hooks/useReceiptAttachments';
+import { useReceiptMarks } from '@/hooks/useReceiptMarks';
 
 /** parseFn이 돌려주는 파싱 결과. entries 외의 값은 이 컴포넌트가 사용자에게 알린다. */
 export type AiParseOutcome = {
@@ -61,12 +58,13 @@ type AiParseInputProps = {
     categories: ParseCategoryInput[],
     images?: string[],
     pdfs?: PdfAttachment[],
-    /** 나눌 영수증 칸의 사진(`receiptZone`일 때만 온다) */
+    /** 나눌 영수증으로 표시한 사진(`receiptZone`일 때만 온다) */
     receiptImages?: string[]
   ) => Promise<AiParseOutcome>;
   /**
-   * 내역을 나누는 데 쓸 영수증·주문 내역을 올리는 칸을 따로 둔다(한 결제, 최대 5장)
-   * — docs/pages/inner/cashbook-split.md 「3단계」. parseFn이 receiptImages를 서버로 넘겨야 한다.
+   * 올린 사진을 "나눌 영수증"으로 바꿔 표시할 수 있게 한다(한 결제, 최대 5장). 사진 썸네일 아래에
+   * 용도를 바꾸는 버튼이 붙는다 — docs/pages/inner/cashbook-split.md 「3단계」.
+   * parseFn이 receiptImages를 서버로 넘겨야 한다.
    */
   receiptZone?: boolean;
   /**
@@ -112,9 +110,12 @@ export function AiParseInput({
     remove: handleRemoveAttachment,
     clear: clearAttachments,
   } = useParseAttachments();
-  const receiptFiles = useReceiptAttachments();
+  const marks = useReceiptMarks(images);
+  // 내역으로 읽을 것(표시하지 않은 사진 + PDF)이 있는지
+  const entryAttachmentCount = attachments.length - marks.receiptImages.length;
+  // 나눌 영수증만 있고 나눌 대상(글·내역 첨부)이 없다
+  const needsEntries = marks.receiptImages.length > 0 && !text.trim() && entryAttachmentCount === 0;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const receiptInputRef = useRef<HTMLInputElement>(null);
 
   const mutation = useMutation({
     mutationFn: async (input: {
@@ -152,13 +153,13 @@ export function AiParseInput({
       );
       setText('');
       clearAttachments();
-      receiptFiles.clear();
+      marks.clear();
     },
   });
 
   const handleSubmit = () => {
-    if (mutation.isPending || isProcessingFiles || receiptFiles.isProcessing) return;
-    if (!text.trim() && attachments.length === 0 && receiptFiles.receipts.length > 0) {
+    if (mutation.isPending || isProcessingFiles) return;
+    if (!text.trim() && entryAttachmentCount === 0 && marks.receiptImages.length > 0) {
       // 나눌 영수증만으로는 내역을 만들지 않는다
       toast.error(t('receiptOnly'));
       return;
@@ -172,19 +173,19 @@ export function AiParseInput({
       toast.error(t('textTooLong', { max: MAX_PARSE_TEXT_LENGTH }));
       return;
     }
-    if (payloadChars + receiptFiles.payloadChars > MAX_PAYLOAD_CHARS) {
+    if (payloadChars > MAX_PAYLOAD_CHARS) {
       toast.error(t('payloadTooLarge'));
       return;
     }
     // 영속 저장이 필요한 경우(월 결산): 제출 시점에 첨부 이미지를 업로드한다
     if (onImagePersist) {
-      for (const img of images) onImagePersist(img);
+      for (const img of marks.entryImages) onImagePersist(img);
     }
     mutation.mutate({
       text: text.trim(),
-      images: images.map((img) => img.dataUrl),
+      images: marks.entryImages.map((img) => img.dataUrl),
       pdfs: pdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
-      receiptImages: receiptFiles.receipts.map((r) => r.dataUrl),
+      receiptImages: marks.receiptImages.map((img) => img.dataUrl),
     });
   };
 
@@ -202,36 +203,9 @@ export function AiParseInput({
     input.value = '';
   };
 
-  const handleReceiptSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const input = e.target;
-    const selected = Array.from(input.files ?? []);
-    input.value = '';
-    await receiptFiles.addFiles(selected);
-  };
-
-  // 나눌 영수증도 받는 화면이면 무엇에 쓸 파일인지 먼저 고르게 한다
-  const handleAttachClick = () => {
-    if (!receiptZone) {
-      fileInputRef.current?.click();
-      return;
-    }
-    openAttachPurposeSheet({
-      receiptMax: MAX_RECEIPT_IMAGES,
-      entriesDisabled: isFull,
-      receiptDisabled: receiptFiles.isFull,
-      onPick: (purpose) =>
-        (purpose === 'receipt' ? receiptInputRef : fileInputRef).current?.click(),
-    });
-  };
-
-  const hasInput =
-    text.trim().length > 0 || attachments.length > 0 || receiptFiles.receipts.length > 0;
+  const hasInput = text.trim().length > 0 || attachments.length > 0;
   // onEmptySubmit이 있으면 빈 입력에서도 버튼을 활성화(폼 열기 용도).
-  const canSubmit =
-    !mutation.isPending &&
-    !isProcessingFiles &&
-    !receiptFiles.isProcessing &&
-    (hasInput || !!onEmptySubmit);
+  const canSubmit = !mutation.isPending && !isProcessingFiles && (hasInput || !!onEmptySubmit);
   const isEmptyAddMode = !hasInput && !!onEmptySubmit;
 
   return (
@@ -247,6 +221,14 @@ export function AiParseInput({
                 dataUrl={attachment.dataUrl}
                 index={index}
                 onRemove={() => handleRemoveAttachment(attachment.id)}
+                purpose={
+                  !receiptZone
+                    ? undefined
+                    : marks.receiptIds.includes(attachment.id)
+                      ? 'receipt'
+                      : 'entries'
+                }
+                onPurposeChange={(purpose) => marks.setPurpose(attachment.id, purpose)}
               />
             ) : (
               <AttachmentThumbnail
@@ -262,13 +244,16 @@ export function AiParseInput({
         </div>
       )}
 
-      {receiptZone && (
-        <ReceiptStrip
-          receipts={receiptFiles.receipts}
-          onRemove={receiptFiles.remove}
-          needsEntries={!text.trim() && attachments.length === 0}
-          testIdPrefix="ai-parse-receipt"
-        />
+      {receiptZone && images.length > 0 && (
+        <p
+          data-testid={needsEntries ? 'ai-parse-receipt-needs-entries' : 'ai-parse-purpose-hint'}
+          className={cn(
+            'text-xs leading-relaxed break-keep',
+            needsEntries ? 'text-foreground' : 'text-muted-foreground'
+          )}
+        >
+          {needsEntries ? t('receiptNeedsEntries') : t('purposeHint')}
+        </p>
       )}
 
       <div className="relative rounded-md border border-input bg-background transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
@@ -306,13 +291,8 @@ export function AiParseInput({
             size="icon"
             aria-label={t('attach')}
             className="h-8 w-8 text-muted-foreground hover:text-foreground"
-            disabled={
-              mutation.isPending ||
-              isProcessingFiles ||
-              receiptFiles.isProcessing ||
-              (isFull && (!receiptZone || receiptFiles.isFull))
-            }
-            onClick={handleAttachClick}
+            disabled={mutation.isPending || isProcessingFiles || isFull}
+            onClick={() => fileInputRef.current?.click()}
           >
             {isProcessingFiles ? (
               <Loader2 size={16} className="animate-spin" />
@@ -338,17 +318,6 @@ export function AiParseInput({
           </Button>
         </div>
       </div>
-      {receiptZone && (
-        <input
-          ref={receiptInputRef}
-          data-testid="ai-parse-receipt-file-input"
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={handleReceiptSelect}
-        />
-      )}
       {mutation.error &&
         (mutation.error.message === AI_NO_ENTRIES ? (
           <p data-testid="ai-parse-empty" className="text-xs text-muted-foreground">

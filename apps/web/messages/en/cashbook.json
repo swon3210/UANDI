@@ -214,14 +214,6 @@
     "payer": "Recorded for",
     "autoRecordNote": "If the date has already passed, recording starts from the next one. You'll get a recorded notification instead of a reminder."
   },
-  "attachPurpose": {
-    "title": "What is this file for?",
-    "description": "Upload files separately by purpose.",
-    "entriesTitle": "Read as entries",
-    "entriesDescription": "Card statements, transfer history, receipts. Transactions are added as entries.",
-    "receiptTitle": "Split an entry",
-    "receiptDescription": "A receipt or order details for one payment. Items are read to split that entry by category. Up to {max} images."
-  },
   "aiParse": {
     "wrongPassword": "That password didn't work. Please try again.",
     "payloadTooLarge": "Attachments are too large. Reduce the number of images or PDF pages",
@@ -242,9 +234,16 @@
     "partialFailure": "{failed} of {total} attachments couldn't be read. Please upload the missing ones again",
     "kindMismatch": "These images don't look like the statement type you picked. Please check the results",
     "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts",
-    "receiptStripLabel": "Receipt to split by",
     "receiptOnly": "Add text or a photo to read entries from as well",
-    "receiptNeedsEntries": "This receipt needs an entry to split. Add a card or account statement, or type the amount.",
+    "purposeEntries": "Read",
+    "purposeReceipt": "For split",
+    "purposeToggle": "Choose what {name} is for",
+    "purposeEntriesTitle": "Read as entries",
+    "purposeEntriesDescription": "Add the payments in this photo as entries.",
+    "purposeReceiptTitle": "Use as a receipt to split by",
+    "purposeReceiptDescription": "Not added as an entry. Used to split the entry with the same amount by item.",
+    "purposeHint": "If a photo is a receipt or order details, choose “Use as a receipt to split by” from the button below it. I’ll split the entry with the same amount by item.",
+    "receiptNeedsEntries": "This needs an entry to split. Add a card or account statement, or type the amount.",
     "receiptUnread": "Couldn't read items from the receipt. Entries were imported without it"
   },
   "parsed": {
@@ -323,6 +322,7 @@
     "splitOriginalChanged": "This entry was changed or deleted in the meantime. The list has been refreshed.",
     "receiptEmpty": "Couldn't find any items in the photo",
     "receiptFailed": "Couldn't read the photo",
+    "receiptMarkTooMany": "You can mark up to {max} photos as receipts to split by",
     "receiptTooMany": "You can upload up to {max} photos at a time"
   },
   "categories": {
@@ -983,8 +983,7 @@
       "inputLabel": "Message to Mallang",
       "placeholder": "e.g. Lunch 5,000",
       "send": "Send",
-      "attach": "Attach a photo or PDF",
-      "attachReassure": "I'll show you what I read before saving, and leave out entries you've already logged."
+      "attach": "Attach a photo or PDF"
     },
     "card": {
       "cancel": "Cancel",

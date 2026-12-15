@@ -33,6 +33,28 @@ export const PdfLongName: Story = {
   args: { kind: 'pdf', name: '2026년_9월_신용카드_이용내역서_최종본_다운로드.pdf' },
 };
 
+/** 용도 버튼 — 기본은 내역으로 읽는다 */
+export const PurposeEntries: Story = {
+  args: {
+    kind: 'image',
+    name: 'statement.jpg',
+    dataUrl: grayPng,
+    purpose: 'entries',
+    onPurposeChange: () => {},
+  },
+};
+
+/** 용도 버튼 — 나눌 영수증으로 표시한 사진 */
+export const PurposeReceipt: Story = {
+  args: {
+    kind: 'image',
+    name: 'receipt.jpg',
+    dataUrl: grayPng,
+    purpose: 'receipt',
+    onPurposeChange: () => {},
+  },
+};
+
 /** 이미지·PDF가 섞인 첨부 목록 (AiParseInput 안에서의 배치) */
 export const MixedRow: Story = {
   render: () => (

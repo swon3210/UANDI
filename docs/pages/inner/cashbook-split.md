@@ -326,6 +326,23 @@ Response:
 
 ### 화면: 나눌 영수증 칸 (`AiParseInput`, `receiptZone`)
 
+> **2026-12-15 변경(최종) — 일단 올리고, 올린 뒤에 분류한다.** 아래 두 변경(용도 고르기 시트, 입력창 위 영수증 줄)은
+> 폐기했다. 올리기 전에 용도를 묻는 단계가 번거롭고, 영수증 줄이 따로 뜨면 영수증만 보내도 되는 것처럼 보였다.
+>
+> - 첨부 버튼(클립)·말랑이 칩·안내 버튼은 묻지 않고 바로 파일 선택을 연다. 파일은 모두 한 줄(입력창 위)에 쌓인다.
+> - `receiptZone`(빠른 추가) / `receiptMarks`(말랑이 `ChatComposer`)가 켜진 화면에서는 **사진 썸네일 아래에 용도 버튼**이
+>   붙는다(`ai-parse-thumbnail-purpose-{n}`). 버튼에는 현재 용도("내역 읽기 ▾" / "나누기용 ▾")가 적혀 있고, 누르면
+>   두 선택지가 설명과 함께 뜬다(`attachment-purpose-entries` / `attachment-purpose-receipt`): **내역으로 읽기** —
+>   "이 사진에 찍힌 결제를 내역으로 추가해요", **나눌 영수증으로 쓰기** — "내역으로 추가하지 않고, 금액이 같은 내역을
+>   품목별로 나누는 데 써요". 짧은 라벨만으로는 뜻이 드러나지 않아 메뉴로 설명한다. 썸네일의 `data-purpose`가
+>   `entries` / `receipt`. PDF에는 버튼이 없다(내역 전용).
+> - 나누기로 표시할 수 있는 사진은 5장까지. 더 누르면 토스트로 알리고 바꾸지 않는다. 표시는 `useReceiptMarks`가 관리한다.
+> - 사진이 있으면 썸네일 아래에 안내 한 줄(`…-purpose-hint`)을 둔다. 나누기로 표시한 사진만 있고 글·내역 첨부가 없으면
+>   그 자리가 "나눌 내역이 필요해요…"(`…-receipt-needs-entries`)로 바뀐다. 그 상태로 보내면 토스트로 막는다.
+> - 보낼 때 표시하지 않은 사진·PDF는 `images`/`pdfs`, 나누기로 표시한 사진은 `receiptImages`로 간다(서버 계약은 그대로).
+> - 드래그 앤 드롭은 두지 않는다(모바일의 작은 썸네일에서 조작·발견이 어렵다).
+> - `AttachPurposeSheet`, `ReceiptStrip`, `useReceiptAttachments`, 숨은 영수증 file input은 삭제했다.
+
 > **2026-12-15 변경 — 올릴 때 용도를 고른다.** 입력창 아래에 따로 두었던 "나눌 영수증·주문 내역 추가" 버튼을 없애고,
 > 첨부 버튼(클립) 하나로 모았다. 누르면 바텀시트(`AttachPurposeSheet`, `attach-purpose-sheet`)가 떠서
 > **내역으로 읽기**(`attach-purpose-entries`)와 **내역 나누기**(`attach-purpose-receipt`) 중 하나를 고르고,

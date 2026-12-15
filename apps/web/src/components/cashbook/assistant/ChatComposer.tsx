@@ -3,10 +3,8 @@
 import { useImperativeHandle, useRef, type Ref } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
-import { Button, Textarea } from '@uandi/ui';
-import { openAttachPurposeSheet } from '../AttachPurposeSheet';
+import { Button, Textarea, cn } from '@uandi/ui';
 import { AttachmentThumbnail } from '../AttachmentThumbnail';
-import { ReceiptStrip } from '../ReceiptStrip';
 
 /** 입력창에 올려 둔(아직 보내지 않은) 첨부 */
 export type ComposerAttachment = {
@@ -22,7 +20,6 @@ export type ComposerAttachment = {
 /** 바깥(제안 칩 등)에서 입력창을 조작할 때 쓰는 핸들 */
 export type ChatComposerHandle = {
   focus: () => void;
-  /** 첨부 버튼을 누른 것과 같다 — 영수증 칸이 있으면 용도 고르기 시트를 먼저 연다 */
   openFilePicker: () => void;
 };
 
@@ -40,16 +37,13 @@ type ChatComposerProps = {
   attachDisabled?: boolean;
   maxLength?: number;
   /**
-   * 나눌 영수증·주문 내역 칸(한 결제). 내역을 읽을 첨부와 따로 둔다
-   * — docs/pages/inner/cashbook-split.md 「3단계」. 없으면 칸을 그리지 않는다.
+   * 올린 사진을 "나눌 영수증"으로 바꿔 표시할 수 있게 한다 — 사진 썸네일 아래에 용도를 바꾸는 버튼이 붙는다
+   * (docs/pages/inner/cashbook-split.md 「3단계」). 없으면 버튼을 그리지 않는다.
    */
-  receiptZone?: {
-    receipts: { id: string; name: string; dataUrl: string }[];
-    max: number;
-    onAddFiles: (files: File[]) => void;
-    onRemove: (id: string) => void;
-    processing?: boolean;
-    full?: boolean;
+  receiptMarks?: {
+    /** 나눌 영수증으로 표시한 첨부 id */
+    ids: string[];
+    onChange: (id: string, purpose: 'entries' | 'receipt') => void;
   };
   ref?: Ref<ChatComposerHandle>;
 };
@@ -71,19 +65,23 @@ export function ChatComposer({
   processingFiles = false,
   attachDisabled = false,
   maxLength,
-  receiptZone,
+  receiptMarks,
   ref,
 }: ChatComposerProps) {
   const t = useTranslations('cashbook.assistant.composer');
   const tParse = useTranslations('cashbook.aiParse');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const receiptInputRef = useRef<HTMLInputElement>(null);
 
-  const receiptCount = receiptZone?.receipts.length ?? 0;
-  // 영수증만 올려도 보내기는 눌린다 — 바깥이 "내역도 함께 올려 달라"고 안내한다
-  const hasInput = value.trim().length > 0 || attachments.length > 0 || receiptCount > 0;
-  const canSubmit = hasInput && !processingFiles && !receiptZone?.processing;
+  const hasInput = value.trim().length > 0 || attachments.length > 0;
+  const canSubmit = hasInput && !processingFiles;
+  const receiptIds = receiptMarks?.ids ?? [];
+  const hasImages = attachments.some((attachment) => attachment.kind === 'image');
+  // 나눌 영수증만 있고 나눌 대상(글·내역 첨부)이 없다
+  const needsEntries =
+    receiptIds.length > 0 &&
+    value.trim().length === 0 &&
+    attachments.every((attachment) => receiptIds.includes(attachment.id));
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -98,32 +96,10 @@ export function ChatComposer({
     if (files.length > 0) onAttachFiles(files);
   };
 
-  // 나눌 영수증도 받는 화면이면 무엇에 쓸 파일인지 먼저 고르게 한다
-  const handleAttachClick = () => {
-    if (!receiptZone) {
-      fileInputRef.current?.click();
-      return;
-    }
-    openAttachPurposeSheet({
-      receiptMax: receiptZone.max,
-      entriesDisabled: attachDisabled,
-      receiptDisabled: !!receiptZone.full,
-      onPick: (purpose) =>
-        (purpose === 'receipt' ? receiptInputRef : fileInputRef).current?.click(),
-    });
-  };
-
-  // 제안 칩·안내 버튼도 첨부 버튼과 같은 흐름(용도 고르기)을 탄다
   useImperativeHandle(ref, () => ({
     focus: () => textareaRef.current?.focus(),
-    openFilePicker: handleAttachClick,
+    openFilePicker: () => fileInputRef.current?.click(),
   }));
-
-  const handleReceiptSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = '';
-    if (files.length > 0) receiptZone?.onAddFiles(files);
-  };
 
   return (
     <div data-testid="assistant-composer" className="space-y-2">
@@ -142,26 +118,28 @@ export function ChatComposer({
               }
               index={index}
               onRemove={() => onRemoveAttachment(attachment.id)}
+              purpose={
+                !receiptMarks || attachment.kind !== 'image'
+                  ? undefined
+                  : receiptIds.includes(attachment.id)
+                    ? 'receipt'
+                    : 'entries'
+              }
+              onPurposeChange={(purpose) => receiptMarks?.onChange(attachment.id, purpose)}
             />
           ))}
         </div>
       )}
-      {attachments.length > 0 && (
+      {receiptMarks && hasImages && (
         <p
-          data-testid="assistant-attach-reassure"
-          className="px-1 text-xs leading-relaxed text-muted-foreground break-keep"
+          data-testid={needsEntries ? 'assistant-receipt-needs-entries' : 'assistant-purpose-hint'}
+          className={cn(
+            'px-1 text-xs leading-relaxed break-keep',
+            needsEntries ? 'text-foreground' : 'text-muted-foreground'
+          )}
         >
-          {t('attachReassure')}
+          {needsEntries ? tParse('receiptNeedsEntries') : tParse('purposeHint')}
         </p>
-      )}
-
-      {receiptZone && (
-        <ReceiptStrip
-          receipts={receiptZone.receipts}
-          onRemove={receiptZone.onRemove}
-          needsEntries={value.trim().length === 0 && attachments.length === 0}
-          testIdPrefix="assistant-receipt"
-        />
       )}
 
       <div className="flex items-end gap-1 rounded-3xl border border-input bg-background p-1.5 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
@@ -180,19 +158,11 @@ export function ChatComposer({
           size="icon"
           aria-label={t('attach')}
           className="size-9 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-          disabled={
-            processingFiles ||
-            !!receiptZone?.processing ||
-            (attachDisabled && (!receiptZone || !!receiptZone.full))
-          }
-          onClick={handleAttachClick}
+          disabled={processingFiles || attachDisabled}
+          onClick={() => fileInputRef.current?.click()}
           data-testid="assistant-attach"
         >
-          {processingFiles || receiptZone?.processing ? (
-            <Loader2 className="animate-spin" />
-          ) : (
-            <Paperclip />
-          )}
+          {processingFiles ? <Loader2 className="animate-spin" /> : <Paperclip />}
         </Button>
         <Textarea
           ref={textareaRef}
@@ -223,18 +193,6 @@ export function ChatComposer({
           <ArrowUp />
         </Button>
       </div>
-
-      {receiptZone && (
-        <input
-          ref={receiptInputRef}
-          data-testid="assistant-receipt-file-input"
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={handleReceiptSelect}
-        />
-      )}
     </div>
   );
 }

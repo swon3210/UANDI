@@ -29,8 +29,7 @@ import {
   MAX_PDF_FILES,
   useParseAttachments,
 } from '@/hooks/useParseAttachments';
-import { useReceiptAttachments } from '@/hooks/useReceiptAttachments';
-import { MAX_RECEIPT_IMAGES } from '@/lib/ai/parse-receipt-core';
+import { useReceiptMarks } from '@/hooks/useReceiptMarks';
 import { MAX_PDF_PAGES_PER_REQUEST } from '@/lib/ai/parse-entries-core';
 import { ASSISTANT_MESSAGE_MAX } from '@/lib/assistant/protocol';
 import { findCard, assistantStateAtom } from '@/stores/assistant.store';
@@ -71,7 +70,7 @@ export default function CashbookAssistantPage() {
   const addEntry = useAddEntry(coupleId, 'assistant');
   const assistant = useAssistant({ uid, coupleId });
   const files = useParseAttachments();
-  const receiptFiles = useReceiptAttachments();
+  const marks = useReceiptMarks(files.images);
 
   const [text, setText] = useState('');
   const composerRef = useRef<ChatComposerHandle>(null);
@@ -105,26 +104,26 @@ export default function CashbookAssistantPage() {
   const openManualEntry = () => openEntryForm({ onSubmit: (data) => addEntry.mutate(data) });
 
   const handleSubmit = () => {
-    if (files.isProcessing || receiptFiles.isProcessing) return;
+    if (files.isProcessing) return;
     const message = text.trim();
-    if (!message && files.attachments.length === 0) {
+    if (!message && files.attachments.length === marks.receiptImages.length) {
       // 나눌 영수증만으로는 내역을 만들지 않는다
-      if (receiptFiles.receipts.length > 0) toast.info(tParse('receiptOnly'));
+      if (marks.receiptImages.length > 0) toast.info(tParse('receiptOnly'));
       return;
     }
     if (message.length > ASSISTANT_MESSAGE_MAX) {
       toast.error(tParse('textTooLong', { max: ASSISTANT_MESSAGE_MAX }));
       return;
     }
-    if (files.payloadChars + receiptFiles.payloadChars > MAX_PAYLOAD_CHARS) {
+    if (files.payloadChars > MAX_PAYLOAD_CHARS) {
       toast.error(tParse('payloadTooLarge'));
       return;
     }
     // 원본(이미지·PDF 쪽)은 전송에만 쓰고, 대화에는 이름·종류만 남긴다
     void assistant.send(message, {
-      images: files.images.map((image) => image.dataUrl),
+      images: marks.entryImages.map((image) => image.dataUrl),
       pdfs: files.pdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
-      receiptImages: receiptFiles.receipts.map((receipt) => receipt.dataUrl),
+      receiptImages: marks.receiptImages.map((image) => image.dataUrl),
       records: files.attachments.map((a) =>
         a.kind === 'pdf'
           ? { id: a.id, kind: 'pdf', name: a.name, pageCount: a.pages.length }
@@ -133,7 +132,7 @@ export default function CashbookAssistantPage() {
     });
     setText('');
     files.clear();
-    receiptFiles.clear();
+    marks.clear();
   };
 
   const handleSuggestion = (key: SuggestionKey) => {
@@ -259,14 +258,7 @@ export default function CashbookAssistantPage() {
             processingFiles={files.isProcessing}
             attachDisabled={files.isFull}
             maxLength={ASSISTANT_MESSAGE_MAX}
-            receiptZone={{
-              receipts: receiptFiles.receipts,
-              max: MAX_RECEIPT_IMAGES,
-              onAddFiles: (selected) => void receiptFiles.addFiles(selected),
-              onRemove: receiptFiles.remove,
-              processing: receiptFiles.isProcessing,
-              full: receiptFiles.isFull,
-            }}
+            receiptMarks={{ ids: marks.receiptIds, onChange: marks.setPurpose }}
           />
         </div>
       </div>

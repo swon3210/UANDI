@@ -88,6 +88,19 @@ async function streamHalfReadTurn(page: Page) {
   });
 }
 
+/** 사진을 올린 뒤, 썸네일 아래 버튼으로 "나누기"(나눌 영수증)로 바꾼다. from = 이미 올려 둔 첨부 수 */
+async function attachReceipts(page: Page, files: ReturnType<typeof tinyPng>[], from = 0) {
+  await page.getByTestId('assistant-file-input').setInputFiles(files);
+  for (let i = from; i < from + files.length; i++) {
+    await page.getByTestId(`ai-parse-thumbnail-purpose-${i}`).click();
+    await page.getByTestId('attachment-purpose-receipt').click();
+    await expect(page.getByTestId(`ai-parse-thumbnail-${i}`)).toHaveAttribute(
+      'data-purpose',
+      'receipt'
+    );
+  }
+}
+
 test.describe('말랑이 대화', () => {
   test.describe('진입·화면', () => {
     test('+ 버튼을 누르면 말랑이 대화 페이지로 이동하고 인사와 제안 칩이 보인다', async ({
@@ -380,13 +393,12 @@ test.describe('말랑이 대화', () => {
       const assistant = new AssistantPage(page);
       await assistant.goto();
 
-      await page
-        .getByTestId('assistant-receipt-file-input')
-        .setInputFiles([tinyPng('receipt-1.png'), tinyPng('receipt-2.png')]);
-      await expect(page.getByTestId('assistant-receipt-thumbnail-1')).toBeVisible();
-      await assistant.sendWithFiles('코스트코', [tinyPng('card.png')]);
-      // 보낸 뒤에는 영수증 칸이 비워진다
-      await expect(page.getByTestId('assistant-receipt-strip')).toHaveCount(0);
+      await page.getByTestId('assistant-file-input').setInputFiles(tinyPng('card.png'));
+      await expect(page.getByTestId('assistant-purpose-hint')).toContainText('나누기');
+      await attachReceipts(page, [tinyPng('receipt-1.png'), tinyPng('receipt-2.png')], 1);
+      await assistant.send('코스트코');
+      // 보낸 뒤에는 첨부가 비워진다
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveCount(0);
 
       const proposal = assistant.entryProposal;
       await expect(proposal).toHaveAttribute('data-status', 'pending');
@@ -416,7 +428,7 @@ test.describe('말랑이 대화', () => {
       const assistant = new AssistantPage(page);
       await assistant.goto();
 
-      await page.getByTestId('assistant-receipt-file-input').setInputFiles(tinyPng('receipt.png'));
+      await attachReceipts(page, [tinyPng('receipt.png')]);
       await assistant.send('코스트코 양재 14만원\n코스트코 광명 14만원');
 
       const proposal = assistant.entryProposal;
@@ -431,7 +443,7 @@ test.describe('말랑이 대화', () => {
       await expect(proposal.getByTestId('parsed-entry-receipt-apply')).toHaveCount(0);
     });
 
-    test('첨부 버튼을 누르면 무엇에 쓸 파일인지 고르고, 고른 쪽으로 들어간다', async ({
+    test('첨부 버튼은 묻지 않고 바로 파일 선택을 열고, 용도는 올린 뒤에 메뉴로 바꾼다', async ({
       authedContext,
     }) => {
       const { page, coupleId } = authedContext;
@@ -439,36 +451,27 @@ test.describe('말랑이 대화', () => {
       const assistant = new AssistantPage(page);
       await assistant.goto();
 
-      await expect(page.getByTestId('assistant-receipt-attach')).toHaveCount(0);
+      const chooser = page.waitForEvent('filechooser');
       await page.getByTestId('assistant-attach').click();
-      const sheet = page.getByTestId('attach-purpose-sheet');
-      await expect(sheet.getByTestId('attach-purpose-entries')).toBeVisible();
-
-      const chooser = page.waitForEvent('filechooser');
-      await sheet.getByTestId('attach-purpose-receipt').click();
       await (await chooser).setFiles(tinyPng('receipt.png'));
-      await expect(sheet).toBeHidden();
-      await expect(page.getByTestId('assistant-receipt-thumbnail-0')).toBeVisible();
-      await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveCount(0);
-    });
+      await expect(page.getByTestId('attach-purpose-sheet')).toHaveCount(0);
 
-    test('"카드·계좌 내역 올리기" 칩도 용도를 고르는 시트를 거치고, 나눌 영수증을 고를 수 있다', async ({
-      authedContext,
-    }) => {
-      const { page, coupleId } = authedContext;
-      await seedDefaultCategories(coupleId);
-      const assistant = new AssistantPage(page);
-      await assistant.goto();
-
-      await assistant.suggestion('attachFile').click();
-      const sheet = page.getByTestId('attach-purpose-sheet');
-      await expect(sheet.getByTestId('attach-purpose-entries')).toBeVisible();
-
-      const chooser = page.waitForEvent('filechooser');
-      await sheet.getByTestId('attach-purpose-receipt').click();
-      await (await chooser).setFiles(tinyPng('receipt.png'));
-      await expect(sheet).toBeHidden();
-      await expect(page.getByTestId('assistant-receipt-thumbnail-0')).toBeVisible();
+      const thumbnail = page.getByTestId('ai-parse-thumbnail-0');
+      const toggle = page.getByTestId('ai-parse-thumbnail-purpose-0');
+      await expect(thumbnail).toHaveAttribute('data-purpose', 'entries');
+      await expect(toggle).toHaveText('내역 읽기');
+      await toggle.click();
+      // 메뉴가 두 용도를 설명과 함께 보여 준다
+      await expect(page.getByTestId('attachment-purpose-entries')).toContainText('내역으로 읽기');
+      await expect(page.getByTestId('attachment-purpose-receipt')).toContainText(
+        '나눌 영수증으로 쓰기'
+      );
+      await page.getByTestId('attachment-purpose-receipt').click();
+      await expect(thumbnail).toHaveAttribute('data-purpose', 'receipt');
+      await expect(toggle).toHaveText('나누기용');
+      await toggle.click();
+      await page.getByTestId('attachment-purpose-entries').click();
+      await expect(thumbnail).toHaveAttribute('data-purpose', 'entries');
     });
 
     test('영수증만 붙이고 보내면 내역도 함께 올려 달라고 안내한다', async ({ authedContext }) => {
@@ -477,8 +480,8 @@ test.describe('말랑이 대화', () => {
       const assistant = new AssistantPage(page);
       await assistant.goto();
 
-      await page.getByTestId('assistant-receipt-file-input').setInputFiles(tinyPng('receipt.png'));
-      // 영수증만으로는 보낼 수 없다는 것을 보내기 전에, 영수증 줄 안에서 알린다
+      await attachReceipts(page, [tinyPng('receipt.png')]);
+      // 영수증만으로는 보낼 수 없다는 것을 보내기 전에 알린다
       const needs = page.getByTestId('assistant-receipt-needs-entries');
       await expect(needs).toContainText('나눌 내역이 필요해요');
       await assistant.input.fill('코스트코 140000원');
@@ -488,7 +491,10 @@ test.describe('말랑이 대화', () => {
 
       await page.getByTestId('assistant-send').click();
       await expect(page.getByText('내역을 읽을 글이나 사진도 함께 올려 주세요')).toBeVisible();
-      await expect(page.getByTestId('assistant-receipt-thumbnail-0')).toBeVisible();
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveAttribute(
+        'data-purpose',
+        'receipt'
+      );
     });
 
     test('계좌 내역 사진이면 계좌 내역이라고 알려 준다', async ({ authedContext }) => {
@@ -604,7 +610,7 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.suggestion('attachFile')).toHaveText('카드·계좌 내역 올리기');
     });
 
-    test('첫 화면의 "사진·캡처로 내역 남기기"를 누르면 용도를 고른 뒤 파일 선택이 열리고, 올린 사진은 확인한 뒤에 저장한다', async ({
+    test('첫 화면의 "사진·캡처로 내역 남기기"를 누르면 파일 선택이 열리고, 올린 사진은 확인한 뒤에 저장한다', async ({
       authedContext,
     }) => {
       const { page, coupleId } = authedContext;
@@ -613,10 +619,8 @@ test.describe('말랑이 대화', () => {
       await assistant.goto();
 
       await expect(assistant.suggestion('attachPhoto')).toHaveText('사진·캡처로 내역 남기기');
-      // 첨부 버튼과 같은 흐름 — 무엇에 쓸 파일인지 먼저 고른다
-      await assistant.suggestion('attachPhoto').click();
       const chooserPromise = page.waitForEvent('filechooser');
-      await page.getByTestId('attach-purpose-entries').click();
+      await assistant.suggestion('attachPhoto').click();
       const chooser = await chooserPromise;
       await chooser.setFiles([tinyPng('receipt.png')]);
       await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
@@ -660,9 +664,8 @@ test.describe('말랑이 대화', () => {
       await expect(assistant.attachHint).toHaveCount(1);
       expect(await listEntries(coupleId)).toHaveLength(4);
 
-      await assistant.attachHint.getByTestId('assistant-attach-hint-action').click();
       const chooser = page.waitForEvent('filechooser');
-      await page.getByTestId('attach-purpose-entries').click();
+      await assistant.attachHint.getByTestId('assistant-attach-hint-action').click();
       await chooser;
     });
 
@@ -708,9 +711,8 @@ test.describe('말랑이 대화', () => {
       await expect(guide).toContainText('이미 적은 내역');
       await expect(page.getByTestId('assistant-notice')).toHaveCount(0);
 
-      await guide.getByTestId('assistant-attach-guide-action').click();
       const chooser = page.waitForEvent('filechooser');
-      await page.getByTestId('attach-purpose-entries').click();
+      await guide.getByTestId('assistant-attach-guide-action').click();
       await chooser;
     });
 
@@ -784,19 +786,6 @@ test.describe('말랑이 대화', () => {
 
       await expect(assistant.savedCard).toHaveAttribute('data-status', 'saved');
       await expect(assistant.attachHint).toHaveCount(0);
-    });
-
-    test('파일을 고르면 보내기 전에 안심 문구가 보인다', async ({ authedContext }) => {
-      const { page, coupleId } = authedContext;
-      await seedDefaultCategories(coupleId);
-      const assistant = new AssistantPage(page);
-      await assistant.goto();
-      await expect(page.getByTestId('assistant-attach-reassure')).toHaveCount(0);
-
-      await assistant.fileInput.setInputFiles([tinyPng('card-statement.png')]);
-      await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
-
-      await expect(page.getByTestId('assistant-attach-reassure')).toContainText('이미 적은 내역');
     });
   });
 

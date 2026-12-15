@@ -496,17 +496,23 @@ test.describe('가계부 내역 나누기', () => {
 
   // 3단계: 올릴 때 나눌 영수증을 따로 붙이기. 미리보기 동작은 빠른 추가 페이지에서 검증한다.
   // mock: 글의 '코스트코' 줄 → 코스트코 140,000원(식비), 둘째 줄 → 택시 15,000원(교통).
-  // 나눌 영수증 칸에 올린 사진 → 품목 5개(합계 140,000). 금액이 같은 내역이 한 건이면 그 내역에 붙는다.
+  // 나눌 영수증으로 표시한 사진 → 품목 5개(합계 140,000). 금액이 같은 내역이 한 건이면 그 내역에 붙는다.
   test.describe('올릴 때 나눌 영수증 붙이기', () => {
-    async function attachReceipts(page: Page, count = 1) {
+    /** 사진을 올린 뒤, 썸네일 아래 버튼으로 "나누기"(나눌 영수증)로 바꾼다. from = 이미 올려 둔 첨부 수 */
+    async function attachReceipts(page: Page, count = 1, from = 0) {
       await page
-        .getByTestId('ai-parse-receipt-file-input')
+        .getByTestId('ai-parse-file-input')
         .setInputFiles(
           Array.from({ length: count }, (_, i) => ({ ...RECEIPT_PNG, name: `receipt-${i}.png` }))
         );
-      await expect(
-        page.getByTestId(`ai-parse-receipt-thumbnail-${Math.min(count, 5) - 1}`)
-      ).toBeVisible();
+      for (let i = from; i < from + count; i++) {
+        await page.getByTestId(`ai-parse-thumbnail-purpose-${i}`).click();
+        await page.getByTestId('attachment-purpose-receipt').click();
+        await expect(page.getByTestId(`ai-parse-thumbnail-${i}`)).toHaveAttribute(
+          'data-purpose',
+          'receipt'
+        );
+      }
     }
 
     async function uploadStatementWithReceipt(page: Page, text = '코스트코\n택시') {
@@ -537,7 +543,7 @@ test.describe('가계부 내역 나누기', () => {
       await expect(page.getByTestId('ai-bulk-confirm')).toHaveText('3건 추가');
     });
 
-    test('나눌 영수증은 내역 첨부와 다른 줄에 보이고 내역으로 읽히지 않는다', async ({
+    test('올린 사진을 "나누기"로 바꾸면 내역으로 읽히지 않고 나눌 영수증으로 쓰인다', async ({
       authedContext,
     }) => {
       const { page, coupleId } = authedContext;
@@ -546,13 +552,16 @@ test.describe('가계부 내역 나누기', () => {
       await page
         .getByTestId('ai-parse-file-input')
         .setInputFiles([{ ...RECEIPT_PNG, name: 'card-statement.png' }]);
-      await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
+      // 올린 사진은 기본으로 내역으로 읽는다
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveAttribute(
+        'data-purpose',
+        'entries'
+      );
+      await expect(page.getByTestId('ai-parse-thumbnail-purpose-0')).toHaveText('내역 읽기');
+      await expect(page.getByTestId('ai-parse-purpose-hint')).toContainText('나누기');
       // 긴 주문 내역 3장 — 한 결제
-      await attachReceipts(page, 3);
-      const strip = page.getByTestId('ai-parse-receipt-strip');
-      await expect(strip).toContainText('나눌 영수증');
-      await expect(strip.getByTestId('ai-parse-thumbnail-0')).toHaveCount(0);
-      await expect(page.getByTestId('ai-parse-thumbnail-1')).toHaveCount(0);
+      await attachReceipts(page, 3, 1);
+      await expect(page.getByTestId('ai-parse-thumbnail-purpose-1')).toHaveText('나누기용');
 
       await page.getByTestId('ai-parse-input').fill('코스트코');
       await page.getByTestId('ai-parse-submit').click();
@@ -567,43 +576,49 @@ test.describe('가계부 내역 나누기', () => {
       ).toBeVisible();
     });
 
-    test('첨부 버튼을 누르면 무엇에 쓸 파일인지 고르는 시트가 뜬다', async ({ authedContext }) => {
+    test('첨부 버튼은 묻지 않고 바로 파일 선택을 열고, 용도는 올린 뒤에 메뉴로 되돌릴 수 있다', async ({
+      authedContext,
+    }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
       await page.goto('/overlay/quick-add');
 
-      // 입력창 아래에 따로 있던 영수증 버튼은 없다
-      await expect(page.getByTestId('ai-parse-receipt-attach')).toHaveCount(0);
-
+      const chooser = page.waitForEvent('filechooser');
       await page.getByTestId('ai-parse-attach').click();
-      const sheet = page.getByTestId('attach-purpose-sheet');
-      await expect(sheet.getByTestId('attach-purpose-entries')).toContainText('내역으로 읽기');
-      await expect(sheet.getByTestId('attach-purpose-receipt')).toContainText('내역 나누기');
+      await (await chooser).setFiles(RECEIPT_PNG);
+      await expect(page.getByTestId('attach-purpose-sheet')).toHaveCount(0);
 
-      // "내역 나누기"를 고르면 나눌 영수증으로 들어간다
-      const receiptChooser = page.waitForEvent('filechooser');
-      await sheet.getByTestId('attach-purpose-receipt').click();
-      await (await receiptChooser).setFiles(RECEIPT_PNG);
-      await expect(sheet).toBeHidden();
-      await expect(page.getByTestId('ai-parse-receipt-thumbnail-0')).toBeVisible();
-      await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveCount(0);
-
-      // "내역으로 읽기"를 고르면 내역 첨부로 들어간다
-      await page.getByTestId('ai-parse-attach').click();
-      const entriesChooser = page.waitForEvent('filechooser');
-      await page.getByTestId('attach-purpose-entries').click();
-      await (await entriesChooser).setFiles(RECEIPT_PNG);
-      await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
-      await expect(page.getByTestId('ai-parse-receipt-thumbnail-1')).toHaveCount(0);
+      const thumbnail = page.getByTestId('ai-parse-thumbnail-0');
+      const toggle = page.getByTestId('ai-parse-thumbnail-purpose-0');
+      await expect(thumbnail).toHaveAttribute('data-purpose', 'entries');
+      await toggle.click();
+      // 메뉴가 두 용도를 설명과 함께 보여 준다
+      await expect(page.getByTestId('attachment-purpose-entries')).toContainText('내역으로 읽기');
+      await expect(page.getByTestId('attachment-purpose-receipt')).toContainText(
+        '나눌 영수증으로 쓰기'
+      );
+      await page.getByTestId('attachment-purpose-receipt').click();
+      await expect(thumbnail).toHaveAttribute('data-purpose', 'receipt');
+      await toggle.click();
+      await page.getByTestId('attachment-purpose-entries').click();
+      await expect(thumbnail).toHaveAttribute('data-purpose', 'entries');
     });
 
-    test('나눌 영수증을 5장 넘게 고르면 5장만 받고 알려 준다', async ({ authedContext }) => {
+    test('나눌 영수증은 5장까지만 표시할 수 있다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
       await page.goto('/overlay/quick-add');
-      await attachReceipts(page, 6);
-      await expect(page.getByText('사진은 한 번에 5장까지 올릴 수 있어요')).toBeVisible();
-      await expect(page.getByTestId('ai-parse-receipt-thumbnail-5')).toHaveCount(0);
+      await attachReceipts(page, 5);
+      await page
+        .getByTestId('ai-parse-file-input')
+        .setInputFiles([{ ...RECEIPT_PNG, name: 'receipt-6.png' }]);
+      await page.getByTestId('ai-parse-thumbnail-purpose-5').click();
+      await page.getByTestId('attachment-purpose-receipt').click();
+      await expect(page.getByText('나눌 영수증은 5장까지 표시할 수 있어요')).toBeVisible();
+      await expect(page.getByTestId('ai-parse-thumbnail-5')).toHaveAttribute(
+        'data-purpose',
+        'entries'
+      );
     });
 
     test('나눌 영수증만 올리면 보내지 않고 알려 준다', async ({ authedContext }) => {
@@ -611,7 +626,7 @@ test.describe('가계부 내역 나누기', () => {
       await seedDefaultCategories(coupleId);
       await page.goto('/overlay/quick-add');
       await attachReceipts(page);
-      // 보내기 전에 영수증 줄 안에서 먼저 알린다
+      // 보내기 전에 먼저 알린다
       await expect(page.getByTestId('ai-parse-receipt-needs-entries')).toContainText(
         '나눌 내역이 필요해요'
       );
@@ -619,7 +634,10 @@ test.describe('가계부 내역 나누기', () => {
       await expect(page.getByText('내역을 읽을 글이나 사진도 함께 올려 주세요')).toBeVisible();
       await expect(page.getByTestId('ai-bulk-preview-sheet')).toHaveCount(0);
       // 올린 영수증은 그대로 남는다
-      await expect(page.getByTestId('ai-parse-receipt-thumbnail-0')).toBeVisible();
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveAttribute(
+        'data-purpose',
+        'receipt'
+      );
     });
 
     test('금액이 같은 내역이 여럿이면 고르게 하고, 고른 내역만 나눈다', async ({

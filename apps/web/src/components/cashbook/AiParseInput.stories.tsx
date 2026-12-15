@@ -151,9 +151,9 @@ export const WithImageAttach: Story = {
   },
 };
 
-/** 나눌 영수증 칸 — 내역을 읽을 첨부(클립)와 따로, 한 결제의 영수증·주문 내역을 5장까지 올린다 */
+/** 사진을 올리면 썸네일 아래 버튼으로 '나누기'(나눌 영수증, 5장까지)로 바꿀 수 있다 */
 export const WithReceiptZone: Story = {
-  name: 'With Receipt Zone (나눌 영수증 칸)',
+  name: 'With Receipt Zone (사진 용도 바꾸기)',
   args: {
     categories: mockCategories,
     parseFn: mockParseFnSingle,
