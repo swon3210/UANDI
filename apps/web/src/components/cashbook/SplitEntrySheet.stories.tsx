@@ -215,6 +215,22 @@ export const ReceiptMismatch: Story = {
   },
 };
 
+/** 외화(USD) 영수증 — 품목 금액을 내역 금액에 비례해 환산했다는 안내가 뜬다 */
+export const ReceiptConverted: Story = {
+  args: {
+    ...filledWith({
+      items: [
+        { name: 'Vitamin D3 & K2', amount: 56000, category: '식비' },
+        { name: 'CoQ10', amount: 36000, category: '식비' },
+        { name: 'Lip Medex', amount: 21000, category: '소모품' },
+        { name: 'Whitestrips', amount: 27000, category: '소모품' },
+      ],
+      receiptTotal: 140000,
+    }),
+    initialConvertedFrom: 'USD',
+  },
+};
+
 /** 분류하지 못한 품목(카테고리 빈 문자열)은 남는 금액 줄에 놓인다 */
 export const ReceiptUnclassified: Story = {
   args: {

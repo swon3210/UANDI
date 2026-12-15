@@ -60,6 +60,7 @@ export function openSplitAdjustSheet(options: {
           initialRows={split?.parts.slice(1)}
           initialItems={split?.items}
           initialReceiptTotal={split?.receiptTotal}
+          initialConvertedFrom={split?.convertedFrom}
           submitLabel={submitLabel}
           // 이미 영수증으로 채운 카드는 다시 읽지 않는다
           onReadReceipt={split ? undefined : onReadReceipt}
@@ -71,11 +72,12 @@ export function openSplitAdjustSheet(options: {
                 }
               : undefined
           }
-          onSubmit={(nextParts, nextItems, nextReceiptTotal) => {
+          onSubmit={(nextParts, nextItems, nextReceiptTotal, nextConvertedFrom) => {
             onChange({
               parts: nextParts,
               items: nextItems,
               receiptTotal: nextReceiptTotal,
+              ...(nextConvertedFrom ? { convertedFrom: nextConvertedFrom } : {}),
             });
             closeSheet();
           }}

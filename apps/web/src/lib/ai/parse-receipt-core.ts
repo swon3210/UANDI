@@ -51,6 +51,12 @@ export type ParseReceiptOutput = {
   items: ReceiptItem[];
   /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
   receiptTotal: number | null;
+  /**
+   * 영수증이 가계부 통화가 아닌 통화로 적혀 있으면 그 통화(ISO 4217, 예: USD).
+   * 이때 금액은 가계부 통화가 아니라 **그 통화의 1/100 단위 정수**다(비율만 의미가 있다) —
+   * 화면이 내역 금액에 비례해 환산한다(`receiptForEntry`).
+   */
+  foreignCurrency?: string;
 };
 
 /** 모델 출력(strict). 금액은 주 단위(원·달러)로 받고 `fromReceiptOutput`이 최소 단위로 바꾼다. */
@@ -60,6 +66,8 @@ export const receiptOutputSchema = z.object({
     .array(z.object({ name: z.string(), amount: z.number(), category: z.string() }))
     .max(MAX_RECEIPT_ITEMS),
   receiptTotal: z.number().nullable(),
+  // 영수증에 적힌 금액의 통화(ISO 4217). 알 수 없으면 빈 문자열
+  currency: z.string(),
 });
 
 export type ReceiptOutput = z.infer<typeof receiptOutputSchema>;
@@ -94,20 +102,26 @@ export function fromReceiptOutput(
   currency: CurrencyCode
 ): ParseReceiptOutput {
   const byName = new Map(categories.map((c) => [normalizeCategoryName(c.name), c.name]));
+  // 가계부 통화가 아닌 영수증(해외 주문 등)은 환산하지 않고 1/100 단위 정수로만 맞춰 둔다
+  const printed = output.currency.trim().toUpperCase();
+  const foreignCurrency = /^[A-Z]{3}$/.test(printed) && printed !== currency ? printed : null;
+  const toUnits = (value: number) =>
+    foreignCurrency ? Math.round(value * 100) : toMinorUnits(value, currency);
   const items = output.items.flatMap((raw): ReceiptItem[] => {
     const name = sanitizeItemName(raw.name);
-    const amount = Number.isFinite(raw.amount) ? toMinorUnits(raw.amount, currency) : 0;
+    const amount = Number.isFinite(raw.amount) ? toUnits(raw.amount) : 0;
     // 바코드·승인번호를 금액으로 읽은 값은 버린다 — 응답 검증(정수 금액)에서 전체가 거부된다
     if (!name || amount <= 0 || !Number.isSafeInteger(amount)) return [];
     return [{ name, amount, category: byName.get(normalizeCategoryName(raw.category)) ?? '' }];
   });
   const total =
     output.receiptTotal != null && Number.isFinite(output.receiptTotal)
-      ? toMinorUnits(output.receiptTotal, currency)
+      ? toUnits(output.receiptTotal)
       : null;
   return {
     items,
     receiptTotal: total != null && total > 0 && Number.isSafeInteger(total) ? total : null,
+    ...(foreignCurrency ? { foreignCurrency } : {}),
   };
 }
 
@@ -122,10 +136,8 @@ export function buildReceiptSystemPrompt(options: {
 }): string {
   const { categories, type, description, currency, locale, imageCount = 1 } = options;
   const memo = description ? sanitizeItemName(description) : '';
-  const amountRule =
-    currency === 'KRW'
-      ? 'amount와 receiptTotal은 원 단위 양의 정수'
-      : `이 가계부의 통화는 ${currency}다. amount와 receiptTotal은 ${currency} 금액을 양수로 쓴다(소수 자리는 그대로, 예: 12.50)`;
+  const amountRule = `amount와 receiptTotal은 **영수증에 적힌 통화 그대로** 양수로 쓴다. 다른 통화로 환산하지 않고, 소수 자리도 그대로 둔다(예: $6.94 → 6.94)
+- currency는 영수증 금액의 통화를 ISO 4217 코드로 쓴다(₩·원 → KRW, $ → USD, ¥·엔 → JPY, € → EUR 등). 이 가계부의 통화는 ${currency}다 — 기호가 없으면 ${currency}로 보고, 정말 알 수 없으면 빈 문자열`;
   return `너는 영수증이나 주문 내역 화면에서 품목을 읽어 가계부 카테고리별로 나누는 도우미야.
 
 [할 일]
@@ -151,6 +163,7 @@ export function buildReceiptSystemPrompt(options: {
 - 영수증 전체에 걸린 할인·쿠폰·포인트 사용은 item으로 만들지 않는다
 - 금액을 읽을 수 없는 품목은 빼고, 없는 품목을 지어내지 않는다
 - receiptTotal은 영수증의 최종 결제 금액(할인 뒤). 읽을 수 없으면 null
+- 품목 줄에 정가·할인·합계가 따로 있으면(해외 쇼핑몰 주문서 등) amount는 할인을 뺀 그 줄의 합계다
 - 품목과 금액이 적힌 자료가 아니거나(풍경 사진, 카드 사용 내역 목록 등) 품목을 하나도 읽을 수 없으면 items는 빈 배열, receiptTotal은 null
 
 [카테고리 규칙]
@@ -183,7 +196,8 @@ const MOCK_SUPPLIES = [
  * 먹거리 3개(92,000)는 목록의 `식비`, 생활용품 2개(48,000)는 `소모품`(없으면 `소비`)에 넣고,
  * 그 이름이 목록에 없으면 분류하지 못한 것으로(빈 문자열) 둔다.
  *
- * 테스트용 결정적 신호(description에 포함): '내역없음' → 빈 품목, '전체실패' → MockReceiptFailure
+ * 테스트용 결정적 신호(description에 포함): '내역없음' → 빈 품목, '전체실패' → MockReceiptFailure,
+ * '해외직구' → USD 영수증($50: 먹거리 $20·$15·$5, 생활용품 $6·$4 — 금액은 센트)
  */
 export function buildMockReceiptResponse(
   categories: ParseCategory[],
@@ -197,6 +211,19 @@ export function buildMockReceiptResponse(
   const pick = (...candidates: string[]) => candidates.find((name) => names.has(name)) ?? '';
   const food = pick('식비');
   const supplies = pick('소모품', '소비');
+  if (memo.includes('해외직구')) {
+    return {
+      items: [
+        { name: 'Vitamin D3', amount: 2000, category: food },
+        { name: 'CoQ10', amount: 1500, category: food },
+        { name: 'Gummies', amount: 500, category: food },
+        { name: 'Lip Balm', amount: 600, category: supplies },
+        { name: 'Serum', amount: 400, category: supplies },
+      ],
+      receiptTotal: 5000,
+      foreignCurrency: 'USD',
+    };
+  }
   return {
     items: [
       ...MOCK_FOOD.map((item) => ({ ...item, category: food })),

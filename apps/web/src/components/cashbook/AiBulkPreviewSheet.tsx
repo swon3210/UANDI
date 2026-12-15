@@ -336,9 +336,11 @@ export function AiBulkPreviewSheetBody({
           >
             <ReceiptText size={14} className="mt-0.5 shrink-0 text-primary" />
             <span className="flex-1">
-              {pendingReceipt.receiptTotal != null
-                ? t('receiptPick', { total: formatCurrency(pendingReceipt.receiptTotal) })
-                : t('receiptPickNoTotal')}
+              {pendingReceipt.foreignCurrency
+                ? t('receiptPickForeign', { currency: pendingReceipt.foreignCurrency })
+                : pendingReceipt.receiptTotal != null
+                  ? t('receiptPick', { total: formatCurrency(pendingReceipt.receiptTotal) })
+                  : t('receiptPickNoTotal')}
             </span>
             <Button
               type="button"

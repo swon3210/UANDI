@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   assignReceipt,
+  receiptForEntry,
   applySplitChange,
   expandSplitEntry,
   savedEntryCount,
@@ -465,5 +466,89 @@ describe('assignReceipt', () => {
     const entries = [entry()];
     assert.deepEqual(assignReceipt(entries, undefined), { entries, unassigned: null });
     assert.equal(assignReceipt(entries, { items: [], receiptTotal: 140000 }).unassigned, null);
+  });
+});
+
+describe('receiptForEntry — 외화 영수증', () => {
+  const usd = {
+    items: [
+      { name: 'Vitamin D3', amount: 2000, category: '식비' },
+      { name: 'CoQ10', amount: 1500, category: '식비' },
+      { name: 'Gummies', amount: 500, category: '식비' },
+      { name: 'Lip Balm', amount: 600, category: '소비' },
+      { name: 'Serum', amount: 400, category: '소비' },
+    ],
+    receiptTotal: 5000,
+    foreignCurrency: 'USD',
+  };
+
+  it('가계부 통화의 영수증은 그대로 둔다', () => {
+    const receipt = {
+      items: [{ name: '우유', amount: 5980, category: '식비' }],
+      receiptTotal: 5980,
+    };
+    assert.deepEqual(receiptForEntry(receipt, 70000), receipt);
+  });
+
+  it('품목 금액을 내역 금액에 비례해 환산하고 합계를 내역 금액으로 맞춘다', () => {
+    const result = receiptForEntry(usd, 70000);
+    assert.deepEqual(
+      result.items.map((item) => item.amount),
+      [28000, 21000, 7000, 8400, 5600]
+    );
+    assert.equal(result.receiptTotal, 70000);
+    assert.equal(result.convertedFrom, 'USD');
+    assert.equal('foreignCurrency' in result, false);
+  });
+
+  it('나누어떨어지지 않아도 품목 합이 내역 금액과 같다', () => {
+    const result = receiptForEntry(
+      {
+        items: [
+          { name: 'a', amount: 694, category: '식비' },
+          { name: 'b', amount: 662, category: '식비' },
+          { name: 'c', amount: 332, category: '소비' },
+        ],
+        receiptTotal: 1688,
+        foreignCurrency: 'USD',
+      },
+      86536
+    );
+    assert.equal(
+      result.items.reduce((sum, item) => sum + item.amount, 0),
+      86536
+    );
+    assert.ok(result.items.every((item) => Number.isInteger(item.amount) && item.amount > 0));
+  });
+
+  it('합계가 품목 합보다 크면 차액은 남는 금액으로 간다', () => {
+    const result = receiptForEntry({ ...usd, receiptTotal: 10000 }, 70000);
+    assert.equal(
+      result.items.reduce((sum, item) => sum + item.amount, 0),
+      35000
+    );
+  });
+
+  it('전체 할인으로 품목 합이 합계보다 크면 품목 합을 기준으로 환산한다', () => {
+    const result = receiptForEntry({ ...usd, receiptTotal: 4000 }, 70000);
+    assert.equal(
+      result.items.reduce((sum, item) => sum + item.amount, 0),
+      70000
+    );
+  });
+
+  it('외화 영수증은 금액이 우연히 같아도 자동으로 붙이지 않는다', () => {
+    const entries = [{ type: 'expense' as const, amount: 5000, category: '식비' }];
+    const result = assignReceipt(entries, usd);
+    assert.equal(result.unassigned, usd);
+  });
+
+  it('withSplitProposal은 외화 영수증을 환산해 조각을 만든다', () => {
+    const result = withSplitProposal({ amount: 70000, category: '식비', receipt: usd });
+    assert.deepEqual(result.split?.parts, [
+      { category: '식비', amount: 56000 },
+      { category: '소비', amount: 14000 },
+    ]);
+    assert.equal(result.split?.convertedFrom, 'USD');
   });
 });

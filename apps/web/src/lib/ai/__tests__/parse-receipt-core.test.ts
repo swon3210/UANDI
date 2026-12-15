@@ -120,6 +120,7 @@ describe('fromReceiptOutput', () => {
           { name: '봉투', amount: 0, category: '소모품' },
         ],
         receiptTotal: 4980,
+        currency: '',
       },
       expense,
       'KRW'
@@ -138,6 +139,7 @@ describe('fromReceiptOutput', () => {
           { name: '바코드', amount: 8.8e21, category: '식비' },
         ],
         receiptTotal: 1e30,
+        currency: '',
       },
       expense,
       'KRW'
@@ -150,7 +152,11 @@ describe('fromReceiptOutput', () => {
 
   it('소수 통화는 최소 단위로 바꾼다', () => {
     const result = fromReceiptOutput(
-      { items: [{ name: 'Milk', amount: 12.5, category: '식비' }], receiptTotal: 12.5 },
+      {
+        items: [{ name: 'Milk', amount: 12.5, category: '식비' }],
+        receiptTotal: 12.5,
+        currency: 'USD',
+      },
       expense,
       'USD'
     );
@@ -160,7 +166,11 @@ describe('fromReceiptOutput', () => {
 
   it('표기만 다른 카테고리는 목록 이름으로 맞춘다', () => {
     const result = fromReceiptOutput(
-      { items: [{ name: '세제', amount: 9000, category: ' 소모품 ' }], receiptTotal: null },
+      {
+        items: [{ name: '세제', amount: 9000, category: ' 소모품 ' }],
+        receiptTotal: null,
+        currency: '',
+      },
       expense,
       'KRW'
     );
@@ -175,6 +185,7 @@ describe('fromReceiptOutput', () => {
           { name: '상품권', amount: 50000, category: '월급' },
         ],
         receiptTotal: null,
+        currency: '',
       },
       expense,
       'KRW'
@@ -193,6 +204,7 @@ describe('fromReceiptOutput', () => {
           { name: '   ', amount: 1000, category: '식비' },
         ],
         receiptTotal: 0,
+        currency: '',
       },
       expense,
       'KRW'
@@ -201,6 +213,42 @@ describe('fromReceiptOutput', () => {
     assert.ok(result.items[0].name.startsWith('커클랜드 키친타월'));
     assert.ok(result.items[0].name.length <= 40);
     assert.equal(result.receiptTotal, null);
+  });
+
+  it('가계부 통화가 아닌 영수증은 환산하지 않고 1/100 단위와 통화를 돌려준다', () => {
+    const result = fromReceiptOutput(
+      {
+        items: [
+          { name: 'Vitamin D3', amount: 6.62, category: '식비' },
+          { name: 'Lip Balm', amount: 3.32, category: '소모품' },
+        ],
+        receiptTotal: 63.94,
+        currency: 'usd',
+      },
+      expense,
+      'KRW'
+    );
+    assert.deepEqual(
+      result.items.map((item) => item.amount),
+      [662, 332]
+    );
+    assert.equal(result.receiptTotal, 6394);
+    assert.equal(result.foreignCurrency, 'USD');
+  });
+
+  it('가계부 통화와 같거나 통화를 모르면 외화로 보지 않는다', () => {
+    const output = {
+      items: [{ name: '우유', amount: 5980, category: '식비' }],
+      receiptTotal: 5980,
+    };
+    assert.equal(
+      fromReceiptOutput({ ...output, currency: 'KRW' }, expense, 'KRW').foreignCurrency,
+      undefined
+    );
+    assert.equal(
+      fromReceiptOutput({ ...output, currency: '' }, expense, 'KRW').foreignCurrency,
+      undefined
+    );
   });
 });
 

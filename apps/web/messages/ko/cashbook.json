@@ -166,6 +166,7 @@
     "receiptReading": "품목 읽는 중…",
     "receiptHint": "긴 내역은 나눠 캡처해 한 번에 {max}장까지 올릴 수 있어요",
     "receiptMismatch": "영수증 합계({receipt})가 내역 금액({amount})과 달라요. 차액은 남는 금액에 뒀어요.",
+    "receiptConverted": "외화({currency}) 영수증이라 품목 금액을 내역 금액에 비례해 환산했어요.",
     "itemMoveLabel": "{name} 카테고리",
     "unsplit": "나누지 않기",
     "apply": "적용"
@@ -275,6 +276,7 @@
     "receiptApply": "이 내역에 영수증 쓰기",
     "receiptPick": "영수증(합계 {total})을 어느 내역에 쓸지 골라 주세요.",
     "receiptPickNoTotal": "영수증을 어느 내역에 쓸지 골라 주세요.",
+    "receiptPickForeign": "외화({currency}) 영수증이에요. 어느 내역에 쓸지 골라 주세요.",
     "receiptDismiss": "쓰지 않기",
     "receiptCannotSplit": "이 영수증으로는 이 내역을 나눌 수 없어요",
     "splitPart": "{category} {amount}"

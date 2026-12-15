@@ -322,6 +322,8 @@ export type ParseReceiptResult = {
   items: ReceiptItem[];
   /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
   receiptTotal: number | null;
+  /** 가계부 통화가 아닌 영수증이면 그 통화. 금액은 그 통화의 1/100 단위(비율로만 쓴다) */
+  foreignCurrency?: string;
 };
 
 /** 영수증 사진(같은 결제를 나눠 찍은 여러 장 가능)의 품목을 읽어 카테고리를 붙인다. */

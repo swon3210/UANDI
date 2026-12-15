@@ -166,6 +166,7 @@
     "receiptReading": "Reading items…",
     "receiptHint": "For long orders, upload up to {max} screenshots at once",
     "receiptMismatch": "The receipt total ({receipt}) differs from the entry amount ({amount}). The difference stays in the remaining amount.",
+    "receiptConverted": "This receipt is in {currency}, so item amounts were scaled to the entry amount.",
     "itemMoveLabel": "Category for {name}",
     "unsplit": "Don't split",
     "apply": "Apply"
@@ -274,6 +275,7 @@
     "receiptApply": "Use the receipt for this entry",
     "receiptPick": "Choose which entry the receipt (total {total}) is for.",
     "receiptPickNoTotal": "Choose which entry the receipt is for.",
+    "receiptPickForeign": "This receipt is in {currency}. Choose which entry to use it for.",
     "receiptDismiss": "Don't use",
     "receiptCannotSplit": "This receipt can't split this entry",
     "splitEdit": "Adjust",

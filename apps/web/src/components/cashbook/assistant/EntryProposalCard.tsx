@@ -160,9 +160,11 @@ export function EntryProposalCard({
           >
             <ReceiptText size={14} className="mt-0.5 shrink-0 text-primary" aria-hidden />
             <span className="min-w-0 flex-1 break-keep">
-              {pendingReceipt.receiptTotal != null
-                ? tParsed('receiptPick', { total: formatCurrency(pendingReceipt.receiptTotal) })
-                : tParsed('receiptPickNoTotal')}
+              {pendingReceipt.foreignCurrency
+                ? tParsed('receiptPickForeign', { currency: pendingReceipt.foreignCurrency })
+                : pendingReceipt.receiptTotal != null
+                  ? tParsed('receiptPick', { total: formatCurrency(pendingReceipt.receiptTotal) })
+                  : tParsed('receiptPickNoTotal')}
             </span>
             <Button
               type="button"

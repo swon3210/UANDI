@@ -157,6 +157,8 @@ export type EntrySplitProposal = {
   items: SplitItem[];
   /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
   receiptTotal: number | null;
+  /** 외화 영수증을 내역 금액에 비례해 환산했으면 그 통화(안내용) */
+  convertedFrom?: string;
 };
 
 /**
@@ -166,21 +168,69 @@ export type EntrySplitProposal = {
  */
 export function splitProposalFromReceipt(
   entry: { amount: number; category: string },
-  receipt: {
-    items: { name: string; amount: number; category: string }[];
-    receiptTotal: number | null;
-  }
+  rawReceipt: ReceiptForSplit
 ): EntrySplitProposal | null {
+  const receipt = receiptForEntry(rawReceipt, entry.amount);
   const draft = draftFromReceiptItems(receipt.items, entry.category, entry.amount);
   const parts = toSplitParts(entry.amount, draft.remainderCategory, draft.rows);
   if (!parts) return null;
-  return { parts, items: draft.items, receiptTotal: receipt.receiptTotal };
+  return {
+    parts,
+    items: draft.items,
+    receiptTotal: receipt.receiptTotal,
+    ...(receipt.convertedFrom ? { convertedFrom: receipt.convertedFrom } : {}),
+  };
 }
 
 type ReceiptForSplit = {
   items: { name: string; amount: number; category: string }[];
   receiptTotal: number | null;
+  /** 가계부 통화가 아닌 영수증이면 그 통화 — 금액은 비율로만 쓴다(`receiptForEntry`) */
+  foreignCurrency?: string;
 };
+
+/**
+ * 영수증을 내역 금액에 맞는 금액으로 바꾼다 — docs/pages/inner/cashbook-split.md 「외화 영수증」.
+ *
+ * 가계부 통화의 영수증은 그대로 돌려준다. 외화 영수증(`foreignCurrency`)은 품목 금액을 **내역 금액에 비례해**
+ * 환산한다: 카드에 찍힌 금액에 환율·수수료가 이미 들어 있으므로 환율을 따로 찾지 않는다.
+ * 기준은 영수증 합계와 품목 합 중 큰 쪽이다 — 전체 할인으로 품목 합이 합계보다 크면 할인을 품목에 고르게 나누고,
+ * 합계가 더 크면(목록에 없는 배송비 등) 그 차액은 남는 금액으로 간다.
+ * 환산한 품목의 합이 내역 금액을 넘지 않게 내림한 뒤, 모자란 만큼을 소수 부분이 큰 품목부터 1씩 올린다.
+ */
+export function receiptForEntry<R extends ReceiptForSplit>(
+  receipt: R,
+  entryAmount: number
+): Omit<R, 'foreignCurrency'> & { convertedFrom?: string } {
+  const { foreignCurrency, ...rest } = receipt;
+  if (!foreignCurrency) return rest;
+  const itemSum = receipt.items.reduce((sum, item) => sum + item.amount, 0);
+  const base = Math.max(receipt.receiptTotal ?? 0, itemSum);
+  if (base <= 0 || entryAmount <= 0) return { ...rest, items: [], receiptTotal: null };
+
+  const exact = receipt.items.map((item) => (item.amount * entryAmount) / base);
+  const amounts = exact.map(Math.floor);
+  const target = Math.round((itemSum * entryAmount) / base);
+  let short = target - amounts.reduce((sum, a) => sum + a, 0);
+  const byFraction = exact
+    .map((value, index) => ({ index, fraction: value - Math.floor(value) }))
+    .sort((a, b) => b.fraction - a.fraction);
+  for (const { index } of byFraction) {
+    if (short <= 0) break;
+    amounts[index] += 1;
+    short -= 1;
+  }
+  return {
+    ...rest,
+    // 환산하면 0이 되는 품목(아주 작은 금액)은 뺀다
+    items: receipt.items
+      .map((item, index) => ({ ...item, amount: amounts[index] }))
+      .filter((item) => item.amount > 0),
+    // 환산한 영수증의 합계는 내역 금액이다(차액 안내를 띄우지 않는다)
+    receiptTotal: receipt.receiptTotal != null ? entryAmount : null,
+    convertedFrom: foreignCurrency,
+  };
+}
 
 /**
  * 따로 올린 나눌 영수증을 어느 내역에 쓸지 정한다 — docs/pages/inner/cashbook-split.md 「3단계」.
@@ -205,6 +255,8 @@ export function assignReceipt<
     entry.type === 'expense' &&
     !entry.isTransfer &&
     !entry.isCardPayment &&
+    // 외화 영수증은 합계로 내역을 찾을 수 없다 — 사용자가 고른다
+    !receipt.foreignCurrency &&
     receipt.receiptTotal != null &&
     entry.amount === receipt.receiptTotal
       ? [index]
@@ -226,10 +278,7 @@ export function withSplitProposal<
   T extends {
     amount: number;
     category: string;
-    receipt?: {
-      items: { name: string; amount: number; category: string }[];
-      receiptTotal: number | null;
-    };
+    receipt?: ReceiptForSplit;
   },
 >(entry: T): Omit<T, 'receipt'> & { split?: EntrySplitProposal } {
   const { receipt, ...rest } = entry;

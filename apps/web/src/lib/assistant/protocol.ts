@@ -329,6 +329,8 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
           )
           .max(100),
         receiptTotal: z.number().nullable(),
+        /** 가계부 통화가 아닌 영수증이면 그 통화(금액은 비율로만 쓴다) */
+        foreignCurrency: z.string().max(3).optional(),
       })
       .optional()
       // 영수증이 어긋나도 내역까지 버리지 않는다

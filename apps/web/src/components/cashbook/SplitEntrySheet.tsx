@@ -29,6 +29,7 @@ import type { CashbookEntryType, EntrySplitPart } from '@/types';
 import { formatDay } from '@/utils/date';
 import {
   draftFromReceiptItems,
+  receiptForEntry,
   moveSplitItem,
   reassignSplitItems,
   splitRemainder,
@@ -68,6 +69,8 @@ export type SplitReceipt = {
   items: { name: string; amount: number; category: string }[];
   /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
   receiptTotal: number | null;
+  /** 가계부 통화가 아닌 영수증이면 그 통화. 금액은 내역 금액에 비례해 환산해서 쓴다 */
+  foreignCurrency?: string;
 };
 
 type SplitEntrySheetProps = {
@@ -80,6 +83,8 @@ type SplitEntrySheetProps = {
   /** 처음부터 영수증으로 채워 둘 때의 품목(`initialRows`와 짝이 맞아야 한다)과 영수증 합계 */
   initialItems?: SplitItem[];
   initialReceiptTotal?: number | null;
+  /** 외화 영수증을 환산해 채운 값이면 그 통화(안내용) */
+  initialConvertedFrom?: string;
   /**
    * 영수증 사진을 읽는다. 주지 않으면 [영수증으로 채우기] 버튼이 없다.
    * 품목을 찾지 못했거나 실패했으면 null — 시트는 줄을 그대로 두고, 안내는 호출한 쪽이 한다.
@@ -91,7 +96,12 @@ type SplitEntrySheetProps = {
   /** 주면 아래에 [나누지 않기]가 생긴다(미리보기에서 나누기 제안을 물릴 때). */
   onUnsplit?: () => void;
   /** 첫 조각이 남는 금액 줄이고, 합은 항상 원래 금액과 같다. `items`는 그때의 품목 배치. */
-  onSubmit: (parts: EntrySplitPart[], items: SplitItem[], receiptTotal: number | null) => void;
+  onSubmit: (
+    parts: EntrySplitPart[],
+    items: SplitItem[],
+    receiptTotal: number | null,
+    convertedFrom?: string
+  ) => void;
   onClose: () => void;
 };
 
@@ -111,6 +121,7 @@ export function SplitEntrySheet({
   initialRows,
   initialItems,
   initialReceiptTotal = null,
+  initialConvertedFrom,
   onReadReceipt,
   submitLabel,
   onUnsplit,
@@ -136,6 +147,7 @@ export function SplitEntrySheet({
   // 영수증에서 읽은 품목. 줄(RHF)과 함께 움직이며, 바꿀 때는 이벤트 핸들러에서 둘을 같이 바꾼다.
   const [items, setItems] = useState<SplitItem[]>(initialItems ?? []);
   const [receiptTotal, setReceiptTotal] = useState<number | null>(initialReceiptTotal);
+  const [convertedFrom, setConvertedFrom] = useState<string | null>(initialConvertedFrom ?? null);
   const [isReading, setIsReading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -164,8 +176,10 @@ export function SplitEntrySheet({
     if (files.length === 0 || !onReadReceipt) return;
     setIsReading(true);
     try {
-      const receipt = await onReadReceipt(files);
-      if (!receipt) return;
+      const read = await onReadReceipt(files);
+      if (!read) return;
+      // 외화 영수증은 내역 금액에 비례해 환산한다
+      const receipt = receiptForEntry(read, entry.amount);
       const draft = draftFromReceiptItems(
         receipt.items,
         form.getValues('remainderCategory'),
@@ -174,6 +188,7 @@ export function SplitEntrySheet({
       form.setValue('remainderCategory', draft.remainderCategory);
       applyDraft(draft);
       setReceiptTotal(receipt.receiptTotal);
+      setConvertedFrom(receipt.convertedFrom ?? null);
     } finally {
       setIsReading(false);
     }
@@ -220,7 +235,7 @@ export function SplitEntrySheet({
   };
 
   const handleSubmit = () => {
-    if (parts) onSubmit(parts, items, receiptTotal);
+    if (parts) onSubmit(parts, items, receiptTotal, convertedFrom ?? undefined);
   };
 
   return (
@@ -290,6 +305,16 @@ export function SplitEntrySheet({
                   {t('receiptHint', { max: MAX_RECEIPT_IMAGES })}
                 </p>
               </>
+            )}
+
+            {convertedFrom && (
+              <p
+                className="flex gap-1.5 rounded-xl bg-muted px-3 py-2.5 text-xs text-muted-foreground"
+                data-testid="split-receipt-converted"
+              >
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{t('receiptConverted', { currency: convertedFrom })}</span>
+              </p>
             )}
 
             {receiptTotal != null && receiptTotal !== entry.amount && (

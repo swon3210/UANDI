@@ -411,6 +411,29 @@ test.describe('가계부 내역 나누기', () => {
       await expect(cashbook.splitSubmit).toBeEnabled();
     });
 
+    // 목: 메모에 '해외직구'가 있으면 USD 영수증($50 — 식비 $20·$15·$5, 소비 $6·$4)
+    test('외화 영수증은 내역 금액에 비례해 환산해서 채운다', async ({ authedContext }) => {
+      const { page, uid, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const entryId = await seedCostco(coupleId, uid, {
+        amount: 70000,
+        description: '해외직구 아이허브',
+      });
+
+      const cashbook = new CashbookPage(page);
+      await cashbook.goto();
+      await cashbook.openSplit(entryId);
+      await cashbook.attachSplitReceipt(RECEIPT_PNG);
+      await expect(cashbook.splitItems).toHaveCount(5, { timeout: 30000 });
+
+      // $50 → 70,000원: 소비 $10 = 14,000원, 남는 금액(식비 $40) = 56,000원
+      await expect(page.getByTestId('split-receipt-converted')).toContainText('USD');
+      await expect(page.getByTestId('split-receipt-mismatch')).toHaveCount(0);
+      await expect(cashbook.splitRemainderAmount).toContainText('56,000');
+      await expect(cashbook.splitItems.filter({ hasText: '8,400' })).toHaveCount(1);
+      await expect(cashbook.splitSubmit).toBeEnabled();
+    });
+
     test('스크린샷 여러 장을 한 번에 올려 채울 수 있다', async ({ authedContext }) => {
       const { page, uid, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
