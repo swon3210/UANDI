@@ -1,10 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CreditCard, FileQuestion, Landmark } from 'lucide-react';
+import { CreditCard, FileQuestion, Landmark, ReceiptText } from 'lucide-react';
+import { Button } from '@uandi/ui';
 import { isExcludedByDefault } from '@/utils/cashbook-duplicate';
+import { formatCurrency } from '@/utils/currency';
 import { savedEntryCount } from '@/utils/split-entry';
 import { ParsedEntryCard, type ParsedEntryCardData } from '../ParsedEntryCard';
+import type { SplitReceipt } from '../SplitEntrySheet';
 import { ActionCard } from './ActionCard';
 import type { FileKind, ProposalStatus } from './assistant-types';
 
@@ -28,6 +31,12 @@ type EntryProposalCardProps = {
   onEditEntry: (index: number) => void;
   /** 나눠진 내역의 조각 줄을 눌렀을 때 */
   onEditSplit: (index: number) => void;
+  /** 따로 올린 나눌 영수증 중 아직 쓸 내역을 정하지 못한 것 */
+  pendingReceipt?: SplitReceipt;
+  /** 나눌 영수증을 올렸지만 품목을 읽지 못했다 */
+  receiptUnread?: boolean;
+  onApplyReceipt?: (index: number) => void;
+  onDismissReceipt?: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -48,10 +57,16 @@ export function EntryProposalCard({
   onToggleEntry,
   onEditEntry,
   onEditSplit,
+  pendingReceipt,
+  receiptUnread = false,
+  onApplyReceipt,
+  onDismissReceipt,
   onConfirm,
   onCancel,
 }: EntryProposalCardProps) {
   const t = useTranslations('cashbook.assistant.entryProposal');
+  const tParsed = useTranslations('cashbook.parsed');
+  const tParse = useTranslations('cashbook.aiParse');
 
   const editable = status === 'pending' || status === 'failed';
   // 나눠진 내역은 조각 수만큼 저장된다
@@ -130,6 +145,38 @@ export function EntryProposalCard({
           </p>
         )}
 
+        {editable && receiptUnread && (
+          <p
+            data-testid="entry-proposal-receipt-unread"
+            className="text-xs text-muted-foreground break-keep"
+          >
+            {tParse('receiptUnread')}
+          </p>
+        )}
+        {editable && pendingReceipt && (
+          <div
+            data-testid="entry-proposal-receipt-pick"
+            className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 px-2.5 py-2 text-xs text-foreground"
+          >
+            <ReceiptText size={14} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 flex-1 break-keep">
+              {pendingReceipt.receiptTotal != null
+                ? tParsed('receiptPick', { total: formatCurrency(pendingReceipt.receiptTotal) })
+                : tParsed('receiptPickNoTotal')}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-testid="entry-proposal-receipt-dismiss"
+              className="-my-1 h-7 shrink-0 px-2 text-xs text-muted-foreground"
+              onClick={onDismissReceipt}
+            >
+              {tParsed('receiptDismiss')}
+            </Button>
+          </div>
+        )}
+
         <ul className="space-y-1.5">
           {entries.map((entry, index) => (
             <li key={index}>
@@ -139,6 +186,11 @@ export function EntryProposalCard({
                 onClick={() => onEditEntry(index)}
                 onToggleSelected={(selected) => onToggleEntry(index, selected)}
                 onEditSplit={() => onEditSplit(index)}
+                onApplyReceipt={
+                  editable && pendingReceipt && onApplyReceipt && entry.type === 'expense'
+                    ? () => onApplyReceipt(index)
+                    : undefined
+                }
               />
             </li>
           ))}

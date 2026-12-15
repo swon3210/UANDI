@@ -2,7 +2,7 @@
 
 import { useImperativeHandle, useRef, type Ref } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
+import { ArrowUp, Loader2, Paperclip, ReceiptText } from 'lucide-react';
 import { Button, Textarea } from '@uandi/ui';
 import { AttachmentThumbnail } from '../AttachmentThumbnail';
 
@@ -36,6 +36,18 @@ type ChatComposerProps = {
   /** 첨부 상한에 닿았는지 */
   attachDisabled?: boolean;
   maxLength?: number;
+  /**
+   * 나눌 영수증·주문 내역 칸(한 결제). 내역을 읽을 첨부와 따로 둔다
+   * — docs/pages/inner/cashbook-split.md 「3단계」. 없으면 칸을 그리지 않는다.
+   */
+  receiptZone?: {
+    receipts: { id: string; name: string; dataUrl: string }[];
+    max: number;
+    onAddFiles: (files: File[]) => void;
+    onRemove: (id: string) => void;
+    processing?: boolean;
+    full?: boolean;
+  };
   ref?: Ref<ChatComposerHandle>;
 };
 
@@ -56,20 +68,24 @@ export function ChatComposer({
   processingFiles = false,
   attachDisabled = false,
   maxLength,
+  receiptZone,
   ref,
 }: ChatComposerProps) {
   const t = useTranslations('cashbook.assistant.composer');
   const tParse = useTranslations('cashbook.aiParse');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const receiptInputRef = useRef<HTMLInputElement>(null);
 
   useImperativeHandle(ref, () => ({
     focus: () => textareaRef.current?.focus(),
     openFilePicker: () => fileInputRef.current?.click(),
   }));
 
-  const hasInput = value.trim().length > 0 || attachments.length > 0;
-  const canSubmit = hasInput && !processingFiles;
+  const receiptCount = receiptZone?.receipts.length ?? 0;
+  // 영수증만 올려도 보내기는 눌린다 — 바깥이 "내역도 함께 올려 달라"고 안내한다
+  const hasInput = value.trim().length > 0 || attachments.length > 0 || receiptCount > 0;
+  const canSubmit = hasInput && !processingFiles && !receiptZone?.processing;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -82,6 +98,12 @@ export function ChatComposer({
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
     if (files.length > 0) onAttachFiles(files);
+  };
+
+  const handleReceiptSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length > 0) receiptZone?.onAddFiles(files);
   };
 
   return (
@@ -165,6 +187,57 @@ export function ChatComposer({
           <ArrowUp />
         </Button>
       </div>
+
+      {receiptZone && (
+        <div className="space-y-1.5">
+          {receiptCount > 0 && (
+            <div data-testid="assistant-receipt-strip" className="space-y-1">
+              <p className="px-1 text-xs font-medium text-muted-foreground">
+                {tParse('receiptStripLabel')}
+              </p>
+              <div className="flex gap-2 overflow-x-auto py-1">
+                {receiptZone.receipts.map((receipt, index) => (
+                  <AttachmentThumbnail
+                    key={receipt.id}
+                    kind="image"
+                    name={receipt.name}
+                    dataUrl={receipt.dataUrl}
+                    index={index}
+                    testIdPrefix="assistant-receipt-thumbnail"
+                    onRemove={() => receiptZone.onRemove(receipt.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          <input
+            ref={receiptInputRef}
+            data-testid="assistant-receipt-file-input"
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={handleReceiptSelect}
+          />
+          <div className="flex items-center gap-2 px-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 shrink-0 rounded-full px-2.5 text-xs"
+              disabled={receiptZone.processing || receiptZone.full}
+              onClick={() => receiptInputRef.current?.click()}
+              data-testid="assistant-receipt-attach"
+            >
+              {receiptZone.processing ? <Loader2 className="animate-spin" /> : <ReceiptText />}
+              {tParse('receiptAttach')}
+            </Button>
+            <span className="min-w-0 text-xs leading-tight text-muted-foreground break-keep">
+              {tParse('receiptHint', { max: receiptZone.max })}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

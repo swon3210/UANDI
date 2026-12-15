@@ -9,6 +9,7 @@ import type {
 import type { ResolvedEntryChanges } from '@/lib/assistant/entry-edit';
 import type { CategoryDraft } from '@/utils/cashbook-category-draft';
 import type { ParsedEntryCardData } from '../ParsedEntryCard';
+import type { SplitReceipt } from '../SplitEntrySheet';
 
 /**
  * 말랑이 대화의 상태 모델 (docs/pages/inner/cashbook-assistant.md 「상태 모델」).
@@ -65,6 +66,10 @@ export type EntryProposalCardData = {
   /** 읽지 못한 첨부 수 / 첨부 전체 수 */
   failedCount?: number;
   totalCount?: number;
+  /** 따로 올린 나눌 영수증 중 아직 어느 내역에도 쓰지 않은 것(사용자가 고른다) */
+  pendingReceipt?: SplitReceipt;
+  /** 나눌 영수증을 올렸지만 품목을 읽지 못했다 */
+  receiptUnread?: boolean;
   status: ProposalStatus;
   /** done일 때 실제로 저장한 건수 */
   savedCount?: number;
@@ -276,7 +281,10 @@ export type AssistantCardAction =
   | { type: 'toggleEntry'; index: number; selected: boolean }
   | { type: 'editEntry'; index: number }
   /** 나눠진 내역의 조각 줄을 눌렀다(나누기 시트를 연다) */
-  | { type: 'editSplit'; index: number };
+  | { type: 'editSplit'; index: number }
+  /** 따로 올린 영수증을 이 내역에 쓴다 / 쓰지 않는다 */
+  | { type: 'applyReceipt'; index: number }
+  | { type: 'dismissReceipt' };
 
 // ── 메시지 ──
 

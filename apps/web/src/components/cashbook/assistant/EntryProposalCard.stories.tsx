@@ -90,6 +90,32 @@ export const AccountWithCardPayment: Story = {
   },
 };
 
+/** 따로 올린 영수증과 금액이 같은 내역이 여럿 — 어느 내역에 쓸지 고른다 */
+export const ReceiptToPick: Story = {
+  args: {
+    fileKind: 'card',
+    entries: [
+      entry({ description: '코스트코 양재', amount: 140000, category: '식비' }),
+      entry({ description: '코스트코 광명', amount: 140000, category: '식비' }),
+      entry({ type: 'income', description: '월급', amount: 3500000, category: '정기급여' }),
+    ],
+    pendingReceipt: {
+      receiptTotal: 140000,
+      items: [
+        { name: '불고기', amount: 92000, category: '식비' },
+        { name: '키친타월', amount: 48000, category: '소비' },
+      ],
+    },
+    onApplyReceipt: () => {},
+    onDismissReceipt: () => {},
+  },
+};
+
+/** 나눌 영수증을 올렸지만 품목을 읽지 못했다 */
+export const ReceiptUnread: Story = {
+  args: { fileKind: 'card', entries: CARD_ENTRIES, receiptUnread: true },
+};
+
 /** 어떤 내역인지 알아보지 못한 파일 */
 export const UnknownFileKind: Story = { args: { fileKind: 'unknown', entries: CARD_ENTRIES } };
 

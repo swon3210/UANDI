@@ -285,9 +285,18 @@ Response:
   (영수증만 있고 카드 내역이 없을 때는 그게 맞는 동작이다).
 - 나눌 영수증 칸에 올린 것은 내역을 만들지 않는다. 품목만 읽어, 읽은 내역 중 한 건을 나누는 데 쓴다.
 
-적용 범위는 `AiParseInput`을 쓰는 빠른 추가(내역 페이지의 빠른 추가 시트 `QuickAddSheet`, 플로팅 버블 `/overlay/quick-add`)다.
-지난 내역 가져오기와 말랑이 대화에는 나눌 영수증 칸이 없다 — 거기서는 내역 카드의 [여러 카테고리로 나누기]로
+적용 범위는 `AiParseInput`을 쓰는 빠른 추가(내역 페이지의 빠른 추가 시트 `QuickAddSheet`, 플로팅 버블 `/overlay/quick-add`)와
+말랑이 대화다. 지난 내역 가져오기에는 나눌 영수증 칸이 없다 — 거기서는 내역 카드의 [여러 카테고리로 나누기]로
 나누기 시트를 열어 영수증을 올린다(「추가하기 전에 나누기」).
+
+**말랑이 대화** (2026-12-15): 입력창(`ChatComposer`) 아래에 같은 칸을 둔다(`assistant-receipt-attach`,
+`assistant-receipt-file-input`, 올린 사진 `assistant-receipt-strip` / `assistant-receipt-thumbnail-{n}`).
+요청(`/api/ai/assistant`)에 `receiptImages`로 보내고, 그 턴이 내역 추가(`entries` 동작)가 되면 동작에 `receipt` /
+`receiptStatus`가 실려 온다. 화면 규칙은 미리보기와 같다 — 금액이 같은 지출이 한 건이면 나눠진 채로 오고, 없거나 여럿이면
+확인 카드에 고르기 안내(`entry-proposal-receipt-pick`, [쓰지 않기] `entry-proposal-receipt-dismiss`)와 카드별
+[이 내역에 영수증 쓰기]가 뜬다. 품목을 읽지 못하면 카드에 알린다(`entry-proposal-receipt-unread`).
+영수증을 붙인 턴은 직접 쓴 내역이라도 바로 저장하지 않고 확인 카드로 보여 준다. 영수증만 붙이고 보내면 보내지 않고
+알려 준다. 턴이 내역 추가가 아니면(질문 등) 영수증은 쓰이지 않는다.
 
 ### 사용자 스토리
 
@@ -403,6 +412,9 @@ receiptStatus?: 'read' | 'empty' | 'failed'; // receiptImages를 보냈을 때�
 **말랑이 대화에서 나누기** (`cashbook-assistant.spec.ts`)
 
 - 확인 카드의 [여러 카테고리로 나누기]에서 영수증을 올려 나누고, 저장하면 조각마다 저장된다
+- 나눌 영수증을 따로 붙여 보내면 금액이 같은 내역이 나눠져 온다(영수증은 내역으로 읽히지 않는다)
+- 금액이 같은 내역이 여럿이면 확인 카드에서 영수증을 쓸 내역을 고른다
+- 영수증만 붙이고 보내면 내역도 함께 올려 달라고 안내한다
 
 단위 테스트: `utils/__tests__/split-entry.test.ts`(영수증을 쓸 내역 정하기 `assignReceipt`, 영수증 → 조각, 저장 형태),
 `lib/ai/__tests__/parse-entries-core.test.ts`(목 신호).

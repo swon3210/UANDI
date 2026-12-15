@@ -42,6 +42,34 @@ export const WithAttachments: Story = {
   args: { value: '이거 내역에 넣어줘', attachments: ATTACHMENTS },
 };
 
+const PIXEL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+const RECEIPT_ZONE = {
+  receipts: [],
+  max: 5,
+  onAddFiles: () => {},
+  onRemove: () => {},
+};
+
+/** 나눌 영수증 칸 — 내역을 읽을 첨부와 따로 올린다 */
+export const WithReceiptZone: Story = { args: { receiptZone: RECEIPT_ZONE } };
+
+/** 내역 사진과 나눌 영수증 2장을 함께 올려 둔 상태 */
+export const WithReceipts: Story = {
+  args: {
+    value: '코스트코 다녀왔어',
+    attachments: ATTACHMENTS,
+    receiptZone: {
+      ...RECEIPT_ZONE,
+      receipts: [
+        { id: 'r1', name: 'receipt-1.png', dataUrl: PIXEL },
+        { id: 'r2', name: 'receipt-2.png', dataUrl: PIXEL },
+      ],
+    },
+  },
+};
+
 /** 첨부를 압축·렌더링하는 중 */
 export const ProcessingFiles: Story = { args: { processingFiles: true } };
 

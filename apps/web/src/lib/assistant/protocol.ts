@@ -55,6 +55,8 @@ export type AssistantRequest = {
   images?: string[];
   /** 이용내역서 PDF — 페이지별 렌더링 이미지 */
   pdfs?: { name: string; pages: string[] }[];
+  /** 내역을 나누는 데 쓸 영수증·주문 내역 사진(한 결제). 내역으로 읽지 않는다 */
+  receiptImages?: string[];
   /** 과거 내역 기반 "설명 → 카테고리" 힌트 */
   categoryHints?: { description: string; category: string }[];
   /** 기기 로컬 날짜 (YYYY-MM-DD) */
@@ -314,6 +316,25 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
     fileKind: z.enum(SOURCE_KINDS).nullable(),
     failedCount: z.number().int().min(0),
     totalCount: z.number().int().min(0),
+    /** 나눌 영수증을 함께 보냈고 품목을 읽었을 때 — 어느 내역에 쓸지는 화면이 정한다 */
+    receipt: z
+      .object({
+        items: z
+          .array(
+            z.object({
+              name: z.string().max(200),
+              amount: z.number().int().positive(),
+              category: z.string().max(200),
+            })
+          )
+          .max(100),
+        receiptTotal: z.number().nullable(),
+      })
+      .optional()
+      // 영수증이 어긋나도 내역까지 버리지 않는다
+      .catch(undefined),
+    /** 나눌 영수증을 함께 보냈을 때만: 읽었는지, 품목이 없었는지, 실패했는지 */
+    receiptStatus: z.enum(['read', 'empty', 'failed']).optional().catch(undefined),
   }),
   z.object({
     type: z.literal('addCategory'),

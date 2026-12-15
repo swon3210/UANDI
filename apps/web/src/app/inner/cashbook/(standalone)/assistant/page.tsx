@@ -29,6 +29,8 @@ import {
   MAX_PDF_FILES,
   useParseAttachments,
 } from '@/hooks/useParseAttachments';
+import { useReceiptAttachments } from '@/hooks/useReceiptAttachments';
+import { MAX_RECEIPT_IMAGES } from '@/lib/ai/parse-receipt-core';
 import { MAX_PDF_PAGES_PER_REQUEST } from '@/lib/ai/parse-entries-core';
 import { ASSISTANT_MESSAGE_MAX } from '@/lib/assistant/protocol';
 import { findCard, assistantStateAtom } from '@/stores/assistant.store';
@@ -57,6 +59,7 @@ export default function CashbookAssistantPage() {
   const t = useTranslations('cashbook.assistant');
   const tParse = useTranslations('cashbook.aiParse');
   const tSplit = useTranslations('cashbook.split');
+  const tParsed = useTranslations('cashbook.parsed');
   const currency = useCurrency();
   const readReceipt = useReadReceipt();
   const user = useAtomValue(userAtom);
@@ -68,6 +71,7 @@ export default function CashbookAssistantPage() {
   const addEntry = useAddEntry(coupleId, 'assistant');
   const assistant = useAssistant({ uid, coupleId });
   const files = useParseAttachments();
+  const receiptFiles = useReceiptAttachments();
 
   const [text, setText] = useState('');
   const composerRef = useRef<ChatComposerHandle>(null);
@@ -101,14 +105,18 @@ export default function CashbookAssistantPage() {
   const openManualEntry = () => openEntryForm({ onSubmit: (data) => addEntry.mutate(data) });
 
   const handleSubmit = () => {
-    if (files.isProcessing) return;
+    if (files.isProcessing || receiptFiles.isProcessing) return;
     const message = text.trim();
-    if (!message && files.attachments.length === 0) return;
+    if (!message && files.attachments.length === 0) {
+      // 나눌 영수증만으로는 내역을 만들지 않는다
+      if (receiptFiles.receipts.length > 0) toast.info(tParse('receiptOnly'));
+      return;
+    }
     if (message.length > ASSISTANT_MESSAGE_MAX) {
       toast.error(tParse('textTooLong', { max: ASSISTANT_MESSAGE_MAX }));
       return;
     }
-    if (files.payloadChars > MAX_PAYLOAD_CHARS) {
+    if (files.payloadChars + receiptFiles.payloadChars > MAX_PAYLOAD_CHARS) {
       toast.error(tParse('payloadTooLarge'));
       return;
     }
@@ -116,6 +124,7 @@ export default function CashbookAssistantPage() {
     void assistant.send(message, {
       images: files.images.map((image) => image.dataUrl),
       pdfs: files.pdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
+      receiptImages: receiptFiles.receipts.map((receipt) => receipt.dataUrl),
       records: files.attachments.map((a) =>
         a.kind === 'pdf'
           ? { id: a.id, kind: 'pdf', name: a.name, pageCount: a.pages.length }
@@ -124,6 +133,7 @@ export default function CashbookAssistantPage() {
     });
     setText('');
     files.clear();
+    receiptFiles.clear();
   };
 
   const handleSuggestion = (key: SuggestionKey) => {
@@ -172,6 +182,16 @@ export default function CashbookAssistantPage() {
     if (action.type === 'editSplit') {
       // 나눠진 내역의 조각 줄을 누르면 나누기 시트로 고친다
       openCardSplit(messageId, cardId, action.index);
+      return;
+    }
+    if (action.type === 'applyReceipt') {
+      if (!assistant.applyPendingReceipt(messageId, cardId, action.index)) {
+        toast.error(tParsed('receiptCannotSplit'));
+      }
+      return;
+    }
+    if (action.type === 'dismissReceipt') {
+      assistant.dismissPendingReceipt(messageId, cardId);
       return;
     }
     if (action.type !== 'editEntry') {
@@ -239,6 +259,14 @@ export default function CashbookAssistantPage() {
             processingFiles={files.isProcessing}
             attachDisabled={files.isFull}
             maxLength={ASSISTANT_MESSAGE_MAX}
+            receiptZone={{
+              receipts: receiptFiles.receipts,
+              max: MAX_RECEIPT_IMAGES,
+              onAddFiles: (selected) => void receiptFiles.addFiles(selected),
+              onRemove: receiptFiles.remove,
+              processing: receiptFiles.isProcessing,
+              full: receiptFiles.isFull,
+            }}
           />
         </div>
       </div>

@@ -371,6 +371,78 @@ test.describe('말랑이 대화', () => {
         .toEqual(['소비:48000', '식비:92000']);
     });
 
+    // docs/pages/inner/cashbook-split.md 「3단계 — 말랑이 대화」
+    test('나눌 영수증을 따로 붙여 보내면 금액이 같은 내역이 나눠져 온다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await page
+        .getByTestId('assistant-receipt-file-input')
+        .setInputFiles([tinyPng('receipt-1.png'), tinyPng('receipt-2.png')]);
+      await expect(page.getByTestId('assistant-receipt-thumbnail-1')).toBeVisible();
+      await assistant.sendWithFiles('코스트코', [tinyPng('card.png')]);
+      // 보낸 뒤에는 영수증 칸이 비워진다
+      await expect(page.getByTestId('assistant-receipt-strip')).toHaveCount(0);
+
+      const proposal = assistant.entryProposal;
+      await expect(proposal).toHaveAttribute('data-status', 'pending');
+      // 영수증은 내역으로 읽히지 않는다: 글 1건 + 내역 사진 1건
+      await expect(proposal.getByTestId('parsed-entry-card')).toHaveCount(2);
+      const costco = proposal.getByTestId('parsed-entry-card').filter({ hasText: '코스트코' });
+      await expect(costco.getByTestId('parsed-entry-split-badge')).toBeVisible();
+      await expect(costco.getByTestId('parsed-entry-split')).toContainText('소비 48,000');
+
+      await assistant.confirmIn(proposal).click();
+      await expect(proposal).toHaveAttribute('data-status', 'done');
+      await expect
+        .poll(async () =>
+          (await listEntries(coupleId))
+            .filter((e) => e.description === '코스트코')
+            .map((e) => `${e.category}:${e.amount}`)
+            .sort()
+        )
+        .toEqual(['소비:48000', '식비:92000']);
+    });
+
+    test('금액이 같은 내역이 여럿이면 확인 카드에서 영수증을 쓸 내역을 고른다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await page.getByTestId('assistant-receipt-file-input').setInputFiles(tinyPng('receipt.png'));
+      await assistant.send('코스트코 양재 14만원\n코스트코 광명 14만원');
+
+      const proposal = assistant.entryProposal;
+      await expect(proposal).toHaveAttribute('data-status', 'pending');
+      await expect(proposal.getByTestId('entry-proposal-receipt-pick')).toContainText('140,000');
+      await expect(proposal.getByTestId('parsed-entry-split-badge')).toHaveCount(0);
+
+      const second = proposal.getByTestId('parsed-entry-card').filter({ hasText: '광명' });
+      await second.getByTestId('parsed-entry-receipt-apply').click();
+      await expect(second.getByTestId('parsed-entry-split-badge')).toBeVisible();
+      await expect(proposal.getByTestId('entry-proposal-receipt-pick')).toHaveCount(0);
+      await expect(proposal.getByTestId('parsed-entry-receipt-apply')).toHaveCount(0);
+    });
+
+    test('영수증만 붙이고 보내면 내역도 함께 올려 달라고 안내한다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await page.getByTestId('assistant-receipt-file-input').setInputFiles(tinyPng('receipt.png'));
+      await page.getByTestId('assistant-send').click();
+      await expect(page.getByText('내역을 읽을 글이나 사진도 함께 올려 주세요')).toBeVisible();
+      await expect(page.getByTestId('assistant-receipt-thumbnail-0')).toBeVisible();
+    });
+
     test('계좌 내역 사진이면 계좌 내역이라고 알려 준다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);

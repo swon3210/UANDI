@@ -79,7 +79,13 @@ import {
   setCategoryBudget,
 } from '@/services/annual-plan';
 import { streamAssistantTurn } from '@/services/assistant';
-import { applySplitChange, expandSplitEntry, type EntrySplitProposal } from '@/utils/split-entry';
+import {
+  applySplitChange,
+  assignReceipt,
+  expandSplitEntry,
+  withSplitProposal,
+  type EntrySplitProposal,
+} from '@/utils/split-entry';
 import {
   addEntryDrafts,
   countEntriesByCategory,
@@ -128,6 +134,8 @@ type TurnRequest = {
   message: string;
   images?: string[];
   pdfs?: { name: string; pages: string[] }[];
+  /** 나눌 영수증·주문 내역 사진(한 결제) */
+  receiptImages?: string[];
 };
 
 const pdfPageCountOf = (request: TurnRequest) =>
@@ -164,6 +172,8 @@ function rememberFailedRequest(replyId: string, request: TurnRequest) {
 export type OutgoingAttachments = {
   images: string[];
   pdfs: { name: string; pages: string[] }[];
+  /** 나눌 영수증·주문 내역 사진(한 결제). 내역으로 읽지 않는다 */
+  receiptImages?: string[];
   /** 대화에 남길 기록(이름·종류) */
   records: ChatAttachment[];
 };
@@ -303,16 +313,21 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     }
 
     const duplicates = await findEntryDuplicates(coupleId!, action.entries);
-    const annotated = action.entries.map((entry, index) => ({
-      ...entry,
+    // 따로 올린 나눌 영수증: 금액이 같은 지출이 한 건이면 붙이고, 아니면 카드에서 고르게 한다
+    const assigned = assignReceipt(action.entries, action.receipt);
+    const annotated = assigned.entries.map((entry, index) => ({
+      ...withSplitProposal(entry),
       duplicate: duplicates[index] ?? null,
       selected: isSelectedByDefault(entry, duplicates[index]),
     }));
+    const receiptUnread = action.receiptStatus === 'empty' || action.receiptStatus === 'failed';
     const hasDuplicate = annotated.some((e) => e.duplicate);
     // 파일에서 읽었거나, 한 건이라도 걸리면(중복 의심·송금·낮은 확신) 묶음 전체를 확인받는다
     const needsReview =
       action.fileKind !== null ||
       action.failedCount > 0 ||
+      // 영수증을 붙였으면 나눠진 모습(또는 고를 내역)을 보여 주고 확인받는다
+      !!action.receipt ||
       hasDuplicate ||
       annotated.some((e) => e.isTransfer || e.isCardPayment || e.confidence < REVIEW_CONFIDENCE);
 
@@ -324,6 +339,8 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         fileKind: action.fileKind,
         failedCount: action.failedCount,
         totalCount: action.totalCount,
+        ...(assigned.unassigned ? { pendingReceipt: assigned.unassigned } : {}),
+        ...(receiptUnread ? { receiptUnread: true } : {}),
         status: 'pending',
       };
       finishReply(replyId, {
@@ -1102,6 +1119,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     const request: TurnRequest = {
       message,
       ...(hasFiles ? { images: attachments.images, pdfs: attachments.pdfs } : {}),
+      ...(attachments?.receiptImages?.length ? { receiptImages: attachments.receiptImages } : {}),
     };
     const current = selectMessages(store.get(assistantStateAtom), uid);
     write((prev) =>
@@ -1590,7 +1608,36 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     );
   };
 
+  /** 따로 올린 영수증을 카드의 한 내역에 쓴다. 그 영수증으로 나눌 수 없으면 false. */
+  const applyPendingReceipt = (messageId: string, cardId: string, index: number): boolean => {
+    const card = uid ? findCard(store.get(assistantStateAtom), uid, messageId, cardId) : null;
+    if (card?.kind !== 'entryProposal' || !card.pendingReceipt) return false;
+    const target = card.entries[index];
+    if (!target) return false;
+    const next = withSplitProposal({ ...target, receipt: card.pendingReceipt });
+    if (!next.split) return false;
+    patchCard(messageId, cardId, (c) =>
+      c.kind === 'entryProposal'
+        ? {
+            ...c,
+            pendingReceipt: undefined,
+            entries: c.entries.map((entry, i) => (i === index ? next : entry)),
+          }
+        : c
+    );
+    return true;
+  };
+
+  /** 따로 올린 영수증을 쓰지 않는다. */
+  const dismissPendingReceipt = (messageId: string, cardId: string) => {
+    patchCard(messageId, cardId, (c) =>
+      c.kind === 'entryProposal' ? { ...c, pendingReceipt: undefined } : c
+    );
+  };
+
   return {
+    applyPendingReceipt,
+    dismissPendingReceipt,
     messages,
     send,
     retry,

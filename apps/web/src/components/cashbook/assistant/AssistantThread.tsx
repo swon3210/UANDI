@@ -100,6 +100,10 @@ export function AssistantThread({
             onToggleEntry={(index, selected) => act({ type: 'toggleEntry', index, selected })}
             onEditEntry={(index) => act({ type: 'editEntry', index })}
             onEditSplit={(index) => act({ type: 'editSplit', index })}
+            pendingReceipt={card.pendingReceipt}
+            receiptUnread={card.receiptUnread}
+            onApplyReceipt={(index) => act({ type: 'applyReceipt', index })}
+            onDismissReceipt={() => act({ type: 'dismissReceipt' })}
             onConfirm={confirm}
             onCancel={cancel}
           />
