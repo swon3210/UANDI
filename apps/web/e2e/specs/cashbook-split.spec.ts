@@ -537,7 +537,10 @@ test.describe('가계부 내역 나누기', () => {
       await expect(costco.getByTestId('parsed-entry-title')).toContainText('코스트코');
       await expect(costco).toContainText('140,000');
       const parts = costco.getByTestId('parsed-entry-split');
-      await expect(parts).toContainText('아래 2건으로 나뉘어 저장돼요');
+      await expect(parts.getByTestId('parsed-entry-split-reason')).toHaveText(
+        '올린 영수증을 보고 카테고리별로 나눴어요'
+      );
+      await expect(parts.getByTestId('parsed-entry-split-sum')).toContainText('2건 합계 140,000');
       await expect(parts.getByTestId('parsed-entry-split-part')).toHaveCount(2);
       await expect(parts).toContainText('식비 92,000');
       await expect(parts).toContainText('소비 48,000');

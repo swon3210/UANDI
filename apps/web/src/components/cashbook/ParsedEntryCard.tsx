@@ -75,6 +75,8 @@ export function ParsedEntryCard({
   const isSimilar = duplicate?.kind === 'similar';
   const needsReview = isSimilar || !!entry.isTransfer;
   const isUnselected = !entry.selected;
+  // 영수증에서 읽은 품목이 있으면 영수증으로 나눈 것, 없으면 사용자가 직접 나눈 것
+  const fromReceipt = (entry.split?.items.length ?? 0) > 0;
   // 어떤 내역과 겹치는지 한 줄로 알려 준다(배지만으로는 상대가 무엇인지 알 수 없다)
   const matchLine = (() => {
     if (!duplicate || duplicate.matchedDescription === undefined) return null;
@@ -221,11 +223,16 @@ export function ParsedEntryCard({
             isUnselected ? 'opacity-50 disabled:opacity-50' : ''
           }`}
         >
-          <span className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-1.5 font-medium">
-              <Split size={14} className="shrink-0 text-muted-foreground" aria-hidden />
-              <span className="break-keep">
-                {t('splitSavedAs', { count: entry.split.parts.length })}
+          {/* 왜 나뉘었는지(영수증) 먼저 말하고, 합계에서 갈라진 가지로 조각을 보여 준다 */}
+          <span className="flex items-start justify-between gap-2">
+            <span className="flex min-w-0 items-start gap-1.5 font-medium">
+              {fromReceipt ? (
+                <ReceiptText size={14} className="mt-px shrink-0 text-primary" aria-hidden />
+              ) : (
+                <Split size={14} className="mt-px shrink-0 text-muted-foreground" aria-hidden />
+              )}
+              <span data-testid="parsed-entry-split-reason" className="break-keep">
+                {fromReceipt ? t('splitFromReceipt') : t('splitManual')}
               </span>
             </span>
             {!readOnly && onEditSplit && (
@@ -235,18 +242,27 @@ export function ParsedEntryCard({
               </span>
             )}
           </span>
-          {entry.split.parts.map((part, index) => (
-            <span
-              key={`${part.category}-${index}`}
-              data-testid="parsed-entry-split-part"
-              className="flex items-baseline justify-between gap-2 border-t border-border/60 pt-1.5"
-            >
-              <span className="min-w-0 truncate">{part.category}</span>{' '}
-              <span className="shrink-0 font-medium tabular-nums">
-                {formatCurrency(part.amount)}
+          <span className="ml-1.5 flex flex-col gap-1 border-l-2 border-border pl-2.5">
+            {entry.split.parts.map((part, index) => (
+              <span
+                key={`${part.category}-${index}`}
+                data-testid="parsed-entry-split-part"
+                className="flex items-baseline justify-between gap-2"
+              >
+                <span className="min-w-0 truncate">{part.category}</span>{' '}
+                <span className="shrink-0 font-medium tabular-nums">
+                  {formatCurrency(part.amount)}
+                </span>
               </span>
-            </span>
-          ))}
+            ))}
+          </span>
+          <span
+            data-testid="parsed-entry-split-sum"
+            className="flex items-baseline justify-between gap-2 border-t border-border/60 pt-1.5 text-muted-foreground"
+          >
+            <span>{t('splitSum', { count: entry.split.parts.length })}</span>{' '}
+            <span className="shrink-0 tabular-nums">{formatCurrency(entry.amount)}</span>
+          </span>
         </Button>
       )}
       {/* 아직 나누지 않은 내역 — 나눌 수 있다는 것을 카드에서 바로 알 수 있게 한다 */}
