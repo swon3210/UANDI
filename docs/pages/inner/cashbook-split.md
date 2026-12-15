@@ -326,6 +326,14 @@ Response:
 
 ### 화면: 나눌 영수증 칸 (`AiParseInput`, `receiptZone`)
 
+> **2026-12-15 변경 — 올릴 때 용도를 고른다.** 입력창 아래에 따로 두었던 "나눌 영수증·주문 내역 추가" 버튼을 없애고,
+> 첨부 버튼(클립) 하나로 모았다. 누르면 바텀시트(`AttachPurposeSheet`, `attach-purpose-sheet`)가 떠서
+> **내역으로 읽기**(`attach-purpose-entries`)와 **내역 나누기**(`attach-purpose-receipt`) 중 하나를 고르고,
+> 고르면 바로 파일 선택이 열린다. 버튼이 둘이면 영수증을 습관대로 클립에 넣어 내역으로 읽히는 실수가 잦아서다.
+> 빠른 추가(`AiParseInput`)와 말랑이 입력창(`ChatComposer`)이 같은 시트를 쓴다. 한쪽이 상한에 닿으면 그 선택지만 막는다.
+> 올린 뒤의 썸네일은 그대로 "나눌 영수증" 줄에 따로 보인다. `receiptZone`이 없는 화면(지난 내역 가져오기)은
+> 시트 없이 바로 파일 선택이 열린다. 아래 서술의 `ai-parse-receipt-attach` / `assistant-receipt-attach` 버튼은 이제 없다.
+
 입력 상자 아래에 한 줄을 둔다.
 
 ```

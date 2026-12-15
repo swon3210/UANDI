@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Sparkles, Loader2, ArrowUp, Paperclip, Plus, ReceiptText } from 'lucide-react';
+import { Sparkles, Loader2, ArrowUp, Paperclip, Plus } from 'lucide-react';
 import { Textarea, Button, cn } from '@uandi/ui';
 import { MAX_PARSE_TEXT_LENGTH } from '@/lib/ai/parse-entries-core';
 import { MAX_RECEIPT_IMAGES } from '@/lib/ai/parse-receipt-core';
@@ -14,6 +14,7 @@ import {
   type ParseCategoryInput,
   type ParseReceiptResult,
 } from '@/services/ai';
+import { openAttachPurposeSheet } from './AttachPurposeSheet';
 import { AttachmentThumbnail } from './AttachmentThumbnail';
 import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 import { MAX_PAYLOAD_CHARS, useParseAttachments } from '@/hooks/useParseAttachments';
@@ -207,6 +208,21 @@ export function AiParseInput({
     await receiptFiles.addFiles(selected);
   };
 
+  // 나눌 영수증도 받는 화면이면 무엇에 쓸 파일인지 먼저 고르게 한다
+  const handleAttachClick = () => {
+    if (!receiptZone) {
+      fileInputRef.current?.click();
+      return;
+    }
+    openAttachPurposeSheet({
+      receiptMax: MAX_RECEIPT_IMAGES,
+      entriesDisabled: isFull,
+      receiptDisabled: receiptFiles.isFull,
+      onPick: (purpose) =>
+        (purpose === 'receipt' ? receiptInputRef : fileInputRef).current?.click(),
+    });
+  };
+
   const hasInput =
     text.trim().length > 0 || attachments.length > 0 || receiptFiles.receipts.length > 0;
   // onEmptySubmit이 있으면 빈 입력에서도 버튼을 활성화(폼 열기 용도).
@@ -280,8 +296,13 @@ export function AiParseInput({
             size="icon"
             aria-label={t('attach')}
             className="h-8 w-8 text-muted-foreground hover:text-foreground"
-            disabled={mutation.isPending || isProcessingFiles || isFull}
-            onClick={() => fileInputRef.current?.click()}
+            disabled={
+              mutation.isPending ||
+              isProcessingFiles ||
+              receiptFiles.isProcessing ||
+              (isFull && (!receiptZone || receiptFiles.isFull))
+            }
+            onClick={handleAttachClick}
           >
             {isProcessingFiles ? (
               <Loader2 size={16} className="animate-spin" />
@@ -341,27 +362,6 @@ export function AiParseInput({
             className="hidden"
             onChange={handleReceiptSelect}
           />
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Button
-              type="button"
-              data-testid="ai-parse-receipt-attach"
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              disabled={mutation.isPending || receiptFiles.isProcessing || receiptFiles.isFull}
-              onClick={() => receiptInputRef.current?.click()}
-            >
-              {receiptFiles.isProcessing ? (
-                <Loader2 size={14} className="mr-1.5 animate-spin" />
-              ) : (
-                <ReceiptText size={14} className="mr-1.5" />
-              )}
-              {t('receiptAttach')}
-            </Button>
-            <span className="text-[11px] text-muted-foreground">
-              {t('receiptHint', { max: MAX_RECEIPT_IMAGES })}
-            </span>
-          </div>
         </div>
       )}
       {mutation.error &&

@@ -431,6 +431,27 @@ test.describe('말랑이 대화', () => {
       await expect(proposal.getByTestId('parsed-entry-receipt-apply')).toHaveCount(0);
     });
 
+    test('첨부 버튼을 누르면 무엇에 쓸 파일인지 고르고, 고른 쪽으로 들어간다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      const assistant = new AssistantPage(page);
+      await assistant.goto();
+
+      await expect(page.getByTestId('assistant-receipt-attach')).toHaveCount(0);
+      await page.getByTestId('assistant-attach').click();
+      const sheet = page.getByTestId('attach-purpose-sheet');
+      await expect(sheet.getByTestId('attach-purpose-entries')).toBeVisible();
+
+      const chooser = page.waitForEvent('filechooser');
+      await sheet.getByTestId('attach-purpose-receipt').click();
+      await (await chooser).setFiles(tinyPng('receipt.png'));
+      await expect(sheet).toBeHidden();
+      await expect(page.getByTestId('assistant-receipt-thumbnail-0')).toBeVisible();
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveCount(0);
+    });
+
     test('영수증만 붙이고 보내면 내역도 함께 올려 달라고 안내한다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);

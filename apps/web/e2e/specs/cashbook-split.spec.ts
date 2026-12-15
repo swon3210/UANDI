@@ -567,6 +567,36 @@ test.describe('가계부 내역 나누기', () => {
       ).toBeVisible();
     });
 
+    test('첨부 버튼을 누르면 무엇에 쓸 파일인지 고르는 시트가 뜬다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await page.goto('/overlay/quick-add');
+
+      // 입력창 아래에 따로 있던 영수증 버튼은 없다
+      await expect(page.getByTestId('ai-parse-receipt-attach')).toHaveCount(0);
+
+      await page.getByTestId('ai-parse-attach').click();
+      const sheet = page.getByTestId('attach-purpose-sheet');
+      await expect(sheet.getByTestId('attach-purpose-entries')).toContainText('내역으로 읽기');
+      await expect(sheet.getByTestId('attach-purpose-receipt')).toContainText('내역 나누기');
+
+      // "내역 나누기"를 고르면 나눌 영수증으로 들어간다
+      const receiptChooser = page.waitForEvent('filechooser');
+      await sheet.getByTestId('attach-purpose-receipt').click();
+      await (await receiptChooser).setFiles(RECEIPT_PNG);
+      await expect(sheet).toBeHidden();
+      await expect(page.getByTestId('ai-parse-receipt-thumbnail-0')).toBeVisible();
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toHaveCount(0);
+
+      // "내역으로 읽기"를 고르면 내역 첨부로 들어간다
+      await page.getByTestId('ai-parse-attach').click();
+      const entriesChooser = page.waitForEvent('filechooser');
+      await page.getByTestId('attach-purpose-entries').click();
+      await (await entriesChooser).setFiles(RECEIPT_PNG);
+      await expect(page.getByTestId('ai-parse-thumbnail-0')).toBeVisible();
+      await expect(page.getByTestId('ai-parse-receipt-thumbnail-1')).toHaveCount(0);
+    });
+
     test('나눌 영수증을 5장 넘게 고르면 5장만 받고 알려 준다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);

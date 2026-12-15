@@ -214,6 +214,14 @@
     "payer": "Recorded for",
     "autoRecordNote": "If the date has already passed, recording starts from the next one. You'll get a recorded notification instead of a reminder."
   },
+  "attachPurpose": {
+    "title": "What is this file for?",
+    "description": "Upload files separately by purpose.",
+    "entriesTitle": "Read as entries",
+    "entriesDescription": "Card statements, transfer history, receipts. Transactions are added as entries.",
+    "receiptTitle": "Split an entry",
+    "receiptDescription": "A receipt or order details for one payment. Items are read to split that entry by category. Up to {max} images."
+  },
   "aiParse": {
     "wrongPassword": "That password didn't work. Please try again.",
     "payloadTooLarge": "Attachments are too large. Reduce the number of images or PDF pages",
@@ -234,8 +242,6 @@
     "partialFailure": "{failed} of {total} attachments couldn't be read. Please upload the missing ones again",
     "kindMismatch": "These images don't look like the statement type you picked. Please check the results",
     "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts",
-    "receiptAttach": "Add a receipt to split by",
-    "receiptHint": "One purchase only · up to {max} photos",
     "receiptStripLabel": "Receipt to split by",
     "receiptOnly": "Add text or a photo to read entries from as well",
     "receiptUnread": "Couldn't read items from the receipt. Entries were imported without it"

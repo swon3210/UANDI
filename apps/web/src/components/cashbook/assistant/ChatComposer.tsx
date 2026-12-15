@@ -2,8 +2,9 @@
 
 import { useImperativeHandle, useRef, type Ref } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowUp, Loader2, Paperclip, ReceiptText } from 'lucide-react';
+import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
 import { Button, Textarea } from '@uandi/ui';
+import { openAttachPurposeSheet } from '../AttachPurposeSheet';
 import { AttachmentThumbnail } from '../AttachmentThumbnail';
 
 /** 입력창에 올려 둔(아직 보내지 않은) 첨부 */
@@ -100,6 +101,21 @@ export function ChatComposer({
     if (files.length > 0) onAttachFiles(files);
   };
 
+  // 나눌 영수증도 받는 화면이면 무엇에 쓸 파일인지 먼저 고르게 한다
+  const handleAttachClick = () => {
+    if (!receiptZone) {
+      fileInputRef.current?.click();
+      return;
+    }
+    openAttachPurposeSheet({
+      receiptMax: receiptZone.max,
+      entriesDisabled: attachDisabled,
+      receiptDisabled: !!receiptZone.full,
+      onPick: (purpose) =>
+        (purpose === 'receipt' ? receiptInputRef : fileInputRef).current?.click(),
+    });
+  };
+
   const handleReceiptSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
@@ -152,11 +168,19 @@ export function ChatComposer({
           size="icon"
           aria-label={t('attach')}
           className="size-9 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-          disabled={processingFiles || attachDisabled}
-          onClick={() => fileInputRef.current?.click()}
+          disabled={
+            processingFiles ||
+            !!receiptZone?.processing ||
+            (attachDisabled && (!receiptZone || !!receiptZone.full))
+          }
+          onClick={handleAttachClick}
           data-testid="assistant-attach"
         >
-          {processingFiles ? <Loader2 className="animate-spin" /> : <Paperclip />}
+          {processingFiles || receiptZone?.processing ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <Paperclip />
+          )}
         </Button>
         <Textarea
           ref={textareaRef}
@@ -219,23 +243,6 @@ export function ChatComposer({
             className="hidden"
             onChange={handleReceiptSelect}
           />
-          <div className="flex items-center gap-2 px-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 shrink-0 rounded-full px-2.5 text-xs"
-              disabled={receiptZone.processing || receiptZone.full}
-              onClick={() => receiptInputRef.current?.click()}
-              data-testid="assistant-receipt-attach"
-            >
-              {receiptZone.processing ? <Loader2 className="animate-spin" /> : <ReceiptText />}
-              {tParse('receiptAttach')}
-            </Button>
-            <span className="min-w-0 text-xs leading-tight text-muted-foreground break-keep">
-              {tParse('receiptHint', { max: receiptZone.max })}
-            </span>
-          </div>
         </div>
       )}
     </div>
