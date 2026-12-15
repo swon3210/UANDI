@@ -23,6 +23,7 @@ couples/{coupleId}
   ├── cashbookEntries/{entryId}           (우리집 — 가계부)
   ├── cashbookCategories/{categoryId}     (우리집 — 가계부)
   ├── meta/outerSummary                   (재테크 — 커플 합산 요약, v1.1)
+  ├── meta/budgetAlerts                   (가계부 — 예산 알림 발송 기록, Cloud Functions 전용 · docs/pages/inner/cashbook-notifications.md)
   └── sideHustles/{uid}/                  (재테크 — 본인만 접근)
       ├── forexTrades/{tradeId}           (v1.1)
       ├── forexHoldings/{currency}        (v1.1)
