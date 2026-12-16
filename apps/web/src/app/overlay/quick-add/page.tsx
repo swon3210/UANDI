@@ -71,7 +71,7 @@ export default function OverlayQuickAddPage() {
 
       <AiParseInput
         categories={toParseCategories(categories ?? [])}
-        receiptZone
+        allowReceiptMarks
         parseFn={async (text, parseCategories, images, pdfs, receiptImages) =>
           parseEntriesWithSuggestions(text, parseCategories, images, {
             categoryHints: await resolveCategoryHints(),

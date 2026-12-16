@@ -7,6 +7,8 @@ import {
   expandSplitEntry,
   savedEntryCount,
   splitCategoryNames,
+  applyReceiptToEntry,
+  keptAfterEdit,
   splitProposalFromReceipt,
   withSplitProposal,
   draftFromReceiptItems,
@@ -550,5 +552,49 @@ describe('receiptForEntry — 외화 영수증', () => {
       { category: '소비', amount: 14000 },
     ]);
     assert.equal(result.split?.convertedFrom, 'USD');
+  });
+});
+
+describe('applyReceiptToEntry', () => {
+  const receipt = {
+    items: [
+      { name: '소고기', amount: 92000, category: '식비' },
+      { name: '휴지', amount: 48000, category: '소비' },
+    ],
+    receiptTotal: 140000,
+  };
+
+  it('나눌 수 있으면 조각을 붙여 돌려준다', () => {
+    const next = applyReceiptToEntry({ amount: 140000, category: '식비' }, receipt);
+    assert.deepEqual(next?.split?.parts, [
+      { category: '식비', amount: 92000 },
+      { category: '소비', amount: 48000 },
+    ]);
+  });
+
+  it('그 영수증으로 나눌 수 없으면 null', () => {
+    assert.equal(applyReceiptToEntry({ amount: 48000, category: '식비' }, receipt), null);
+  });
+});
+
+describe('keptAfterEdit', () => {
+  const split = { parts: [], items: [], receiptTotal: null };
+  const prev = { amount: 1000, category: '식비', categorySource: 'ai' as const, split };
+
+  it('금액·카테고리가 그대로면 출처와 나누기를 남긴다', () => {
+    assert.deepEqual(keptAfterEdit(prev, { amount: 1000, category: '식비' }), {
+      categorySource: 'ai',
+      split,
+    });
+  });
+
+  it('금액만 바꾸면 나누기만 푼다', () => {
+    assert.deepEqual(keptAfterEdit(prev, { amount: 2000, category: '식비' }), {
+      categorySource: 'ai',
+    });
+  });
+
+  it('카테고리를 바꾸면 둘 다 뗀다', () => {
+    assert.deepEqual(keptAfterEdit(prev, { amount: 1000, category: '소비' }), {});
   });
 });

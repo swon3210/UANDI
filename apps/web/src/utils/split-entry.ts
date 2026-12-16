@@ -58,7 +58,7 @@ export type SplitDraft = {
 };
 
 /** 영수증으로 채운 결과. 남는 금액 줄의 카테고리가 바뀌었을 수 있다(아래 「줄 올리기」). */
-export type ReceiptDraft = SplitDraft & { remainderCategory: string };
+type ReceiptDraft = SplitDraft & { remainderCategory: string };
 
 /**
  * 영수증 품목을 나누기 시트의 줄로 묶는다.
@@ -149,6 +149,16 @@ export function reassignSplitItems(items: SplitItem[], from: string, to: string)
 
 // ── 올릴 때 나눌 영수증 붙이기 (docs/pages/inner/cashbook-split.md 「3단계」) ──
 
+/** 영수증에서 읽은 결과(`POST /api/ai/parse-receipt`, 내역 파싱의 `receipt`) */
+export type SplitReceipt = {
+  /** 품목. `category`는 목록의 카테고리 이름이고, 분류하지 못했으면 빈 문자열 */
+  items: { name: string; amount: number; category: string }[];
+  /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
+  receiptTotal: number | null;
+  /** 가계부 통화가 아닌 영수증이면 그 통화 — 금액은 비율로만 쓴다(`receiptForEntry`) */
+  foreignCurrency?: string;
+};
+
 /** 미리보기·말랑이 확인 카드의 내역 1건에 붙는 나누기 제안. 직렬화할 수 있는 값만 담는다. */
 export type EntrySplitProposal = {
   /** 첫 조각이 남는 금액 줄(그 내역의 카테고리). 합은 내역 금액과 같다 */
@@ -168,7 +178,7 @@ export type EntrySplitProposal = {
  */
 export function splitProposalFromReceipt(
   entry: { amount: number; category: string },
-  rawReceipt: ReceiptForSplit
+  rawReceipt: SplitReceipt
 ): EntrySplitProposal | null {
   const receipt = receiptForEntry(rawReceipt, entry.amount);
   const draft = draftFromReceiptItems(receipt.items, entry.category, entry.amount);
@@ -182,13 +192,6 @@ export function splitProposalFromReceipt(
   };
 }
 
-type ReceiptForSplit = {
-  items: { name: string; amount: number; category: string }[];
-  receiptTotal: number | null;
-  /** 가계부 통화가 아닌 영수증이면 그 통화 — 금액은 비율로만 쓴다(`receiptForEntry`) */
-  foreignCurrency?: string;
-};
-
 /**
  * 영수증을 내역 금액에 맞는 금액으로 바꾼다 — docs/pages/inner/cashbook-split.md 「외화 영수증」.
  *
@@ -198,7 +201,7 @@ type ReceiptForSplit = {
  * 합계가 더 크면(목록에 없는 배송비 등) 그 차액은 남는 금액으로 간다.
  * 환산한 품목의 합이 내역 금액을 넘지 않게 내림한 뒤, 모자란 만큼을 소수 부분이 큰 품목부터 1씩 올린다.
  */
-export function receiptForEntry<R extends ReceiptForSplit>(
+export function receiptForEntry<R extends SplitReceipt>(
   receipt: R,
   entryAmount: number
 ): Omit<R, 'foreignCurrency'> & { convertedFrom?: string } {
@@ -248,8 +251,8 @@ export function assignReceipt<
   },
 >(
   entries: T[],
-  receipt: ReceiptForSplit | null | undefined
-): { entries: (T & { receipt?: ReceiptForSplit })[]; unassigned: ReceiptForSplit | null } {
+  receipt: SplitReceipt | null | undefined
+): { entries: (T & { receipt?: SplitReceipt })[]; unassigned: SplitReceipt | null } {
   if (!receipt || receipt.items.length === 0) return { entries, unassigned: null };
   const candidates = entries.flatMap((entry, index) =>
     entry.type === 'expense' &&
@@ -278,7 +281,7 @@ export function withSplitProposal<
   T extends {
     amount: number;
     category: string;
-    receipt?: ReceiptForSplit;
+    receipt?: SplitReceipt;
   },
 >(entry: T): Omit<T, 'receipt'> & { split?: EntrySplitProposal } {
   const { receipt, ...rest } = entry;
@@ -289,6 +292,48 @@ export function withSplitProposal<
     { ...rest, split } as Omit<T, 'receipt'> & { split: EntrySplitProposal },
     split
   );
+}
+
+/**
+ * 고르지 못한 영수증을 사용자가 고른 내역에 쓴다. 그 영수증으로 나눌 수 없으면 null
+ * (조각이 2개 미만이거나 금액이 맞지 않는 영수증).
+ */
+export function applyReceiptToEntry<
+  T extends {
+    amount: number;
+    category: string;
+    categorySource?: 'ai' | 'hint';
+    split?: EntrySplitProposal;
+  },
+>(entry: T, receipt: SplitReceipt): (T & { split: EntrySplitProposal }) | null {
+  const split = splitProposalFromReceipt(entry, receipt);
+  return split ? { ...applySplitChange(entry, split), split } : null;
+}
+
+/** 영수증을 읽어서 나눈 것인지(손으로 나눈 것이 아닌지) — 품목이 남아 있으면 영수증에서 온 것이다. */
+export function isReceiptSplit(split: EntrySplitProposal): boolean {
+  return split.items.length > 0;
+}
+
+/**
+ * 카드의 내역을 수정 시트로 고친 뒤에도 남길 표시.
+ * - 카테고리 출처: 카테고리를 바꿨으면 사용자가 정한 것이므로 뗀다. 금액·날짜·메모만 고쳤으면 유지한다
+ * - 나누기: 금액이나 카테고리를 바꾸면 조각의 합이 맞지 않으므로 푼다
+ */
+export function keptAfterEdit(
+  prev: {
+    amount: number;
+    category: string;
+    categorySource?: 'ai' | 'hint';
+    split?: EntrySplitProposal;
+  },
+  edited: { amount: number; category: string }
+): { categorySource?: 'ai' | 'hint'; split?: EntrySplitProposal } {
+  const sameCategory = edited.category === prev.category;
+  return {
+    ...(sameCategory && prev.categorySource ? { categorySource: prev.categorySource } : {}),
+    ...(sameCategory && prev.split && edited.amount === prev.amount ? { split: prev.split } : {}),
+  };
 }
 
 /** 이 카드를 추가하면 저장되는 내역 수 — 나눠진 카드는 조각 수만큼이다. */
@@ -307,7 +352,7 @@ type SplittableDraft = {
 };
 
 /** 저장용 초안. 나눠진 조각에는 `splitGroup`이 붙는다. */
-export type ExpandedEntryDraft = Omit<SplittableDraft, 'split'> & {
+type ExpandedEntryDraft = Omit<SplittableDraft, 'split'> & {
   splitGroup?: { id: string; total: number };
 };
 

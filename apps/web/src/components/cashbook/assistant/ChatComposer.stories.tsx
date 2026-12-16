@@ -48,7 +48,7 @@ const PHOTOS: ComposerAttachment[] = [
   { id: 'p3', kind: 'image', name: 'receipt-2.png', dataUrl: TINY_IMAGE },
 ];
 
-/** 사진을 올리면 썸네일 아래 버튼으로 용도(내역 / 나누기)를 바꿀 수 있다 */
+/** 첨부를 올리면 썸네일 아래 버튼으로 종류(결제 내역 / 영수증)를 바꿀 수 있다 */
 export const PurposeToggle: Story = {
   args: { attachments: PHOTOS, receiptMarks: { ids: [], onChange: () => {} } },
 };

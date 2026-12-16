@@ -5,11 +5,11 @@ import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
 import { overlay } from 'overlay-kit';
 import { AlertTriangle, ChevronRight, Split, ReceiptText } from 'lucide-react';
-import { Button, Sheet, Switch } from '@uandi/ui';
+import { Button, Sheet, Switch, cn } from '@uandi/ui';
 import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import { formatAmount, formatCurrency } from '@/utils/currency';
 import { isExcludedByDefault, type DuplicateMatch } from '@/utils/cashbook-duplicate';
-import type { EntrySplitProposal } from '@/utils/split-entry';
+import { isReceiptSplit, type EntrySplitProposal } from '@/utils/split-entry';
 import { DuplicateCompareSheet } from './DuplicateCompareSheet';
 
 export type ParsedEntryCardData = {
@@ -76,7 +76,28 @@ export function ParsedEntryCard({
   const needsReview = isSimilar || !!entry.isTransfer;
   const isUnselected = !entry.selected;
   // 영수증에서 읽은 품목이 있으면 영수증으로 나눈 것, 없으면 사용자가 직접 나눈 것
-  const fromReceipt = (entry.split?.items.length ?? 0) > 0;
+  const fromReceipt = !!entry.split && isReceiptSplit(entry.split);
+  // 아직 나누지 않은 내역의 진입 줄 — 고르지 못한 영수증이 있으면 "이 내역에 쓰기"가 "나누기"를 대신한다
+  const splitStart =
+    entry.split || readOnly || !entry.selected
+      ? null
+      : onApplyReceipt
+        ? {
+            testId: 'parsed-entry-receipt-apply',
+            onClick: onApplyReceipt,
+            Icon: ReceiptText,
+            label: t('receiptApply'),
+            tone: 'font-medium text-primary hover:text-primary/80',
+          }
+        : onEditSplit
+          ? {
+              testId: 'parsed-entry-split-start',
+              onClick: onEditSplit,
+              Icon: Split,
+              label: t('splitStart'),
+              tone: 'font-normal text-muted-foreground hover:text-foreground',
+            }
+          : null;
   // 어떤 내역과 겹치는지 한 줄로 알려 준다(배지만으로는 상대가 무엇인지 알 수 없다)
   const matchLine = (() => {
     if (!duplicate || duplicate.matchedDescription === undefined) return null;
@@ -266,29 +287,19 @@ export function ParsedEntryCard({
         </Button>
       )}
       {/* 아직 나누지 않은 내역 — 나눌 수 있다는 것을 카드에서 바로 알 수 있게 한다 */}
-      {!entry.split && !readOnly && onApplyReceipt && entry.selected && (
+      {splitStart && (
         <Button
           type="button"
           variant="ghost"
-          data-testid="parsed-entry-receipt-apply"
-          onClick={onApplyReceipt}
-          className="-mb-1 mt-1.5 h-auto w-full justify-start gap-1 p-0 text-[11px] font-medium text-primary hover:bg-transparent hover:text-primary/80"
+          data-testid={splitStart.testId}
+          onClick={splitStart.onClick}
+          className={cn(
+            '-mb-1 mt-1.5 h-auto w-full justify-start gap-1 p-0 text-[11px] hover:bg-transparent',
+            splitStart.tone
+          )}
         >
-          <ReceiptText size={12} aria-hidden />
-          {t('receiptApply')}
-          <ChevronRight size={12} aria-hidden />
-        </Button>
-      )}
-      {!entry.split && !readOnly && onEditSplit && !onApplyReceipt && entry.selected && (
-        <Button
-          type="button"
-          variant="ghost"
-          data-testid="parsed-entry-split-start"
-          onClick={onEditSplit}
-          className="-mb-1 mt-1.5 h-auto w-full justify-start gap-1 p-0 text-[11px] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
-        >
-          <Split size={12} aria-hidden />
-          {t('splitStart')}
+          <splitStart.Icon size={12} aria-hidden />
+          {splitStart.label}
           <ChevronRight size={12} aria-hidden />
         </Button>
       )}

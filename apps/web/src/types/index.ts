@@ -6,7 +6,6 @@ import type { Locale } from '@/lib/locale';
 export type {
   CashbookEntry,
   NewCashbookEntry,
-  EntrySplitGroup,
   EntrySplitPart,
   CashbookEntryType,
   EntryCategorySource,

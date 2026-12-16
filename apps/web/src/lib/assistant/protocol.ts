@@ -143,22 +143,6 @@ const actionEntrySchema = z.object({
   sourceIndex: z.number().int().min(0).optional(),
   // 카테고리 출처(서버가 붙인다). 그대로 저장하면 내역에 남아 다음 힌트에서 'ai' 분류를 뺀다.
   categorySource: z.enum(['ai', 'hint']).optional(),
-  // 같이 올린 영수증에서 읽은 품목(서버가 붙인다). 화면이 나눠서 저장하도록 제안한다
-  // (docs/pages/inner/cashbook-split.md 「3단계」).
-  receipt: z
-    .object({
-      items: z
-        .array(
-          z.object({
-            name: z.string().max(40),
-            amount: z.number().int().positive(),
-            category: z.string().max(60),
-          })
-        )
-        .max(100),
-      receiptTotal: z.number().int().positive().nullable(),
-    })
-    .optional(),
 });
 
 export type AssistantActionEntry = z.infer<typeof actionEntrySchema>;

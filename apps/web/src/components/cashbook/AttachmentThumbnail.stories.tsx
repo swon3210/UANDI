@@ -33,7 +33,7 @@ export const PdfLongName: Story = {
   args: { kind: 'pdf', name: '2026년_9월_신용카드_이용내역서_최종본_다운로드.pdf' },
 };
 
-/** 용도 버튼 — 기본은 내역으로 읽는다 */
+/** 종류 버튼 — 기본은 결제 내역으로 읽는다 */
 export const PurposeEntries: Story = {
   args: {
     kind: 'image',
@@ -44,7 +44,7 @@ export const PurposeEntries: Story = {
   },
 };
 
-/** 용도 버튼 — 나눌 영수증으로 표시한 사진 */
+/** 종류 버튼 — 영수증으로 표시한 사진 */
 export const PurposeReceipt: Story = {
   args: {
     kind: 'image',

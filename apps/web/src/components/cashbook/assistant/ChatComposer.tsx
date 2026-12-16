@@ -3,8 +3,10 @@
 import { useImperativeHandle, useRef, type Ref } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
-import { Button, Textarea, cn } from '@uandi/ui';
-import { AttachmentThumbnail } from '../AttachmentThumbnail';
+import { Button, Textarea } from '@uandi/ui';
+import { receiptsNeedEntries } from '@/hooks/useReceiptMarks';
+import { AttachmentPurposeHint } from '../AttachmentPurposeHint';
+import { AttachmentThumbnail, type AttachmentPurpose } from '../AttachmentThumbnail';
 
 /** 입력창에 올려 둔(아직 보내지 않은) 첨부 */
 export type ComposerAttachment = {
@@ -37,13 +39,13 @@ type ChatComposerProps = {
   attachDisabled?: boolean;
   maxLength?: number;
   /**
-   * 올린 사진을 "나눌 영수증"으로 바꿔 표시할 수 있게 한다 — 사진 썸네일 아래에 용도를 바꾸는 버튼이 붙는다
+   * 올린 첨부(사진·PDF)를 "영수증"으로 바꿔 표시할 수 있게 한다 — 썸네일 아래에 종류를 고르는 버튼이 붙는다
    * (docs/pages/inner/cashbook-split.md 「3단계」). 없으면 버튼을 그리지 않는다.
    */
   receiptMarks?: {
-    /** 나눌 영수증으로 표시한 첨부 id */
+    /** 영수증으로 표시한 첨부 id */
     ids: string[];
-    onChange: (id: string, purpose: 'entries' | 'receipt') => void;
+    onChange: (id: string, purpose: AttachmentPurpose) => void;
   };
   ref?: Ref<ChatComposerHandle>;
 };
@@ -76,11 +78,7 @@ export function ChatComposer({
   const hasInput = value.trim().length > 0 || attachments.length > 0;
   const canSubmit = hasInput && !processingFiles;
   const receiptIds = receiptMarks?.ids ?? [];
-  // 나눌 영수증만 있고 나눌 대상(글·내역 첨부)이 없다
-  const needsEntries =
-    receiptIds.length > 0 &&
-    value.trim().length === 0 &&
-    attachments.every((attachment) => receiptIds.includes(attachment.id));
+  const needsEntries = receiptsNeedEntries(value, attachments, receiptIds);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -130,15 +128,11 @@ export function ChatComposer({
         </div>
       )}
       {receiptMarks && attachments.length > 0 && (
-        <p
-          data-testid={needsEntries ? 'assistant-receipt-needs-entries' : 'assistant-purpose-hint'}
-          className={cn(
-            'px-1 text-xs leading-relaxed break-keep',
-            needsEntries ? 'text-foreground' : 'text-muted-foreground'
-          )}
-        >
-          {needsEntries ? tParse('receiptNeedsEntries') : tParse('purposeHint')}
-        </p>
+        <AttachmentPurposeHint
+          needsEntries={needsEntries}
+          testIdPrefix="assistant"
+          className="px-1"
+        />
       )}
 
       <div className="flex items-end gap-1 rounded-3xl border border-input bg-background p-1.5 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">

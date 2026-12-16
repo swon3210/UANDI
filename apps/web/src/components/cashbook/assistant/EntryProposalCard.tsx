@@ -1,13 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CreditCard, FileQuestion, Landmark, ReceiptText } from 'lucide-react';
-import { Button } from '@uandi/ui';
+import { CreditCard, FileQuestion, Landmark } from 'lucide-react';
 import { isExcludedByDefault } from '@/utils/cashbook-duplicate';
-import { formatCurrency } from '@/utils/currency';
-import { savedEntryCount } from '@/utils/split-entry';
+import { savedEntryCount, type SplitReceipt } from '@/utils/split-entry';
 import { ParsedEntryCard, type ParsedEntryCardData } from '../ParsedEntryCard';
-import type { SplitReceipt } from '../SplitEntrySheet';
+import { PendingReceiptNotice } from '../PendingReceiptNotice';
 import { ActionCard } from './ActionCard';
 import type { FileKind, ProposalStatus } from './assistant-types';
 
@@ -65,7 +63,6 @@ export function EntryProposalCard({
   onCancel,
 }: EntryProposalCardProps) {
   const t = useTranslations('cashbook.assistant.entryProposal');
-  const tParsed = useTranslations('cashbook.parsed');
   const tParse = useTranslations('cashbook.aiParse');
 
   const editable = status === 'pending' || status === 'failed';
@@ -154,29 +151,12 @@ export function EntryProposalCard({
           </p>
         )}
         {editable && pendingReceipt && (
-          <div
-            data-testid="entry-proposal-receipt-pick"
-            className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 px-2.5 py-2 text-xs text-foreground"
-          >
-            <ReceiptText size={14} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-            <span className="min-w-0 flex-1 break-keep">
-              {pendingReceipt.foreignCurrency
-                ? tParsed('receiptPickForeign', { currency: pendingReceipt.foreignCurrency })
-                : pendingReceipt.receiptTotal != null
-                  ? tParsed('receiptPick', { total: formatCurrency(pendingReceipt.receiptTotal) })
-                  : tParsed('receiptPickNoTotal')}
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              data-testid="entry-proposal-receipt-dismiss"
-              className="-my-1 h-7 shrink-0 px-2 text-xs text-muted-foreground"
-              onClick={onDismissReceipt}
-            >
-              {tParsed('receiptDismiss')}
-            </Button>
-          </div>
+          <PendingReceiptNotice
+            receipt={pendingReceipt}
+            onDismiss={() => onDismissReceipt?.()}
+            testIdPrefix="entry-proposal-receipt"
+            className="px-2.5 py-2"
+          />
         )}
 
         <ul className="space-y-1.5">

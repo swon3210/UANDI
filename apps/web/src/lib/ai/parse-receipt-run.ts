@@ -43,9 +43,8 @@ export async function runParseReceipt(
 
 /**
  * 영수증 품목 읽기 모델 1회 호출. `categories`는 이미 내역의 구분에 맞게 추린 목록이어야 한다.
- * parse-receipt 라우트와, 카드 내역과 영수증을 함께 올렸을 때의 짝짓기(runParseEntries)가 함께 쓴다.
  */
-export async function readReceiptWithModel(options: {
+async function readReceiptWithModel(options: {
   client: OpenAI;
   currency: CurrencyCode;
   categories: ParseCategory[];

@@ -9,7 +9,7 @@ import type {
 import type { ResolvedEntryChanges } from '@/lib/assistant/entry-edit';
 import type { CategoryDraft } from '@/utils/cashbook-category-draft';
 import type { ParsedEntryCardData } from '../ParsedEntryCard';
-import type { SplitReceipt } from '../SplitEntrySheet';
+import type { SplitReceipt } from '@/utils/split-entry';
 
 /**
  * 말랑이 대화의 상태 모델 (docs/pages/inner/cashbook-assistant.md 「상태 모델」).

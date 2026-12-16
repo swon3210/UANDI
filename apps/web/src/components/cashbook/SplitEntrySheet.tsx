@@ -37,6 +37,7 @@ import {
   type SplitDraft,
   type SplitItem,
   type SplitRowDraft,
+  type SplitReceipt,
 } from '@/utils/split-entry';
 
 const schema = z.object({
@@ -56,21 +57,12 @@ type FormValues = z.infer<typeof schema>;
 const EMPTY_ROW: SplitRowDraft = { category: '' };
 
 /** 나눌 내역에서 시트가 읽는 값 */
-export type SplitSourceEntry = {
+type SplitSourceEntry = {
   type: CashbookEntryType;
   amount: number;
   category: string;
   description: string;
   date: Date;
-};
-
-/** 영수증에서 읽은 결과(`POST /api/ai/parse-receipt`) */
-export type SplitReceipt = {
-  items: { name: string; amount: number; category: string }[];
-  /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
-  receiptTotal: number | null;
-  /** 가계부 통화가 아닌 영수증이면 그 통화. 금액은 내역 금액에 비례해 환산해서 쓴다 */
-  foreignCurrency?: string;
 };
 
 type SplitEntrySheetProps = {

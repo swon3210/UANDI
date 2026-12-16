@@ -80,9 +80,11 @@ import {
 } from '@/services/annual-plan';
 import { streamAssistantTurn } from '@/services/assistant';
 import {
+  applyReceiptToEntry,
   applySplitChange,
   assignReceipt,
   expandSplitEntry,
+  keptAfterEdit,
   withSplitProposal,
   type EntrySplitProposal,
 } from '@/utils/split-entry';
@@ -1536,15 +1538,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
                       confidence: 1,
                       duplicate: null,
                       selected: true,
-                      ...(edited.category === entry.category && entry.categorySource
-                        ? { categorySource: entry.categorySource }
-                        : {}),
-                      // 금액·카테고리를 바꾸면 조각의 합이 맞지 않으므로 나누기를 푼다
-                      ...(entry.split &&
-                      edited.amount === entry.amount &&
-                      edited.category === entry.category
-                        ? { split: entry.split }
-                        : {}),
+                      ...keptAfterEdit(entry, edited),
                     }
                   : entry
               ),
@@ -1614,8 +1608,8 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     if (card?.kind !== 'entryProposal' || !card.pendingReceipt) return false;
     const target = card.entries[index];
     if (!target) return false;
-    const next = withSplitProposal({ ...target, receipt: card.pendingReceipt });
-    if (!next.split) return false;
+    const next = applyReceiptToEntry(target, card.pendingReceipt);
+    if (!next) return false;
     patchCard(messageId, cardId, (c) =>
       c.kind === 'entryProposal'
         ? {

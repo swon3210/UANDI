@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { Sheet } from '@uandi/ui';
 import { draftFromReceiptItems } from '@/utils/split-entry';
-import { SplitEntrySheet, type SplitReceipt } from './SplitEntrySheet';
+import type { SplitReceipt } from '@/utils/split-entry';
+import { SplitEntrySheet } from './SplitEntrySheet';
 
 const EXPENSE_CATEGORIES = ['식비', '소모품', '데이트', '여행', '여가', '개인 식비', '교통'];
 

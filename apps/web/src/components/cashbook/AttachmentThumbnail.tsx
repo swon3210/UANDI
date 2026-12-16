@@ -13,6 +13,11 @@ import {
 
 export type AttachmentKind = 'image' | 'pdf';
 
+/** 첨부를 무엇으로 읽을지 — 결제 내역(내역으로 추가) / 영수증(금액이 같은 결제를 품목별로 나눔) */
+export type AttachmentPurpose = 'entries' | 'receipt';
+
+const TEST_ID_PREFIX = 'ai-parse-thumbnail';
+
 type AttachmentThumbnailProps = {
   kind: AttachmentKind;
   name: string;
@@ -23,13 +28,12 @@ type AttachmentThumbnailProps = {
   /** 테스트 id·접근성 라벨에 쓰는 순번 */
   index: number;
   onRemove: () => void;
-  testIdPrefix?: string;
   /**
    * 이 첨부가 무엇인지(결제 내역 / 영수증). 넘기면 썸네일 아래에 종류를 고르는 버튼(메뉴)이 붙는다
    * — docs/pages/inner/cashbook-split.md 「3단계」. 사진·PDF 모두에 쓴다.
    */
-  purpose?: 'entries' | 'receipt';
-  onPurposeChange?: (purpose: 'entries' | 'receipt') => void;
+  purpose?: AttachmentPurpose;
+  onPurposeChange?: (purpose: AttachmentPurpose) => void;
 };
 
 /**
@@ -43,7 +47,6 @@ export function AttachmentThumbnail({
   caption,
   index,
   onRemove,
-  testIdPrefix = 'ai-parse-thumbnail',
   purpose,
   onPurposeChange,
 }: AttachmentThumbnailProps) {
@@ -52,7 +55,7 @@ export function AttachmentThumbnail({
   const widthClass = purpose ? 'w-[4.5rem]' : 'w-16';
   const thumbnail = (
     <div
-      data-testid={`${testIdPrefix}-${index}`}
+      data-testid={`${TEST_ID_PREFIX}-${index}`}
       data-kind={kind}
       data-purpose={purpose}
       className={cn(
@@ -82,7 +85,7 @@ export function AttachmentThumbnail({
       )}
       <button
         type="button"
-        data-testid={`${testIdPrefix}-remove-${index}`}
+        data-testid={`${TEST_ID_PREFIX}-remove-${index}`}
         aria-label={t('remove', { name })}
         onClick={onRemove}
         className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-background/90 text-foreground shadow hover:bg-background"
@@ -115,7 +118,7 @@ export function AttachmentThumbnail({
             type="button"
             size="sm"
             variant={purpose === 'receipt' ? 'default' : 'outline'}
-            data-testid={`${testIdPrefix}-purpose-${index}`}
+            data-testid={`${TEST_ID_PREFIX}-purpose-${index}`}
             aria-label={t('purposeToggle', { name })}
             className="h-6 gap-0 rounded-full px-1.5 text-[11px] font-medium"
           >

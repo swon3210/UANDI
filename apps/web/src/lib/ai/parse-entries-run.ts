@@ -150,7 +150,7 @@ export async function runParseEntries(
   return { ...output, receipt, receiptStatus: 'read' };
 }
 
-/** 내역 읽기 칸의 글·첨부만 읽는다(나눌 영수증 제외). */
+/** 글과 결제 내역 첨부만 읽는다(영수증으로 표시한 첨부 제외). */
 async function parseEntriesOnly(
   context: ParseEntriesContext,
   input: ParseEntriesInput,

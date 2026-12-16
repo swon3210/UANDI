@@ -6,8 +6,12 @@ import type { CurrencyCode } from '@uandi/cashbook-core';
 import { Sheet } from '@uandi/ui';
 import { SUB_GROUPS_BY_GROUP } from '@/constants/default-categories';
 import type { CashbookCategory, CashbookEntryType } from '@/types';
-import { splitCategoryNames, type EntrySplitProposal } from '@/utils/split-entry';
-import { SplitEntrySheet, type SplitReceipt } from './SplitEntrySheet';
+import {
+  splitCategoryNames,
+  type EntrySplitProposal,
+  type SplitReceipt,
+} from '@/utils/split-entry';
+import { SplitEntrySheet } from './SplitEntrySheet';
 
 type SplitAdjustTarget = {
   type: CashbookEntryType;

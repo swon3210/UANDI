@@ -4,6 +4,7 @@ import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import type { CategoryHint } from '@/utils/category-hints';
 import type { SuggestedCategory } from '@/lib/ai/parse-entries-core';
 import type { LlmPrediction } from '@/utils/cashflow';
+import type { SplitReceipt } from '@/utils/split-entry';
 
 export async function getAuthHeaders(): Promise<HeadersInit> {
   const auth = getAuth();
@@ -308,23 +309,8 @@ export async function* streamCategoryAnalysis(
 
 // ── 영수증 품목 읽기 (내역 나누기) ──
 
-/** 영수증에서 읽은 품목 1개 (docs/pages/inner/cashbook-split.md 「2단계」). */
-export type ReceiptItem = {
-  name: string;
-  /** 커플 통화의 최소 단위 정수 */
-  amount: number;
-  /** 목록의 카테고리 이름. 분류하지 못했으면 빈 문자열 */
-  category: string;
-};
-
-export type ParseReceiptResult = {
-  /** 품목을 찾지 못했으면 빈 배열 */
-  items: ReceiptItem[];
-  /** 영수증의 최종 결제 금액. 읽지 못했으면 null */
-  receiptTotal: number | null;
-  /** 가계부 통화가 아닌 영수증이면 그 통화. 금액은 그 통화의 1/100 단위(비율로만 쓴다) */
-  foreignCurrency?: string;
-};
+/** 영수증에서 읽은 결과 (docs/pages/inner/cashbook-split.md 「2단계」). 품목 금액은 커플 통화의 최소 단위 정수다. */
+export type ParseReceiptResult = SplitReceipt;
 
 /** 영수증 사진(같은 결제를 나눠 찍은 여러 장 가능)의 품목을 읽어 카테고리를 붙인다. */
 export async function parseReceipt(input: {

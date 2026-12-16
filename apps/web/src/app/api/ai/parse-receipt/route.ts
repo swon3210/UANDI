@@ -5,7 +5,7 @@ import { MockReceiptFailure, parseReceiptInputSchema } from '@/lib/ai/parse-rece
 import { runParseReceipt } from '@/lib/ai/parse-receipt-run';
 import { getRequestLocale } from '@/lib/ai/request-locale';
 
-// 영수증 사진 1장을 읽는다. 긴 영수증은 오래 걸릴 수 있어 실행 시간 상한을 밝혀 둔다.
+// 영수증 사진(같은 결제, 여러 장 가능)을 읽는다. 긴 영수증은 오래 걸릴 수 있어 실행 시간 상한을 밝혀 둔다.
 export const maxDuration = 120;
 
 /** 영수증 품목 읽기 — 내역 나누기 시트를 채운다(docs/pages/inner/cashbook-split.md 「2단계」). */

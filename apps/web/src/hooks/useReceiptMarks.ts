@@ -4,11 +4,23 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { MAX_RECEIPT_IMAGES } from '@/lib/ai/parse-receipt-core';
-import type { AttachedImage, AttachedPdf, ParseAttachment } from '@/hooks/useParseAttachments';
+import type { AttachmentPurpose } from '@/components/cashbook/AttachmentThumbnail';
+import type { AttachedImage, ParseAttachment } from '@/hooks/useParseAttachments';
 
 /** 이 첨부를 영수증으로 쓰면 읽게 되는 장수 — 사진은 1장, PDF는 페이지 수 */
 const pageCount = (attachment: ParseAttachment) =>
   attachment.kind === 'pdf' ? attachment.pages.length : 1;
+
+/** 영수증만 있고 나눌 결제(글·결제 내역 첨부)가 없는지 — 이대로는 보낼 것이 없다. */
+export function receiptsNeedEntries(
+  text: string,
+  attachments: { id: string }[],
+  receiptIds: string[]
+): boolean {
+  return (
+    receiptIds.length > 0 && !text.trim() && attachments.every((a) => receiptIds.includes(a.id))
+  );
+}
 
 /**
  * 올린 첨부(사진·PDF) 가운데 "영수증"으로 쓸 것을 표시한다(한 결제, 합쳐서 최대 5장)
@@ -25,7 +37,7 @@ export function useReceiptMarks(attachments: ParseAttachment[]) {
   const receipts = attachments.filter((a) => receiptIds.includes(a.id));
   const entries = attachments.filter((a) => !receiptIds.includes(a.id));
 
-  const setPurpose = (id: string, purpose: 'entries' | 'receipt') => {
+  const setPurpose = (id: string, purpose: AttachmentPurpose) => {
     const isReceipt = receiptIds.includes(id);
     if (purpose === 'entries') {
       if (isReceipt) setMarked(receiptIds.filter((other) => other !== id));
@@ -42,15 +54,23 @@ export function useReceiptMarks(attachments: ParseAttachment[]) {
     setMarked([...receiptIds, id]);
   };
 
+  const entryImages = entries.filter((a): a is AttachedImage => a.kind === 'image');
+
   return {
-    receiptIds,
-    /** 내역으로 읽을 사진 */
-    entryImages: entries.filter((a): a is AttachedImage => a.kind === 'image'),
-    /** 내역으로 읽을 PDF */
-    entryPdfs: entries.filter((a): a is AttachedPdf => a.kind === 'pdf'),
-    /** 영수증으로 읽을 장(사진 + PDF의 페이지)의 data URL, 올린 순서대로 */
-    receiptPages: receipts.flatMap((a) => (a.kind === 'pdf' ? a.pages : [a.dataUrl])),
+    /** 이 첨부를 무엇으로 읽는지 */
+    purposeOf: (id: string): AttachmentPurpose => (receiptIds.includes(id) ? 'receipt' : 'entries'),
     setPurpose,
+    /** 영수증으로 표시한 첨부 id */
+    receiptIds,
+    needsEntries: (text: string) => receiptsNeedEntries(text, attachments, receiptIds),
+    /** 내역으로 읽을 사진(영속 저장용) */
+    entryImages,
+    /** 서버로 보낼 첨부 — 내역으로 읽을 사진·PDF와, 영수증으로 읽을 장(사진 + PDF의 페이지, 올린 순서) */
+    payload: {
+      images: entryImages.map((image) => image.dataUrl),
+      pdfs: entries.flatMap((a) => (a.kind === 'pdf' ? [{ name: a.name, pages: a.pages }] : [])),
+      receiptImages: receipts.flatMap((a) => (a.kind === 'pdf' ? a.pages : [a.dataUrl])),
+    },
     clear: () => setMarked([]),
   };
 }

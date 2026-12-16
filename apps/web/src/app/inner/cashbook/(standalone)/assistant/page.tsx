@@ -106,11 +106,12 @@ export default function CashbookAssistantPage() {
   const handleSubmit = () => {
     if (files.isProcessing) return;
     const message = text.trim();
-    if (!message && files.attachments.length === marks.receiptIds.length) {
-      // 나눌 영수증만으로는 내역을 만들지 않는다
-      if (marks.receiptIds.length > 0) toast.info(tParse('receiptOnly'));
+    if (marks.needsEntries(message)) {
+      // 영수증만으로는 내역을 만들지 않는다
+      toast.info(tParse('receiptOnly'));
       return;
     }
+    if (!message && files.attachments.length === 0) return;
     if (message.length > ASSISTANT_MESSAGE_MAX) {
       toast.error(tParse('textTooLong', { max: ASSISTANT_MESSAGE_MAX }));
       return;
@@ -121,9 +122,7 @@ export default function CashbookAssistantPage() {
     }
     // 원본(이미지·PDF 쪽)은 전송에만 쓰고, 대화에는 이름·종류만 남긴다
     void assistant.send(message, {
-      images: marks.entryImages.map((image) => image.dataUrl),
-      pdfs: marks.entryPdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
-      receiptImages: marks.receiptPages,
+      ...marks.payload,
       records: files.attachments.map((a) =>
         a.kind === 'pdf'
           ? { id: a.id, kind: 'pdf', name: a.name, pageCount: a.pages.length }

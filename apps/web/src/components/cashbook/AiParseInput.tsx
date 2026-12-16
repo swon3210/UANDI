@@ -13,6 +13,7 @@ import {
   type ParseCategoryInput,
   type ParseReceiptResult,
 } from '@/services/ai';
+import { AttachmentPurposeHint } from './AttachmentPurposeHint';
 import { AttachmentThumbnail } from './AttachmentThumbnail';
 import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 import { MAX_PAYLOAD_CHARS, useParseAttachments } from '@/hooks/useParseAttachments';
@@ -27,9 +28,9 @@ export type AiParseOutcome = {
   totalCount?: number;
   /** 고른 내역 종류와 첨부 이미지가 다르다고 판단됐는지 */
   imageKindMismatch?: boolean;
-  /** 나눌 영수증에서 읽은 품목(1개 이상 읽었을 때만) */
+  /** 영수증에서 읽은 품목(1개 이상 읽었을 때만) */
   receipt?: ParseReceiptResult;
-  /** 나눌 영수증을 보냈을 때만: 품목을 읽었는지, 없었는지, 호출이 실패했는지 */
+  /** 영수증을 보냈을 때만: 품목을 읽었는지, 없었는지, 호출이 실패했는지 */
   receiptStatus?: 'read' | 'empty' | 'failed';
 };
 
@@ -43,7 +44,7 @@ type AiParseInputProps = {
   /** 내역을 1건 이상 찾았을 때만 호출된다. 하나도 못 찾으면 입력을 남긴 채 안내만 한다. */
   /** 두 번째 인자는 파싱에 쓴 입력 문장 — 미리보기를 취소했을 때 입력을 되살리는 데 쓴다 */
   /** hasAttachments: 사진·PDF를 함께 보냈는지 — 첨부에는 거래 날짜가 찍혀 있어 날짜를 덮어쓰면 안 된다 */
-  /** receipt: 나눌 영수증 칸에 올린 사진에서 읽은 품목 — 미리보기가 어느 내역에 쓸지 정한다 */
+  /** receipt: 영수증으로 표시한 첨부에서 읽은 품목 — 미리보기가 어느 내역에 쓸지 정한다 */
   onParsed: (
     results: ParsedEntry[],
     inputText: string,
@@ -58,15 +59,15 @@ type AiParseInputProps = {
     categories: ParseCategoryInput[],
     images?: string[],
     pdfs?: PdfAttachment[],
-    /** 나눌 영수증으로 표시한 사진(`receiptZone`일 때만 온다) */
+    /** 영수증으로 표시한 첨부의 장(사진 + PDF 페이지). `allowReceiptMarks`일 때만 온다 */
     receiptImages?: string[]
   ) => Promise<AiParseOutcome>;
   /**
-   * 올린 사진을 "나눌 영수증"으로 바꿔 표시할 수 있게 한다(한 결제, 최대 5장). 사진 썸네일 아래에
-   * 용도를 바꾸는 버튼이 붙는다 — docs/pages/inner/cashbook-split.md 「3단계」.
+   * 올린 첨부(사진·PDF)를 "영수증"으로 바꿔 표시할 수 있게 한다(한 결제, 합쳐서 최대 5장). 썸네일 아래에
+   * 종류를 고르는 버튼이 붙는다 — docs/pages/inner/cashbook-split.md 「3단계」.
    * parseFn이 receiptImages를 서버로 넘겨야 한다.
    */
-  receiptZone?: boolean;
+  allowReceiptMarks?: boolean;
   /**
    * 첨부 이미지를 영속 저장해야 하는 경우(예: 월 결산) 전달한다.
    * 압축된 파일과 함께 콜백되며, 상위에서 Storage 업로드를 담당한다. PDF는 대상이 아니다.
@@ -94,7 +95,7 @@ export function AiParseInput({
   onEmptySubmit,
   textareaClassName,
   initialText = '',
-  receiptZone = false,
+  allowReceiptMarks = false,
 }: AiParseInputProps) {
   const t = useTranslations('cashbook.aiParse');
   const aiErrorMessage = useAiErrorMessage();
@@ -109,10 +110,8 @@ export function AiParseInput({
     clear: clearAttachments,
   } = useParseAttachments();
   const marks = useReceiptMarks(attachments);
-  // 내역으로 읽을 것(영수증으로 표시하지 않은 첨부)이 있는지
-  const entryAttachmentCount = attachments.length - marks.receiptIds.length;
-  // 나눌 영수증만 있고 나눌 대상(글·내역 첨부)이 없다
-  const needsEntries = marks.receiptIds.length > 0 && !text.trim() && entryAttachmentCount === 0;
+  // 영수증만 있고 나눌 대상(글·내역 첨부)이 없다
+  const needsEntries = marks.needsEntries(text);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const mutation = useMutation({
@@ -157,8 +156,8 @@ export function AiParseInput({
 
   const handleSubmit = () => {
     if (mutation.isPending || isProcessingFiles) return;
-    if (!text.trim() && entryAttachmentCount === 0 && marks.receiptIds.length > 0) {
-      // 나눌 영수증만으로는 내역을 만들지 않는다
+    if (needsEntries) {
+      // 영수증만으로는 내역을 만들지 않는다
       toast.error(t('receiptOnly'));
       return;
     }
@@ -179,12 +178,7 @@ export function AiParseInput({
     if (onImagePersist) {
       for (const img of marks.entryImages) onImagePersist(img);
     }
-    mutation.mutate({
-      text: text.trim(),
-      images: marks.entryImages.map((img) => img.dataUrl),
-      pdfs: marks.entryPdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
-      receiptImages: marks.receiptPages,
-    });
+    mutation.mutate({ text: text.trim(), ...marks.payload });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -223,29 +217,15 @@ export function AiParseInput({
               }
               index={index}
               onRemove={() => handleRemoveAttachment(attachment.id)}
-              purpose={
-                !receiptZone
-                  ? undefined
-                  : marks.receiptIds.includes(attachment.id)
-                    ? 'receipt'
-                    : 'entries'
-              }
+              purpose={allowReceiptMarks ? marks.purposeOf(attachment.id) : undefined}
               onPurposeChange={(purpose) => marks.setPurpose(attachment.id, purpose)}
             />
           ))}
         </div>
       )}
 
-      {receiptZone && attachments.length > 0 && (
-        <p
-          data-testid={needsEntries ? 'ai-parse-receipt-needs-entries' : 'ai-parse-purpose-hint'}
-          className={cn(
-            'text-xs leading-relaxed break-keep',
-            needsEntries ? 'text-foreground' : 'text-muted-foreground'
-          )}
-        >
-          {needsEntries ? t('receiptNeedsEntries') : t('purposeHint')}
-        </p>
+      {allowReceiptMarks && attachments.length > 0 && (
+        <AttachmentPurposeHint needsEntries={needsEntries} testIdPrefix="ai-parse" />
       )}
 
       <div className="relative rounded-md border border-input bg-background transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
