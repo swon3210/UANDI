@@ -1,123 +1,65 @@
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions/v2';
 import { loadUserTokenDocs, sendAndPrune } from './fcmTokens';
-import { APP_NAME, loadUserLocale, type PushLocale } from './push-i18n';
+import { APP_NAME, loadUserLocale } from './push-i18n';
 import { markCoupleRecorded } from './engagementPush';
+import {
+  affectedScopeIds,
+  budgetAlertMonthKey,
+  buildBudgetAlertBody,
+  computeScopeStatuses,
+  decideBudgetAlerts,
+  monthlyBudgetForItem,
+  TOTAL_SCOPE,
+  type AlertCategory as Category,
+  type AlertEntry as Entry,
+  type AnnualPlanItem,
+  type BudgetAlert,
+} from './budget-alert-core';
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
 const messaging = admin.messaging();
 
-type Threshold = 'safe' | 'warn80' | 'over100' | 'over120';
-
-const RANK: Record<Threshold, number> = {
-  safe: 0,
-  warn80: 1,
-  over100: 2,
-  over120: 3,
-};
-
-function getBudgetThreshold(budget: number, actual: number): Threshold {
-  if (!Number.isFinite(budget) || budget <= 0) return 'safe';
-  const ratio = actual / budget;
-  if (ratio >= 1.2) return 'over120';
-  if (ratio >= 1.0) return 'over100';
-  if (ratio >= 0.8) return 'warn80';
-  return 'safe';
+/**
+ * 이미 알린 단계를 남기는 상태 문서 (docs/pages/inner/cashbook-notifications.md 「발송 기록」).
+ * months['YYYY-MM'][scopeId] = 그 달에 그 범위로 마지막에 알린 단계.
+ */
+function alertStateRef(coupleId: string) {
+  return db.doc(`couples/${coupleId}/meta/budgetAlerts`);
 }
 
-type Entry = {
-  id?: string;
-  type: 'income' | 'expense';
-  amount: number;
-  category: string;
-};
-
-type Category = { id: string; name: string; parentCategoryId?: string | null };
-
-type AnnualPlanItem = {
-  categoryId: string;
-  group: 'income' | 'expense';
-  monthlyAmounts?: number[];
-  monthlyAmount?: number | null;
-  annualAmount?: number;
-  targetMonths?: number[] | null;
-};
-
-function monthlyBudgetForItem(item: AnnualPlanItem, month: number): number {
-  if (Array.isArray(item.monthlyAmounts) && item.monthlyAmounts.length === 12) {
-    const v = item.monthlyAmounts[month - 1];
-    return typeof v === 'number' ? v : 0;
-  }
-  if (item.monthlyAmount != null) return item.monthlyAmount;
-  if (item.targetMonths && item.targetMonths.length > 0) {
-    return item.targetMonths.includes(month)
-      ? Math.round((item.annualAmount ?? 0) / item.targetMonths.length)
-      : 0;
-  }
-  if (typeof item.annualAmount === 'number' && item.annualAmount > 0) {
-    return Math.round(item.annualAmount / 12);
-  }
-  return 0;
-}
-
-function computeThresholds(
-  entries: Entry[],
-  expenseItems: AnnualPlanItem[],
-  categories: Category[],
-  month: number
-): Map<string, Threshold> {
-  const result = new Map<string, Threshold>();
-
-  // 자식 카테고리에 올린 지출도 부모 예산 소진율에 반영해야 한다(spec: 04a-cashbook-categories).
-  // 자식 카테고리의 actual은 본인 + 부모 양쪽 버킷에 누적한다.
-  const actualByCat = new Map<string, number>();
-  for (const e of entries) {
-    if (e.type !== 'expense') continue;
-    const cat = categories.find((c) => c.name === e.category);
-    if (!cat) continue;
-    actualByCat.set(cat.id, (actualByCat.get(cat.id) ?? 0) + e.amount);
-    if (cat.parentCategoryId) {
-      actualByCat.set(
-        cat.parentCategoryId,
-        (actualByCat.get(cat.parentCategoryId) ?? 0) + e.amount
+/**
+ * 알릴 범위를 정하고 같은 트랜잭션에서 기록한다. 일괄 추가로 트리거 여러 개가 동시에 돌아도
+ * 같은 단계는 한 트리거만 가져간다(나머지는 재시도 때 이미 기록된 단계를 읽고 빈 배열을 받는다).
+ * 기록을 먼저 남기고 보내므로, 발송이 실패하면 그 단계 알림은 다시 가지 않는다(중복보다 누락을 택했다).
+ */
+async function claimAlerts(
+  coupleId: string,
+  monthKey: string,
+  statuses: ReturnType<typeof computeScopeStatuses>,
+  scopeIds: string[]
+): Promise<BudgetAlert[]> {
+  const ref = alertStateRef(coupleId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const months =
+      (snap.get('months') as Record<string, Record<string, unknown>> | undefined) ?? {};
+    const { alerts, nextNotified } = decideBudgetAlerts(statuses, scopeIds, months[monthKey] ?? {});
+    if (nextNotified) {
+      tx.set(
+        ref,
+        {
+          months: { [monthKey]: nextNotified },
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
       );
     }
-  }
-
-  for (const item of expenseItems) {
-    const budget = monthlyBudgetForItem(item, month);
-    const actual = actualByCat.get(item.categoryId) ?? 0;
-    result.set(item.categoryId, getBudgetThreshold(budget, actual));
-  }
-
-  const totalBudget = expenseItems.reduce((sum, i) => sum + monthlyBudgetForItem(i, month), 0);
-  const totalActual = entries
-    .filter((e) => e.type === 'expense')
-    .reduce((sum, e) => sum + e.amount, 0);
-  result.set('total', getBudgetThreshold(totalBudget, totalActual));
-
-  return result;
-}
-
-type Transition = {
-  scopeId: string;
-  threshold: Exclude<Threshold, 'safe'>;
-  label: string;
-};
-
-function pushBody(t: Transition, locale: PushLocale): string {
-  if (locale === 'en') {
-    const subject = t.scopeId === 'total' ? "This month's total spending" : `${t.label} this month`;
-    if (t.threshold === 'warn80') return `${subject} passed 80% of the budget 🟡`;
-    if (t.threshold === 'over100') return `${subject} went over budget 🔴`;
-    return `${t.scopeId === 'total' ? "This month's total spending" : t.label} is over budget by 20% or more 🚨`;
-  }
-  const subject = t.scopeId === 'total' ? '이번 달 전체 지출' : `이번 달 ${t.label}`;
-  if (t.threshold === 'warn80') return `${subject}이 예산의 80%를 넘었어요 🟡`;
-  if (t.threshold === 'over100') return `${subject}이 예산을 넘었어요 🔴`;
-  return `${t.scopeId === 'total' ? '이번 달 전체 지출' : t.label}이 예산보다 20% 이상 초과됐어요 🚨`;
+    return alerts;
+  });
 }
 
 export const onCashbookEntryCreated = onDocumentCreated(
@@ -187,26 +129,16 @@ export const onCashbookEntryCreated = onDocumentCreated(
     const items = itemsSnap.docs.map((d) => d.data() as AnnualPlanItem);
     const expenseItems = items.filter((i) => i.group === 'expense');
 
-    const before = computeThresholds(beforeEntries, expenseItems, categories, month);
-    const after = computeThresholds(afterEntries, expenseItems, categories, month);
+    const statuses = computeScopeStatuses(afterEntries, expenseItems, categories, month);
+    // 이 지출이 건드리는 범위만 본다: 본인 카테고리, (자식이면) 부모 카테고리, 전체.
+    const scopeIds = affectedScopeIds(data.category, categories);
 
-    // 신규 엔트리가 기여하는 scope들: 본인 카테고리 id + (자식이면) 부모 카테고리 id.
-    const entryCat = categories.find((c) => c.name === data.category) ?? null;
-    const contributingScopes = new Set<string>();
-    if (entryCat) {
-      contributingScopes.add(entryCat.id);
-      if (entryCat.parentCategoryId) contributingScopes.add(entryCat.parentCategoryId);
-    }
-
-    logger.info('budgetAlert thresholds', {
+    logger.info('budgetAlert statuses', {
       categoryCount: categories.length,
       expenseItemCount: expenseItems.length,
-      beforeEntriesCount: beforeEntries.length,
-      afterEntriesCount: afterEntries.length,
-      entryCategoryId: entryCat?.id ?? null,
-      contributingScopes: Array.from(contributingScopes),
-      before: Object.fromEntries(before),
-      after: Object.fromEntries(after),
+      entriesCount: afterEntries.length,
+      scopeIds,
+      statuses: Object.fromEntries(statuses),
       expenseItemDiag: expenseItems.map((i) => ({
         categoryId: i.categoryId,
         monthlyAmount: monthlyBudgetForItem(i, month),
@@ -214,34 +146,38 @@ export const onCashbookEntryCreated = onDocumentCreated(
       })),
     });
 
-    // 정책:
-    //  - 카테고리 scope: 신규 엔트리가 그 scope에 기여(=본인 카테고리 또는 자식의 부모)하고
-    //    after가 safe가 아니면 매번 알림(재알림 허용).
-    //  - total scope:    rising-edge일 때만 알림(이미 초과 상태에서 매 지출마다 "전체 over120" 폭주 방지).
-    const transitions: Transition[] = [];
-    for (const [scopeId, afterT] of after) {
-      if (afterT === 'safe') continue;
-      const beforeT = before.get(scopeId) ?? 'safe';
-      if (scopeId === 'total') {
-        if (RANK[afterT] <= RANK[beforeT]) continue;
-      } else {
-        if (!contributingScopes.has(scopeId)) continue;
-      }
-      const label =
-        scopeId === 'total' ? '전체' : (categories.find((c) => c.id === scopeId)?.name ?? '');
-      transitions.push({ scopeId, threshold: afterT, label });
+    // 걸린 범위가 하나도 없으면 상태 문서를 읽지 않는다(대부분의 지출이 여기서 끝난다).
+    if (!scopeIds.some((id) => (statuses.get(id)?.stage ?? 'safe') !== 'safe')) {
+      logger.info('budgetAlert nothing over threshold', { coupleId, entryId });
+      return;
     }
 
-    if (transitions.length === 0) {
-      logger.info('budgetAlert no transitions', {
+    // 정책: 범위마다 한 달에 단계(80%·100%)별로 한 번만 알린다. 이미 알린 단계는 상태 문서로 판단한다
+    // (before/after 비교로는 내역 나누기·삭제 후 재입력을 구분할 수 없다).
+    const monthKey = budgetAlertMonthKey(year, month);
+    let alerts: BudgetAlert[];
+    try {
+      alerts = await claimAlerts(coupleId, monthKey, statuses, scopeIds);
+    } catch (err) {
+      logger.error('budgetAlert claim failed', {
         coupleId,
         entryId,
-        entryCategoryId: entryCat?.id ?? null,
+        monthKey,
+        error: err instanceof Error ? err.message : String(err),
       });
       return;
     }
 
-    logger.info('budgetAlert transitions detected', { transitions });
+    if (alerts.length === 0) {
+      logger.info('budgetAlert already notified', { coupleId, entryId, monthKey });
+      return;
+    }
+
+    logger.info('budgetAlert alerts claimed', { coupleId, entryId, monthKey, alerts });
+
+    const labelOf = (scopeId: string) =>
+      scopeId === TOTAL_SCOPE ? '' : (categories.find((c) => c.id === scopeId)?.name ?? '');
+    const lead = alerts[0];
 
     const coupleDoc = await db.doc(`couples/${coupleId}`).get();
     const coupleData = coupleDoc.data();
@@ -275,33 +211,35 @@ export const onCashbookEntryCreated = onDocumentCreated(
       }
       const locale = await loadUserLocale(db, uid);
 
-      for (const t of transitions) {
-        try {
-          const mine = locale === 'en' ? '[My spending]' : '[내 지출]';
-          const body = isSelf ? `${mine} ${pushBody(t, locale)}` : pushBody(t, locale);
-          // 발송 후 무효 토큰은 자동 정리된다(sendAndPrune).
-          const res = await sendAndPrune(messaging, tokenDocs, {
-            notification: {
-              title: APP_NAME[locale],
-              body,
-            },
-            data: {
-              click_action: '/inner/cashbook',
-              scopeId: t.scopeId,
-              threshold: t.threshold,
-              recipient: isSelf ? 'self' : 'partner',
-            },
-          });
-          logger.info('budgetAlert FCM sent', {
-            uid,
-            isSelf,
-            transition: t,
-            successCount: res?.successCount,
-            failureCount: res?.failureCount,
-          });
-        } catch (err) {
-          logger.error('budgetAlert FCM send failed', { uid, isSelf, err });
-        }
+      // 지출 한 건당 푸시는 한 건 — 여러 범위가 걸리면 가장 심한 것 + "외 N개"로 합친다.
+      const text = buildBudgetAlertBody(alerts, labelOf, locale);
+      if (!text) continue;
+      try {
+        const mine = locale === 'en' ? '[My spending]' : '[내 지출]';
+        const body = isSelf ? `${mine} ${text}` : text;
+        // 발송 후 무효 토큰은 자동 정리된다(sendAndPrune).
+        const res = await sendAndPrune(messaging, tokenDocs, {
+          notification: {
+            title: APP_NAME[locale],
+            body,
+          },
+          data: {
+            click_action: '/inner/cashbook',
+            scopeId: lead.scopeId,
+            threshold: lead.stage,
+            otherCount: String(alerts.length - 1),
+            recipient: isSelf ? 'self' : 'partner',
+          },
+        });
+        logger.info('budgetAlert FCM sent', {
+          uid,
+          isSelf,
+          alertCount: alerts.length,
+          successCount: res?.successCount,
+          failureCount: res?.failureCount,
+        });
+      } catch (err) {
+        logger.error('budgetAlert FCM send failed', { uid, isSelf, err });
       }
     }
   }

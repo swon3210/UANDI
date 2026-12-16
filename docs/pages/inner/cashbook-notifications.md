@@ -28,6 +28,9 @@
 | `≥ 120%` | over120 | `--expense` (강조) | 🚨 | 위험 — 예산을 크게 초과 |
 
 > 예산 안정/경고/긴급 색상 체계(`useMonthlyBudget.getBudgetStatus`)와 일치시키되, 알림용으로 120% 단계를 추가한다.
+>
+> 이 표와 아래 「새 임계값 진입」은 **화면(토스트·배너)** 기준이다. 푸시는 80%·100% 두 단계만 쓰고 한 달에 단계별로
+> 한 번만 보낸다 — 「푸시 알림 (FCM)」 참고.
 
 ### 체크 대상
 
@@ -136,28 +139,77 @@ value: boolean
 
 ## 푸시 알림 (FCM)
 
-### 발송 조건
+`couples/{coupleId}/cashbookEntries` 문서가 생성될 때 Cloud Functions(`onCashbookEntryCreated`)가 평가한다.
+화면의 토스트·배너와는 규칙이 다르다 — 푸시는 **덜 자주, 한 번만** 간다.
 
-`couples/{coupleId}/cashbookEntries` 문서가 생성될 때 Cloud Functions가 트리거되어 평가한다.
+### 발송 정책
 
-- 새 임계값 진입(transition)이 있을 때만 발송
-- 거래 작성자(`createdBy`) 본인은 토스트로 처리하므로 **파트너에게만 푸시 발송**
-- 파트너의 `NotificationSettings.budgetWarning.enabled === true`인 경우에만 발송
+1. **단계는 80%(`warn80`)와 100%(`over100`) 둘뿐이다.** 120% 푸시는 없다(배너·토스트의 `over120`은 화면 전용).
+2. **범위마다 한 달에 단계별로 한 번.** 범위는 카테고리 각각과 월 전체(`total`)다. 그 달에 그 단계를 처음 넘을 때만
+   보내고, 이미 알린 단계는 같은 달에 다시 보내지 않는다.
+   - 같은 단계에서 지출을 더 추가해도 보내지 않는다.
+   - 80%를 알린 뒤 100%를 넘으면 한 번 더 보낸다. 80%를 건너뛰고 바로 100%를 넘으면 100% 알림만 한 번 간다.
+   - 내역을 나누거나(`cashbook-split.md`), 지웠다 다시 넣거나, 한꺼번에 여러 건을 추가해도 다시 보내지 않는다.
+   - **지출을 지워 단계가 내려갔다가 다시 넘어도 같은 달에는 다시 알리지 않는다.** 발송 기록은 내려가지 않는다.
+   - 달이 바뀌면(내역의 `date` 기준 연·월) 기록이 새로 시작된다.
+3. **지출 한 건당 푸시는 최대 한 건.** 새 지출이 건드리는 범위 — 그 카테고리, (자식이면) 부모 카테고리, 월 전체 —
+   중 새로 알릴 것이 여러 개면 한 건으로 합친다. 가장 심한 것(단계 높은 순 → 소진율 높은 순)을 문장으로 쓰고
+   나머지는 "외 N개"로 줄인다.
+   - 그 지출과 무관한 카테고리는 이미 한도를 넘었더라도 끼우지 않는다.
+4. **받는 사람은 커플 두 사람 모두.** 지출을 추가한 본인에게는 본문 앞에 `[내 지출]`(영어 `[My spending]`)을 붙인다.
+   각자 `NotificationSettings.budgetWarning.enabled === false`이면 그 사람에게는 보내지 않는다.
+
+> 예: 식비 예산 10만 원. 7만 → 8.2만(🟡 푸시) → 8.5만(없음) → 10.5만(🔴 푸시) → 13만(없음).
+> 8.2만짜리 내역을 둘로 나눠도, 지웠다 다시 넣어도 푸시는 없다.
+
+### 발송 기록
+
+before/after 비교만으로는 "이미 알렸는지"를 알 수 없어(나누기·삭제 후 재입력) 상태 문서에 남긴다.
+
+`couples/{coupleId}/meta/budgetAlerts` (Cloud Functions만 쓴다)
+
+```ts
+{
+  // months['YYYY-MM'][범위 id] = 그 달에 그 범위로 마지막에 알린 단계. 범위 id는 카테고리 id 또는 'total'
+  months: { [yearMonth: string]: { [scopeId: string]: 'warn80' | 'over100' } };
+  updatedAt: Timestamp;
+}
+```
+
+- 알릴 범위 판단과 기록 쓰기는 **한 트랜잭션**이다. 일괄 추가로 트리거 여러 개가 동시에 돌아도 같은 단계는 한 번만 나간다.
+- 기록을 먼저 남기고 보낸다. 발송이 실패하면 그 단계 알림은 다시 가지 않는다(중복보다 누락을 택했다).
+- 걸린 범위가 없는 지출(대부분)은 이 문서를 읽지 않는다.
+- 이 방식을 배포하기 전에 이미 한도를 넘은 범위는 기록이 없으므로, 배포 후 그 범위에 지출이 처음 생길 때 한 번 간다.
 
 ### 푸시 메시지 형식
 
-| 단계 | 푸시 제목 | 푸시 본문 |
-|------|----------|----------|
-| warn80 (카테고리) | 말랑 가계부 | 이번 달 {카테고리}가 예산의 80%를 넘었어요 🟡 |
-| over100 (카테고리) | 말랑 가계부 | 이번 달 {카테고리}가 예산을 넘었어요 🔴 |
-| over120 (카테고리) | 말랑 가계부 | {카테고리}가 예산보다 20% 이상 초과됐어요 🚨 |
-| warn80 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산의 80%를 넘었어요 🟡 |
-| over100 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산을 넘었어요 🔴 |
-| over120 (월 전체) | 말랑 가계부 | 이번 달 전체 지출이 예산보다 20% 이상 초과됐어요 🚨 |
+제목은 앱 이름(`말랑 가계부` / `Malang Budget`). 언어는 받는 사람의 `users/{uid}.locale`.
+
+| 경우 | 한국어 | English |
+|------|--------|---------|
+| 카테고리 80% | 이번 달 {카테고리} 예산의 80%를 넘었어요 🟡 | {Category} this month passed 80% of the budget 🟡 |
+| 카테고리 100% | 이번 달 {카테고리} 예산을 넘었어요 🔴 | {Category} this month went over budget 🔴 |
+| 월 전체 80% | 이번 달 전체 지출이 예산의 80%를 넘었어요 🟡 | This month's total spending passed 80% of the budget 🟡 |
+| 월 전체 100% | 이번 달 전체 지출이 예산을 넘었어요 🔴 | This month's total spending went over budget 🔴 |
+| 여러 범위 | {가장 심한 것의 문장} (외 N개) | {lead sentence} (+N more) |
+
+- 카테고리 이름 뒤에는 조사를 붙이지 않는다(받침에 따라 이/가가 갈린다).
+- `data`: `scopeId`·`threshold`는 맨 앞 범위의 것, `otherCount`는 줄인 개수(문자열), `recipient`는 `self`/`partner`.
 
 ### 푸시 클릭 시 동작
 
 - 가계부 대시보드(`/inner/cashbook`)로 이동
+
+### 단위 테스트 (`functions/test/budget-alert-core.test.mjs`)
+
+단계 계산과 "무엇을 보낼지" 판단은 순수 함수(`budget-alert-core.ts`)로 떼어 `cd functions && npm test`로 돌린다.
+
+- 80%를 처음 넘으면 한 번 알리고, 이후 지출에는 알리지 않는다
+- 80% 알림 뒤 100%를 넘으면 한 번 더 알린다 / 120%를 넘어도 추가 알림이 없다
+- 자식·부모 카테고리와 전체가 동시에 걸려도 푸시는 한 건이다(심한 순, "외 N개")
+- 이미 알린 단계에서 내역을 나눠 조각이 생겨도, 지웠다 다시 넣어도 알리지 않는다
+- 한꺼번에 여러 건을 추가해도 단계마다 한 번만 알린다
+- 달이 바뀌면 다시 알린다
 
 ---
 
@@ -219,8 +271,9 @@ type FcmToken = {
 - `apps/web/public/firebase-messaging-sw.js` (신규)
 
 ### Cloud Functions
-- `functions/src/notifications/budgetAlert.ts` (신규)
-- `couples/{coupleId}/cashbookEntries/{entryId}` `onCreate` 트리거
+- `functions/src/notifications/budgetAlert.ts` — `couples/{coupleId}/cashbookEntries/{entryId}` 생성 트리거. 읽기·트랜잭션·발송
+- `functions/src/notifications/budget-alert-core.ts` — 순수 함수(단계 계산, 알릴 범위 판단, 문구). `firebase-*` import 금지
+- `functions/test/budget-alert-core.test.mjs` — 위 순수 함수 단위 테스트
 
 ---
 
