@@ -3,7 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { CreditCard, FileQuestion, Landmark } from 'lucide-react';
 import { isExcludedByDefault } from '@/utils/cashbook-duplicate';
+import { savedEntryCount, type SplitReceipt } from '@/utils/split-entry';
 import { ParsedEntryCard, type ParsedEntryCardData } from '../ParsedEntryCard';
+import { PendingReceiptNotice } from '../PendingReceiptNotice';
 import { ActionCard } from './ActionCard';
 import type { FileKind, ProposalStatus } from './assistant-types';
 
@@ -25,6 +27,14 @@ type EntryProposalCardProps = {
   totalCount?: number;
   onToggleEntry: (index: number, selected: boolean) => void;
   onEditEntry: (index: number) => void;
+  /** 나눠진 내역의 조각 줄을 눌렀을 때 */
+  onEditSplit: (index: number) => void;
+  /** 따로 올린 나눌 영수증 중 아직 쓸 내역을 정하지 못한 것 */
+  pendingReceipt?: SplitReceipt;
+  /** 나눌 영수증을 올렸지만 품목을 읽지 못했다 */
+  receiptUnread?: boolean;
+  onApplyReceipt?: (index: number) => void;
+  onDismissReceipt?: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -44,13 +54,23 @@ export function EntryProposalCard({
   totalCount = 0,
   onToggleEntry,
   onEditEntry,
+  onEditSplit,
+  pendingReceipt,
+  receiptUnread = false,
+  onApplyReceipt,
+  onDismissReceipt,
   onConfirm,
   onCancel,
 }: EntryProposalCardProps) {
   const t = useTranslations('cashbook.assistant.entryProposal');
+  const tParse = useTranslations('cashbook.aiParse');
 
   const editable = status === 'pending' || status === 'failed';
-  const selectedCount = entries.filter((e) => e.selected).length;
+  // 나눠진 내역은 조각 수만큼 저장된다
+  const selectedCount = entries
+    .filter((e) => e.selected)
+    .reduce((sum, e) => sum + savedEntryCount(e), 0);
+  const splitCount = entries.filter((e) => e.split).length;
   const duplicateCount = entries.filter((e) => isExcludedByDefault(e.duplicate ?? null)).length;
   const reviewCount = entries.filter((e) => e.duplicate?.kind === 'similar' || e.isTransfer).length;
   const cardPaymentCount = entries.filter(
@@ -108,10 +128,35 @@ export function EntryProposalCard({
             {t('cardPaymentNotice', { count: cardPaymentCount })}
           </p>
         )}
+        {editable && splitCount > 0 && (
+          <p
+            data-testid="entry-proposal-split-notice"
+            className="text-xs text-muted-foreground break-keep"
+          >
+            {t('splitNotice', { count: splitCount })}
+          </p>
+        )}
         {failedCount > 0 && (
           <p data-testid="entry-proposal-partial-failure" className="text-xs text-muted-foreground">
             {t('partialFailure', { total: totalCount, failed: failedCount })}
           </p>
+        )}
+
+        {editable && receiptUnread && (
+          <p
+            data-testid="entry-proposal-receipt-unread"
+            className="text-xs text-muted-foreground break-keep"
+          >
+            {tParse('receiptUnread')}
+          </p>
+        )}
+        {editable && pendingReceipt && (
+          <PendingReceiptNotice
+            receipt={pendingReceipt}
+            onDismiss={() => onDismissReceipt?.()}
+            testIdPrefix="entry-proposal-receipt"
+            className="px-2.5 py-2"
+          />
         )}
 
         <ul className="space-y-1.5">
@@ -122,6 +167,12 @@ export function EntryProposalCard({
                 readOnly={!editable}
                 onClick={() => onEditEntry(index)}
                 onToggleSelected={(selected) => onToggleEntry(index, selected)}
+                onEditSplit={() => onEditSplit(index)}
+                onApplyReceipt={
+                  editable && pendingReceipt && onApplyReceipt && entry.type === 'expense'
+                    ? () => onApplyReceipt(index)
+                    : undefined
+                }
               />
             </li>
           ))}

@@ -145,7 +145,31 @@
     "deleteConfirmTitle": "Delete this entry?",
     "deleteConfirmDescription": "A deleted entry can't be restored.",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "split": "Split across categories"
+  },
+  "split": {
+    "title": "Split entry",
+    "description": "Divide one payment across categories.",
+    "sourceWithMemo": "{date} · {memo}",
+    "remainderHint": "Whatever is left stays in this category",
+    "remainderCategoryLabel": "Category for the remaining amount",
+    "categoryPlaceholder": "Select category",
+    "rowCategoryLabel": "Row {n} category",
+    "rowAmountLabel": "Row {n} amount",
+    "removeRow": "Remove row {n}",
+    "addRow": "Add category",
+    "overMessage": "The split amounts must add up to less than the original.",
+    "cancel": "Cancel",
+    "submit": "Split into {count}",
+    "receiptAttach": "Fill from receipt or order details",
+    "receiptReading": "Reading items…",
+    "receiptHint": "For long orders, upload up to {max} screenshots at once",
+    "receiptMismatch": "The receipt total ({receipt}) differs from the entry amount ({amount}). The difference stays in the remaining amount.",
+    "receiptConverted": "This receipt is in {currency}, so item amounts were scaled to the entry amount.",
+    "itemMoveLabel": "Category for {name}",
+    "unsplit": "Don't split",
+    "apply": "Apply"
   },
   "recurrenceFields": {
     "incomeDay": "the day it comes in",
@@ -209,7 +233,18 @@
     "noEntries": "We couldn't find any entries. Enter or upload it again with the amounts visible",
     "partialFailure": "{failed} of {total} attachments couldn't be read. Please upload the missing ones again",
     "kindMismatch": "These images don't look like the statement type you picked. Please check the results",
-    "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts"
+    "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts",
+    "receiptOnly": "Add text or a photo to read entries from as well",
+    "purposeEntries": "Payments",
+    "purposeReceipt": "Receipt",
+    "purposeToggle": "Choose what {name} is",
+    "purposeEntriesTitle": "Card or account statement",
+    "purposeEntriesDescription": "Adds the payments shown as entries.",
+    "purposeReceiptTitle": "Receipt or order details",
+    "purposeReceiptDescription": "Splits the payment with the same amount by item.",
+    "purposeHint": "If a file is a receipt, switch it to “Receipt” below it. I’ll split the payment by item.",
+    "receiptNeedsEntries": "This needs a payment to split. Add a card or account statement, or type the amount.",
+    "receiptUnread": "Couldn't read items from the receipt. Entries were imported without it"
   },
   "parsed": {
     "duplicate": "Possible duplicate · {date}",
@@ -239,7 +274,21 @@
     "transfer": "Transfer",
     "reviewNotice": "{count} entries need a look. They are transfers, or an entry with the same amount already exists a day apart. Turn off the switch on the right to leave them out.",
     "cardPayment": "Card bill",
-    "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
+    "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them.",
+    "splitBadge": "Saved as {count}",
+    "splitFromReceipt": "Split by category from your receipt",
+    "splitManual": "Saved split by category",
+    "splitSum": "Total of {count}",
+    "splitTotalLine": "{date} · payment total",
+    "splitNotice": "{count, plural, one {# payment that matches a receipt was} other {# payments that match receipts were}} split by category. Tap to adjust.",
+    "splitStart": "Split across categories",
+    "receiptApply": "Use the receipt for this entry",
+    "receiptPick": "Choose which entry the receipt (total {total}) is for.",
+    "receiptPickNoTotal": "Choose which entry the receipt is for.",
+    "receiptPickForeign": "This receipt is in {currency}. Choose which entry to use it for.",
+    "receiptDismiss": "Don't use",
+    "receiptCannotSplit": "This receipt can't split this entry",
+    "splitEdit": "Adjust"
   },
   "pdf": {
     "passwordRequired": "Please enter the password",
@@ -270,7 +319,14 @@
     "categoryUpdateFailed": "Couldn't update the category",
     "categoryDeleteFailed": "Couldn't delete the category",
     "displaySaved": "Background settings saved.",
-    "displaySaveFailed": "Couldn't save background settings."
+    "displaySaveFailed": "Couldn't save background settings.",
+    "entrySplit": "Split into {count} entries",
+    "splitFailed": "Couldn't split the entry. Please try again.",
+    "splitOriginalChanged": "This entry was changed or deleted in the meantime. The list has been refreshed.",
+    "receiptEmpty": "Couldn't find any items in the photo",
+    "receiptFailed": "Couldn't read the photo",
+    "receiptMarkTooMany": "You can mark up to {max} photos as receipts",
+    "receiptTooMany": "You can upload up to {max} photos at a time"
   },
   "categories": {
     "title": "Categories",
@@ -858,6 +914,7 @@
     "loadFailed": "Couldn't load that entry"
   },
   "autoRecordBadge": "Auto",
+  "splitBadge": "Split",
   "autoRecordMark": "· Auto-record",
   "liveSync": {
     "partnerAdded": "{name} added an entry",
@@ -929,8 +986,7 @@
       "inputLabel": "Message to Mallang",
       "placeholder": "e.g. Lunch 5,000",
       "send": "Send",
-      "attach": "Attach a photo or PDF",
-      "attachReassure": "I'll show you what I read before saving, and leave out entries you've already logged."
+      "attach": "Attach a photo or PDF"
     },
     "card": {
       "cancel": "Cancel",
@@ -965,7 +1021,8 @@
         "unknown": "Couldn't tell whether this is a card or account statement",
         "accountHint": "Transfers may not be spending, so I marked them."
       },
-      "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them."
+      "cardPaymentNotice": "{count} card bill payments were left out because they may overlap with your card purchases. If you don't log card activity separately, turn on the switch to add them.",
+      "splitNotice": "{count, plural, one {# payment that matches a receipt was} other {# payments that match receipts were}} split by category. Tap to adjust."
     },
     "entryEdit": {
       "updateTitle": "Change these entries?",

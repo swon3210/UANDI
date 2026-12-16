@@ -4,6 +4,7 @@ import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import type { CategoryHint } from '@/utils/category-hints';
 import type { SuggestedCategory } from '@/lib/ai/parse-entries-core';
 import type { LlmPrediction } from '@/utils/cashflow';
+import type { SplitReceipt } from '@/utils/split-entry';
 
 export async function getAuthHeaders(): Promise<HeadersInit> {
   const auth = getAuth();
@@ -92,6 +93,11 @@ export type ParseEntriesOptions = {
   pdfs?: ParsedPdfAttachment[];
   /** true면 목록에 맞는 게 없을 때 새 카테고리를 제안받는다(지난 내역 가져오기). */
   allowNewCategories?: boolean;
+  /**
+   * 나눌 영수증·주문 내역 사진(data URL, 한 결제의 1~5장). 내역으로 읽지 않고 품목만 읽어
+   * `receipt`로 돌려준다 — docs/pages/inner/cashbook-split.md 「3단계」.
+   */
+  receiptImages?: string[];
 };
 
 export type { SuggestedCategory };
@@ -107,6 +113,10 @@ export type ParseEntriesResult = {
   totalCount: number;
   /** imageKind를 줬는데 첨부 이미지가 그 종류가 아니라고 판단됐는지 */
   imageKindMismatch: boolean;
+  /** 나눌 영수증에서 읽은 품목(1개 이상 읽었을 때만) */
+  receipt?: ParseReceiptResult;
+  /** receiptImages를 보냈을 때만: 품목을 읽었는지, 없었는지, 호출이 실패했는지 */
+  receiptStatus?: 'read' | 'empty' | 'failed';
 };
 
 export type ParsedPdfAttachment = {
@@ -134,6 +144,7 @@ export async function parseEntriesWithSuggestions(
       categoryHints: options?.categoryHints,
       pdfs: options?.pdfs,
       allowNewCategories: options?.allowNewCategories,
+      receiptImages: options?.receiptImages,
       // 기기 로컬 날짜. 서버(UTC)의 오늘은 한국 시간 0~9시에 하루 늦다
       today: dayjs().format('YYYY-MM-DD'),
     }),
@@ -147,6 +158,8 @@ export async function parseEntriesWithSuggestions(
     suggestedCategories?: SuggestedCategory[];
     failedCount?: number;
     totalCount?: number;
+    receipt?: ParseReceiptResult;
+    receiptStatus?: 'read' | 'empty' | 'failed';
   };
   return {
     entries: data.entries,
@@ -154,6 +167,8 @@ export async function parseEntriesWithSuggestions(
     failedCount: data.failedCount ?? 0,
     totalCount: data.totalCount ?? 0,
     imageKindMismatch: data.imageKindMismatch ?? false,
+    ...(data.receipt ? { receipt: data.receipt } : {}),
+    ...(data.receiptStatus ? { receiptStatus: data.receiptStatus } : {}),
   };
 }
 
@@ -290,4 +305,28 @@ export async function* streamCategoryAnalysis(
   if (!res.ok) throw aiRequestError(res);
 
   yield* readSseText(res);
+}
+
+// ── 영수증 품목 읽기 (내역 나누기) ──
+
+/** 영수증에서 읽은 결과 (docs/pages/inner/cashbook-split.md 「2단계」). 품목 금액은 커플 통화의 최소 단위 정수다. */
+export type ParseReceiptResult = SplitReceipt;
+
+/** 영수증 사진(같은 결제를 나눠 찍은 여러 장 가능)의 품목을 읽어 카테고리를 붙인다. */
+export async function parseReceipt(input: {
+  /** 영수증 사진 data URL들 — 같은 결제 한 건 */
+  images: string[];
+  type: CashbookEntryType;
+  categories: ParseCategoryInput[];
+  /** 나눌 내역의 메모(가맹점 이름 등) */
+  description?: string;
+}): Promise<ParseReceiptResult> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/ai/parse-receipt', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw aiRequestError(res);
+  return (await res.json()) as ParseReceiptResult;
 }

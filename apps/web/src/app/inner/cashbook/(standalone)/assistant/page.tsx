@@ -7,6 +7,7 @@ import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
 import { Header, Sheet } from '@uandi/ui';
 import { EntryForm } from '@/components/cashbook/EntryForm';
+import { openSplitAdjustSheet } from '@/components/cashbook/openSplitAdjustSheet';
 import { AssistantThread } from '@/components/cashbook/assistant/AssistantThread';
 import {
   ChatComposer,
@@ -20,12 +21,15 @@ import { BackButton } from '@/components/shell/BackButton';
 import { useAssistant } from '@/hooks/useAssistant';
 import { useAddEntry } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
+import { useCurrency } from '@/hooks/useCurrency';
+import { useReadReceipt } from '@/hooks/useReadReceipt';
 import {
   MAX_ATTACHMENTS,
   MAX_PAYLOAD_CHARS,
   MAX_PDF_FILES,
   useParseAttachments,
 } from '@/hooks/useParseAttachments';
+import { useReceiptMarks } from '@/hooks/useReceiptMarks';
 import { MAX_PDF_PAGES_PER_REQUEST } from '@/lib/ai/parse-entries-core';
 import { ASSISTANT_MESSAGE_MAX } from '@/lib/assistant/protocol';
 import { findCard, assistantStateAtom } from '@/stores/assistant.store';
@@ -53,6 +57,10 @@ type EntryPrefill = {
 export default function CashbookAssistantPage() {
   const t = useTranslations('cashbook.assistant');
   const tParse = useTranslations('cashbook.aiParse');
+  const tSplit = useTranslations('cashbook.split');
+  const tParsed = useTranslations('cashbook.parsed');
+  const currency = useCurrency();
+  const readReceipt = useReadReceipt();
   const user = useAtomValue(userAtom);
   const uid = user?.uid ?? null;
   const coupleId = user?.coupleId ?? null;
@@ -62,6 +70,7 @@ export default function CashbookAssistantPage() {
   const addEntry = useAddEntry(coupleId, 'assistant');
   const assistant = useAssistant({ uid, coupleId });
   const files = useParseAttachments();
+  const marks = useReceiptMarks(files.attachments);
 
   const [text, setText] = useState('');
   const composerRef = useRef<ChatComposerHandle>(null);
@@ -70,6 +79,8 @@ export default function CashbookAssistantPage() {
   const openEntryForm = (options: {
     prefill?: EntryPrefill;
     onSubmit: (data: NewCashbookEntry) => void;
+    /** 확인 카드의 내역이면 저장 전에 나눌 수 있다 */
+    onSplit?: () => void;
   }) => {
     overlay.open(({ isOpen, close, unmount }) => (
       <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
@@ -79,6 +90,7 @@ export default function CashbookAssistantPage() {
           createdBy={uid ?? ''}
           prefill={options.prefill}
           onSubmit={options.onSubmit}
+          onSplit={options.onSplit}
           onClose={() => {
             close();
             setTimeout(unmount, 300);
@@ -94,6 +106,11 @@ export default function CashbookAssistantPage() {
   const handleSubmit = () => {
     if (files.isProcessing) return;
     const message = text.trim();
+    if (marks.needsEntries(message)) {
+      // 영수증만으로는 내역을 만들지 않는다
+      toast.info(tParse('receiptOnly'));
+      return;
+    }
     if (!message && files.attachments.length === 0) return;
     if (message.length > ASSISTANT_MESSAGE_MAX) {
       toast.error(tParse('textTooLong', { max: ASSISTANT_MESSAGE_MAX }));
@@ -105,8 +122,7 @@ export default function CashbookAssistantPage() {
     }
     // 원본(이미지·PDF 쪽)은 전송에만 쓰고, 대화에는 이름·종류만 남긴다
     void assistant.send(message, {
-      images: files.images.map((image) => image.dataUrl),
-      pdfs: files.pdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
+      ...marks.payload,
       records: files.attachments.map((a) =>
         a.kind === 'pdf'
           ? { id: a.id, kind: 'pdf', name: a.name, pageCount: a.pages.length }
@@ -115,6 +131,7 @@ export default function CashbookAssistantPage() {
     });
     setText('');
     files.clear();
+    marks.clear();
   };
 
   const handleSuggestion = (key: SuggestionKey) => {
@@ -138,7 +155,43 @@ export default function CashbookAssistantPage() {
     }
   };
 
+  /** 확인 카드의 내역을 나누기 시트로 나누거나 고친다(카드의 값만 바뀐다). */
+  const openCardSplit = (messageId: string, cardId: string, index: number) => {
+    const card = uid ? findCard(assistantState, uid, messageId, cardId) : null;
+    const entry = card?.kind === 'entryProposal' ? card.entries[index] : null;
+    if (!entry) return;
+    openSplitAdjustSheet({
+      entry,
+      categories: categories ?? [],
+      currency,
+      submitLabel: tSplit('apply'),
+      onReadReceipt: (files) =>
+        readReceipt({
+          files,
+          type: entry.type,
+          categories: categories ?? [],
+          description: entry.description,
+        }),
+      onChange: (split) => assistant.applyEntrySplit(messageId, cardId, index, split),
+    });
+  };
+
   const handleCardAction = (messageId: string, cardId: string, action: AssistantCardAction) => {
+    if (action.type === 'editSplit') {
+      // 나눠진 내역의 조각 줄을 누르면 나누기 시트로 고친다
+      openCardSplit(messageId, cardId, action.index);
+      return;
+    }
+    if (action.type === 'applyReceipt') {
+      if (!assistant.applyPendingReceipt(messageId, cardId, action.index)) {
+        toast.error(tParsed('receiptCannotSplit'));
+      }
+      return;
+    }
+    if (action.type === 'dismissReceipt') {
+      assistant.dismissPendingReceipt(messageId, cardId);
+      return;
+    }
     if (action.type !== 'editEntry') {
       void assistant.handleCardAction(messageId, cardId, action);
       return;
@@ -157,6 +210,10 @@ export default function CashbookAssistantPage() {
         date: entry.date,
       },
       onSubmit: (data) => void assistant.applyEntryEdit(messageId, cardId, action.index, data),
+      // 아직 저장하지 않은 확인 카드만 — 저장된 내역은 내역 화면에서 나눈다
+      ...(card.kind === 'entryProposal'
+        ? { onSplit: () => openCardSplit(messageId, cardId, action.index) }
+        : {}),
     });
   };
 
@@ -200,6 +257,7 @@ export default function CashbookAssistantPage() {
             processingFiles={files.isProcessing}
             attachDisabled={files.isFull}
             maxLength={ASSISTANT_MESSAGE_MAX}
+            receiptMarks={{ ids: marks.receiptIds, onChange: marks.setPurpose }}
           />
         </div>
       </div>

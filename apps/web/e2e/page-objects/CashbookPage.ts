@@ -238,6 +238,75 @@ export class CashbookPage {
     return this.page.getByTestId(`entry-card-${id}`);
   }
 
+  // 내역 나누기 (docs/pages/inner/cashbook-split.md)
+  get splitButton() {
+    return this.page.getByTestId('entry-form-split');
+  }
+
+  get splitSheet() {
+    return this.page.getByTestId('split-entry-sheet');
+  }
+
+  get splitRemainderAmount() {
+    return this.page.getByTestId('split-remainder-amount');
+  }
+
+  get splitRows() {
+    return this.page.getByTestId('split-row');
+  }
+
+  get splitAddRow() {
+    return this.page.getByTestId('split-add-row');
+  }
+
+  get splitSubmit() {
+    return this.page.getByTestId('split-submit');
+  }
+
+  /** 내역 카드를 눌러 수정 시트를 열고 나누기 시트로 넘어간다. */
+  async openSplit(entryId: string) {
+    await this.entryCard(entryId).click();
+    await this.splitButton.click();
+    await this.splitSheet.waitFor({ state: 'visible' });
+  }
+
+  /** n번째(0부터) 추가 줄의 카테고리 선택지를 연다. */
+  async openSplitRowCategory(index: number) {
+    await this.splitRows.nth(index).getByTestId('split-row-category').click();
+  }
+
+  /** n번째(0부터) 추가 줄에 카테고리와 금액을 채운다. */
+  async fillSplitRow(index: number, category: string, amount: number) {
+    await this.openSplitRowCategory(index);
+    await this.page.getByRole('option', { name: category, exact: true }).click();
+    await this.splitRows.nth(index).getByTestId('split-row-amount').fill(String(amount));
+  }
+
+  // 영수증으로 채우기 (docs/pages/inner/cashbook-split.md 「2단계」)
+  get splitItems() {
+    return this.page.getByTestId('split-item');
+  }
+
+  /** 이름으로 찾은 품목 줄 */
+  splitItem(name: string) {
+    return this.splitItems.filter({ hasText: name });
+  }
+
+  /** 영수증 사진을 올리고 품목이 채워질 때까지 기다린다. */
+  async attachSplitReceipt(
+    file:
+      | { name: string; mimeType: string; buffer: Buffer }
+      | { name: string; mimeType: string; buffer: Buffer }[]
+  ) {
+    await this.page.getByTestId('split-receipt-file-input').setInputFiles(file);
+  }
+
+  /** 품목을 다른 카테고리로 옮긴다. */
+  async moveSplitItem(name: string, category: string) {
+    await this.splitItem(name).getByTestId('split-item-move').click();
+    await this.page.getByRole('option', { name: category, exact: true }).click();
+  }
+
   // 예측 점선 박스 (SYNC-02~05)
   get predictionPrompt() {
     return this.page.getByTestId('prediction-prompt-box');

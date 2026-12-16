@@ -22,7 +22,18 @@ export type CashbookEntry = {
    * 과거 내역 힌트가 AI의 분류를 스스로 다시 배우지 않게 하려고 남긴다(docs/pages/05-ai-features.md).
    */
   categorySource?: EntryCategorySource;
+  /**
+   * 내역 나누기로 생긴 내역이면 존재. 같은 결제에서 나온 내역끼리 id가 같다.
+   * total은 나누기 전 원래 금액 — 낱개를 고치거나 지워도 다시 올린 카드 내역과 짝지을 수 있게 한다
+   * (docs/pages/inner/cashbook-split.md).
+   */
+  splitGroup?: EntrySplitGroup;
 };
+
+export type EntrySplitGroup = { id: string; total: number };
+
+/** 내역 나누기의 한 조각: 카테고리와 그 카테고리에 둘 금액. */
+export type EntrySplitPart = { category: string; amount: number };
 
 /** 새로 저장할 내역. id·coupleId·createdAt은 서비스가 채운다. */
 export type NewCashbookEntry = Omit<CashbookEntry, 'id' | 'coupleId' | 'createdAt'>;

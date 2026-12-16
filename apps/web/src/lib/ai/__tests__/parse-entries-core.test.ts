@@ -365,6 +365,14 @@ describe('buildSystemPrompt', () => {
 });
 
 describe('buildMockParseResponse — 테스트 신호', () => {
+  it("줄에 '코스트코'가 있으면 140,000원 지출로 읽는다(목 영수증 합계와 같은 금액)", () => {
+    const [costco, taxi] = buildMockParseResponse('코스트코 양재\n택시', 0).entries;
+    assert.equal(costco.amount, 140000);
+    assert.equal(costco.type, 'expense');
+    assert.equal(costco.description, '코스트코 양재');
+    assert.equal(taxi.amount, 15000);
+  });
+
   it("'내역없음'이면 빈 entries", () => {
     assert.deepEqual(buildMockParseResponse('내역없음', 0).entries, []);
   });

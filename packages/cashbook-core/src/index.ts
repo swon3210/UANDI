@@ -12,6 +12,8 @@ export type {
   CashbookPrediction,
   PredictionStatus,
   PredictionSource,
+  EntrySplitGroup,
+  EntrySplitPart,
 } from './types';
 
 // Services
@@ -27,7 +29,10 @@ export {
   deleteEntry,
   countEntriesByCategory,
   bulkUpdateEntriesCategory,
+  splitEntry,
+  validateSplitParts,
 } from './services/cashbook';
+export type { SplitEntryErrorCode } from './services/cashbook';
 export {
   getCategories,
   addCategory,

@@ -80,4 +80,21 @@ describe('buildCategoryHints', () => {
     assert.equal(hints.length, MAX_CATEGORY_HINTS);
     assert.ok(!hints.some((h) => h.description === '편의점'));
   });
+
+  it('내역 나누기로 생긴 내역은 세지 않는다', () => {
+    const part = (description: string, category: string) =>
+      ({
+        description,
+        category,
+        splitGroup: { id: 'g1', total: 140000 },
+      }) as unknown as CashbookEntry;
+    const hints = buildCategoryHints([
+      part('코스트코', '소모품'),
+      part('코스트코', '소모품'),
+      part('코스트코', '식비'),
+      entry('코스트코', '식비'),
+    ]);
+    assert.deepEqual(hints, [{ description: '코스트코', category: '식비' }]);
+    assert.deepEqual(buildCategoryHints([part('코스트코', '소모품')]), []);
+  });
 });

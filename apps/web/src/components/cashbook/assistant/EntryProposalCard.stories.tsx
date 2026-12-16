@@ -47,6 +47,7 @@ const meta: Meta<typeof EntryProposalCard> = {
     fileKind: null,
     onToggleEntry: (index, selected) => console.log('toggle', index, selected),
     onEditEntry: (index) => console.log('edit', index),
+    onEditSplit: (index) => console.log('edit split', index),
     onConfirm: () => console.log('confirm'),
     onCancel: () => console.log('cancel'),
   },
@@ -87,6 +88,32 @@ export const AccountWithCardPayment: Story = {
       entry({ type: 'income', description: '월급', amount: 3500000, category: '정기급여' }),
     ],
   },
+};
+
+/** 따로 올린 영수증과 금액이 같은 내역이 여럿 — 어느 내역에 쓸지 고른다 */
+export const ReceiptToPick: Story = {
+  args: {
+    fileKind: 'card',
+    entries: [
+      entry({ description: '코스트코 양재', amount: 140000, category: '식비' }),
+      entry({ description: '코스트코 광명', amount: 140000, category: '식비' }),
+      entry({ type: 'income', description: '월급', amount: 3500000, category: '정기급여' }),
+    ],
+    pendingReceipt: {
+      receiptTotal: 140000,
+      items: [
+        { name: '불고기', amount: 92000, category: '식비' },
+        { name: '키친타월', amount: 48000, category: '소비' },
+      ],
+    },
+    onApplyReceipt: () => {},
+    onDismissReceipt: () => {},
+  },
+};
+
+/** 나눌 영수증을 올렸지만 품목을 읽지 못했다 */
+export const ReceiptUnread: Story = {
+  args: { fileKind: 'card', entries: CARD_ENTRIES, receiptUnread: true },
 };
 
 /** 어떤 내역인지 알아보지 못한 파일 */
@@ -189,4 +216,33 @@ function InteractiveProposal(args: ComponentProps<typeof EntryProposalCard>) {
 /** 스위치와 버튼을 눌러 볼 수 있는 상태 */
 export const Interactive: Story = {
   render: (args) => <InteractiveProposal {...args} />,
+};
+
+/** 카드 내역과 영수증을 함께 올린 경우 — 같은 결제가 나눠진 내역으로 오고, 저장 건수는 조각 수로 센다 */
+export const WithReceiptSplit: Story = {
+  args: {
+    fileKind: 'card',
+    entries: [
+      CARD_ENTRIES[0],
+      entry({
+        description: '코스트코',
+        amount: 140000,
+        split: {
+          parts: [
+            { category: '식비', amount: 92000 },
+            { category: '소모품', amount: 48000 },
+          ],
+          items: [
+            { id: 'item-0', name: '불고기', amount: 38000, category: '' },
+            { id: 'item-1', name: '연어', amount: 34000, category: '' },
+            { id: 'item-2', name: '우유', amount: 20000, category: '' },
+            { id: 'item-3', name: '키친타월', amount: 26000, category: '소모품' },
+            { id: 'item-4', name: '세제', amount: 22000, category: '소모품' },
+          ],
+          receiptTotal: 140000,
+        },
+      }),
+      CARD_ENTRIES[1],
+    ],
+  },
 };
