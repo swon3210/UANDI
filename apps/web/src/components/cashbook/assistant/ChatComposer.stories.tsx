@@ -42,6 +42,34 @@ export const WithAttachments: Story = {
   args: { value: '이거 내역에 넣어줘', attachments: ATTACHMENTS },
 };
 
+const PHOTOS: ComposerAttachment[] = [
+  { id: 'p1', kind: 'image', name: 'statement.png', dataUrl: TINY_IMAGE },
+  { id: 'p2', kind: 'image', name: 'receipt-1.png', dataUrl: TINY_IMAGE },
+  { id: 'p3', kind: 'image', name: 'receipt-2.png', dataUrl: TINY_IMAGE },
+];
+
+/** 첨부를 올리면 썸네일 아래 버튼으로 종류(결제 내역 / 영수증)를 바꿀 수 있다 */
+export const PurposeToggle: Story = {
+  args: { attachments: PHOTOS, receiptMarks: { ids: [], onChange: () => {} } },
+};
+
+/** 내역 사진 1장 + 나눌 영수증으로 표시한 2장 */
+export const WithReceipts: Story = {
+  args: {
+    value: '코스트코 다녀왔어',
+    attachments: PHOTOS,
+    receiptMarks: { ids: ['p2', 'p3'], onChange: () => {} },
+  },
+};
+
+/** 나눌 영수증만 있는 상태 — 나눌 내역이 필요하다고 알린다 */
+export const ReceiptOnly: Story = {
+  args: {
+    attachments: PHOTOS.slice(1, 2),
+    receiptMarks: { ids: ['p2'], onChange: () => {} },
+  },
+};
+
 /** 첨부를 압축·렌더링하는 중 */
 export const ProcessingFiles: Story = { args: { processingFiles: true } };
 

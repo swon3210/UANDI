@@ -64,6 +64,8 @@ async function buildEntriesAction(
       ...(c.examples && c.examples.length > 0 ? { examples: c.examples } : {}),
     })),
     ...(withAttachments ? { images: input.images, pdfs: input.pdfs } : {}),
+    // 나눌 영수증은 글로 쓴 내역에도 붙일 수 있다
+    ...(input.receiptImages?.length ? { receiptImages: input.receiptImages } : {}),
     categoryHints: input.categoryHints,
     today: input.today,
   });
@@ -86,6 +88,8 @@ async function buildEntriesAction(
     fileKind: withAttachments ? (output.sourceKind ?? 'unknown') : null,
     failedCount: output.failedCount,
     totalCount: output.totalCount,
+    ...(output.receipt ? { receipt: output.receipt } : {}),
+    ...(output.receiptStatus ? { receiptStatus: output.receiptStatus } : {}),
   };
 }
 

@@ -9,6 +9,7 @@ import {
   deleteEntry as _deleteEntry,
   countEntriesByCategory as _countEntriesByCategory,
   bulkUpdateEntriesCategory as _bulkUpdateEntriesCategory,
+  splitEntry as _splitEntry,
 } from '@uandi/cashbook-core';
 import {
   collection,
@@ -20,7 +21,7 @@ import {
   query,
   type Unsubscribe,
 } from 'firebase/firestore';
-import type { CashbookEntry, NewCashbookEntry } from '@/types';
+import type { CashbookEntry, EntrySplitPart, NewCashbookEntry } from '@/types';
 import { getDb } from '@/lib/firebase/config';
 import {
   annotateDuplicates,
@@ -134,6 +135,18 @@ export async function updateEntry(
 
 export async function deleteEntry(coupleId: string, entryId: string): Promise<void> {
   return _deleteEntry(getDb(), coupleId, entryId);
+}
+
+/**
+ * 내역 1건을 카테고리별 여러 건으로 바꾼다(docs/pages/inner/cashbook-split.md).
+ * @returns 새 내역의 id (parts와 같은 순서)
+ */
+export async function splitEntry(
+  coupleId: string,
+  original: CashbookEntry,
+  parts: EntrySplitPart[]
+): Promise<string[]> {
+  return _splitEntry(getDb(), coupleId, original, parts);
 }
 
 export async function countEntriesByCategory(

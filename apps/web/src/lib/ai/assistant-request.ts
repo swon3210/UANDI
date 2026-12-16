@@ -11,6 +11,7 @@ import {
   MAX_PARSE_CATEGORIES,
   MAX_PDF_PAGES_PER_REQUEST,
 } from './parse-entries-core';
+import { MAX_RECEIPT_IMAGES } from './parse-receipt-core';
 
 const imageDataUrl = z.string().regex(imageDataUrlRegex, '지원하지 않는 이미지 형식입니다');
 
@@ -38,6 +39,8 @@ export const assistantRequestSchema = z
       .array(z.object({ name: z.string().max(200), pages: z.array(imageDataUrl).min(1) }))
       .max(3)
       .optional(),
+    // 나눌 영수증(한 결제). 내역으로 읽지 않고 품목만 읽는다
+    receiptImages: z.array(imageDataUrl).max(MAX_RECEIPT_IMAGES).optional(),
     // 참고 정보라 어긋난 항목은 버린다(거부하지 않음)
     categoryHints: categoryHintsSchema.optional(),
     // 문자열이 아니면 없는 것으로 본다(resolveToday가 형식을 검증)

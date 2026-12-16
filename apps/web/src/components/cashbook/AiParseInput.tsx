@@ -7,10 +7,17 @@ import { toast } from 'sonner';
 import { Sparkles, Loader2, ArrowUp, Paperclip, Plus } from 'lucide-react';
 import { Textarea, Button, cn } from '@uandi/ui';
 import { MAX_PARSE_TEXT_LENGTH } from '@/lib/ai/parse-entries-core';
-import { AI_NO_ENTRIES, type ParsedEntry, type ParseCategoryInput } from '@/services/ai';
+import {
+  AI_NO_ENTRIES,
+  type ParsedEntry,
+  type ParseCategoryInput,
+  type ParseReceiptResult,
+} from '@/services/ai';
+import { AttachmentPurposeHint } from './AttachmentPurposeHint';
 import { AttachmentThumbnail } from './AttachmentThumbnail';
 import { useAiErrorMessage } from '@/hooks/useAiErrorMessage';
 import { MAX_PAYLOAD_CHARS, useParseAttachments } from '@/hooks/useParseAttachments';
+import { useReceiptMarks } from '@/hooks/useReceiptMarks';
 
 /** parseFn이 돌려주는 파싱 결과. entries 외의 값은 이 컴포넌트가 사용자에게 알린다. */
 export type AiParseOutcome = {
@@ -21,6 +28,10 @@ export type AiParseOutcome = {
   totalCount?: number;
   /** 고른 내역 종류와 첨부 이미지가 다르다고 판단됐는지 */
   imageKindMismatch?: boolean;
+  /** 영수증에서 읽은 품목(1개 이상 읽었을 때만) */
+  receipt?: ParseReceiptResult;
+  /** 영수증을 보냈을 때만: 품목을 읽었는지, 없었는지, 호출이 실패했는지 */
+  receiptStatus?: 'read' | 'empty' | 'failed';
 };
 
 /** 이용내역서 PDF 1개 — 페이지별 렌더링 이미지 묶음 */
@@ -33,7 +44,13 @@ type AiParseInputProps = {
   /** 내역을 1건 이상 찾았을 때만 호출된다. 하나도 못 찾으면 입력을 남긴 채 안내만 한다. */
   /** 두 번째 인자는 파싱에 쓴 입력 문장 — 미리보기를 취소했을 때 입력을 되살리는 데 쓴다 */
   /** hasAttachments: 사진·PDF를 함께 보냈는지 — 첨부에는 거래 날짜가 찍혀 있어 날짜를 덮어쓰면 안 된다 */
-  onParsed: (results: ParsedEntry[], inputText: string, hasAttachments: boolean) => void;
+  /** receipt: 영수증으로 표시한 첨부에서 읽은 품목 — 미리보기가 어느 내역에 쓸지 정한다 */
+  onParsed: (
+    results: ParsedEntry[],
+    inputText: string,
+    hasAttachments: boolean,
+    receipt?: ParseReceiptResult
+  ) => void;
   /** 입력창을 미리 채울 문장 (미리보기에서 취소하고 돌아왔을 때) */
   initialText?: string;
   categories: ParseCategoryInput[];
@@ -41,8 +58,16 @@ type AiParseInputProps = {
     text: string,
     categories: ParseCategoryInput[],
     images?: string[],
-    pdfs?: PdfAttachment[]
+    pdfs?: PdfAttachment[],
+    /** 영수증으로 표시한 첨부의 장(사진 + PDF 페이지). `allowReceiptMarks`일 때만 온다 */
+    receiptImages?: string[]
   ) => Promise<AiParseOutcome>;
+  /**
+   * 올린 첨부(사진·PDF)를 "영수증"으로 바꿔 표시할 수 있게 한다(한 결제, 합쳐서 최대 5장). 썸네일 아래에
+   * 종류를 고르는 버튼이 붙는다 — docs/pages/inner/cashbook-split.md 「3단계」.
+   * parseFn이 receiptImages를 서버로 넘겨야 한다.
+   */
+  allowReceiptMarks?: boolean;
   /**
    * 첨부 이미지를 영속 저장해야 하는 경우(예: 월 결산) 전달한다.
    * 압축된 파일과 함께 콜백되며, 상위에서 Storage 업로드를 담당한다. PDF는 대상이 아니다.
@@ -70,14 +95,13 @@ export function AiParseInput({
   onEmptySubmit,
   textareaClassName,
   initialText = '',
+  allowReceiptMarks = false,
 }: AiParseInputProps) {
   const t = useTranslations('cashbook.aiParse');
   const aiErrorMessage = useAiErrorMessage();
   const [text, setText] = useState(initialText);
   const {
     attachments,
-    images,
-    pdfs,
     isProcessing: isProcessingFiles,
     isFull,
     payloadChars,
@@ -85,15 +109,24 @@ export function AiParseInput({
     remove: handleRemoveAttachment,
     clear: clearAttachments,
   } = useParseAttachments();
+  const marks = useReceiptMarks(attachments);
+  // 영수증만 있고 나눌 대상(글·내역 첨부)이 없다
+  const needsEntries = marks.needsEntries(text);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const mutation = useMutation({
-    mutationFn: async (input: { text: string; images: string[]; pdfs: PdfAttachment[] }) => {
+    mutationFn: async (input: {
+      text: string;
+      images: string[];
+      pdfs: PdfAttachment[];
+      receiptImages: string[];
+    }) => {
       const outcome = await parseFn(
         input.text,
         categories,
         input.images.length > 0 ? input.images : undefined,
-        input.pdfs.length > 0 ? input.pdfs : undefined
+        input.pdfs.length > 0 ? input.pdfs : undefined,
+        input.receiptImages.length > 0 ? input.receiptImages : undefined
       );
       // 거래를 하나도 못 찾았으면 실패로 다뤄 입력을 그대로 남긴다(빈 미리보기를 열지 않는다)
       if (outcome.entries.length === 0) throw new Error(AI_NO_ENTRIES);
@@ -106,14 +139,28 @@ export function AiParseInput({
         );
       }
       if (outcome.imageKindMismatch) toast.warning(t('kindMismatch'));
-      onParsed(outcome.entries, input.text, input.images.length > 0 || input.pdfs.length > 0);
+      if (outcome.receiptStatus === 'empty' || outcome.receiptStatus === 'failed') {
+        toast.warning(t('receiptUnread'));
+      }
+      onParsed(
+        outcome.entries,
+        input.text,
+        input.images.length > 0 || input.pdfs.length > 0,
+        outcome.receipt
+      );
       setText('');
       clearAttachments();
+      marks.clear();
     },
   });
 
   const handleSubmit = () => {
     if (mutation.isPending || isProcessingFiles) return;
+    if (needsEntries) {
+      // 영수증만으로는 내역을 만들지 않는다
+      toast.error(t('receiptOnly'));
+      return;
+    }
     if (!text.trim() && attachments.length === 0) {
       // 입력이 없으면 AI 파싱 대신 직접 입력 폼을 연다(전달된 경우).
       onEmptySubmit?.();
@@ -129,13 +176,9 @@ export function AiParseInput({
     }
     // 영속 저장이 필요한 경우(월 결산): 제출 시점에 첨부 이미지를 업로드한다
     if (onImagePersist) {
-      for (const img of images) onImagePersist(img);
+      for (const img of marks.entryImages) onImagePersist(img);
     }
-    mutation.mutate({
-      text: text.trim(),
-      images: images.map((img) => img.dataUrl),
-      pdfs: pdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
-    });
+    mutation.mutate({ text: text.trim(), ...marks.payload });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -161,28 +204,28 @@ export function AiParseInput({
     <div className="space-y-2">
       {attachments.length > 0 && (
         <div className="flex gap-2 overflow-x-auto py-1">
-          {attachments.map((attachment, index) =>
-            attachment.kind === 'image' ? (
-              <AttachmentThumbnail
-                key={attachment.id}
-                kind="image"
-                name={attachment.name}
-                dataUrl={attachment.dataUrl}
-                index={index}
-                onRemove={() => handleRemoveAttachment(attachment.id)}
-              />
-            ) : (
-              <AttachmentThumbnail
-                key={attachment.id}
-                kind="pdf"
-                name={attachment.name}
-                caption={t('pages', { count: attachment.pages.length })}
-                index={index}
-                onRemove={() => handleRemoveAttachment(attachment.id)}
-              />
-            )
-          )}
+          {attachments.map((attachment, index) => (
+            <AttachmentThumbnail
+              key={attachment.id}
+              kind={attachment.kind}
+              name={attachment.name}
+              dataUrl={attachment.kind === 'image' ? attachment.dataUrl : undefined}
+              caption={
+                attachment.kind === 'pdf'
+                  ? t('pages', { count: attachment.pages.length })
+                  : undefined
+              }
+              index={index}
+              onRemove={() => handleRemoveAttachment(attachment.id)}
+              purpose={allowReceiptMarks ? marks.purposeOf(attachment.id) : undefined}
+              onPurposeChange={(purpose) => marks.setPurpose(attachment.id, purpose)}
+            />
+          ))}
         </div>
+      )}
+
+      {allowReceiptMarks && attachments.length > 0 && (
+        <AttachmentPurposeHint needsEntries={needsEntries} testIdPrefix="ai-parse" />
       )}
 
       <div className="relative rounded-md border border-input bg-background transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">

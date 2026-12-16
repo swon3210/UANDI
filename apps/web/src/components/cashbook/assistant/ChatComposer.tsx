@@ -4,7 +4,9 @@ import { useImperativeHandle, useRef, type Ref } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
 import { Button, Textarea } from '@uandi/ui';
-import { AttachmentThumbnail } from '../AttachmentThumbnail';
+import { receiptsNeedEntries } from '@/hooks/useReceiptMarks';
+import { AttachmentPurposeHint } from '../AttachmentPurposeHint';
+import { AttachmentThumbnail, type AttachmentPurpose } from '../AttachmentThumbnail';
 
 /** 입력창에 올려 둔(아직 보내지 않은) 첨부 */
 export type ComposerAttachment = {
@@ -36,6 +38,15 @@ type ChatComposerProps = {
   /** 첨부 상한에 닿았는지 */
   attachDisabled?: boolean;
   maxLength?: number;
+  /**
+   * 올린 첨부(사진·PDF)를 "영수증"으로 바꿔 표시할 수 있게 한다 — 썸네일 아래에 종류를 고르는 버튼이 붙는다
+   * (docs/pages/inner/cashbook-split.md 「3단계」). 없으면 버튼을 그리지 않는다.
+   */
+  receiptMarks?: {
+    /** 영수증으로 표시한 첨부 id */
+    ids: string[];
+    onChange: (id: string, purpose: AttachmentPurpose) => void;
+  };
   ref?: Ref<ChatComposerHandle>;
 };
 
@@ -56,6 +67,7 @@ export function ChatComposer({
   processingFiles = false,
   attachDisabled = false,
   maxLength,
+  receiptMarks,
   ref,
 }: ChatComposerProps) {
   const t = useTranslations('cashbook.assistant.composer');
@@ -63,13 +75,10 @@ export function ChatComposer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useImperativeHandle(ref, () => ({
-    focus: () => textareaRef.current?.focus(),
-    openFilePicker: () => fileInputRef.current?.click(),
-  }));
-
   const hasInput = value.trim().length > 0 || attachments.length > 0;
   const canSubmit = hasInput && !processingFiles;
+  const receiptIds = receiptMarks?.ids ?? [];
+  const needsEntries = receiptsNeedEntries(value, attachments, receiptIds);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -83,6 +92,11 @@ export function ChatComposer({
     e.target.value = '';
     if (files.length > 0) onAttachFiles(files);
   };
+
+  useImperativeHandle(ref, () => ({
+    focus: () => textareaRef.current?.focus(),
+    openFilePicker: () => fileInputRef.current?.click(),
+  }));
 
   return (
     <div data-testid="assistant-composer" className="space-y-2">
@@ -101,17 +115,24 @@ export function ChatComposer({
               }
               index={index}
               onRemove={() => onRemoveAttachment(attachment.id)}
+              purpose={
+                !receiptMarks
+                  ? undefined
+                  : receiptIds.includes(attachment.id)
+                    ? 'receipt'
+                    : 'entries'
+              }
+              onPurposeChange={(purpose) => receiptMarks?.onChange(attachment.id, purpose)}
             />
           ))}
         </div>
       )}
-      {attachments.length > 0 && (
-        <p
-          data-testid="assistant-attach-reassure"
-          className="px-1 text-xs leading-relaxed text-muted-foreground break-keep"
-        >
-          {t('attachReassure')}
-        </p>
+      {receiptMarks && attachments.length > 0 && (
+        <AttachmentPurposeHint
+          needsEntries={needsEntries}
+          testIdPrefix="assistant"
+          className="px-1"
+        />
       )}
 
       <div className="flex items-end gap-1 rounded-3xl border border-input bg-background p-1.5 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
