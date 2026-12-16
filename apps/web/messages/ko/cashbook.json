@@ -235,15 +235,15 @@
     "kindMismatch": "선택한 내역 종류와 다른 이미지 같아요. 결과를 확인해 주세요",
     "textTooLong": "한 번에 {max}자까지 입력할 수 있어요. 나눠서 보내 주세요",
     "receiptOnly": "내역을 읽을 글이나 사진도 함께 올려 주세요",
-    "purposeEntries": "내역 읽기",
-    "purposeReceipt": "나누기용",
-    "purposeToggle": "{name}의 용도 고르기",
-    "purposeEntriesTitle": "내역으로 읽기",
-    "purposeEntriesDescription": "이 사진에 찍힌 결제를 내역으로 추가해요.",
-    "purposeReceiptTitle": "나눌 영수증으로 쓰기",
-    "purposeReceiptDescription": "같은 금액의 내역을 품목별로 나눠요.",
-    "purposeHint": "영수증·주문 내역 사진이면 사진 아래 버튼에서 ‘나눌 영수증으로 쓰기’를 골라 주세요. 금액이 같은 내역을 품목별로 나눠 드려요.",
-    "receiptNeedsEntries": "나눌 내역이 필요해요. 카드·계좌 내역을 함께 올리거나 결제 금액을 적어 주세요.",
+    "purposeEntries": "결제 내역",
+    "purposeReceipt": "영수증",
+    "purposeToggle": "{name}의 종류 고르기",
+    "purposeEntriesTitle": "카드·계좌 결제 내역",
+    "purposeEntriesDescription": "찍힌 결제를 내역으로 추가해요.",
+    "purposeReceiptTitle": "영수증·주문 상세",
+    "purposeReceiptDescription": "금액이 같은 결제를 품목별로 나눠요.",
+    "purposeHint": "영수증 사진은 사진 아래에서 ‘영수증’으로 바꿔 주세요. 결제를 품목별로 나눠 드려요.",
+    "receiptNeedsEntries": "영수증으로 나눌 결제가 필요해요. 카드·계좌 내역을 함께 올리거나 결제 금액을 적어 주세요.",
     "receiptUnread": "영수증에서 품목을 읽지 못했어요. 내역만 가져왔어요"
   },
   "parsed": {
@@ -325,7 +325,7 @@
     "splitOriginalChanged": "그 사이 내역이 바뀌었거나 삭제됐어요. 목록을 새로 불러왔어요.",
     "receiptEmpty": "사진에서 품목을 찾지 못했어요",
     "receiptFailed": "사진을 읽지 못했어요",
-    "receiptMarkTooMany": "나눌 영수증은 {max}장까지 표시할 수 있어요",
+    "receiptMarkTooMany": "영수증은 {max}장까지 고를 수 있어요",
     "receiptTooMany": "사진은 한 번에 {max}장까지 올릴 수 있어요"
   },
   "categories": {

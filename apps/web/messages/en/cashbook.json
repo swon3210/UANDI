@@ -235,15 +235,15 @@
     "kindMismatch": "These images don't look like the statement type you picked. Please check the results",
     "textTooLong": "You can enter up to {max} characters at a time. Please send it in parts",
     "receiptOnly": "Add text or a photo to read entries from as well",
-    "purposeEntries": "Read",
-    "purposeReceipt": "For split",
-    "purposeToggle": "Choose what {name} is for",
-    "purposeEntriesTitle": "Read as entries",
-    "purposeEntriesDescription": "Add the payments in this photo as entries.",
-    "purposeReceiptTitle": "Use as a receipt to split by",
-    "purposeReceiptDescription": "Splits the entry with the same amount by item.",
-    "purposeHint": "If a photo is a receipt or order details, choose “Use as a receipt to split by” from the button below it. I’ll split the entry with the same amount by item.",
-    "receiptNeedsEntries": "This needs an entry to split. Add a card or account statement, or type the amount.",
+    "purposeEntries": "Payments",
+    "purposeReceipt": "Receipt",
+    "purposeToggle": "Choose what {name} is",
+    "purposeEntriesTitle": "Card or account statement",
+    "purposeEntriesDescription": "Adds the payments shown as entries.",
+    "purposeReceiptTitle": "Receipt or order details",
+    "purposeReceiptDescription": "Splits the payment with the same amount by item.",
+    "purposeHint": "For a receipt photo, switch it to “Receipt” below the photo. I’ll split the payment by item.",
+    "receiptNeedsEntries": "This needs a payment to split. Add a card or account statement, or type the amount.",
     "receiptUnread": "Couldn't read items from the receipt. Entries were imported without it"
   },
   "parsed": {
@@ -325,7 +325,7 @@
     "splitOriginalChanged": "This entry was changed or deleted in the meantime. The list has been refreshed.",
     "receiptEmpty": "Couldn't find any items in the photo",
     "receiptFailed": "Couldn't read the photo",
-    "receiptMarkTooMany": "You can mark up to {max} photos as receipts to split by",
+    "receiptMarkTooMany": "You can mark up to {max} photos as receipts",
     "receiptTooMany": "You can upload up to {max} photos at a time"
   },
   "categories": {

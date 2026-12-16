@@ -394,9 +394,7 @@ test.describe('말랑이 대화', () => {
       await assistant.goto();
 
       await page.getByTestId('assistant-file-input').setInputFiles(tinyPng('card.png'));
-      await expect(page.getByTestId('assistant-purpose-hint')).toContainText(
-        '나눌 영수증으로 쓰기'
-      );
+      await expect(page.getByTestId('assistant-purpose-hint')).toContainText('‘영수증’으로 바꿔');
       await attachReceipts(page, [tinyPng('receipt-1.png'), tinyPng('receipt-2.png')], 1);
       await assistant.send('코스트코');
       // 보낸 뒤에는 첨부가 비워진다
@@ -461,16 +459,18 @@ test.describe('말랑이 대화', () => {
       const thumbnail = page.getByTestId('ai-parse-thumbnail-0');
       const toggle = page.getByTestId('ai-parse-thumbnail-purpose-0');
       await expect(thumbnail).toHaveAttribute('data-purpose', 'entries');
-      await expect(toggle).toHaveText('내역 읽기');
+      await expect(toggle).toHaveText('결제 내역');
       await toggle.click();
       // 메뉴가 두 용도를 설명과 함께 보여 준다
-      await expect(page.getByTestId('attachment-purpose-entries')).toContainText('내역으로 읽기');
+      await expect(page.getByTestId('attachment-purpose-entries')).toContainText(
+        '카드·계좌 결제 내역'
+      );
       await expect(page.getByTestId('attachment-purpose-receipt')).toContainText(
-        '나눌 영수증으로 쓰기'
+        '영수증·주문 상세'
       );
       await page.getByTestId('attachment-purpose-receipt').click();
       await expect(thumbnail).toHaveAttribute('data-purpose', 'receipt');
-      await expect(toggle).toHaveText('나누기용');
+      await expect(toggle).toHaveText('영수증');
       await toggle.click();
       await page.getByTestId('attachment-purpose-entries').click();
       await expect(thumbnail).toHaveAttribute('data-purpose', 'entries');
@@ -485,7 +485,7 @@ test.describe('말랑이 대화', () => {
       await attachReceipts(page, [tinyPng('receipt.png')]);
       // 영수증만으로는 보낼 수 없다는 것을 보내기 전에 알린다
       const needs = page.getByTestId('assistant-receipt-needs-entries');
-      await expect(needs).toContainText('나눌 내역이 필요해요');
+      await expect(needs).toContainText('영수증으로 나눌 결제가 필요해요');
       await assistant.input.fill('코스트코 140000원');
       await expect(needs).toHaveCount(0);
       await assistant.input.fill('');

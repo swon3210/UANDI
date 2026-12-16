@@ -564,11 +564,11 @@ test.describe('가계부 내역 나누기', () => {
         'data-purpose',
         'entries'
       );
-      await expect(page.getByTestId('ai-parse-thumbnail-purpose-0')).toHaveText('내역 읽기');
-      await expect(page.getByTestId('ai-parse-purpose-hint')).toContainText('나눌 영수증으로 쓰기');
+      await expect(page.getByTestId('ai-parse-thumbnail-purpose-0')).toHaveText('결제 내역');
+      await expect(page.getByTestId('ai-parse-purpose-hint')).toContainText('‘영수증’으로 바꿔');
       // 긴 주문 내역 3장 — 한 결제
       await attachReceipts(page, 3, 1);
-      await expect(page.getByTestId('ai-parse-thumbnail-purpose-1')).toHaveText('나누기용');
+      await expect(page.getByTestId('ai-parse-thumbnail-purpose-1')).toHaveText('영수증');
 
       await page.getByTestId('ai-parse-input').fill('코스트코');
       await page.getByTestId('ai-parse-submit').click();
@@ -600,9 +600,11 @@ test.describe('가계부 내역 나누기', () => {
       await expect(thumbnail).toHaveAttribute('data-purpose', 'entries');
       await toggle.click();
       // 메뉴가 두 용도를 설명과 함께 보여 준다
-      await expect(page.getByTestId('attachment-purpose-entries')).toContainText('내역으로 읽기');
+      await expect(page.getByTestId('attachment-purpose-entries')).toContainText(
+        '카드·계좌 결제 내역'
+      );
       await expect(page.getByTestId('attachment-purpose-receipt')).toContainText(
-        '나눌 영수증으로 쓰기'
+        '영수증·주문 상세'
       );
       await page.getByTestId('attachment-purpose-receipt').click();
       await expect(thumbnail).toHaveAttribute('data-purpose', 'receipt');
@@ -621,7 +623,7 @@ test.describe('가계부 내역 나누기', () => {
         .setInputFiles([{ ...RECEIPT_PNG, name: 'receipt-6.png' }]);
       await page.getByTestId('ai-parse-thumbnail-purpose-5').click();
       await page.getByTestId('attachment-purpose-receipt').click();
-      await expect(page.getByText('나눌 영수증은 5장까지 표시할 수 있어요')).toBeVisible();
+      await expect(page.getByText('영수증은 5장까지 고를 수 있어요')).toBeVisible();
       await expect(page.getByTestId('ai-parse-thumbnail-5')).toHaveAttribute(
         'data-purpose',
         'entries'
@@ -635,7 +637,7 @@ test.describe('가계부 내역 나누기', () => {
       await attachReceipts(page);
       // 보내기 전에 먼저 알린다
       await expect(page.getByTestId('ai-parse-receipt-needs-entries')).toContainText(
-        '나눌 내역이 필요해요'
+        '영수증으로 나눌 결제가 필요해요'
       );
       await page.getByTestId('ai-parse-submit').click();
       await expect(page.getByText('내역을 읽을 글이나 사진도 함께 올려 주세요')).toBeVisible();
