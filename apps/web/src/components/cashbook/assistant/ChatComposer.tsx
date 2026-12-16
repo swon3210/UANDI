@@ -76,7 +76,6 @@ export function ChatComposer({
   const hasInput = value.trim().length > 0 || attachments.length > 0;
   const canSubmit = hasInput && !processingFiles;
   const receiptIds = receiptMarks?.ids ?? [];
-  const hasImages = attachments.some((attachment) => attachment.kind === 'image');
   // 나눌 영수증만 있고 나눌 대상(글·내역 첨부)이 없다
   const needsEntries =
     receiptIds.length > 0 &&
@@ -119,7 +118,7 @@ export function ChatComposer({
               index={index}
               onRemove={() => onRemoveAttachment(attachment.id)}
               purpose={
-                !receiptMarks || attachment.kind !== 'image'
+                !receiptMarks
                   ? undefined
                   : receiptIds.includes(attachment.id)
                     ? 'receipt'
@@ -130,7 +129,7 @@ export function ChatComposer({
           ))}
         </div>
       )}
-      {receiptMarks && hasImages && (
+      {receiptMarks && attachments.length > 0 && (
         <p
           data-testid={needsEntries ? 'assistant-receipt-needs-entries' : 'assistant-purpose-hint'}
           className={cn(

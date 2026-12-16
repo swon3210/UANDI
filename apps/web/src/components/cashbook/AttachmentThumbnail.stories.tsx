@@ -55,6 +55,17 @@ export const PurposeReceipt: Story = {
   },
 };
 
+/** 종류 버튼 — 영수증으로 표시한 PDF (사진과 같은 폭) */
+export const PurposeReceiptPdf: Story = {
+  args: {
+    kind: 'pdf',
+    name: 'coupang-order-detail.pdf',
+    caption: '2페이지',
+    purpose: 'receipt',
+    onPurposeChange: () => {},
+  },
+};
+
 /** 이미지·PDF가 섞인 첨부 목록 (AiParseInput 안에서의 배치) */
 export const MixedRow: Story = {
   render: () => (

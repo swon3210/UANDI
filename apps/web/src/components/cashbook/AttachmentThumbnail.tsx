@@ -25,15 +25,15 @@ type AttachmentThumbnailProps = {
   onRemove: () => void;
   testIdPrefix?: string;
   /**
-   * 이 사진을 무엇에 쓸지(내역으로 읽기 / 나눌 영수증). 넘기면 썸네일 아래에 용도를 고르는 버튼(메뉴)이 붙는다
-   * — docs/pages/inner/cashbook-split.md 「3단계」. PDF에는 쓰지 않는다.
+   * 이 첨부가 무엇인지(결제 내역 / 영수증). 넘기면 썸네일 아래에 종류를 고르는 버튼(메뉴)이 붙는다
+   * — docs/pages/inner/cashbook-split.md 「3단계」. 사진·PDF 모두에 쓴다.
    */
   purpose?: 'entries' | 'receipt';
   onPurposeChange?: (purpose: 'entries' | 'receipt') => void;
 };
 
 /**
- * AI 파싱 입력의 첨부 1개 표시. 이미지는 정사각 썸네일, PDF는 아이콘 + 파일명 칩으로 보여준다.
+ * AI 파싱 입력의 첨부 1개 표시. 이미지는 썸네일, PDF는 같은 크기의 타일(아이콘 + 파일명)로 보여준다.
  * 둘 다 우상단 X로 제거할 수 있다.
  */
 export function AttachmentThumbnail({
@@ -48,6 +48,8 @@ export function AttachmentThumbnail({
   onPurposeChange,
 }: AttachmentThumbnailProps) {
   const t = useTranslations('cashbook.aiParse');
+  // 사진과 PDF의 폭을 맞춘다(종류 버튼이 붙으면 버튼 글자에 맞춰 조금 넓힌다)
+  const widthClass = purpose ? 'w-[4.5rem]' : 'w-16';
   const thumbnail = (
     <div
       data-testid={`${testIdPrefix}-${index}`}
@@ -60,14 +62,15 @@ export function AttachmentThumbnail({
     >
       {kind === 'image' ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={dataUrl}
-          alt={name}
-          className={cn('h-full object-cover', purpose ? 'w-[4.5rem]' : 'w-16')}
-        />
+        <img src={dataUrl} alt={name} className={cn('h-full object-cover', widthClass)} />
       ) : (
-        <div className="flex h-full w-28 flex-col items-center justify-center gap-1 bg-muted px-2 text-muted-foreground">
-          <FileText size={20} />
+        <div
+          className={cn(
+            'flex h-full flex-col items-center justify-center gap-0.5 bg-muted px-1 text-muted-foreground',
+            widthClass
+          )}
+        >
+          <FileText size={18} />
           <span
             className="w-full truncate text-center text-[10px] leading-tight text-foreground"
             title={name}

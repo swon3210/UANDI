@@ -101,8 +101,6 @@ export function AiParseInput({
   const [text, setText] = useState(initialText);
   const {
     attachments,
-    images,
-    pdfs,
     isProcessing: isProcessingFiles,
     isFull,
     payloadChars,
@@ -110,11 +108,11 @@ export function AiParseInput({
     remove: handleRemoveAttachment,
     clear: clearAttachments,
   } = useParseAttachments();
-  const marks = useReceiptMarks(images);
-  // 내역으로 읽을 것(표시하지 않은 사진 + PDF)이 있는지
-  const entryAttachmentCount = attachments.length - marks.receiptImages.length;
+  const marks = useReceiptMarks(attachments);
+  // 내역으로 읽을 것(영수증으로 표시하지 않은 첨부)이 있는지
+  const entryAttachmentCount = attachments.length - marks.receiptIds.length;
   // 나눌 영수증만 있고 나눌 대상(글·내역 첨부)이 없다
-  const needsEntries = marks.receiptImages.length > 0 && !text.trim() && entryAttachmentCount === 0;
+  const needsEntries = marks.receiptIds.length > 0 && !text.trim() && entryAttachmentCount === 0;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const mutation = useMutation({
@@ -159,7 +157,7 @@ export function AiParseInput({
 
   const handleSubmit = () => {
     if (mutation.isPending || isProcessingFiles) return;
-    if (!text.trim() && entryAttachmentCount === 0 && marks.receiptImages.length > 0) {
+    if (!text.trim() && entryAttachmentCount === 0 && marks.receiptIds.length > 0) {
       // 나눌 영수증만으로는 내역을 만들지 않는다
       toast.error(t('receiptOnly'));
       return;
@@ -184,8 +182,8 @@ export function AiParseInput({
     mutation.mutate({
       text: text.trim(),
       images: marks.entryImages.map((img) => img.dataUrl),
-      pdfs: pdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
-      receiptImages: marks.receiptImages.map((img) => img.dataUrl),
+      pdfs: marks.entryPdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
+      receiptImages: marks.receiptPages,
     });
   };
 
@@ -212,39 +210,33 @@ export function AiParseInput({
     <div className="space-y-2">
       {attachments.length > 0 && (
         <div className="flex gap-2 overflow-x-auto py-1">
-          {attachments.map((attachment, index) =>
-            attachment.kind === 'image' ? (
-              <AttachmentThumbnail
-                key={attachment.id}
-                kind="image"
-                name={attachment.name}
-                dataUrl={attachment.dataUrl}
-                index={index}
-                onRemove={() => handleRemoveAttachment(attachment.id)}
-                purpose={
-                  !receiptZone
-                    ? undefined
-                    : marks.receiptIds.includes(attachment.id)
-                      ? 'receipt'
-                      : 'entries'
-                }
-                onPurposeChange={(purpose) => marks.setPurpose(attachment.id, purpose)}
-              />
-            ) : (
-              <AttachmentThumbnail
-                key={attachment.id}
-                kind="pdf"
-                name={attachment.name}
-                caption={t('pages', { count: attachment.pages.length })}
-                index={index}
-                onRemove={() => handleRemoveAttachment(attachment.id)}
-              />
-            )
-          )}
+          {attachments.map((attachment, index) => (
+            <AttachmentThumbnail
+              key={attachment.id}
+              kind={attachment.kind}
+              name={attachment.name}
+              dataUrl={attachment.kind === 'image' ? attachment.dataUrl : undefined}
+              caption={
+                attachment.kind === 'pdf'
+                  ? t('pages', { count: attachment.pages.length })
+                  : undefined
+              }
+              index={index}
+              onRemove={() => handleRemoveAttachment(attachment.id)}
+              purpose={
+                !receiptZone
+                  ? undefined
+                  : marks.receiptIds.includes(attachment.id)
+                    ? 'receipt'
+                    : 'entries'
+              }
+              onPurposeChange={(purpose) => marks.setPurpose(attachment.id, purpose)}
+            />
+          ))}
         </div>
       )}
 
-      {receiptZone && images.length > 0 && (
+      {receiptZone && attachments.length > 0 && (
         <p
           data-testid={needsEntries ? 'ai-parse-receipt-needs-entries' : 'ai-parse-purpose-hint'}
           className={cn(

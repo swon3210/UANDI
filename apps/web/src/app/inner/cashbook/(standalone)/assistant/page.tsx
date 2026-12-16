@@ -70,7 +70,7 @@ export default function CashbookAssistantPage() {
   const addEntry = useAddEntry(coupleId, 'assistant');
   const assistant = useAssistant({ uid, coupleId });
   const files = useParseAttachments();
-  const marks = useReceiptMarks(files.images);
+  const marks = useReceiptMarks(files.attachments);
 
   const [text, setText] = useState('');
   const composerRef = useRef<ChatComposerHandle>(null);
@@ -106,9 +106,9 @@ export default function CashbookAssistantPage() {
   const handleSubmit = () => {
     if (files.isProcessing) return;
     const message = text.trim();
-    if (!message && files.attachments.length === marks.receiptImages.length) {
+    if (!message && files.attachments.length === marks.receiptIds.length) {
       // 나눌 영수증만으로는 내역을 만들지 않는다
-      if (marks.receiptImages.length > 0) toast.info(tParse('receiptOnly'));
+      if (marks.receiptIds.length > 0) toast.info(tParse('receiptOnly'));
       return;
     }
     if (message.length > ASSISTANT_MESSAGE_MAX) {
@@ -122,8 +122,8 @@ export default function CashbookAssistantPage() {
     // 원본(이미지·PDF 쪽)은 전송에만 쓰고, 대화에는 이름·종류만 남긴다
     void assistant.send(message, {
       images: marks.entryImages.map((image) => image.dataUrl),
-      pdfs: files.pdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
-      receiptImages: marks.receiptImages.map((image) => image.dataUrl),
+      pdfs: marks.entryPdfs.map((pdf) => ({ name: pdf.name, pages: pdf.pages })),
+      receiptImages: marks.receiptPages,
       records: files.attachments.map((a) =>
         a.kind === 'pdf'
           ? { id: a.id, kind: 'pdf', name: a.name, pageCount: a.pages.length }

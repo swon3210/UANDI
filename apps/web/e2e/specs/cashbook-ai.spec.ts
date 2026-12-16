@@ -644,6 +644,34 @@ test.describe('힌트는 사용자가 정한 카테고리만 배운다', () => {
 test.describe('이용내역서 PDF 첨부', () => {
   const fixture = (name: string) => path.join(__dirname, '../fixtures/files', name);
 
+  test('PDF도 영수증으로 바꿀 수 있고, 바꾸면 페이지가 pdfs가 아니라 receiptImages로 전송된다', async ({
+    authedContext,
+  }) => {
+    const { page, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    await openQuickAdd(page);
+
+    await page.getByTestId('ai-parse-file-input').setInputFiles(fixture('statement.pdf'));
+    const chip = page.getByTestId('ai-parse-thumbnail-0');
+    await expect(chip).toHaveAttribute('data-purpose', 'entries', { timeout: 15000 });
+    await page.getByTestId('ai-parse-thumbnail-purpose-0').click();
+    await page.getByTestId('attachment-purpose-receipt').click();
+    await expect(chip).toHaveAttribute('data-purpose', 'receipt');
+
+    await page.getByTestId('ai-parse-input').fill('코스트코');
+    const requestPromise = page.waitForRequest(
+      (req) => req.url().includes('/api/ai/parse-entries') && req.method() === 'POST'
+    );
+    await page.getByTestId('ai-parse-submit').click();
+    const body = (await requestPromise).postDataJSON() as {
+      pdfs?: unknown[];
+      receiptImages?: string[];
+    };
+    expect(body.pdfs ?? []).toHaveLength(0);
+    expect(body.receiptImages).toHaveLength(1);
+    expect(body.receiptImages?.[0]).toMatch(/^data:image\/jpeg;base64,/);
+  });
+
   test('PDF를 첨부하면 파일명 칩이 뜨고, 제출 시 페이지 이미지가 pdfs로 전송된다', async ({
     authedContext,
   }) => {

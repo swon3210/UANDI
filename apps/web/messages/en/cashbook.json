@@ -242,7 +242,7 @@
     "purposeEntriesDescription": "Adds the payments shown as entries.",
     "purposeReceiptTitle": "Receipt or order details",
     "purposeReceiptDescription": "Splits the payment with the same amount by item.",
-    "purposeHint": "For a receipt photo, switch it to “Receipt” below the photo. I’ll split the payment by item.",
+    "purposeHint": "If a file is a receipt, switch it to “Receipt” below it. I’ll split the payment by item.",
     "receiptNeedsEntries": "This needs a payment to split. Add a card or account statement, or type the amount.",
     "receiptUnread": "Couldn't read items from the receipt. Entries were imported without it"
   },
