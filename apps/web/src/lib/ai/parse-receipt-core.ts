@@ -18,7 +18,7 @@ import { responseLanguageRule } from './request-locale';
 /** 한 영수증에서 읽는 품목 상한. */
 export const MAX_RECEIPT_ITEMS = 100;
 /** 한 번에 받는 사진 수 — 긴 주문 내역을 나눠 캡처한 스크린샷을 함께 받는다. */
-export const MAX_RECEIPT_IMAGES = 5;
+export const MAX_RECEIPT_IMAGES = 10;
 const MAX_ITEM_NAME_LEN = 40;
 const MAX_DESCRIPTION_LEN = 200;
 

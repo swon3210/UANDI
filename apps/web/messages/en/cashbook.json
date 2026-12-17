@@ -325,7 +325,7 @@
     "splitOriginalChanged": "This entry was changed or deleted in the meantime. The list has been refreshed.",
     "receiptEmpty": "Couldn't find any items in the photo",
     "receiptFailed": "Couldn't read the photo",
-    "receiptMarkTooMany": "You can mark up to {max} photos as receipts",
+    "receiptMarkTooMany": "You can pick up to {max} pages (photos or PDF pages) to split by item",
     "receiptTooMany": "You can upload up to {max} photos at a time"
   },
   "categories": {

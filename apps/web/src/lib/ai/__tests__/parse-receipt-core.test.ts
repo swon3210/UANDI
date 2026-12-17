@@ -53,16 +53,16 @@ describe('parseReceiptInputSchema', () => {
 describe('parseReceiptInputSchema — 사진 수', () => {
   const base = { type: 'expense', categories: CATEGORIES };
 
-  it('같은 결제를 나눠 찍은 사진을 5장까지 받는다', () => {
-    const parsed = parseReceiptInputSchema.safeParse({ ...base, images: Array(5).fill(IMAGE) });
+  it('같은 결제를 나눠 찍은 사진을 10장까지 받는다', () => {
+    const parsed = parseReceiptInputSchema.safeParse({ ...base, images: Array(10).fill(IMAGE) });
     assert.ok(parsed.success);
-    assert.equal(parsed.data.images.length, 5);
+    assert.equal(parsed.data.images.length, 10);
   });
 
-  it('사진이 없거나 5장을 넘으면 거절한다', () => {
+  it('사진이 없거나 10장을 넘으면 거절한다', () => {
     assert.equal(parseReceiptInputSchema.safeParse({ ...base, images: [] }).success, false);
     assert.equal(
-      parseReceiptInputSchema.safeParse({ ...base, images: Array(6).fill(IMAGE) }).success,
+      parseReceiptInputSchema.safeParse({ ...base, images: Array(11).fill(IMAGE) }).success,
       false
     );
   });

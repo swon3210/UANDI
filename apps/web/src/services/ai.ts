@@ -94,7 +94,7 @@ export type ParseEntriesOptions = {
   /** true면 목록에 맞는 게 없을 때 새 카테고리를 제안받는다(지난 내역 가져오기). */
   allowNewCategories?: boolean;
   /**
-   * 나눌 영수증·주문 내역 사진(data URL, 한 결제의 1~5장). 내역으로 읽지 않고 품목만 읽어
+   * 나눌 영수증·주문 내역 사진(data URL, 한 결제의 1~`MAX_RECEIPT_IMAGES`장). 내역으로 읽지 않고 품목만 읽어
    * `receipt`로 돌려준다 — docs/pages/inner/cashbook-split.md 「3단계」.
    */
   receiptImages?: string[];

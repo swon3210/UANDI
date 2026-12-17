@@ -64,7 +64,7 @@ export const parseEntriesInputSchema = z
     categoryHints: categoryHintsSchema,
     // true면 목록에 맞는 게 없을 때 새 카테고리를 제안해도 된다(지난 내역 가져오기 전용).
     allowNewCategories: z.boolean().optional(),
-    // 나눌 영수증·주문 내역(한 결제를 찍은 1~5장). 내역으로 읽지 않고 품목만 읽어 돌려준다
+    // 나눌 영수증·주문 내역(한 결제를 찍은 1~`MAX_RECEIPT_IMAGES`장). 내역으로 읽지 않고 품목만 읽어 돌려준다
     // — 어느 내역에 쓸지는 화면이 정한다(docs/pages/inner/cashbook-split.md 「3단계」).
     receiptImages: z
       .array(z.string().regex(imageDataUrlRegex, '지원하지 않는 이미지 형식입니다'))
