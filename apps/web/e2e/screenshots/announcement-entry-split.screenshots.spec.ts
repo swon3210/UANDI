@@ -12,8 +12,7 @@ import {
 } from '../helpers/emulator';
 
 // 공지 「내역 나누기」(2026-12-entry-split)용 설명 스크린샷.
-// 코스트코 140,000원 내역의 나누기 시트에 영수증을 올려 카테고리별로 채워진 모습을 에뮬레이터 데모 데이터로 찍는다.
-// 품목은 AI 목(USE_AI_MOCK)이 돌려주는 고정 값이다(실제 사용자 영수증 아님).
+// 코스트코 140,000원 내역을 식비 92,000원 + 소비 48,000원으로 나누는 시트를 에뮬레이터 데모 데이터로 찍는다.
 //
 // 실행:  cd apps/web && pnpm exec playwright test --config playwright.screenshots.config.ts \
 //          e2e/screenshots/announcement-entry-split.screenshots.spec.ts
@@ -27,16 +26,6 @@ const OUT_DIR = join(__dirname, '../../public/announcements');
 const OUT_FILE = join(OUT_DIR, 'entry-split.png');
 /** 표시 폭(CSS 412px) × 2 — 공지 시트는 최대 448px 폭이라 2x면 충분하다. */
 const OUTPUT_SCALE = 2;
-
-// 1x1 PNG — 목은 사진 내용과 상관없이 정해진 품목을 돌려준다(cashbook-split.spec.ts 와 같음)
-const RECEIPT_PNG = {
-  name: 'receipt.png',
-  mimeType: 'image/png',
-  buffer: Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-    'base64'
-  ),
-};
 
 async function signIn(page: Page, email: string, password: string) {
   await page.waitForFunction(
@@ -64,7 +53,7 @@ function todayNoonISO(): string {
   return new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12, 0, 0).toISOString();
 }
 
-test('공지 스크린샷: 영수증으로 채운 내역 나누기 시트', async ({ page, context }) => {
+test('공지 스크린샷: 내역 나누기 시트', async ({ page, context }) => {
   test.setTimeout(300_000);
   mkdirSync(OUT_DIR, { recursive: true });
 
@@ -101,13 +90,33 @@ test('공지 스크린샷: 영수증으로 채운 내역 나누기 시트', asyn
   const sheet = page.getByTestId('split-entry-sheet');
   await sheet.waitFor({ state: 'visible' });
 
-  // 3) 영수증을 올려 품목으로 채운다
-  await page.getByTestId('split-receipt-file-input').setInputFiles(RECEIPT_PNG);
-  await page.getByTestId('split-item').nth(4).waitFor({ timeout: 30000 });
-  await page.waitForTimeout(800); // 시트·목록 애니메이션
+  // 3) 한 줄을 소비 48,000원으로 떼어 낸다 → 식비 92,000 + 소비 48,000
+  //    공지 그림은 한눈에 보여야 해서 영수증 버튼·안내·카테고리 추가 줄은 감추고 품목 목록 없이 찍는다.
+  await page.addStyleTag({
+    content: `[data-testid="split-receipt-attach"], [data-testid="split-receipt-hint"],
+      [data-testid="split-add-row"] { display: none !important; }`,
+  });
+  await page.getByTestId('split-row').nth(0).getByTestId('split-row-category').click();
+  await page.getByRole('option', { name: '소비', exact: true }).click();
+  await page.getByTestId('split-row').nth(0).getByTestId('split-row-amount').fill('48000');
+  await page.getByTestId('split-remainder-amount').filter({ hasText: '92,000' }).waitFor();
+  await page.getByTestId('split-row').nth(0).getByTestId('split-row-amount').blur();
+  await page.waitForTimeout(800); // 시트 애니메이션·선택지 닫힘
 
-  // 4) 시트만 잘라 찍는다 → 2x로 축소 저장
-  const raw = await sheet.screenshot();
+  // 4) 원래 내역부터 [2건으로 나누기]까지만 잘라 찍는다 → 2x로 축소 저장
+  const top = await page.getByTestId('split-source').boundingBox();
+  const bottom = await page.getByTestId('split-submit').boundingBox();
+  const frame = await sheet.boundingBox();
+  if (!top || !bottom || !frame) throw new Error('나누기 시트 요소를 찾지 못했습니다');
+  const pad = 16;
+  const raw = await page.screenshot({
+    clip: {
+      x: frame.x,
+      y: top.y - pad,
+      width: frame.width,
+      height: bottom.y + bottom.height + pad - (top.y - pad),
+    },
+  });
   const scale = await sharp(raw).metadata();
   const dpr = 3; // playwright.screenshots.config.ts deviceScaleFactor
   const width = Math.round(((scale.width ?? 0) / dpr) * OUTPUT_SCALE);

@@ -65,9 +65,9 @@ export const ANNOUNCEMENTS: Announcement[] = [
     body: '내역을 눌러 「여러 카테고리로 나누기」를 누르면 돼요.\n영수증을 올리면 품목을 읽어 알아서 나눠 드려요.',
     image: {
       src: '/announcements/entry-split.png',
-      alt: '내역 나누기 화면. 코스트코 140,000원을 영수증으로 채워 식비 92,000원(불고기·연어·우유)과 소비 48,000원(키친타월·세제) 두 건으로 나눈다.',
+      alt: '내역 나누기 화면. 코스트코 140,000원을 식비 92,000원과 소비 48,000원, 두 건으로 나눈다.',
       width: 824,
-      height: 1558,
+      height: 710,
     },
     link: { label: '내역 보러 가기', href: '/inner/cashbook/history' },
     en: {
@@ -75,7 +75,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
       body: 'Tap an entry, then tap "Split across categories".\nUpload a receipt and the items are read and split for you.',
       linkLabel: 'Go to history',
       imageAlt:
-        'The split screen. A ₩140,000 Costco payment is filled from a receipt and split into food ₩92,000 (bulgogi, salmon, milk) and spending ₩48,000 (paper towels, detergent).',
+        'The split screen. A ₩140,000 Costco payment is split into two entries: food ₩92,000 and spending ₩48,000.',
     },
   },
   {
