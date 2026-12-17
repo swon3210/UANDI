@@ -58,6 +58,19 @@ export function localizeAnnouncement(announcement: Announcement, locale: string)
 /** 최신순(배열 앞이 최신) */
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: '2026-12-entry-split',
+    date: '2026-12-17',
+    kind: 'new',
+    title: '한 번에 결제한 내역을 카테고리별로 나눌 수 있어요',
+    body: '"코스트코 140,000원"처럼 여러 가지를 한 번에 산 내역을 식비·생활용품처럼 카테고리별로 나눌 수 있어요. 내역을 눌러 「여러 카테고리로 나누기」를 누르면 돼요.\n영수증이나 주문 상세를 올리면 품목을 읽어 금액을 채워 드려요.\n내역을 추가할 때 카드 내역과 영수증을 함께 올리고, 영수증 사진 아래 버튼을 「영수증」으로 바꾸면 처음부터 나눠서 적어 드려요.',
+    link: { label: '내역 보러 가기', href: '/inner/cashbook/history' },
+    en: {
+      title: 'You can now split a single payment into several categories',
+      body: 'A payment for many things at once, like "Costco ₩140,000", can now be split into categories such as food and household goods. Tap the entry, then tap "Split across categories".\nUpload a receipt or order details and the items are read to fill in the amounts for you.\nWhen adding entries, upload your card activity together with the receipt and switch the button under the receipt photo to "Receipt" to have it split from the start.',
+      linkLabel: 'Go to history',
+    },
+  },
+  {
     id: '2026-12-mallang-chat',
     date: '2026-12-04',
     kind: 'new',
