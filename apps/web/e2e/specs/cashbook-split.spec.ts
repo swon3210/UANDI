@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import {
@@ -7,6 +8,8 @@ import {
   seedDefaultCategories,
 } from '../helpers/emulator';
 import { CashbookPage } from '../page-objects/CashbookPage';
+
+const fixture = (name: string) => path.join(__dirname, '../fixtures/files', name);
 
 // docs/pages/inner/cashbook-split.md
 
@@ -454,7 +457,7 @@ test.describe('가계부 내역 나누기', () => {
       await expect(cashbook.splitSubmit).toHaveText('2건으로 나누기');
     });
 
-    test('사진을 5장 넘게 고르면 읽지 않고 알려 준다', async ({ authedContext }) => {
+    test('사진을 10장 넘게 고르면 읽지 않고 알려 준다', async ({ authedContext }) => {
       const { page, uid, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
       const entryId = await seedCostco(coupleId, uid);
@@ -464,10 +467,10 @@ test.describe('가계부 내역 나누기', () => {
       await cashbook.openSplit(entryId);
       await cashbook.fillSplitRow(0, '소비', 48000);
       await cashbook.attachSplitReceipt(
-        Array.from({ length: 6 }, (_, i) => ({ ...RECEIPT_PNG, name: `order-${i}.png` }))
+        Array.from({ length: 11 }, (_, i) => ({ ...RECEIPT_PNG, name: `order-${i}.png` }))
       );
 
-      await expect(page.getByText('사진은 한 번에 5장까지 올릴 수 있어요')).toBeVisible();
+      await expect(page.getByText('사진은 한 번에 10장까지 올릴 수 있어요')).toBeVisible();
       await expect(cashbook.splitItems).toHaveCount(0);
       await expect(cashbook.splitRows.nth(0).getByTestId('split-row-amount')).toHaveValue('48,000');
     });
@@ -613,18 +616,19 @@ test.describe('가계부 내역 나누기', () => {
       await expect(thumbnail).toHaveAttribute('data-purpose', 'entries');
     });
 
-    test('나눌 영수증은 5장까지만 표시할 수 있다', async ({ authedContext }) => {
+    test('영수증으로 고른 사진·PDF 페이지는 합쳐서 10장까지다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
       await page.goto('/overlay/quick-add');
-      await attachReceipts(page, 5);
-      await page
-        .getByTestId('ai-parse-file-input')
-        .setInputFiles([{ ...RECEIPT_PNG, name: 'receipt-6.png' }]);
-      await page.getByTestId('ai-parse-thumbnail-purpose-5').click();
+      // 첨부는 10개까지라, 사진 9장 + 2쪽짜리 PDF로 10장을 넘긴다(PDF는 페이지 수로 센다)
+      await attachReceipts(page, 9);
+      await page.getByTestId('ai-parse-file-input').setInputFiles(fixture('order-2pages.pdf'));
+      await page.getByTestId('ai-parse-thumbnail-purpose-9').click();
       await page.getByTestId('attachment-purpose-receipt').click();
-      await expect(page.getByText('영수증은 5장까지 고를 수 있어요')).toBeVisible();
-      await expect(page.getByTestId('ai-parse-thumbnail-5')).toHaveAttribute(
+      await expect(
+        page.getByText('품목별로 나눌 사진·PDF는 합쳐서 10장까지 고를 수 있어요')
+      ).toBeVisible();
+      await expect(page.getByTestId('ai-parse-thumbnail-9')).toHaveAttribute(
         'data-purpose',
         'entries'
       );

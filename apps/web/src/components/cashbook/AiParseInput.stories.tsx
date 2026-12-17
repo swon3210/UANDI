@@ -151,7 +151,7 @@ export const WithImageAttach: Story = {
   },
 };
 
-/** 첨부(사진·PDF)를 올리면 썸네일 아래 버튼으로 종류를 '영수증'(합쳐서 5장까지)으로 바꿀 수 있다 */
+/** 첨부(사진·PDF)를 올리면 썸네일 아래 버튼으로 종류를 '영수증'(합쳐서 10장까지)으로 바꿀 수 있다 */
 export const WithReceiptMarks: Story = {
   name: 'With Receipt Marks (첨부 종류 고르기)',
   args: {

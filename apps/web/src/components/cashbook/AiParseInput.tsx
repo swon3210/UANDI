@@ -63,7 +63,7 @@ type AiParseInputProps = {
     receiptImages?: string[]
   ) => Promise<AiParseOutcome>;
   /**
-   * 올린 첨부(사진·PDF)를 "영수증"으로 바꿔 표시할 수 있게 한다(한 결제, 합쳐서 최대 5장). 썸네일 아래에
+   * 올린 첨부(사진·PDF)를 "영수증"으로 바꿔 표시할 수 있게 한다(한 결제, 합쳐서 최대 `MAX_RECEIPT_IMAGES`장). 썸네일 아래에
    * 종류를 고르는 버튼이 붙는다 — docs/pages/inner/cashbook-split.md 「3단계」.
    * parseFn이 receiptImages를 서버로 넘겨야 한다.
    */

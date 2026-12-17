@@ -23,7 +23,7 @@ export function receiptsNeedEntries(
 }
 
 /**
- * 올린 첨부(사진·PDF) 가운데 "영수증"으로 쓸 것을 표시한다(한 결제, 합쳐서 최대 5장)
+ * 올린 첨부(사진·PDF) 가운데 "영수증"으로 쓸 것을 표시한다(한 결제, 합쳐서 최대 `MAX_RECEIPT_IMAGES`장)
  * — docs/pages/inner/cashbook-split.md 「3단계」. 첨부는 한 곳(`useParseAttachments`)에 모으고,
  * 올린 뒤에 썸네일의 버튼으로 종류를 바꾼다. 표시하지 않은 첨부는 내역으로 읽는다.
  * PDF는 파일 단위로 표시하고, 장수는 페이지 수로 센다.

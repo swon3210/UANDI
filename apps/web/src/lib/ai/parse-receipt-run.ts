@@ -16,7 +16,7 @@ import {
 } from './parse-receipt-core';
 
 /**
- * 영수증 사진(같은 결제를 나눠 찍은 1~5장)에서 품목을 읽는다(서버 전용) — docs/pages/inner/cashbook-split.md 「2단계」.
+ * 영수증 사진(같은 결제를 나눠 찍은 1~`MAX_RECEIPT_IMAGES`장)에서 품목을 읽는다(서버 전용) — docs/pages/inner/cashbook-split.md 「2단계」.
  * 호출 방식은 parse-entries와 같다: Responses API + Structured Outputs, 원본 해상도, 저장하지 않음.
  */
 export async function runParseReceipt(
