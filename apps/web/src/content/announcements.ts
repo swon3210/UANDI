@@ -62,12 +62,20 @@ export const ANNOUNCEMENTS: Announcement[] = [
     date: '2026-12-17',
     kind: 'new',
     title: '한 번에 결제한 내역을 카테고리별로 나눌 수 있어요',
-    body: '"코스트코 140,000원"처럼 여러 가지를 한 번에 산 내역을 식비·생활용품처럼 카테고리별로 나눌 수 있어요. 내역을 눌러 「여러 카테고리로 나누기」를 누르면 돼요.\n영수증이나 주문 상세를 올리면 품목을 읽어 금액을 채워 드려요.\n내역을 추가할 때 카드 내역과 영수증을 함께 올리고, 영수증 사진 아래 버튼을 「영수증」으로 바꾸면 처음부터 나눠서 적어 드려요.',
+    body: '내역을 눌러 「여러 카테고리로 나누기」를 누르면 돼요.\n영수증을 올리면 품목을 읽어 알아서 나눠 드려요.',
+    image: {
+      src: '/announcements/entry-split.png',
+      alt: '내역 나누기 화면. 코스트코 140,000원을 식비 92,000원과 소비 48,000원, 두 건으로 나눈다.',
+      width: 824,
+      height: 710,
+    },
     link: { label: '내역 보러 가기', href: '/inner/cashbook/history' },
     en: {
       title: 'You can now split a single payment into several categories',
-      body: 'A payment for many things at once, like "Costco ₩140,000", can now be split into categories such as food and household goods. Tap the entry, then tap "Split across categories".\nUpload a receipt or order details and the items are read to fill in the amounts for you.\nWhen adding entries, upload your card activity together with the receipt and switch the button under the receipt photo to "Receipt" to have it split from the start.',
+      body: 'Tap an entry, then tap "Split across categories".\nUpload a receipt and the items are read and split for you.',
       linkLabel: 'Go to history',
+      imageAlt:
+        'The split screen. A ₩140,000 Costco payment is split into two entries: food ₩92,000 and spending ₩48,000.',
     },
   },
   {
