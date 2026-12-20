@@ -109,7 +109,11 @@ pnpm test:e2e:cloud e2e/specs/landing.spec.ts --project=chromium   # 일부
   `apps/web/playwright.cloud.config.ts`가 기본 설정을 그대로 쓰고 브라우저 경로만 바꾼다.
   다른 경로를 쓰려면 `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. `playwright install`은 하지 않는다.
 - 에뮬레이터: 클라우드에는 Firebase 로그인이 없어 `.firebaserc`의 프로덕션 프로젝트 대신 `uandi-test`로 띄운다.
-- 네트워크 정책에 막힌 호스트(예: `apis.google.com`)를 부르는 테스트는 클라우드에서만 실패할 수 있다.
+- 대기 시간: 클라우드에서는 `next dev`가 화면을 처음 컴파일하는 데 20~30초 걸려, 기본 대기 시간이면 새 화면으로 처음
+  이동하는 단계가 시간 초과로 실패한다(다시 돌리면 통과). 클라우드 설정은 테스트 90초·expect 30초·이동 60초로 늘려 둔다.
+- 네트워크 정책에 막힌 호스트를 부르는 테스트는 클라우드에서만 실패한다. 알려진 것:
+  `landing.spec.ts` 「로그인 팝업 닫기 시 에러 없이 버튼이 재활성화된다」 — Google 로그인 팝업이 `apis.google.com`을
+  불러야 하는데 막혀 있어, "팝업 닫힘" 대신 일반 로그인 오류가 뜬다.
 - 전체 스위트는 테스트가 1천 개 넘게 순서대로 돌아 한 시간 넘게 걸린다. 바꾼 기능의 spec만 돌리는 것을 기본으로 한다.
 
 ---
