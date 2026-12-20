@@ -13,6 +13,7 @@
     "test:e2e:visible": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
+    "test:e2e:cloud": "playwright test --config playwright.cloud.config.ts",
     "screenshots": "playwright test --config playwright.screenshots.config.ts",
     "screenshots:visible": "playwright test --config playwright.screenshots.config.ts --headed"
   },
