@@ -92,6 +92,26 @@ cd apps/web && E2E_EMULATOR_PORT_OFFSET=10000 E2E_PORT=3300 pnpm exec playwright
 - 스펙에서 Firestore REST 를 직접 부를 때는 `localhost:8080` 을 쓰지 말고 `FIRESTORE_DOCUMENTS` 를 쓴다.
 - 오프셋은 워크트리마다 다르게(10000, 20000 …). 새 워크트리는 `npm --prefix functions ci` 가 먼저 필요하다.
 
+### 클라우드 세션에서 실행 (Claude Code on the web)
+
+클라우드 컨테이너에서는 두 가지가 로컬과 다르다. 전용 스크립트가 둘 다 처리한다.
+
+```bash
+# 터미널 1 — 에뮬레이터. 프로젝트 ID를 E2E 헬퍼(e2e/helpers/emulator-hosts.ts)와 같은 uandi-test 로 띄운다
+pnpm emulators:cloud
+
+# 터미널 2 — E2E. 미리 깔린 Chromium(/opt/pw-browsers/chromium)을 쓰는 설정
+pnpm test:e2e:cloud                                   # 전체
+pnpm test:e2e:cloud e2e/specs/landing.spec.ts --project=chromium   # 일부
+```
+
+- 브라우저: 컨테이너의 Chromium 빌드 번호가 저장소 Playwright가 찾는 것과 달라 기본 설정으로는 실행되지 않는다.
+  `apps/web/playwright.cloud.config.ts`가 기본 설정을 그대로 쓰고 브라우저 경로만 바꾼다.
+  다른 경로를 쓰려면 `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. `playwright install`은 하지 않는다.
+- 에뮬레이터: 클라우드에는 Firebase 로그인이 없어 `.firebaserc`의 프로덕션 프로젝트 대신 `uandi-test`로 띄운다.
+- 네트워크 정책에 막힌 호스트(예: `apis.google.com`)를 부르는 테스트는 클라우드에서만 실패할 수 있다.
+- 전체 스위트는 테스트가 1천 개 넘게 순서대로 돌아 한 시간 넘게 걸린다. 바꾼 기능의 spec만 돌리는 것을 기본으로 한다.
+
 ---
 
 ## Playwright 설정
@@ -434,4 +454,8 @@ pnpm --filter web test:e2e -- e2e/specs/inner/cashbook.spec.ts
 
 # Playwright UI 모드 (디버깅)
 pnpm --filter web test:e2e:ui
+
+# 클라우드 세션 (위 「클라우드 세션에서 실행」)
+pnpm emulators:cloud
+pnpm test:e2e:cloud
 ```
