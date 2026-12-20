@@ -58,6 +58,27 @@ export function localizeAnnouncement(announcement: Announcement, locale: string)
 /** 최신순(배열 앞이 최신) */
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: '2026-12-entry-split',
+    date: '2026-12-17',
+    kind: 'new',
+    title: '한 번에 결제한 내역을 카테고리별로 나눌 수 있어요',
+    body: '내역을 눌러 「여러 카테고리로 나누기」를 누르면 돼요.\n영수증을 올리면 품목을 읽어 알아서 나눠 드려요.',
+    image: {
+      src: '/announcements/entry-split.png',
+      alt: '내역 나누기 화면. 코스트코 140,000원을 식비 92,000원과 소비 48,000원, 두 건으로 나눈다.',
+      width: 824,
+      height: 710,
+    },
+    link: { label: '내역 보러 가기', href: '/inner/cashbook/history' },
+    en: {
+      title: 'You can now split a single payment into several categories',
+      body: 'Tap an entry, then tap "Split across categories".\nUpload a receipt and the items are read and split for you.',
+      linkLabel: 'Go to history',
+      imageAlt:
+        'The split screen. A ₩140,000 Costco payment is split into two entries: food ₩92,000 and spending ₩48,000.',
+    },
+  },
+  {
     id: '2026-12-mallang-chat',
     date: '2026-12-04',
     kind: 'new',

@@ -325,7 +325,7 @@
     "splitOriginalChanged": "그 사이 내역이 바뀌었거나 삭제됐어요. 목록을 새로 불러왔어요.",
     "receiptEmpty": "사진에서 품목을 찾지 못했어요",
     "receiptFailed": "사진을 읽지 못했어요",
-    "receiptMarkTooMany": "영수증은 {max}장까지 고를 수 있어요",
+    "receiptMarkTooMany": "품목별로 나눌 사진·PDF는 합쳐서 {max}장까지 고를 수 있어요",
     "receiptTooMany": "사진은 한 번에 {max}장까지 올릴 수 있어요"
   },
   "categories": {
