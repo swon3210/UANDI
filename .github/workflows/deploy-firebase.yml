@@ -1,0 +1,142 @@
+# Firebase(Cloud Functions · Firestore 규칙/인덱스 · Storage 규칙)를 프로덕션(uandi-55ee4)에 배포한다.
+# - main에 배포 대상 파일이 바뀌어 들어오면, 바뀐 것만 골라 자동으로 배포한다.
+#     functions/**            → functions (전체 함수)
+#     firestore.rules         → firestore:rules
+#     firestore.indexes.json  → firestore:indexes
+#     storage.rules           → storage
+#     firebase.json·이 파일   → 위 전부
+# - 같은 파일을 바꾸는 PR에서는 --dry-run 으로만 돈다. 키·권한·빌드·규칙 문법을 미리 확인하고 아무것도 바꾸지 않는다.
+#   문법만 본다 — 규칙이 의도대로 막고 여는지는 E2E로 확인한 뒤 머지한다.
+# - Actions 탭 → "Firebase 배포" → Run workflow 로 손으로도 돌릴 수 있다(대상을 고른다).
+#
+# 지우는 배포는 하지 않는다(--force 없음).
+# - 소스에 없는 함수가 프로덕션에 남아 있으면 삭제 여부를 묻는데 대답할 수 없어 실패한다. 손으로 지우거나 소스에 되살린다.
+# - firestore.indexes.json 에 없는 인덱스가 프로덕션에 있어도 지우지 않는다.
+#
+# 필요한 설정:
+# - GitHub Secret `FIREBASE_SERVICE_ACCOUNT`: uandi-55ee4 배포 전용 서비스 계정 키(JSON 전체).
+#   역할: Cloud Functions 관리자, Cloud Run 관리자, 서비스 계정 사용자, Firebase 관리자, Cloud Scheduler 관리자
+#         (스케줄 함수), Firebase 규칙 관리자(규칙), Cloud Datastore 색인 관리자(인덱스).
+#   부족하면 배포 로그에 빠진 권한이 나온다.
+# - 프로젝트에 Cloud Billing API가 켜져 있어야 한다(함수 배포가 결제 상태를 확인한다).
+name: Firebase 배포
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'functions/**'
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'storage.rules'
+      - 'firebase.json'
+      - '.github/workflows/deploy-firebase.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'functions/**'
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'storage.rules'
+      - 'firebase.json'
+      - '.github/workflows/deploy-firebase.yml'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: >-
+          배포 대상(--only, 쉼표로 여러 개). functions · functions:<함수 이름> ·
+          firestore:rules · firestore:indexes · storage
+        required: true
+        default: functions
+
+# 배포 두 개가 겹치지 않게 줄을 세운다. 진행 중인 배포는 끊지 않는다.
+# PR 리허설(dry-run)은 PR마다 따로 돌고, 새 커밋이 오면 이전 리허설을 끊는다.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('deploy-firebase-dry-run-{0}', github.ref) || 'deploy-firebase' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  FIREBASE_PROJECT: uandi-55ee4
+
+jobs:
+  deploy:
+    name: ${{ github.event_name == 'pull_request' && '배포 리허설(dry-run)' || '배포' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 바뀐 파일을 보려면 비교할 커밋이 있어야 한다. PR은 갈라진 지점(...) 기준으로 본다 — main에만 있는 변경을 섞지 않는다
+          fetch-depth: 0
+
+      - name: 배포 대상 정하기
+        env:
+          EVENT: ${{ github.event_name }}
+          MANUAL_ONLY: ${{ inputs.only }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::GitHub Secret FIREBASE_SERVICE_ACCOUNT 가 없습니다. 이 파일 맨 위 「필요한 설정」을 보세요."
+            exit 1
+          fi
+          ALL="functions,firestore:rules,firestore:indexes,storage"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            ONLY="$MANUAL_ONLY"
+          elif ! CHANGED=$(git diff --name-only "$BASE...$HEAD" 2>/dev/null); then
+            echo "::warning::바뀐 파일을 계산하지 못해 전부 배포합니다 ($BASE...$HEAD)"
+            ONLY="$ALL"
+          else
+            echo "바뀐 파일:"; printf '  %s\n' $CHANGED
+            targets=()
+            has() { printf '%s\n' "$CHANGED" | grep -Eq "$1"; }
+            if has '^(firebase\.json|\.github/workflows/deploy-firebase\.yml)$'; then
+              targets=(functions firestore:rules firestore:indexes storage)
+            else
+              has '^functions/' && targets+=(functions)
+              has '^firestore\.rules$' && targets+=(firestore:rules)
+              has '^firestore\.indexes\.json$' && targets+=(firestore:indexes)
+              has '^storage\.rules$' && targets+=(storage)
+            fi
+            ONLY=$(IFS=,; echo "${targets[*]}")
+          fi
+          # 허용한 대상만 — hosting 같은 다른 대상이나 플래그를 넣지 못하게 막는다.
+          TOKEN='(functions(:[A-Za-z0-9_-]+)?|firestore:rules|firestore:indexes|storage)'
+          if ! printf '%s' "$ONLY" | grep -Eq "^$TOKEN(,$TOKEN)*$"; then
+            echo "::error::배포 대상이 없거나 허용되지 않습니다: '$ONLY'"
+            exit 1
+          fi
+          echo "배포 대상: $ONLY"
+          echo "ONLY=$ONLY" >> "$GITHUB_ENV"
+          case ",$ONLY," in *,functions,*|*,functions:*) echo "WITH_FUNCTIONS=1" >> "$GITHUB_ENV" ;; esac
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      # firebase deploy 가 함수 대상이 없어도 firebase.json 의 functions 설정을 읽으므로 의존성은 늘 설치한다.
+      - name: 의존성 설치
+        working-directory: functions
+        run: npm ci
+
+      - name: 빌드 · 단위 테스트
+        if: env.WITH_FUNCTIONS == '1'
+        working-directory: functions
+        run: npm test
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: ${{ github.event_name == 'pull_request' && '배포 리허설(dry-run)' || '배포' }}
+        env:
+          DRY_RUN: ${{ github.event_name == 'pull_request' && '--dry-run' || '' }}
+        run: |
+          # shellcheck disable=SC2086 — DRY_RUN 은 비어 있거나 플래그 하나다
+          npx --yes firebase-tools@15 deploy --only "$ONLY" --project "$FIREBASE_PROJECT" --non-interactive $DRY_RUN
