@@ -1,6 +1,7 @@
 # Cloud Functions를 프로덕션(uandi-55ee4)에 배포한다.
 # - main에 functions/ 변경이 들어오면 자동으로 전체 함수를 배포한다.
 # - Actions 탭 → "Cloud Functions 배포" → Run workflow 로 손으로도 돌릴 수 있다(함수 하나만 고를 수 있다).
+# - functions/ 를 바꾸는 PR에서는 --dry-run 으로만 돈다. 키·권한·빌드를 미리 확인하고 아무것도 바꾸지 않는다.
 # Firestore 규칙·인덱스·스토리지 규칙은 배포하지 않는다 — 여전히 수동이다.
 #
 # 소스에 없는 함수가 프로덕션에 남아 있으면 firebase가 삭제 여부를 묻는데, 여기서는 대답할 수 없어 배포가 실패한다.
@@ -20,6 +21,12 @@ on:
       - 'functions/**'
       - 'firebase.json'
       - '.github/workflows/deploy-functions.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'functions/**'
+      - 'firebase.json'
+      - '.github/workflows/deploy-functions.yml'
   workflow_dispatch:
     inputs:
       only:
@@ -28,9 +35,10 @@ on:
         default: functions
 
 # 배포 두 개가 겹치지 않게 줄을 세운다. 진행 중인 배포는 끊지 않는다.
+# PR 리허설(dry-run)은 PR마다 따로 돌고, 새 커밋이 오면 이전 리허설을 끊는다.
 concurrency:
-  group: deploy-functions
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('deploy-functions-dry-run-{0}', github.ref) || 'deploy-functions' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -40,7 +48,7 @@ env:
 
 jobs:
   deploy:
-    name: 테스트 후 배포
+    name: ${{ github.event_name == 'pull_request' && '테스트 후 배포 리허설(dry-run)' || '테스트 후 배포' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -80,5 +88,9 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
-      - name: 배포
-        run: npx --yes firebase-tools@15 deploy --only "$ONLY" --project "$FIREBASE_PROJECT" --non-interactive
+      - name: ${{ github.event_name == 'pull_request' && '배포 리허설(dry-run)' || '배포' }}
+        env:
+          DRY_RUN: ${{ github.event_name == 'pull_request' && '--dry-run' || '' }}
+        run: |
+          # shellcheck disable=SC2086 — DRY_RUN 은 비어 있거나 플래그 하나다
+          npx --yes firebase-tools@15 deploy --only "$ONLY" --project "$FIREBASE_PROJECT" --non-interactive $DRY_RUN
