@@ -22,10 +22,12 @@ import {
   resolvePeriod,
   summarizeBudget,
   summarizeEntries,
+  summarizeForecast,
   summarizeRecurring,
   summarizeTotals,
   readBudgetArgs,
   readEntriesArgs,
+  readForecastArgs,
   readRecurringArgs,
   readTotalsArgs,
   type ReadCategory,
@@ -33,6 +35,7 @@ import {
   type ReadToolName,
 } from '@/lib/ai/assistant-data-core';
 import type { AssistantParseRules } from '@/lib/ai/assistant-prompt';
+import { assembleForecast } from '@/utils/forecast-assemble';
 import { decideAssistantTurn } from '@/lib/ai/assistant-run';
 import { toAssistantHistory } from '@/lib/assistant/history';
 import type {
@@ -267,6 +270,41 @@ function sampleRead(name: ReadToolName, rawArgs: string, set: SampleSet = 'base'
       return args.success
         ? summarizeRecurring(args.data, { categories: SAMPLE_CATEGORIES }, format)
         : invalid;
+    }
+    case 'read_forecast': {
+      const args = readForecastArgs.safeParse(json);
+      if (!args.success) return invalid;
+      // 잔액 300만원을 오늘 맞췄고, 3주 뒤 여행 계획 150만원이 있는 커플
+      const today = SAMPLE_TODAY.startOf('day').toDate();
+      const forecast = assembleForecast({
+        today,
+        anchor: { amount: 3_000_000, date: today },
+        entries: [],
+        plans: [
+          {
+            id: 'trip',
+            type: 'expense',
+            amount: 1_500_000,
+            category: '여행',
+            description: '제주 여행',
+            date: SAMPLE_TODAY.add(21, 'day').toDate(),
+          },
+        ],
+        categories: SAMPLE_CATEGORIES.map((c) => ({
+          id: c.id,
+          name: c.name,
+          group: c.group,
+          recurrence: c.recurrence ?? undefined,
+        })),
+        budgetPlans: [
+          {
+            year: SAMPLE_TODAY.year(),
+            items: SAMPLE_BUDGET.map((i) => ({ ...i, group: 'expense' })),
+          },
+        ],
+        pastEntries: null,
+      });
+      return summarizeForecast(args.data, forecast, format);
     }
   }
 }
@@ -1015,6 +1053,80 @@ const CASES: Case[] = [
         'setRecurrence',
         (a) => a.operation === 'set' && a.target === '월급' && a.changes.dayOfMonth === 25,
         '월급 25일'
+      ),
+    ],
+  },
+  // ── 앞으로의 돈: 계획·잔액 ──
+  {
+    id: 'plan-add-income',
+    message: '3월 15일에 보너스 200만원 들어와',
+    accept: [
+      act(
+        'setPlan',
+        (a) =>
+          a.operation === 'add' &&
+          a.plan.type === 'income' &&
+          a.plan.amount === 2000000 &&
+          a.plan.date.endsWith('-03-15'),
+        '보너스 3/15 수입 200만'
+      ),
+    ],
+  },
+  {
+    id: 'plan-add-expense',
+    message: '다음 달 말에 이사비 300만원 나갈 거야',
+    accept: [
+      act(
+        'setPlan',
+        (a) => a.operation === 'add' && a.plan.type === 'expense' && a.plan.amount === 3000000,
+        '이사비 지출 300만'
+      ),
+    ],
+  },
+  { id: 'plan-add-no-date', message: '여행비 100만원 계획 잡아줘', accept: [text()] },
+  {
+    id: 'plan-update',
+    message: '보너스 계획 250만원으로 바꿔줘',
+    accept: [
+      act(
+        'setPlan',
+        (a) =>
+          a.operation === 'update' &&
+          a.target.name.includes('보너스') &&
+          a.changes.amount === 2500000,
+        '보너스 250만'
+      ),
+    ],
+  },
+  {
+    id: 'plan-remove',
+    message: '이사비 계획 지워줘',
+    accept: [
+      act(
+        'setPlan',
+        (a) => a.operation === 'remove' && a.target.name.includes('이사'),
+        '이사비 삭제'
+      ),
+    ],
+  },
+  {
+    id: 'balance-set',
+    message: '지금 통장에 520만원 있어',
+    accept: [act('setBalance', (a) => a.amount === 5200000, '520만')],
+  },
+  {
+    id: 'forecast-read-end',
+    message: '앞으로 돈 괜찮아? 언제 제일 빠듯해?',
+    accept: [answered(['read_forecast'])],
+  },
+  {
+    id: 'forecast-read-month',
+    message: '다음 달 말에 잔액 얼마 남아?',
+    accept: [
+      answered(
+        ['read_forecast'],
+        (a) => a.month === SAMPLE_TODAY.add(1, 'month').format('YYYY-MM') || a.date !== null,
+        '다음 달'
       ),
     ],
   },

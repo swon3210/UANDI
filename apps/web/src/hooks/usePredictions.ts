@@ -15,7 +15,8 @@ import {
 } from '@/services/predictions';
 import type { CashbookPrediction } from '@/types';
 
-const QUERY_KEY = 'cashbookPredictions';
+export const PREDICTIONS_QUERY_KEY = 'cashbookPredictions';
+const QUERY_KEY = PREDICTIONS_QUERY_KEY;
 // useCashbook.ts의 QUERY_KEY와 동일해야 한다(✓ 확정이 cashbookEntries 캐시에 영향).
 const CASHBOOK_ENTRIES_KEY = 'cashbookEntries';
 

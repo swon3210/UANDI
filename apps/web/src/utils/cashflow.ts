@@ -34,7 +34,7 @@ export type RecurrenceOccurrence = {
  *   `recurrenceTransactions`로 걸러낸다(실거래가 있는 달은 그 카드에 실거래가 들어가면 된다).
  */
 export function buildRecurrenceOccurrences(
-  categories: CashbookCategory[],
+  categories: Pick<CashbookCategory, 'id' | 'name' | 'group' | 'recurrence'>[],
   opts: { from: Dayjs; months: number },
   /** 발생 근거 라벨 로케일(useRecurrenceLabels). 생략하면 한국어 */
   labels?: RecurrenceLabels

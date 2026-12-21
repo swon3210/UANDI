@@ -748,6 +748,10 @@
         "amountRequired": "Enter an amount",
         "min": "Must be 0 or more"
       }
+    },
+    "askAssistant": {
+      "label": "Tell Mallang a plan",
+      "hint": "Say something like \"a 2M bonus comes in next month\" and I'll add it"
     }
   },
   "prediction": {
@@ -1232,7 +1236,18 @@
       "recurrenceWrongGroup": "‘{name}’ has subcategories or sits under another category, so it can't move to fixed expenses. Please tidy it up in category settings first.",
       "nudge": "Send this to your partner?",
       "nudgeNoPartner": "Your partner isn't connected yet, so I can't nudge them. Invite your partner first.",
-      "partnerFallback": "Partner"
+      "partnerFallback": "Partner",
+      "planAdd": "Here's how adding this plan changes things.",
+      "planUpdate": "Here's how changing the plan changes things.",
+      "planRemove": "Here's how deleting this plan changes things.",
+      "balanceSet": "Here's how it looks with this balance.",
+      "planNotFound": "I couldn’t find a plan called “{name}”. Could you tell me the name again?",
+      "planAmbiguous": "There are {count} plans called “{name}” ({dates}). Please tell me the date too.",
+      "planPast": "{date} has already passed, so it can't be a plan. If you spent it, ask me to record it as an entry.",
+      "planNoCategory": {
+        "income": "There's no income category, so I can't add the plan. Please create a category first.",
+        "expense": "There's no expense category, so I can't add the plan. Please create a category first."
+      }
     },
     "recurrence": {
       "registerTitle": "Register as a fixed expense?",
@@ -1277,6 +1292,37 @@
       "hint": "{name} will get a notification",
       "cooldown": "You can send again in about {minutes} min",
       "fallbackName": "your partner"
+    },
+    "forecast": {
+      "title": {
+        "addPlan": "Add this plan?",
+        "updatePlan": "Change the plan like this?",
+        "removePlan": "Delete this plan?",
+        "balance": "Set your balance?"
+      },
+      "done": {
+        "addPlan": "Plan added",
+        "updatePlan": "Plan changed",
+        "removePlan": "Plan deleted",
+        "balance": "Balance set"
+      },
+      "confirm": {
+        "addPlan": "Add",
+        "updatePlan": "Change",
+        "removePlan": "Delete",
+        "balance": "Set"
+      },
+      "balanceLabel": "Current balance",
+      "balanceFirst": "First time",
+      "endLabel": "On {date}",
+      "endDeltaLabel": "Change by {date}",
+      "lowestLabel": "Tightest day",
+      "unchanged": "No change",
+      "outOfRange": "It's past the 3-month chart, so it isn't reflected yet",
+      "open": "View cash flow",
+      "chartAria": "Daily balance before and after",
+      "legendBefore": "Now",
+      "legendAfter": "After"
     }
   }
 }

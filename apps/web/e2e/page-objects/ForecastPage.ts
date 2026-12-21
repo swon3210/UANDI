@@ -55,6 +55,11 @@ export class ForecastPage {
     return this.page.locator(`[data-testid="forecast-item"][data-source="${source}"]`);
   }
 
+  /** 다가오는 돈 아래 [말랑이에게 계획 말하기] */
+  get askAssistant(): Locator {
+    return this.page.getByTestId('forecast-ask-assistant');
+  }
+
   get empty(): Locator {
     return this.page.getByTestId('forecast-empty');
   }

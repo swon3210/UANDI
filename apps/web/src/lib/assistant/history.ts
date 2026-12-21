@@ -67,6 +67,14 @@ function describeCard(card: AssistantCard): string {
         .join(' / ')}]`;
     case 'nudgeProposal':
       return `[짝꿍에게 콕 찌르기 제안: "${card.message}" — ${card.status === 'done' ? '보냄' : STATUS_NOTE[card.status]}]`;
+    case 'forecastProposal': {
+      if (card.mode === 'balance') {
+        return `[잔액 맞추기 제안: ${card.balance?.amount} — ${STATUS_NOTE[card.status]}]`;
+      }
+      const what = { addPlan: '추가', updatePlan: '수정', removePlan: '삭제' }[card.mode];
+      const plan = card.plan;
+      return `[계획 ${what} 제안: ${plan?.date} ${plan?.name} ${plan?.type === 'income' ? '+' : '-'}${plan?.amount} — ${STATUS_NOTE[card.status]}]`;
+    }
   }
 }
 

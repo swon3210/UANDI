@@ -18,6 +18,7 @@ import type {
   ChatAttachment,
   EntryEditProposalCardData,
   EntryProposalCardData,
+  ForecastProposalCardData,
   ProposalStatus,
   ReadingProgress,
   NudgeProposalCardData,
@@ -97,6 +98,22 @@ import {
   updateEntry,
 } from '@/services/cashbook';
 import { getLatestNudgeForPartner, nudgeCooldownRemainingMs, sendNudge } from '@/services/nudge';
+import { setBalanceAnchor } from '@/services/cashflow-settings';
+import { loadForecastRaw } from '@/services/forecast-raw';
+import { addPrediction, deletePrediction, updatePrediction } from '@/services/predictions';
+import { CASHFLOW_SETTINGS_QUERY_KEY } from '@/hooks/useCashflowSettings';
+import { PREDICTIONS_QUERY_KEY } from '@/hooks/usePredictions';
+import { useRecurrenceLabels } from '@/i18n/cashbook-labels';
+import {
+  applyPlanChanges,
+  isSamePlan,
+  matchPlans,
+  resolvePlanCategory,
+  toForecastSnapshot,
+  toInputPlan,
+} from '@/lib/assistant/forecast-plan';
+import { assembleForecast } from '@/utils/forecast-assemble';
+import { dateFormat } from '@/utils/date';
 import type { EntryDraft } from '@/utils/cashbook-entry-draft';
 import {
   addCategory,
@@ -213,6 +230,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   const qc = useQueryClient();
   const router = useRouter();
   const resolveCategoryHints = useResolveCategoryHints(coupleId);
+  const recurrenceLabels = useRecurrenceLabels();
 
   const messages = selectMessages(state, uid);
 
@@ -940,6 +958,203 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     }
   };
 
+  /**
+   * 앞으로의 돈 — 계획 넣기·바꾸기·지우기, 잔액 맞추기. 지금 예측과 반영 후 예측을 함께 계산해
+   * 확인 카드로 보여 준다(docs/pages/inner/cashbook-forecast.md 「브라우저 처리」).
+   */
+  const replyWithForecast = async (
+    replyId: string,
+    action: Extract<AssistantAction, { type: 'setPlan' | 'setBalance' }>
+  ) => {
+    const categories = await loadCategories();
+    const { raw, predictions, horizonLast } = await loadForecastRaw(
+      coupleId!,
+      categories,
+      recurrenceLabels
+    );
+    const today = dayjs(raw.today).format('YYYY-MM-DD');
+    const lastDay = dayjs(horizonLast).format('YYYY-MM-DD');
+    const before = assembleForecast(raw);
+    const visual = (category: string) => {
+      const found = categories.find((c) => c.name === category);
+      return found ? { icon: found.icon, color: found.color } : {};
+    };
+    const show = (
+      text: string,
+      patch: Omit<ForecastProposalCardData, 'kind' | 'id' | 'status' | 'before'>
+    ) => {
+      const card: ForecastProposalCardData = {
+        kind: 'forecastProposal',
+        id: newAssistantId('card'),
+        status: 'pending',
+        before: toForecastSnapshot(before),
+        ...patch,
+      };
+      finishReply(replyId, { text, mood: 'curious', cards: [card] });
+    };
+    const tooEarly = (date: string) => {
+      if (date >= today) return false;
+      finishReply(replyId, {
+        text: t('planPast', { date: dayjs(date).format(dateFormat('monthDay')) }),
+        mood: 'curious',
+      });
+      return true;
+    };
+
+    if (action.type === 'setBalance') {
+      const previous = before.mode === 'balance' ? before.todayBalance : null;
+      const anchoredToday = raw.anchor !== null && dayjs(raw.anchor.date).isSame(raw.today, 'day');
+      if (previous === action.amount && anchoredToday) {
+        finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
+        return;
+      }
+      const after = assembleForecast({
+        ...raw,
+        anchor: { amount: action.amount, date: raw.today },
+      });
+      show(t('balanceSet'), {
+        mode: 'balance',
+        balance: { amount: action.amount, previous },
+        after: toForecastSnapshot(after),
+      });
+      return;
+    }
+
+    if (action.operation === 'add') {
+      const { plan } = action;
+      if (tooEarly(plan.date)) return;
+      const category = resolvePlanCategory(categories, plan.type, plan.category);
+      if (!category) {
+        finishReply(replyId, { text: t(`planNoCategory.${plan.type}`), mood: 'curious' });
+        return;
+      }
+      const draft = { ...plan, category, ...visual(category) };
+      const after = assembleForecast({
+        ...raw,
+        plans: [...raw.plans, toInputPlan('draft', draft)],
+      });
+      show(t('planAdd'), {
+        mode: 'addPlan',
+        plan: draft,
+        after: toForecastSnapshot(after),
+        outOfRange: plan.date > lastDay,
+      });
+      return;
+    }
+
+    // 바꾸기·지우기: 사용자가 만든 계획에서 이름(+날짜)으로 찾는다
+    const matches = matchPlans(
+      predictions.map((p) => ({ ...p, date: p.date.toDate() })),
+      action.target
+    );
+    if (matches.length === 0) {
+      finishReply(replyId, {
+        text: t('planNotFound', { name: action.target.name }),
+        mood: 'curious',
+      });
+      return;
+    }
+    if (matches.length > 1) {
+      const dates = matches
+        .slice(0, 5)
+        .map((p) => dayjs(p.date).format(dateFormat('monthDay')))
+        .join(', ');
+      finishReply(replyId, {
+        text: t('planAmbiguous', { name: action.target.name, count: matches.length, dates }),
+        mood: 'curious',
+      });
+      return;
+    }
+    const found = matches[0];
+    const current = {
+      name: found.description,
+      type: found.type,
+      amount: found.amount,
+      date: dayjs(found.date).format('YYYY-MM-DD'),
+      category: found.category,
+      ...visual(found.category),
+    };
+    const others = raw.plans.filter((p) => p.id !== found.id);
+
+    if (action.operation === 'remove') {
+      const after = assembleForecast({ ...raw, plans: others });
+      show(t('planRemove'), {
+        mode: 'removePlan',
+        predictionId: found.id,
+        plan: current,
+        after: toForecastSnapshot(after),
+        outOfRange: current.date > lastDay,
+      });
+      return;
+    }
+
+    const changed = applyPlanChanges(current, action.changes, categories);
+    if (!changed) {
+      finishReply(replyId, {
+        text: t(`planNoCategory.${action.changes.type ?? current.type}`),
+        mood: 'curious',
+      });
+      return;
+    }
+    if (isSamePlan(current, changed)) {
+      finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
+      return;
+    }
+    if (changed.date !== current.date && tooEarly(changed.date)) return;
+    const next = { ...changed, ...visual(changed.category) };
+    const after = assembleForecast({ ...raw, plans: [...others, toInputPlan(found.id, next)] });
+    show(t('planUpdate'), {
+      mode: 'updatePlan',
+      predictionId: found.id,
+      previousPlan: current,
+      plan: next,
+      after: toForecastSnapshot(after),
+      outOfRange: current.date > lastDay || next.date > lastDay,
+    });
+  };
+
+  /** 계획·잔액 확인 카드의 [넣기]·[바꾸기]·[지우기]·[맞추기] — 현금흐름 화면의 시트와 같은 값으로 저장한다 */
+  const confirmForecast = async (messageId: string, card: ForecastProposalCardData) => {
+    setProposalStatus(messageId, card.id, 'running');
+    try {
+      const plan = card.plan;
+      const fields = plan
+        ? {
+            type: plan.type,
+            amount: plan.amount,
+            category: plan.category,
+            description: plan.name,
+            date: Timestamp.fromDate(dayjs(plan.date).startOf('day').toDate()),
+          }
+        : null;
+      if (card.mode === 'balance') {
+        await setBalanceAnchor(coupleId!, { amount: card.balance!.amount, updatedBy: uid! });
+      } else if (card.mode === 'addPlan') {
+        await addPrediction(coupleId!, {
+          createdBy: uid!,
+          source: 'calendar',
+          status: 'predicted',
+          ...fields!,
+          recurrenceKey: null,
+          confidence: 1,
+          rejectedUntil: null,
+          linkedEntryId: null,
+          promptDismissed: false,
+        });
+      } else if (card.mode === 'updatePlan') {
+        await updatePrediction(coupleId!, card.predictionId!, fields!);
+      } else {
+        await deletePrediction(coupleId!, card.predictionId!);
+      }
+      qc.invalidateQueries({ queryKey: [PREDICTIONS_QUERY_KEY, coupleId] });
+      qc.invalidateQueries({ queryKey: [CASHFLOW_SETTINGS_QUERY_KEY, coupleId] });
+      setProposalStatus(messageId, card.id, 'done');
+    } catch (error) {
+      console.error('[assistant] saving forecast change failed:', error);
+      setProposalStatus(messageId, card.id, 'failed');
+    }
+  };
+
   /** 서버가 보낸 동작을 검증해 답(카드)으로 만든다. 검증에 걸리면 아무것도 실행하지 않는다. */
   const applyAction = async (replyId: string, raw: unknown, streamedText: string) => {
     const parsed = assistantActionSchema.safeParse(raw);
@@ -989,6 +1204,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         return replyWithCategoryDelete(replyId, action);
       case 'deleteBudget':
         return replyWithBudgetDelete(replyId, action);
+      case 'setPlan':
+      case 'setBalance':
+        return replyWithForecast(replyId, action);
       case 'setRecurrence':
         return replyWithRecurrence(replyId, action);
       case 'showAttachGuide': {
@@ -1450,6 +1668,10 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       return;
     }
     if (card.kind === 'entryList') return;
+    if (card.kind === 'forecastProposal' && action.type === 'go') {
+      router.push(CASHBOOK_ROUTES.cashflow);
+      return;
+    }
 
     // 확인 카드: 대기 중이거나 실패한(다시 시도) 카드만 움직인다
     const actionable = card.status === 'pending' || card.status === 'failed';
@@ -1501,6 +1723,8 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         return confirmRecurrence(messageId, card);
       case 'nudgeProposal':
         return confirmNudge(messageId, card);
+      case 'forecastProposal':
+        return confirmForecast(messageId, card);
     }
   };
 

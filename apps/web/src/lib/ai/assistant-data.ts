@@ -4,11 +4,13 @@ import type { CashbookEntryType } from '@uandi/cashbook-core';
 import {
   readBudgetArgs,
   readEntriesArgs,
+  readForecastArgs,
   readRecurringArgs,
   readTotalsArgs,
   resolvePeriod,
   summarizeBudget,
   summarizeEntries,
+  summarizeForecast,
   summarizeRecurring,
   summarizeTotals,
   isMonth,
@@ -20,6 +22,18 @@ import {
   type ReadToolName,
 } from './assistant-data-core';
 import { adminDb } from './firebase-admin';
+import {
+  forecastEntriesFrom,
+  forecastRange,
+  resolveBalanceAnchor,
+  type ForecastInputEntry,
+  type VariableBudgetPlan,
+} from '@/utils/forecast';
+import {
+  assembleForecast,
+  forecastAverageRange,
+  type ForecastRaw,
+} from '@/utils/forecast-assemble';
 
 /**
  * 말랑이의 데이터 읽기(서버, Admin SDK) — docs/pages/inner/cashbook-assistant.md 「데이터로 답하기」.
@@ -121,9 +135,149 @@ async function loadBudgetItems(context: ReadContext, year: number): Promise<Read
     const data = doc.data();
     return {
       categoryId: String(data.categoryId ?? ''),
+      group: typeof data.group === 'string' ? data.group : undefined,
       monthlyAmounts: Array.isArray(data.monthlyAmounts) ? data.monthlyAmounts.map(Number) : [],
     };
   });
+}
+
+const FORECAST_ENTRY_CAP = 3000;
+
+/** 기기 날짜(YYYY-MM-DD) → 그 날 0시를 가리키는 Date. 예측 계산(dayjs)이 같은 시간대에서 날짜를 센다 */
+const dayOf = (date: string) => dayjs(date).toDate();
+
+/** 기간(양 끝 포함, 기기 날짜)의 내역 → 예측 입력 */
+async function loadForecastEntries(
+  context: ReadContext,
+  start: string,
+  end: string
+): Promise<ForecastInputEntry[]> {
+  const nextDay = dayjs(end).add(1, 'day').format('YYYY-MM-DD');
+  const snap = await adminDb()
+    .collection(`couples/${context.coupleId}/cashbookEntries`)
+    .where('date', '>=', Timestamp.fromDate(localDayStart(start, context.utcOffsetMinutes)))
+    .where('date', '<', Timestamp.fromDate(localDayStart(nextDay, context.utcOffsetMinutes)))
+    .orderBy('date', 'asc')
+    .limit(FORECAST_ENTRY_CAP)
+    .get();
+  return snap.docs.flatMap((doc): ForecastInputEntry[] => {
+    const data = doc.data();
+    if (!(data.date instanceof Timestamp) || typeof data.amount !== 'number') return [];
+    return [
+      {
+        id: doc.id,
+        type: data.type === 'income' ? 'income' : 'expense',
+        amount: data.amount,
+        category: typeof data.category === 'string' ? data.category : '',
+        description: typeof data.description === 'string' ? data.description : '',
+        date: dayOf(toLocalDate(data.date, context.utcOffsetMinutes)),
+      },
+    ];
+  });
+}
+
+/**
+ * 앞으로의 돈 원재료 — 화면 훅(useForecast)·말랑이 확인 카드(loadForecastRaw)와 같은 조회.
+ * 날짜는 모두 기기 날짜로 바꿔 계산한다.
+ */
+async function loadForecastRawServer(context: ReadContext): Promise<ForecastRaw> {
+  const today = dayOf(context.today);
+  const { start, last } = forecastRange(today);
+  const year = start.year();
+  const endYear = last.year();
+  const couple = adminDb().collection('couples').doc(context.coupleId);
+  const localDay = (value: unknown) =>
+    value instanceof Timestamp ? dayOf(toLocalDate(value, context.utcOffsetMinutes)) : null;
+
+  const [settingsSnap, plansSnap, categories, items, endItems] = await Promise.all([
+    couple.collection('meta').doc('cashflow').get(),
+    couple
+      .collection('cashbookPredictions')
+      .where('status', '==', 'predicted')
+      .where(
+        'date',
+        '>=',
+        Timestamp.fromDate(localDayStart(context.today, context.utcOffsetMinutes))
+      )
+      .orderBy('date', 'asc')
+      .limit(500)
+      .get(),
+    loadCategories(context),
+    loadBudgetItems(context, year),
+    endYear !== year ? loadBudgetItems(context, endYear) : Promise.resolve([]),
+  ]);
+
+  const settings = settingsSnap.data();
+  const balanceAnchor = settings?.balanceAnchor;
+  const anchor = resolveBalanceAnchor(
+    settings
+      ? {
+          balanceAnchor:
+            balanceAnchor &&
+            typeof balanceAnchor.amount === 'number' &&
+            localDay(balanceAnchor.date)
+              ? { amount: balanceAnchor.amount, date: localDay(balanceAnchor.date)! }
+              : null,
+          initialCash: typeof settings.initialCash === 'number' ? settings.initialCash : undefined,
+          initialDate: localDay(settings.initialDate),
+        }
+      : null
+  );
+
+  const budgetPlans: VariableBudgetPlan[] = [];
+  const asPlan = (y: number, list: ReadBudgetItem[]) => ({
+    year: y,
+    items: list.map((i) => ({ ...i, group: i.group ?? '' })),
+  });
+  if (items.length > 0) budgetPlans.push(asPlan(year, items));
+  if (endItems.length > 0) budgetPlans.push(asPlan(endYear, endItems));
+  if (items.length === 0) {
+    const prev = await loadBudgetItems(context, year - 1);
+    if (prev.length > 0) budgetPlans.push(asPlan(year - 1, prev));
+  }
+
+  const fromDate = dayjs(forecastEntriesFrom(today, anchor)).format('YYYY-MM-DD');
+  const entries = await loadForecastEntries(context, fromDate, last.format('YYYY-MM-DD'));
+  let pastEntries: ForecastInputEntry[] | null = null;
+  if (budgetPlans.length === 0) {
+    const range = forecastAverageRange(today);
+    pastEntries = await loadForecastEntries(
+      context,
+      dayjs(range.from).format('YYYY-MM-DD'),
+      dayjs(range.to).format('YYYY-MM-DD')
+    );
+  }
+
+  const plans = plansSnap.docs.flatMap((doc) => {
+    const data = doc.data();
+    const date = localDay(data.date);
+    if (!date || typeof data.amount !== 'number' || data.source === 'auto') return [];
+    return [
+      {
+        id: doc.id,
+        type: (data.type === 'income' ? 'income' : 'expense') as CashbookEntryType,
+        amount: data.amount,
+        category: typeof data.category === 'string' ? data.category : '',
+        description: typeof data.description === 'string' ? data.description : '',
+        date,
+      },
+    ];
+  });
+
+  return {
+    today,
+    anchor,
+    entries,
+    plans,
+    categories: categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      group: c.group,
+      recurrence: c.recurrence ?? undefined,
+    })),
+    budgetPlans,
+    pastEntries,
+  };
 }
 
 function parseArgs(raw: string): unknown {
@@ -186,6 +340,12 @@ export async function runReadTool(
       const args = readRecurringArgs.safeParse(json);
       if (!args.success) return invalid;
       return summarizeRecurring(args.data, { categories: await loadCategories(context) }, context);
+    }
+    case 'read_forecast': {
+      const args = readForecastArgs.safeParse(json);
+      if (!args.success) return invalid;
+      const forecast = assembleForecast(await loadForecastRawServer(context));
+      return summarizeForecast(args.data, forecast, context);
     }
   }
 }

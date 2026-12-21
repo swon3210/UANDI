@@ -726,3 +726,137 @@ describe('toAssistantAction — 고정 지출', () => {
     assert.ok(text.includes('propose_recurrence'));
   });
 });
+
+describe('toAssistantAction — 앞으로의 돈(계획·잔액)', () => {
+  const PLAN_NULLS = {
+    targetDate: null,
+    planType: null,
+    amount: null,
+    date: null,
+    category: null,
+    newName: null,
+  };
+
+  it('계획 넣기: 금액을 최소 단위로 바꾸고, 모르는 카테고리는 null로 둔다', () => {
+    const result = call('propose_plan', {
+      ...PLAN_NULLS,
+      operation: 'add',
+      name: ' 보너스 ',
+      planType: 'income',
+      amount: 2000000,
+      date: '2027-03-15',
+      category: '',
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'setPlan',
+        operation: 'add',
+        plan: {
+          name: '보너스',
+          type: 'income',
+          amount: 2000000,
+          date: '2027-03-15',
+          category: null,
+        },
+      },
+    });
+  });
+
+  it('계획 넣기: 날짜가 없거나 금액이 0 이하면 버린다', () => {
+    const base = { ...PLAN_NULLS, operation: 'add', name: '이사비', planType: 'expense' };
+    assert.equal(call('propose_plan', { ...base, amount: 3000000 }).kind, 'invalid');
+    assert.equal(call('propose_plan', { ...base, amount: 0, date: '2027-01-31' }).kind, 'invalid');
+  });
+
+  it('계획 바꾸기: 찾을 이름·날짜와 바꿀 값만 담는다', () => {
+    const result = call('propose_plan', {
+      ...PLAN_NULLS,
+      operation: 'update',
+      name: '보너스',
+      targetDate: '2027-03-15',
+      amount: 2500000,
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: {
+        type: 'setPlan',
+        operation: 'update',
+        target: { name: '보너스', date: '2027-03-15' },
+        changes: { name: null, type: null, amount: 2500000, date: null, category: null },
+      },
+    });
+  });
+
+  it('계획 바꾸기: 바꿀 값이 하나도 없으면 버린다', () => {
+    const result = call('propose_plan', { ...PLAN_NULLS, operation: 'update', name: '보너스' });
+    assert.equal(result.kind, 'invalid');
+  });
+
+  it('계획 지우기: 형식이 틀린 날짜 조건은 빼고 찾는다', () => {
+    const result = call('propose_plan', {
+      ...PLAN_NULLS,
+      operation: 'remove',
+      name: '이사비',
+      targetDate: '3월 말',
+    });
+    assert.deepEqual(result, {
+      kind: 'action',
+      action: { type: 'setPlan', operation: 'remove', target: { name: '이사비', date: null } },
+    });
+  });
+
+  it('잔액 맞추기: 음수는 버린다', () => {
+    assert.deepEqual(call('propose_balance', { amount: 5200000 }), {
+      kind: 'action',
+      action: { type: 'setBalance', amount: 5200000 },
+    });
+    assert.equal(call('propose_balance', { amount: -1 }).kind, 'invalid');
+  });
+
+  it('목: 계획·잔액·앞으로의 잔액 신호를 고른다', () => {
+    const input = (message: string) => ({ message, history: [], categories: [] });
+    const today = '2026-12-21';
+    const add = decideMockTurn(input('1월 10일에 보너스 200만원 들어올 계획이야'), today);
+    assert.deepEqual(add, {
+      kind: 'action',
+      action: {
+        type: 'setPlan',
+        operation: 'add',
+        plan: {
+          name: '보너스',
+          type: 'income',
+          amount: 2000000,
+          date: '2027-01-10',
+          category: null,
+        },
+      },
+    });
+    assert.equal(
+      (decideMockTurn(input('제주 여행 계획 지워줘'), today) as { action: { type: string } }).action
+        .type,
+      'setPlan'
+    );
+    assert.deepEqual(decideMockTurn(input('잔액 520만원으로 맞춰줘'), today), {
+      kind: 'action',
+      action: { type: 'setBalance', amount: 5200000 },
+    });
+    assert.deepEqual(decideMockTurn(input('3월 말에 얼마 남아?'), today), {
+      kind: 'read',
+      tool: 'read_forecast',
+      args: { date: null, month: '2027-03' },
+    });
+  });
+
+  it('프롬프트가 계획·잔액·앞으로의 잔액 도구를 안내한다', () => {
+    const text = buildAssistantInstructions({
+      categories: [],
+      today: '2026-12-21',
+      currency: 'KRW',
+      locale: 'ko',
+    });
+    for (const name of ['propose_plan', 'propose_balance', 'read_forecast']) {
+      assert.ok(text.includes(name), name);
+    }
+  });
+});

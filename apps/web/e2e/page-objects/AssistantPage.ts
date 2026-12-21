@@ -114,6 +114,11 @@ export class AssistantPage {
     return this.page.getByTestId('recurrence-proposal-card').last();
   }
 
+  /** 앞으로의 돈 — 계획·잔액 확인 카드 (data-mode = addPlan | updatePlan | removePlan | balance) */
+  get forecastProposal() {
+    return this.page.getByTestId('forecast-proposal-card').last();
+  }
+
   get entryListCard() {
     return this.page.getByTestId('entry-list-card').last();
   }

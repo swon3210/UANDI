@@ -1,6 +1,6 @@
 # 페이지 명세: 현금흐름 — 앞으로의 돈 (/inner/cashbook/cashflow)
 
-> **상태: 1차 구현됨 (2026-12-21).** 기존 현금흐름(결제일·주 단위 카드 목록, AI 예상 내역)을 이 명세로 **대체**했다. 2차(말랑이)는 다음 단계.
+> **상태: 1차·2차 구현됨 (2026-12-21).** 기존 현금흐름(결제일·주 단위 카드 목록, AI 예상 내역)을 이 명세로 **대체**했고, 말랑이에게 말해서 계획·잔액을 넣고 묻는 2차까지 붙였다.
 > 관련: `cashflow-recurrence-integration.md`(정기 발생 → 예측 파생, G1/G2), `cashbook-calendar.md`(예정 점·프롬프트),
 > `cashbook-annual-plan.md`(예산), `cashbook-assistant.md`(말랑이), `10-i18n.md`
 
@@ -26,7 +26,7 @@ AI 예상 내역은 기기마다 따로 저장(localStorage)돼 짝꿍과 같은
 - 변동 지출 예측: 예산 기반(없으면 최근 3개월 평균)
 - 기존 기능 제거(「제거」)
 
-### 2차 (말랑이) — 1차 머지 후 같은 명세에 이어서
+### 2차 (말랑이)
 
 - 말랑이 도구 `read_forecast`, `propose_plan`, `propose_balance`(「말랑이」)
 - 확인 카드에 반영 전/후 미니 그래프
@@ -423,12 +423,140 @@ export function buildForecast(input: ForecastInput): Forecast;
 
 ## 말랑이 (2차)
 
-| 도구              | 동작(`assistantActionSchema`) | 인자                                                                            |
-| ----------------- | ----------------------------- | ------------------------------------------------------------------------------- |
-| `read_forecast`   | (읽기) + `showDetails`        | `date?`(YYYY-MM-DD) 또는 `month?`(YYYY-MM). 없으면 기간 끝·최저점               |
-| `propose_plan`    | `setPlan` (add/update/remove) | `name`, `type`, `amount`, `date`, `category?`; 수정·삭제는 이름(+날짜)로 찾는다 |
-| `propose_balance` | `setBalance`                  | `amount`                                                                        |
+계획과 잔액은 화면에서 직접 넣을 수도 있고, 말랑이에게 말해서 넣을 수도 있다. 말랑이는 지금까지처럼
+**제안만** 하고, 저장은 사용자가 확인 카드의 버튼을 눌러야 한다.
 
-- 서버 읽기는 `assistant-data-core`에서 `buildForecast`를 그대로 쓴다.
-- 확인 카드에 반영 전/후 결과(끝 잔액, 최저점)와 미니 그래프를 보여 준다. 저장은 지금처럼 브라우저가 카드 버튼으로 한다.
-- 2차를 시작할 때 이 절을 상세화한다.
+| 말                                                                          | 도구              | 결과                                   |
+| --------------------------------------------------------------------------- | ----------------- | -------------------------------------- |
+| "3월 15일에 보너스 200만원 들어와", "다음 달 말에 이사비 300만원 나갈 거야" | `propose_plan`    | 계획 추가 확인 카드(반영 전/후)        |
+| "보너스 계획 250만원으로 바꿔줘", "이사비 날짜 2월 28일로 옮겨줘"           | `propose_plan`    | 계획 수정 확인 카드                    |
+| "보너스 계획 지워줘"                                                        | `propose_plan`    | 계획 삭제 확인 카드                    |
+| "지금 통장에 520만원 있어", "잔액 520만원으로 맞춰줘"                       | `propose_balance` | 잔액 맞추기 확인 카드                  |
+| "3월 말에 얼마 남아?", "돈 모자라는 날 있어?", "다음 달 말 잔액 얼마야?"    | `read_forecast`   | 말로 답 + "자세히 보기"(현금흐름 화면) |
+
+- 이미 쓴 돈·번 돈("오늘 점심 9천원")은 지금처럼 `record_entries`, 매달 반복되는 돈("월세 매달 25일")은
+  `propose_recurrence`다. **한 번뿐인 앞으로의 돈**만 계획이다.
+- "다음 달에 고정 지출 얼마 나가?"처럼 정기 발생만 묻는 말은 지금처럼 `read_recurring`이다.
+
+### 도구 · 동작
+
+| 도구              | 인자 (strict, 안 쓰는 값은 null)                                                                                                   | 동작(`assistantActionSchema`)             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `read_forecast`   | `date`(YYYY-MM-DD) 또는 `month`(YYYY-MM). 둘 다 null이면 기간 끝·최저점만                                                          | (읽기) 답 뒤에 `showDetails` → `cashflow` |
+| `propose_plan`    | `operation`(add·update·remove), `name`, `targetDate`(수정·삭제할 계획의 날짜), `planType`, `amount`, `date`, `category`, `newName` | `setPlan`                                 |
+| `propose_balance` | `amount`(지금 커플 합계 잔액)                                                                                                      | `setBalance`                              |
+
+```ts
+// lib/assistant/protocol.ts
+{ type: 'setPlan', operation: 'add',
+  plan: { name, type: 'income'|'expense', amount /* 최소 단위 양의 정수 */, date /* YYYY-MM-DD */, category: string|null } }
+{ type: 'setPlan', operation: 'update',
+  target: { name, date: string|null },
+  changes: { name|null, type|null, amount|null, date|null, category|null } /* 하나 이상 */ }
+{ type: 'setPlan', operation: 'remove', target: { name, date: string|null } }
+{ type: 'setBalance', amount /* 0 이상 정수 */ }
+```
+
+- 모델의 금액은 통화 기본 단위(원), 앱은 최소 단위로 바꿔 검증한다(`toMinorUnits`). 계획 이름은 30자까지(계획 시트와 같다).
+- 날짜는 모델이 기기 날짜(`today`) 기준으로 정한다. 연도를 말하지 않았으면 오늘 이후 가장 가까운 날.
+
+### 브라우저 처리 (`useAssistant`)
+
+1. 예측 원재료를 새로 읽는다(`services/forecast-raw.ts`의 `loadForecastRaw` — 화면 훅과 같은 조회).
+2. 동작별로 확인한다.
+   - **add**: 날짜가 오늘 이전이면 카드 없이 "지난 날짜예요"(쓴 돈이면 내역으로 적어 달라고 안내).
+     카테고리는 같은 구분(수입/지출)에서 이름이 같은 것, 없으면 그 구분의 첫 카테고리(계획 시트의 기본값과 같다).
+   - **update·remove**: 사용자가 만든 계획(`status === 'predicted'`, 자동 예측 제외)에서 설명에 `target.name`이
+     들어 있고(대소문자 무시), `target.date`가 있으면 그 날짜인 것을 찾는다. 0개면 "못 찾았어요", 2개 이상이면
+     "○개예요, 날짜도 말해 주세요". 바꾼 날짜가 오늘 이전이면 add와 같이 거절.
+   - **setBalance**: 지금 기준점과 금액이 같고 기준일이 오늘이면 "이미 그렇게 돼 있어요".
+3. 원재료에 바꿀 값을 반영한 것과 반영하지 않은 것으로 `assembleForecast`를 두 번 돌려 **반영 전/후 요약**을
+   카드에 담는다(직렬화 가능한 값만: 끝 잔액·최저점·일별 잔액 배열·모드).
+4. 사용자가 [넣기]·[바꾸기]·[지우기]·[맞추기]를 누르면 저장한다 — 계획은 `addPrediction`·`updatePrediction`·
+   `deletePrediction`(`source: 'calendar'`, 화면의 계획 시트와 같은 값), 잔액은 `setBalanceAnchor`(오늘 기준).
+   저장 뒤 예측·현금흐름 설정 캐시를 무효화한다.
+
+### 확인 카드 (`ForecastProposalCard`)
+
+```
+┌───────────────────────────────────────┐
+│ 계획을 넣을까요?                        │  ← 바꾸기·지우기·잔액은 제목만 다르다
+│ ┌───────────────────────────────────┐ │
+│ │ 💰 보너스        3월 15일 +2,000,000원 │ │  ← 계획 한 줄(수정이면 바뀌는 값: 전 → 후)
+│ └───────────────────────────────────┘ │
+│  ╲___    ___╱‾‾‾‾  (반영 후, 실선)        │  ← 미니 그래프: 반영 전(점선) / 반영 후(실선)
+│      ‾‾‾‾          (반영 전, 점선)        │
+│ 3개월 뒤     3,100,000원 → 5,100,000원    │
+│ 가장 빠듯한 날  1월 10일 820,000원 → 그대로 │
+│               [취소]  [넣기]            │
+└───────────────────────────────────────┘
+```
+
+- 잔액 카드는 계획 줄 대신 "지금 잔액 ○원 → ○원"(처음이면 "처음 맞춰요")을 보여 준다. 잔액이 없던 커플은
+  반영 전이 순변화 모드라 끝 잔액 줄에 "줄어요/늘어요" 표현을 쓴다(결론 카드와 같은 문구).
+- 계획 날짜가 그래프 기간 뒤면 그래프·요약은 그대로이고 "3개월 그래프 밖이라 아직 반영되지 않아요"를 덧붙인다.
+- 끝난 카드(done)는 반영 후 요약만 남기고 [현금흐름 보기] 링크를 붙인다.
+- testid: `forecast-proposal-card`(`data-mode` = addPlan·updatePlan·removePlan·balance), `forecast-proposal-plan`,
+  `forecast-proposal-end`, `forecast-proposal-lowest`, `forecast-proposal-chart`, `forecast-proposal-out-of-range`,
+  `forecast-proposal-open`. 버튼은 공통 확인 카드(`ActionCard`)의 것을 쓴다.
+
+### `read_forecast` 결과 (`assistant-data-core.summarizeForecast`)
+
+서버가 Admin SDK로 화면과 같은 원재료를 읽어 `assembleForecast`를 그대로 돌린다(날짜는 기기 시간대 기준).
+결과 금액은 커플 통화로 서식을 입힌 문자열이다.
+
+```ts
+type ForecastOutput = {
+  today: string;
+  /** balance: 잔액을 맞춘 커플(금액이 잔액) / change: 잔액이 없어 오늘부터의 늘고 준 양 */
+  mode: 'balance' | 'change';
+  todayBalance: string | null;
+  balanceSetOn: string | null; // 기준점 날짜
+  balanceStale: boolean; // 60일 넘게 안 맞춤 → 답에서 맞춰 보라고 권한다
+  horizonEnd: string; // 예측 마지막 날
+  end: { date: string; balance: string };
+  lowest: { date: string; balance: string; belowZero: boolean };
+  /** date·month를 물었을 때 그 날(달은 그 달 마지막 날, 기간 끝을 넘지 않게)의 잔액 */
+  at?: { date: string; balance: string };
+  months: {
+    month: string;
+    inflow: string;
+    outflow: string;
+    variableSpending: string;
+    endBalance: string;
+  }[];
+  upcoming: {
+    date: string;
+    label: string;
+    type: 'income' | 'expense';
+    amount: string;
+    source: 'recurring' | 'plan' | 'entry';
+  }[]; // 10건까지
+  variableBasis: 'budget' | 'average' | 'none';
+  error?: 'outOfRange'; // 물은 날짜가 오늘 이전이거나 기간 끝 뒤
+};
+```
+
+### 현금흐름 화면의 입구
+
+다가오는 돈 목록 아래에 [말랑이에게 계획 말하기] 버튼(`forecast-ask-assistant`)을 두고 말랑이 대화로 보낸다.
+말랑이에서 ←를 누르면 현금흐름으로 돌아온다(앱 안 이동 기록).
+
+### E2E (`e2e/specs/assistant-forecast.spec.ts`, 목 신호)
+
+| 메시지 신호               | 목 동작                                |
+| ------------------------- | -------------------------------------- |
+| `M월 D일` + 금액 + "계획" | `setPlan` add (들어와·수입이면 income) |
+| "○○ 계획" + 금액 + "바꿔" | `setPlan` update (금액)                |
+| "○○ 계획 지워"            | `setPlan` remove                       |
+| "잔액" + 금액 + "맞춰"    | `setBalance`                           |
+| "남아?" / "잔액 얼마"     | `read_forecast` (`M월 말`이면 month)   |
+
+1. 계획 추가: 말하면 카드(반영 전/후 끝 잔액이 다르다) → [넣기] → 예측 문서 저장 → 현금흐름 화면 목록에 보인다
+2. 계획 금액 수정: 심어 둔 계획 → 카드 → [바꾸기] → 금액이 바뀐다
+3. 계획 삭제: 심어 둔 계획 → 카드 → [지우기] → 문서가 없다
+4. 없는 계획을 지우라고 하면 카드 없이 "못 찾았어요"
+5. 지난 날짜 계획은 카드 없이 거절
+6. 잔액 맞추기: 카드 → [맞추기] → `balanceAnchor.amount` 저장
+7. 잔액을 물으면 계산한 금액으로 답하고 "자세히 보기"가 현금흐름으로 간다
+8. 현금흐름 화면의 [말랑이에게 계획 말하기]로 말랑이에 가고, ←로 돌아온다

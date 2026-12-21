@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
@@ -30,6 +31,8 @@ import {
 } from '@/components/cashbook/forecast/ForecastPlanForm';
 import { ForecastBalanceForm } from '@/components/cashbook/forecast/ForecastBalanceForm';
 import { ForecastSkeleton } from '@/components/cashbook/forecast/ForecastSkeleton';
+import { ForecastAskAssistant } from '@/components/cashbook/forecast/ForecastAskAssistant';
+import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 import {
   RecurrenceSuggestionCard,
   type RecurrenceSuggestionView,
@@ -119,6 +122,7 @@ export default function CashflowPage() {
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? null;
+  const router = useRouter();
 
   const { forecast, today, horizonLast, categories, plansById, isLoading } = useForecast(coupleId);
   const setBalance = useSetBalanceAnchor(coupleId, uid);
@@ -288,6 +292,7 @@ export default function CashflowPage() {
               onPlanClick={(it) => openPlan(it)}
               onAddPlan={() => openPlan()}
             />
+            <ForecastAskAssistant onClick={() => router.push(CASHBOOK_ROUTES.assistant)} />
           </div>
         )}
       </main>

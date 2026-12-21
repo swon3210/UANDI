@@ -748,6 +748,10 @@
         "amountRequired": "금액을 입력해주세요",
         "min": "0 이상이어야 해요"
       }
+    },
+    "askAssistant": {
+      "label": "말랑이에게 계획 말하기",
+      "hint": "\"다음 달 보너스 200만원 들어와\"처럼 말해도 넣어 드려요"
     }
   },
   "prediction": {
@@ -1232,7 +1236,18 @@
       "recurrenceWrongGroup": "‘{name}’은 하위 카테고리가 있거나 다른 카테고리 아래에 있어서 고정 지출로 옮길 수 없어요. 카테고리 설정에서 먼저 정리해 주세요.",
       "nudge": "짝꿍에게 이렇게 보낼까요?",
       "nudgeNoPartner": "짝꿍이 아직 연결되지 않아 콕 찌를 수 없어요. 짝꿍을 먼저 초대해 주세요.",
-      "partnerFallback": "짝꿍"
+      "partnerFallback": "짝꿍",
+      "planAdd": "이 계획을 넣으면 이렇게 바뀌어요.",
+      "planUpdate": "계획을 바꾸면 이렇게 바뀌어요.",
+      "planRemove": "이 계획을 지우면 이렇게 바뀌어요.",
+      "balanceSet": "잔액을 맞추면 이렇게 보여요.",
+      "planNotFound": "‘{name}’ 계획을 찾지 못했어요. 이름을 다시 알려 주세요.",
+      "planAmbiguous": "‘{name}’ 계획이 {count}개 있어요({dates}). 날짜도 함께 말해 주세요.",
+      "planPast": "{date}는 이미 지난 날짜라 계획으로 넣을 수 없어요. 쓴 돈이면 내역으로 적어 달라고 말해 주세요.",
+      "planNoCategory": {
+        "income": "수입 카테고리가 없어서 계획을 넣을 수 없어요. 카테고리를 먼저 만들어 주세요.",
+        "expense": "지출 카테고리가 없어서 계획을 넣을 수 없어요. 카테고리를 먼저 만들어 주세요."
+      }
     },
     "recurrence": {
       "registerTitle": "고정 지출로 등록할까요?",
@@ -1277,6 +1292,37 @@
       "hint": "{name}님에게 알림으로 가요",
       "cooldown": "약 {minutes}분 후에 다시 보낼 수 있어요",
       "fallbackName": "짝꿍"
+    },
+    "forecast": {
+      "title": {
+        "addPlan": "이 계획을 넣을까요?",
+        "updatePlan": "계획을 이렇게 바꿀까요?",
+        "removePlan": "이 계획을 지울까요?",
+        "balance": "잔액을 맞출까요?"
+      },
+      "done": {
+        "addPlan": "계획을 넣었어요",
+        "updatePlan": "계획을 바꿨어요",
+        "removePlan": "계획을 지웠어요",
+        "balance": "잔액을 맞췄어요"
+      },
+      "confirm": {
+        "addPlan": "넣기",
+        "updatePlan": "바꾸기",
+        "removePlan": "지우기",
+        "balance": "맞추기"
+      },
+      "balanceLabel": "지금 잔액",
+      "balanceFirst": "처음 맞춰요",
+      "endLabel": "{date}에는",
+      "endDeltaLabel": "{date}까지 달라지는 돈",
+      "lowestLabel": "가장 빠듯한 날",
+      "unchanged": "그대로",
+      "outOfRange": "3개월 그래프 밖이라 아직 반영되지 않아요",
+      "open": "현금흐름 보기",
+      "chartAria": "반영 전후 일별 잔액 그래프",
+      "legendBefore": "지금",
+      "legendAfter": "반영 후"
     }
   }
 }

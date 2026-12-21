@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { getCashflowSettings, setBalanceAnchor } from '@/services/cashflow-settings';
 
-const QUERY_KEY = 'cashflowSettings';
+export const CASHFLOW_SETTINGS_QUERY_KEY = 'cashflowSettings';
+const QUERY_KEY = CASHFLOW_SETTINGS_QUERY_KEY;
 
 export function useCashflowSettings(coupleId: string | null) {
   return useQuery({
