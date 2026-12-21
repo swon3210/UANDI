@@ -73,31 +73,9 @@
         "description": "Reasoning for every item"
       }
     },
-    "stance": {
-      "legend": "Forecast stance",
-      "conservative": {
-        "label": "Conservative",
-        "description": "Fewer predictions, lower confidence"
-      },
-      "standard": {
-        "label": "Standard",
-        "description": "Follow your usual pattern"
-      },
-      "aggressive": {
-        "label": "Aggressive",
-        "description": "More predictions, higher confidence"
-      }
-    },
     "analyze": {
       "title": "Spending analysis",
       "description": "Adjust the tone and direction of the monthly spending report to suit you two."
-    },
-    "predict": {
-      "title": "Cash flow forecast",
-      "description": "Tune how the calendar's 'AI expected entries' are estimated.",
-      "excludeLegend": "Categories to leave out of forecasts",
-      "noCategories": "No categories yet.",
-      "excludeHint": "Selected categories won't appear in the forecast list."
     },
     "parse": {
       "title": "Entry reading rules",

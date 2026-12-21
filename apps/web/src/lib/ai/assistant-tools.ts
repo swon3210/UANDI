@@ -89,15 +89,13 @@ const aiSettingsArgs = z.object({
         'removeCategoryRule',
         'addTransferKeyword',
         'removeTransferKeyword',
-        'excludeCategory',
-        'includeCategory',
         'setOption',
       ]),
       match: z.string().nullable(),
       category: z.string().nullable(),
       keyword: z.string().nullable(),
-      section: z.enum(['analyzeSpending', 'cashflowPrediction']).nullable(),
-      field: z.enum(['enabled', 'tone', 'focus', 'length', 'stance']).nullable(),
+      section: z.enum(['analyzeSpending']).nullable(),
+      field: z.enum(['enabled', 'tone', 'focus', 'length']).nullable(),
       value: z.string().nullable(),
     })
   ),
@@ -231,10 +229,8 @@ export const ASSISTANT_TOOLS = [
     description: `AI 설정(프롬프트 맞춤 설정) 변경을 제안한다. changes의 kind별 인자(나머지는 null):
 - addCategoryRule / removeCategoryRule: match(내역에 포함된 글자), category(카테고리 이름) — "스타벅스는 식비로 분류해줘". 앞으로 분류할 약속이다 — 이미 적힌 내역의 카테고리를 바꿔 달라는 말("스타벅스 내역 식비로 바꿔줘")은 propose_entry_edit
 - addTransferKeyword / removeTransferKeyword: keyword — 이 글자가 있는 계좌 거래를 송금으로 표시
-- excludeCategory / includeCategory: category — 현금흐름 예측에서 빼거나 다시 넣을 카테고리
 - setOption: section, field, value
   · analyzeSpending(지출 분석): enabled(true|false), tone(friendly|concise|strict), focus(saving|investment|balanced), length(short|normal|detailed)
-  · cashflowPrediction(현금흐름 예측): enabled(true|false), stance(conservative|standard|aggressive)
 분류 규칙·송금 키워드는 켜기 스위치 없이 늘 적용된다(따로 켤 필요 없음).`,
     parameters: aiSettingsArgs,
   }),

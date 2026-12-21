@@ -42,19 +42,14 @@ describe('renameCategoryInAiPreferences', () => {
       ],
       transferKeywords: [],
     },
-    cashflowPrediction: {
-      ...DEFAULT_AI_PREFERENCES.cashflowPrediction,
-      excludedCategories: ['교통', '여행'],
-    },
   };
 
-  it('분류 규칙과 예측 제외 목록의 이름을 함께 바꾸고 원본은 그대로 둔다', () => {
+  it('분류 규칙의 카테고리 이름을 바꾸고 원본은 그대로 둔다', () => {
     const next = renameCategoryInAiPreferences(prefs, '교통', '대중교통');
     assert.deepEqual(next?.parseEntries.categoryRules, [
       { match: '지하철', category: '대중교통' },
       { match: '스타벅스', category: '카페' },
     ]);
-    assert.deepEqual(next?.cashflowPrediction.excludedCategories, ['대중교통', '여행']);
     assert.equal(prefs.parseEntries.categoryRules[0].category, '교통');
   });
 

@@ -1,6 +1,6 @@
 # 페이지 명세: 현금흐름 — 앞으로의 돈 (/inner/cashbook/cashflow)
 
-> **상태: 1차 설계 (2026-12-21).** 기존 현금흐름(결제일·주 단위 카드 목록, AI 예상 내역)을 이 명세로 **대체**한다.
+> **상태: 1차 구현됨 (2026-12-21).** 기존 현금흐름(결제일·주 단위 카드 목록, AI 예상 내역)을 이 명세로 **대체**했다. 2차(말랑이)는 다음 단계.
 > 관련: `cashflow-recurrence-integration.md`(정기 발생 → 예측 파생, G1/G2), `cashbook-calendar.md`(예정 점·프롬프트),
 > `cashbook-annual-plan.md`(예산), `cashbook-assistant.md`(말랑이), `10-i18n.md`
 
@@ -387,21 +387,21 @@ export function buildForecast(input: ForecastInput): Forecast;
 
 ### i18n
 
-`cashbook.json`의 `cashflow` 네임스페이스를 새 키로 **갈아 끼운다**(쓰지 않게 된 키는 지운다). 금액은 `formatCurrency`/`formatAmount`,
+새 문구는 `cashbook.json`의 `forecast` 네임스페이스에 둔다. `cashflow`에는 화면 제목(`title`)과 고정 지출 등록 제안 문구(`movedDescription`)만 남기고 나머지는 지웠다. 금액은 `formatCurrency`/`formatAmount`,
 날짜는 `dateFormat()`. 영어 문구도 함께.
 
 ## 제거
 
-| 대상                                                                                                                           | 이유                                                |
-| ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| `CashflowCard`, `CashflowCardList`, `CashflowTransactionRow` (+스토리)                                                         | 기간 카드 UI 대체                                   |
-| `CashflowBaselineCard`, `CashflowNegativeBanner`, `useCashflowNegativeAlert`                                                   | 결론 카드·최저점으로 대체                           |
-| `CashflowSettingsForm` (+스토리)                                                                                               | 사람별 시작 잔액 → 잔액 시트                        |
-| `useCashflowCalendar`, `useCashflowPrediction`                                                                                 | `useForecast`로 대체                                |
-| `utils/cashflow.ts`의 결제일·주 단위·카드·LLM 함수                                                                             | 정기 발생 파생 함수만 남겨 옮긴다                   |
-| `/api/ai/predict-cashflow`, `services/ai.ts`의 `predictCashflow`                                                               | AI 예상 내역 제거                                   |
-| AI 설정의 「현금흐름 예측」(`CashflowPredictionPreferences`, `cashflowPrediction` 설정, 말랑이 `updateAiSettings`의 해당 섹션) | 쓰는 곳이 없어진다. 저장된 값은 읽지 않고 남겨 둔다 |
-| E2E `cashflow-calendar`, `cashflow-llm-prediction`, `cashflow-per-person`, `cashflow-recurrence`                               | `cashflow-forecast.spec.ts`로 대체                  |
+| 대상                                                                                                                                                               | 이유                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `CashflowCard`, `CashflowCardList`, `CashflowTransactionRow` (+스토리)                                                                                             | 기간 카드 UI 대체                                                      |
+| `CashflowBaselineCard`, `CashflowNegativeBanner`, `useCashflowNegativeAlert`                                                                                       | 결론 카드·최저점으로 대체                                              |
+| `CashflowSettingsForm` (+스토리)                                                                                                                                   | 사람별 시작 잔액 → 잔액 시트                                           |
+| `useCashflowCalendar`, `useCashflowPrediction`                                                                                                                     | `useForecast`로 대체                                                   |
+| `utils/cashflow.ts`의 결제일·주 단위·카드·LLM 함수                                                                                                                 | 정기 발생 파생 함수만 남겨 옮긴다                                      |
+| `/api/ai/predict-cashflow`, `services/ai.ts`의 `predictCashflow`                                                                                                   | AI 예상 내역 제거                                                      |
+| AI 설정의 「현금흐름 예측」(`CashflowPredictionPreferences`, `cashflowPrediction` 설정, 말랑이 `updateAiSettings`의 해당 섹션·`excludeCategory`/`includeCategory`) | 쓰는 곳이 없어진다. 저장된 값은 `aiPreferencesSchema`가 읽을 때 버린다 |
+| E2E `cashflow-calendar`, `cashflow-llm-prediction`, `cashflow-per-person`, `cashflow-recurrence`                                                                   | `cashflow-forecast.spec.ts`로 대체                                     |
 
 `CashflowSettings.paydays`·`variableMode`·`initialCashByUid`는 타입에 `@deprecated`로 남긴다(저장된 문서 호환).
 

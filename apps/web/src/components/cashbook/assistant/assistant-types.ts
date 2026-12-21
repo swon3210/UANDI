@@ -188,13 +188,12 @@ export type CategoryProposalCardData = {
   errorCode?: CashbookCategoryErrorCode;
 };
 
-export type AiSettingSection = 'analyzeSpending' | 'cashflowPrediction' | 'parseEntries';
-export type AiSettingOptionField = 'enabled' | 'tone' | 'focus' | 'length' | 'stance';
+export type AiSettingSection = 'analyzeSpending' | 'parseEntries';
+export type AiSettingOptionField = 'enabled' | 'tone' | 'focus' | 'length';
 
 export type AiSettingChange =
   | { kind: 'addCategoryRule' | 'removeCategoryRule'; match: string; category: string }
   | { kind: 'addTransferKeyword' | 'removeTransferKeyword'; keyword: string }
-  | { kind: 'excludeCategory' | 'includeCategory'; category: string }
   | {
       kind: 'setOption';
       section: AiSettingSection;

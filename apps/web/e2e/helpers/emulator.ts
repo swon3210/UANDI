@@ -1917,8 +1917,7 @@ export async function getAiCategoryRules(
  */
 export async function seedAiCategoryRules(
   coupleId: string,
-  rules: { match: string; category: string }[],
-  options: { excludedCategories?: string[] } = {}
+  rules: { match: string; category: string }[]
 ): Promise<void> {
   const str = (v: string) => ({ stringValue: v });
   await fetch(
@@ -1935,17 +1934,6 @@ export async function seedAiCategoryRules(
                 tone: str('friendly'),
                 focus: str('balanced'),
                 length: str('normal'),
-              },
-            },
-          },
-          cashflowPrediction: {
-            mapValue: {
-              fields: {
-                enabled: { booleanValue: false },
-                stance: str('standard'),
-                excludedCategories: {
-                  arrayValue: { values: (options.excludedCategories ?? []).map(str) },
-                },
               },
             },
           },

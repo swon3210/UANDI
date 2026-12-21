@@ -1,11 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import {
-  getCashflowSettings,
-  updateCashflowSettings,
-  type CashflowSettingsInput,
-} from '@/services/cashflow-settings';
+import { getCashflowSettings, setBalanceAnchor } from '@/services/cashflow-settings';
 
 const QUERY_KEY = 'cashflowSettings';
 
@@ -17,12 +13,13 @@ export function useCashflowSettings(coupleId: string | null) {
   });
 }
 
-export function useUpdateCashflowSettings(coupleId: string | null) {
-  const t = useTranslations('cashbook.cashflow.settings');
+/** 잔액 맞추기 — 기준점 = (오늘, 금액). */
+export function useSetBalanceAnchor(coupleId: string | null, uid: string | null) {
+  const t = useTranslations('cashbook.forecast.balance');
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CashflowSettingsInput) => updateCashflowSettings(coupleId!, data),
+    mutationFn: (amount: number) => setBalanceAnchor(coupleId!, { amount, updatedBy: uid ?? '' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
       toast.success(t('saved'));

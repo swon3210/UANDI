@@ -655,68 +655,7 @@
   },
   "cashflow": {
     "title": "현금흐름",
-    "movedDescription": "''{name}''에서 {schedule} 반복되던 항목",
-    "setupTitle": "현금흐름을 보려면 설정이 필요해요",
-    "setupDescription": "기준 날짜에 가지고 있던 현금(시작 잔액)을 넣으면, 그 뒤로 기록한 수입·지출을 더해 오늘 잔액과 앞으로의 날짜별 남는 돈을 예측해 드려요",
-    "setup": "시작 잔액 설정하기",
-    "aiTitle": "AI 예상 내역",
-    "aiLoading": "AI가 예상 내역을 불러오는 중…",
-    "aiApplied": "{count}건이 현금흐름에 반영됐어요",
-    "aiAsOf": " · {time} 기준",
-    "aiNone": "예상할 만한 패턴을 찾지 못했어요",
-    "aiSoon": "곧 예상 내역을 불러올게요",
-    "refresh": "갱신",
-    "guide": "<mark>◇</mark> 표시는 아직 확정되지 않은 예측이에요. 직접 등록한 <b>정기 발생</b>과 과거 소비·수입 패턴을 분석한 <b>AI 추론</b>으로 계산해요. 각 항목을 펼치면 어떤 근거로 잡혔는지 볼 수 있어요.",
-    "baseline": {
-      "edit": "시작 잔액 수정",
-      "todayCash": "오늘 기준 예상 현금",
-      "initial": "시작 잔액 ",
-      "asOf": " · {date} 기준",
-      "computed": "에서 기록을 더해 계산했어요.",
-      "editShort": "수정"
-    },
-    "card": {
-      "remaining": "남는 돈",
-      "inflow": "들어올",
-      "outflow": "나갈",
-      "noTransactions": "이 날짜까지 잡힌 내역이 없어요"
-    },
-    "list": {
-      "emptyTitle": "표시할 지출 예정일이 없어요",
-      "emptyDescription": "큰 지출 예정일과 현재 보유 현금을 설정하면 현금흐름이 보여요"
-    },
-    "negative": {
-      "title": "잔액 부족 주의",
-      "body": "<em>{label}</em>{sub}에 잔액이 <amount>{balance}</amount>으로 부족해요",
-      "dismiss": "알림 닫기"
-    },
-    "settings": {
-      "dateRequired": "기준 날짜를 선택해주세요",
-      "amountRequired": "금액을 입력해주세요",
-      "min": "0 이상이어야 해요",
-      "integer": "금액은 원 단위 정수로 입력해주세요",
-      "title": "시작 잔액 설정",
-      "date": "기준 날짜",
-      "dateHint": "이 날 각자 가지고 있던 현금을 기준으로, 이후 기록을 작성자별로 더해 각자 오늘 잔액을 계산해요.",
-      "perPerson": "사람별 시작 잔액 (기준 날짜 기준)",
-      "total": "합계",
-      "hint": "기준 날짜의 각자 보유 현금을 <strong>한 번만</strong> 넣으면, 이후 가계부에 기록한 수입·지출을 작성자별로 더해 각자 오늘 잔액과 앞으로의 현금흐름을 예측해요.",
-      "tip": "월세·관리비·정기 급여 같은 <strong>고정 지출·수입</strong>은 카테고리의 <strong>정기 발생</strong>에서 발생일과 예상 금액을 설정하면 이 캘린더에 자동으로 표시돼요.",
-      "save": "저장",
-      "saved": "시작 잔액을 저장했어요.",
-      "saveFailed": "현금흐름 설정 저장에 실패했어요. 다시 시도해주세요."
-    },
-    "row": {
-      "recurrence": "정기 발생",
-      "recurrenceWith": "정기 발생 · {detail}",
-      "llm": "AI 추론",
-      "llmWith": "AI 추론 · {detail}",
-      "prediction": "예측",
-      "predictionWith": "예측 · {detail}",
-      "confirmed": "확정",
-      "delete": "예측 삭제"
-    },
-    "predictFailed": "AI 예측에 실패했어요. 다시 시도해주세요."
+    "movedDescription": "''{name}''에서 {schedule} 반복되던 항목"
   },
   "forecast": {
     "summary": {
@@ -742,7 +681,8 @@
       "delta": "오늘 대비",
       "variable": "변동 지출 예상",
       "more": "외 {count}건",
-      "lowestMark": "가장 빠듯한 날"
+      "lowestMark": "가장 빠듯한 날",
+      "aria": "{date}까지의 예상 잔액 그래프. 가장 낮은 날은 {lowestDate}, {lowest}"
     },
     "month": {
       "rest": "{month} 남은 기간",
@@ -1210,8 +1150,6 @@
       "removeCategoryRule": "분류 규칙 삭제",
       "addTransferKeyword": "송금 키워드 추가",
       "removeTransferKeyword": "송금 키워드 삭제",
-      "excludeCategory": "예측에서 제외",
-      "includeCategory": "예측에 다시 포함",
       "rule": "{match} → {category}",
       "enabled": {
         "on": "켜기",
@@ -1219,15 +1157,13 @@
       },
       "sections": {
         "analyzeSpending": "지출 분석",
-        "cashflowPrediction": "현금흐름 예측",
         "parseEntries": "내역 읽기"
       },
       "fields": {
         "enabled": "맞춤 설정",
         "tone": "말투",
         "focus": "분석 관점",
-        "length": "분량",
-        "stance": "예측 성향"
+        "length": "분량"
       }
     },
     "budget": {

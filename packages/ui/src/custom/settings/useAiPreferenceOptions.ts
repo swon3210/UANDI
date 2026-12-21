@@ -4,12 +4,11 @@ import { useTranslations } from 'use-intl';
 import {
   AI_FOCUS_VALUES,
   AI_LENGTH_VALUES,
-  AI_PREDICTION_STANCE_VALUES,
   AI_TONE_VALUES,
   type AiPreferenceOption,
 } from './aiPreferences';
 
-type OptionKind = 'tone' | 'focus' | 'length' | 'stance';
+type OptionKind = 'tone' | 'focus' | 'length';
 
 /** `ui.aiPrefs.{kind}.{value}.label|description` 으로 라벨·설명을 채운 옵션 목록 + 범례. */
 export function useAiPreferenceOptions<T extends string>(kind: OptionKind, values: T[]) {
@@ -25,5 +24,3 @@ export function useAiPreferenceOptions<T extends string>(kind: OptionKind, value
 export const useAiToneOptions = () => useAiPreferenceOptions('tone', AI_TONE_VALUES);
 export const useAiFocusOptions = () => useAiPreferenceOptions('focus', AI_FOCUS_VALUES);
 export const useAiLengthOptions = () => useAiPreferenceOptions('length', AI_LENGTH_VALUES);
-export const useAiStanceOptions = () =>
-  useAiPreferenceOptions('stance', AI_PREDICTION_STANCE_VALUES);

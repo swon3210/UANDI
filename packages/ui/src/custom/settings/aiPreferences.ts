@@ -27,17 +27,6 @@ export type AnalyzeSpendingPrefs = {
   length: AiLength;
 };
 
-// ── B. 현금흐름 예측 ──
-
-export type PredictionStance = 'conservative' | 'standard' | 'aggressive';
-
-export type CashflowPredictionPrefs = {
-  enabled: boolean;
-  stance: PredictionStance;
-  /** 예측에서 제외할 카테고리 이름들(커플 카테고리에서 선택). */
-  excludedCategories: string[];
-};
-
 // ── C. 거래 파싱 ──
 
 /** 가맹점/키워드 → 카테고리 매핑 규칙. category는 커플 카테고리 중 하나. */
@@ -57,12 +46,11 @@ export type ParseEntriesPrefs = {
 
 export type AiPreferences = {
   analyzeSpending: AnalyzeSpendingPrefs;
-  cashflowPrediction: CashflowPredictionPrefs;
   parseEntries: ParseEntriesPrefs;
 };
 
 // ── 옵션 값 목록 ──
-// 라벨/설명은 messages/{locale}/ui.json 의 `aiPrefs.{tone|focus|length|stance}.{value}` 에 있다.
+// 라벨/설명은 messages/{locale}/ui.json 의 `aiPrefs.{tone|focus|length}.{value}` 에 있다.
 // 프레젠테이션 컴포넌트가 useTranslations('ui.aiPrefs') 로 읽어 OptionGroup 에 넘긴다.
 
 export type AiPreferenceOption<T extends string> = {
@@ -74,11 +62,6 @@ export type AiPreferenceOption<T extends string> = {
 export const AI_TONE_VALUES: AiTone[] = ['friendly', 'concise', 'strict'];
 export const AI_FOCUS_VALUES: AiFocus[] = ['saving', 'investment', 'balanced'];
 export const AI_LENGTH_VALUES: AiLength[] = ['short', 'normal', 'detailed'];
-export const AI_PREDICTION_STANCE_VALUES: PredictionStance[] = [
-  'conservative',
-  'standard',
-  'aggressive',
-];
 
 // ── 입력 캡(UI maxLength / 서버 검증 공유) ──
 
@@ -96,12 +79,6 @@ export const DEFAULT_ANALYZE_SPENDING: AnalyzeSpendingPrefs = {
   length: 'normal',
 };
 
-export const DEFAULT_CASHFLOW_PREDICTION: CashflowPredictionPrefs = {
-  enabled: false,
-  stance: 'standard',
-  excludedCategories: [],
-};
-
 export const DEFAULT_PARSE_ENTRIES: ParseEntriesPrefs = {
   enabled: false,
   categoryRules: [],
@@ -110,6 +87,5 @@ export const DEFAULT_PARSE_ENTRIES: ParseEntriesPrefs = {
 
 export const DEFAULT_AI_PREFERENCES: AiPreferences = {
   analyzeSpending: DEFAULT_ANALYZE_SPENDING,
-  cashflowPrediction: DEFAULT_CASHFLOW_PREDICTION,
   parseEntries: DEFAULT_PARSE_ENTRIES,
 };

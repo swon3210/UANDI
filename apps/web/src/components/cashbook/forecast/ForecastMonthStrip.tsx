@@ -7,6 +7,10 @@ import { formatAmount, formatCurrency } from '@/utils/currency';
 import { dateFormat } from '@/utils/date';
 import type { ForecastMode, ForecastMonth, VariableBasis } from '@/utils/forecast';
 
+/** 0원에는 부호를 붙이지 않는다(-0원 방지). */
+const signedAmount = (n: number, type: 'income' | 'expense') =>
+  n === 0 ? formatCurrency(0) : formatAmount(n, type);
+
 type ForecastMonthStripProps = {
   months: ForecastMonth[];
   mode: ForecastMode;
@@ -66,17 +70,17 @@ export function ForecastMonthStrip({ months, mode, variableBasis }: ForecastMont
           data-month={m.key}
         >
           <h3 className="text-sm font-semibold text-foreground">{title(m)}</h3>
-          <Row label={t('inflow')} value={formatAmount(m.inflow, 'income')} tone="text-income" />
+          <Row label={t('inflow')} value={signedAmount(m.inflow, 'income')} tone="text-income" />
           <Row
             label={t('outflow')}
-            value={formatAmount(m.outflow, 'expense')}
+            value={signedAmount(m.outflow, 'expense')}
             tone="text-expense"
           />
           {basisLabel ? (
             <div data-testid="forecast-month-variable">
               <Row
                 label={t('variable')}
-                value={formatAmount(m.variable, 'expense')}
+                value={signedAmount(m.variable, 'expense')}
                 tone="text-expense"
               />
               <p className="text-right text-[10px] text-muted-foreground">{basisLabel}</p>

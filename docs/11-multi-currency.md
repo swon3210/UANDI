@@ -56,8 +56,8 @@
 
 - AI 거래 파싱(`/api/ai/parse-entries`): 서버가 커플 통화를 읽어(`lib/ai/couple-currency.ts`) 금액 규칙을 통화별로 쓰고,
   모델이 준 주 단위 금액을 `toMinorUnits` 로 바꾼다.
-- AI 분석(카테고리 분석·지출 분석·현금흐름 예측): 프롬프트 금액을 `formatMoney(n, { locale: 'ko', currency })` 로 적는다.
-  현금흐름 예측 응답 금액도 최소 단위로 바꾼다. (프롬프트·응답 언어 자체는 i18n Phase 3)
+- AI 분석(카테고리 분석·지출 분석): 프롬프트 금액을 `formatMoney(n, { locale: 'ko', currency })` 로 적는다.
+  (현금흐름 AI 예측은 2026-12 현금흐름 개편으로 제거 — `pages/inner/cashbook-forecast.md`. 프롬프트·응답 언어 자체는 i18n Phase 3)
 - Cloud Functions 정기 지출 푸시: 금액을 커플 통화로 표기한다. Functions 는 수동 배포(`firebase deploy --only functions`).
 
 ## 4. 테스트

@@ -892,17 +892,6 @@ const CASES: Case[] = [
       ),
     ],
   },
-  {
-    id: 'ai-exclude',
-    message: '현금흐름 예측에서 용돈은 빼줘',
-    accept: [
-      act(
-        'updateAiSettings',
-        (a) => a.changes.some((c) => c.kind === 'excludeCategory' && c.category === '용돈'),
-        '예측 제외'
-      ),
-    ],
-  },
   { id: 'ai-open', message: 'AI 설정 화면 열어줘', accept: [nav(['aiSettings'])] },
   {
     id: 'ai-rule-remove',

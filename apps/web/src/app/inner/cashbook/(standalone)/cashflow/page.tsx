@@ -1,74 +1,53 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
-import { CalendarRange, Sparkles, Loader2, RefreshCw, Info } from 'lucide-react';
-import { Header, Button, Sheet, EmptyState, Skeleton } from '@uandi/ui';
+import { Header, Sheet } from '@uandi/ui';
+import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { userAtom } from '@/stores/auth.store';
-import { useCashflowCalendar } from '@/hooks/useCashflowCalendar';
-import { useCashflowPrediction } from '@/hooks/useCashflowPrediction';
-import { useCashflowNegativeAlert } from '@/hooks/useCashflowNegativeAlert';
+import { useForecast } from '@/hooks/useForecast';
+import { useSetBalanceAnchor } from '@/hooks/useCashflowSettings';
+import { usePlanMutations, type PlanInput } from '@/hooks/usePredictions';
 import {
   useRecurrenceSuggestions,
   useMoveRecurrenceToNewCategory,
 } from '@/hooks/useRecurrenceSuggestions';
-import { useCashbookCategories } from '@/hooks/useCashbookCategories';
-import { useUpdateCashflowSettings } from '@/hooks/useCashflowSettings';
-import { useDeletePrediction } from '@/hooks/usePredictions';
-import { resolveInitialCashByUid, type CashflowMember } from '@/utils/cashflow';
-import { CashflowCardList } from '@/components/cashbook/CashflowCardList';
-import { CashflowBaselineCard } from '@/components/cashbook/CashflowBaselineCard';
-import { CashflowNegativeBanner } from '@/components/cashbook/CashflowNegativeBanner';
+import { BackButton } from '@/components/shell/BackButton';
+import { ForecastSummaryCard } from '@/components/cashbook/forecast/ForecastSummaryCard';
+import { ForecastChart } from '@/components/cashbook/forecast/ForecastChart';
+import { ForecastMonthStrip } from '@/components/cashbook/forecast/ForecastMonthStrip';
+import {
+  ForecastUpcomingList,
+  type ForecastItemView,
+} from '@/components/cashbook/forecast/ForecastUpcomingList';
+import {
+  ForecastPlanForm,
+  type PlanFormCategory,
+  type PlanFormValue,
+} from '@/components/cashbook/forecast/ForecastPlanForm';
+import { ForecastBalanceForm } from '@/components/cashbook/forecast/ForecastBalanceForm';
+import { ForecastSkeleton } from '@/components/cashbook/forecast/ForecastSkeleton';
 import {
   RecurrenceSuggestionCard,
   type RecurrenceSuggestionView,
 } from '@/components/cashbook/RecurrenceSuggestionCard';
-import {
-  CashflowSettingsForm,
-  type CashflowSettingsFormValue,
-} from '@/components/cashbook/CashflowSettingsForm';
 import { CategoryForm } from '@/components/cashbook/CategoryForm';
 import { recurrenceSubGroupFor } from '@/constants/default-categories';
 import { buildRecurrencePayload } from '@/utils/recurrence-form';
-import { dateFormat, formatDay } from '@/utils/date';
+import { formatCurrency } from '@/utils/currency';
+import { dateFormat } from '@/utils/date';
 import type { CashbookCategory } from '@/types';
-import { BackButton } from '@/components/shell/BackButton';
 
-/**
- * 설정 시트 내용. overlay-kit은 열릴 때 React 트리에서 분리된 위치에 렌더돼
- * 내부에서 서버 상태 쿼리(멤버·설정)가 안정적으로 resolve되지 않으므로,
- * 페이지가 이미 확보한 members/initial 값을 props로 주입한다(저장 mutation만 내부 사용).
- */
-function SettingsSheetContent({
-  coupleId,
-  members,
-  initial,
-  onClose,
-}: {
-  coupleId: string | null;
-  members: CashflowMember[];
-  initial?: CashflowSettingsFormValue;
-  onClose: () => void;
-}) {
-  const updateMutation = useUpdateCashflowSettings(coupleId);
-
-  return (
-    <CashflowSettingsForm
-      members={members}
-      initial={initial}
-      onSubmit={(value: CashflowSettingsFormValue) => updateMutation.mutate(value)}
-      onClose={onClose}
-    />
-  );
-}
+/** 시트를 닫고 애니메이션이 끝난 뒤 오버레이를 걷어낸다. */
+const SHEET_EXIT_MS = 300;
 
 /**
  * 'move' 제안 수락 시트: 변동 카테고리의 반복 패턴을 새 고정 지출/정기 수입 카테고리로 옮긴다.
- * CategoryForm을 구분 잠금(고정 지출/정기 수입) + 감지값(발생일·금액) prefill로 연다.
- * SettingsSheetContent와 같은 이유로 목록(takenNames·sortOrder)은 props로 주입하고 저장 mutation만 내부 사용.
+ * overlay-kit은 React 트리에서 분리된 위치에 렌더돼 서버 상태 쿼리가 안정적으로 resolve되지 않으므로,
+ * 목록(takenNames·sortOrder)은 props로 주입하고 저장 mutation만 내부에서 쓴다.
  */
 function MoveSuggestionSheetContent({
   coupleId,
@@ -80,7 +59,6 @@ function MoveSuggestionSheetContent({
 }: {
   coupleId: string | null;
   suggestion: RecurrenceSuggestionView;
-  /** 패턴이 잡힌 원본(변동) 카테고리 — 아이콘·색상 prefill용. */
   source?: Pick<CashbookCategory, 'icon' | 'color'>;
   takenNames: string[];
   sortOrder: number;
@@ -131,41 +109,121 @@ function MoveSuggestionSheetContent({
   );
 }
 
-export default function CashflowCalendarPage() {
+/**
+ * 현금흐름 — 앞으로의 돈. "이대로 가면 언제, 얼마가 남아?"
+ * 명세: docs/pages/inner/cashbook-forecast.md
+ */
+export default function CashflowPage() {
   const t = useTranslations('cashbook.cashflow');
+  const tChart = useTranslations('cashbook.forecast.chart');
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
+  const uid = user?.uid ?? null;
 
-  // 과거 소비/수입 패턴 기반 LLM 예측. 진입 시 자동 1회 로드(캐시 영속) + "갱신" 버튼으로만 재추론.
-  // 예측은 현금흐름 카드의 들어올/나갈/남는 돈에 반영된다.
-  const { predictions, refresh, isPending, hasRun, ranAt } = useCashflowPrediction(coupleId);
-  const {
-    cards,
-    settings,
-    isConfigured,
-    isLoading,
-    initialCash,
-    initialDate,
-    startingBalance,
-    todayBalance,
-    members,
-  } = useCashflowCalendar(coupleId, predictions);
-  const { negativeCard, dismiss } = useCashflowNegativeAlert(coupleId, cards);
+  const { forecast, today, horizonLast, categories, plansById, isLoading } = useForecast(coupleId);
+  const setBalance = useSetBalanceAnchor(coupleId, uid);
+  const plans = usePlanMutations(coupleId, uid);
   const {
     suggestions,
     accept: acceptSuggestion,
     dismiss: dismissSuggestion,
   } = useRecurrenceSuggestions(coupleId);
-  // 'move' 제안 시트에 넘길 이름 중복 목록·정렬 순서(useRecurrenceSuggestions와 같은 쿼리 캐시).
-  const { data: categories } = useCashbookCategories(coupleId);
-  const deletePredictionMutation = useDeletePrediction(coupleId);
+
+  const planCategories = useMemo<PlanFormCategory[]>(
+    () =>
+      categories
+        .filter(
+          (c): c is CashbookCategory & { group: 'income' | 'expense' } =>
+            c.group === 'income' || c.group === 'expense'
+        )
+        .map((c) => ({ name: c.name, group: c.group })),
+    [categories]
+  );
+
+  const items = useMemo<ForecastItemView[]>(() => {
+    if (!forecast) return [];
+    const meta = new Map<string, { icon: string; color: string }>();
+    for (const c of categories) {
+      if (!meta.has(c.name)) meta.set(c.name, { icon: c.icon, color: c.color });
+    }
+    return forecast.items.map((it) => ({ ...it, ...meta.get(it.category) }));
+  }, [forecast, categories]);
+
+  const closeLater = (close: () => void, unmount: () => void) => {
+    close();
+    setTimeout(unmount, SHEET_EXIT_MS);
+  };
+
+  const openBalance = () => {
+    const initialAmount = forecast?.mode === 'balance' ? forecast.todayBalance : undefined;
+    overlay.open(({ isOpen, close, unmount }) => (
+      <Sheet open={isOpen} onOpenChange={(open) => !open && closeLater(close, unmount)}>
+        <ForecastBalanceForm
+          initialAmount={initialAmount}
+          onSubmit={async (amount) => {
+            await setBalance.mutateAsync(amount);
+            closeLater(close, unmount);
+          }}
+        />
+      </Sheet>
+    ));
+  };
+
+  const toPlanInput = (v: PlanFormValue): PlanInput => ({
+    type: v.type,
+    name: v.name,
+    amount: v.amount,
+    date: v.date,
+    category: v.category,
+  });
+
+  const openPlan = (item?: ForecastItemView) => {
+    const original = item ? plansById.get(item.id) : undefined;
+    const initial: PlanFormValue | undefined = original
+      ? {
+          type: original.type,
+          name: original.description,
+          amount: original.amount,
+          date: original.date.toDate(),
+          category: original.category,
+        }
+      : undefined;
+
+    overlay.open(({ isOpen, close, unmount }) => (
+      <Sheet open={isOpen} onOpenChange={(open) => !open && closeLater(close, unmount)}>
+        <ForecastPlanForm
+          initial={initial}
+          categories={planCategories}
+          today={today}
+          horizonLast={horizonLast}
+          onSubmit={async (value) => {
+            if (original) {
+              await plans.update.mutateAsync({ id: original.id, plan: toPlanInput(value) });
+            } else {
+              await plans.add.mutateAsync(toPlanInput(value));
+            }
+            closeLater(close, unmount);
+          }}
+          onDelete={
+            original
+              ? async () => {
+                  await plans.remove.mutateAsync(original.id);
+                  closeLater(close, unmount);
+                }
+              : undefined
+          }
+        />
+      </Sheet>
+    ));
+  };
 
   const openMoveSuggestion = (s: RecurrenceSuggestionView) => {
-    const all = categories ?? [];
     // 내역은 카테고리 이름으로 연결되므로 같은 group 안에서는 이름이 겹치면 안 된다.
-    const takenNames = all.filter((c) => c.group === s.type).map((c) => c.name);
-    const sortOrder = all.filter((c) => c.group === s.type && c.parentCategoryId === null).length;
-    const source = all.find((c) => c.id === s.categoryId);
+    const takenNames = categories.filter((c) => c.group === s.type).map((c) => c.name);
+    const sortOrder = categories.filter(
+      (c) => c.group === s.type && c.parentCategoryId === null
+    ).length;
+    const source = categories.find((c) => c.id === s.categoryId);
     overlay.open(({ isOpen, close, unmount }) => (
       <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
         <MoveSuggestionSheetContent
@@ -174,155 +232,62 @@ export default function CashflowCalendarPage() {
           source={source}
           takenNames={takenNames}
           sortOrder={sortOrder}
-          onClose={() => {
-            close();
-            setTimeout(unmount, 300);
-          }}
+          onClose={() => closeLater(close, unmount)}
         />
       </Sheet>
     ));
   };
 
-  const handleAcceptSuggestion = (s: RecurrenceSuggestionView) => {
-    if (s.kind === 'move') {
-      openMoveSuggestion(s);
-      return;
-    }
-    acceptSuggestion(s);
-  };
-
-  const handleDeletePrediction = (txnId: string) => {
-    deletePredictionMutation.mutate(txnId);
-  };
-
-  const settingsInitial: CashflowSettingsFormValue | undefined = settings
-    ? {
-        initialCashByUid: resolveInitialCashByUid(
-          members.map((m) => m.uid),
-          settings
-        ),
-        initialDate: settings.initialDate.toDate(),
-      }
-    : undefined;
-
-  const openSettings = () => {
-    overlay.open(({ isOpen, close, unmount }) => (
-      <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
-        <SettingsSheetContent
-          coupleId={coupleId}
-          members={members}
-          initial={settingsInitial}
-          onClose={() => {
-            close();
-            setTimeout(unmount, 300);
-          }}
-        />
-      </Sheet>
-    ));
-  };
+  const day = (d: Date) => dayjs(d).format(dateFormat('monthDay'));
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header title={t('title')} leftSlot={<BackButton fallbackHref="/inner/cashbook/history" />} />
+      <Header title={t('title')} leftSlot={<BackButton fallbackHref="/inner/cashbook" />} />
 
-      <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4 pb-20">
-        {isLoading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-[120px] rounded-xl" />
-            <Skeleton className="h-[120px] rounded-xl" />
-            <Skeleton className="h-[120px] rounded-xl" />
-          </div>
-        ) : !isConfigured ? (
-          <EmptyState
-            icon={<CalendarRange size={48} className="text-muted-foreground" />}
-            title={t('setupTitle')}
-            description={t('setupDescription')}
-            action={
-              <Button onClick={openSettings} data-testid="cashflow-setup-button">
-                {t('setup')}
-              </Button>
-            }
-          />
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-20 pt-4">
+        {isLoading || !forecast ? (
+          <ForecastSkeleton />
         ) : (
           <div className="space-y-4">
-            <CashflowBaselineCard
-              todayBalance={todayBalance}
-              initialCash={initialCash}
-              initialDate={initialDate}
-              onEdit={openSettings}
+            <ForecastSummaryCard forecast={forecast} today={today} onBalanceClick={openBalance} />
+
+            <ForecastChart
+              days={forecast.days}
+              mode={forecast.mode}
+              lowest={forecast.lowest}
+              ariaLabel={tChart('aria', {
+                date: day(forecast.end.date),
+                lowestDate: day(forecast.lowest.date),
+                lowest: formatCurrency(forecast.lowest.balance),
+              })}
             />
 
-            {negativeCard && (
-              <CashflowNegativeBanner
-                label={negativeCard.label}
-                balance={negativeCard.balance}
-                subLabel={formatDay(negativeCard.endDate)}
-                onDismiss={dismiss}
-              />
-            )}
+            <ForecastMonthStrip
+              months={forecast.months}
+              mode={forecast.mode}
+              variableBasis={forecast.variableBasis}
+            />
+
             {suggestions.length > 0 && (
               <div className="space-y-2" data-testid="recurrence-suggestion-list">
                 {suggestions.map((s) => (
                   <RecurrenceSuggestionCard
                     key={s.categoryId}
                     suggestion={s}
-                    onAccept={() => handleAcceptSuggestion(s)}
+                    onAccept={() =>
+                      s.kind === 'move' ? openMoveSuggestion(s) : acceptSuggestion(s)
+                    }
                     onDismiss={() => dismissSuggestion(s)}
                   />
                 ))}
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-coral-100 bg-coral-50/40 px-3 py-2">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1 text-xs font-medium text-coral-600">
-                  <Sparkles size={13} aria-hidden />
-                  {t('aiTitle')}
-                </p>
-                <p
-                  className="mt-0.5 text-[11px] text-muted-foreground"
-                  data-testid="cashflow-predict-status"
-                >
-                  {isPending
-                    ? t('aiLoading')
-                    : hasRun
-                      ? predictions.length > 0
-                        ? `${t('aiApplied', { count: predictions.length })}${ranAt ? t('aiAsOf', { time: dayjs(ranAt).format(dateFormat('monthDayTime')) }) : ''}`
-                        : t('aiNone')
-                      : t('aiSoon')}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="shrink-0 border-coral-200 text-coral-600 hover:bg-coral-50 hover:text-coral-700"
-                onClick={refresh}
-                disabled={isPending}
-                data-testid="cashflow-predict-button"
-              >
-                {isPending ? (
-                  <Loader2 size={14} className="mr-1 animate-spin" />
-                ) : (
-                  <RefreshCw size={14} className="mr-1" />
-                )}
-                {t('refresh')}
-              </Button>
-            </div>
-
-            <div
-              className="flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground"
-              data-testid="cashflow-prediction-guide"
-            >
-              <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
-              <p>
-                {t.rich('guide', {
-                  mark: (chunks) => <span className="text-coral-500">{chunks}</span>,
-                  b: (chunks) => <b className="font-medium text-foreground">{chunks}</b>,
-                })}
-              </p>
-            </div>
-
-            <CashflowCardList cards={cards} onDeletePrediction={handleDeletePrediction} />
+            <ForecastUpcomingList
+              items={items}
+              onPlanClick={(it) => openPlan(it)}
+              onAddPlan={() => openPlan()}
+            />
           </div>
         )}
       </main>

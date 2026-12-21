@@ -98,7 +98,7 @@ const SCREENS: Screen[] = [
       await page.locator('[data-testid="import-step"][data-step="3"]').waitFor({ timeout: 20000 });
     },
   },
-  { path: '/inner/cashbook/cashflow', file: '4-cashflow', label: '현금흐름 캘린더' },
+  { path: '/inner/cashbook/cashflow', file: '4-cashflow', label: '현금흐름' },
   {
     path: '/inner/cashbook/plan/annual',
     file: '5-plan',
@@ -212,11 +212,8 @@ const HIDE_DEV_CHROME = `
   nextjs-portal, [data-next-badge-root], [data-nextjs-toast], #__next-build-watcher {
     display: none !important;
   }
-  /* 현금흐름: 정기 항목 등록 제안·'AI 예상 내역'(에뮬레이터에선 로딩이 끝나지 않음)·예측 안내는
-     스토어 이미지에선 숨긴다. CSS라 렌더 타이밍과 무관하게 적용된다. */
+  /* 현금흐름: 정기 항목 등록 제안은 스토어 이미지에선 숨긴다. CSS라 렌더 타이밍과 무관하게 적용된다. */
   [data-testid="recurrence-suggestion-list"],
-  div:has(> div > [data-testid="cashflow-predict-status"]),
-  [data-testid="cashflow-prediction-guide"],
   [data-sonner-toaster] {
     display: none !important;
   }

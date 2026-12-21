@@ -177,14 +177,11 @@ describe('applyAiSettingChanges', () => {
     const planned = planAiSettingChanges(PREFS, [
       { kind: 'addCategoryRule', match: '스타벅스', category: '카페' },
       { kind: 'addTransferKeyword', keyword: '모임통장' },
-      { kind: 'excludeCategory', category: '여행' },
       { kind: 'setOption', section: 'analyzeSpending', field: 'tone', value: 'strict' },
     ]);
     const next = applyAiSettingChanges(PREFS, planned);
     assert.deepEqual(next.parseEntries.categoryRules, [{ match: '스타벅스', category: '카페' }]);
     assert.deepEqual(next.parseEntries.transferKeywords, ['모임통장']);
-    assert.equal(next.cashflowPrediction.enabled, true);
-    assert.deepEqual(next.cashflowPrediction.excludedCategories, ['여행']);
     assert.equal(next.analyzeSpending.enabled, true);
     assert.equal(next.analyzeSpending.tone, 'strict');
     assert.deepEqual(PREFS.parseEntries.categoryRules, []);

@@ -75,10 +75,6 @@ export const AI_OPTION_VALUES = {
     focus: ['saving', 'investment', 'balanced'],
     length: ['short', 'normal', 'detailed'],
   },
-  cashflowPrediction: {
-    enabled: ['true', 'false'],
-    stance: ['conservative', 'standard', 'aggressive'],
-  },
   // 거래 파싱(분류 규칙·송금 키워드)은 켜기 스위치 없이 늘 적용되므로 바꿀 옵션이 없다
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
@@ -107,15 +103,11 @@ export const assistantAiSettingChangeSchema = z.discriminatedUnion('kind', [
     kind: z.enum(['addTransferKeyword', 'removeTransferKeyword']),
     keyword: ruleText(20),
   }),
-  z.object({
-    kind: z.enum(['excludeCategory', 'includeCategory']),
-    category: ruleText(60),
-  }),
   z
     .object({
       kind: z.literal('setOption'),
-      section: z.enum(['analyzeSpending', 'cashflowPrediction']),
-      field: z.enum(['enabled', 'tone', 'focus', 'length', 'stance']),
+      section: z.enum(['analyzeSpending']),
+      field: z.enum(['enabled', 'tone', 'focus', 'length']),
       value: z.string(),
     })
     .refine((v) => isValidAiOption(v.section, v.field, v.value), {

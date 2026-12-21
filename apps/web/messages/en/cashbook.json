@@ -655,68 +655,7 @@
   },
   "cashflow": {
     "title": "Cash flow",
-    "movedDescription": "Repeating item moved from ''{name}'' ({schedule})",
-    "setupTitle": "Set up to see your cash flow",
-    "setupDescription": "Enter the cash you had on a starting date, and we'll add every entry since then to forecast today's balance and what's left on upcoming dates",
-    "setup": "Set starting cash",
-    "aiTitle": "AI expected entries",
-    "aiLoading": "AI is loading expected entries…",
-    "aiApplied": "{count} entries added to the cash flow",
-    "aiAsOf": " · as of {time}",
-    "aiNone": "Couldn't find a pattern to forecast",
-    "aiSoon": "Expected entries are coming soon",
-    "refresh": "Refresh",
-    "guide": "Items marked <mark>◇</mark> are forecasts, not confirmed yet. They come from the <b>recurring items</b> you set up and <b>AI inference</b> from your past income and spending. Expand an item to see why it's there.",
-    "baseline": {
-      "edit": "Edit starting cash",
-      "todayCash": "Expected cash today",
-      "initial": "Starting cash ",
-      "asOf": " · as of {date}",
-      "computed": ", plus entries since then.",
-      "editShort": "Edit"
-    },
-    "card": {
-      "remaining": "Left over",
-      "inflow": "In",
-      "outflow": "Out",
-      "noTransactions": "No transactions up to this date"
-    },
-    "list": {
-      "emptyTitle": "No upcoming spending dates",
-      "emptyDescription": "Set big upcoming expenses and your current cash to see the cash flow"
-    },
-    "negative": {
-      "title": "Low balance warning",
-      "body": "On <em>{label}</em>{sub} the balance drops to <amount>{balance}</amount>",
-      "dismiss": "Dismiss"
-    },
-    "settings": {
-      "dateRequired": "Please choose a starting date",
-      "amountRequired": "Please enter an amount",
-      "min": "Must be 0 or more",
-      "integer": "Enter the amount in whole won",
-      "title": "Starting cash",
-      "date": "Starting date",
-      "dateHint": "We take the cash each of you had on this date and add each person's entries since then to get today's balance.",
-      "perPerson": "Starting cash per person (on the starting date)",
-      "total": "Total",
-      "hint": "Enter each person's cash on the starting date <strong>once</strong>, and we'll add the income and spending you log afterwards to forecast each person's balance and upcoming cash flow.",
-      "tip": "<strong>Fixed spending and income</strong> such as rent, utilities and salary show up here automatically when you set a date and expected amount under a category's <strong>recurring</strong> settings.",
-      "save": "Save",
-      "saved": "Starting cash saved.",
-      "saveFailed": "Couldn't save cash flow settings. Please try again."
-    },
-    "row": {
-      "recurrence": "Recurring",
-      "recurrenceWith": "Recurring · {detail}",
-      "llm": "AI inference",
-      "llmWith": "AI inference · {detail}",
-      "prediction": "Forecast",
-      "predictionWith": "Forecast · {detail}",
-      "confirmed": "Confirmed",
-      "delete": "Delete forecast"
-    },
-    "predictFailed": "AI forecast failed. Please try again."
+    "movedDescription": "Repeating item moved from ''{name}'' ({schedule})"
   },
   "forecast": {
     "summary": {
@@ -742,7 +681,8 @@
       "delta": "Change from today",
       "variable": "Expected variable spending",
       "more": "+{count} more",
-      "lowestMark": "Tightest day"
+      "lowestMark": "Tightest day",
+      "aria": "Expected balance through {date}. Lowest on {lowestDate}: {lowest}"
     },
     "month": {
       "rest": "Rest of {month}",
@@ -1210,8 +1150,6 @@
       "removeCategoryRule": "Remove sorting rule",
       "addTransferKeyword": "Add transfer keyword",
       "removeTransferKeyword": "Remove transfer keyword",
-      "excludeCategory": "Exclude from prediction",
-      "includeCategory": "Include in prediction again",
       "rule": "{match} → {category}",
       "enabled": {
         "on": "On",
@@ -1219,15 +1157,13 @@
       },
       "sections": {
         "analyzeSpending": "Spending analysis",
-        "cashflowPrediction": "Cash flow prediction",
         "parseEntries": "Reading entries"
       },
       "fields": {
         "enabled": "Customization",
         "tone": "Tone",
         "focus": "Focus",
-        "length": "Length",
-        "stance": "Prediction stance"
+        "length": "Length"
       }
     },
     "budget": {

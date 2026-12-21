@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from '../fixtures/auth.fixture';
 import { seedCashflowSettings, seedPrediction, seedCashbookEntry } from '../helpers/emulator';
 import { CashbookPage } from '../page-objects/CashbookPage';
-import { CashflowPage } from '../page-objects/CashflowPage';
+import { ForecastPage } from '../page-objects/ForecastPage';
 
 // 오늘 정오 — 현재 달 & 오늘 이후 조건을 동시에 만족(타임존 경계 회피)
 function todayNoonISO(): string {
@@ -75,9 +75,9 @@ test.describe('현금흐름 양방향 동기화', () => {
     await expect(cashbook.predictionPrompt).toHaveCount(0);
 
     // 캘린더에는 그대로 남아 잔액에 반영된다
-    const cashflow = new CashflowPage(page);
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
-    await expect(cashflow.cards.first()).toContainText('500,000원');
+    await expect(cashflow.itemsOf('plan').first()).toContainText('500,000원');
   });
 
   test('SYNC-05: 캘린더에서 예측을 삭제하면 가계부 점선 박스도 사라진다', async ({
@@ -99,10 +99,12 @@ test.describe('현금흐름 양방향 동기화', () => {
     await cashbook.goto();
     await expect(cashbook.predictionPrompt).toBeVisible();
 
-    // 캘린더에서 예측 삭제(첫 카드는 기본 펼침)
-    const cashflow = new CashflowPage(page);
+    // 현금흐름에서 계획을 눌러 삭제
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
-    await cashflow.predictionDelete.first().click();
+    await cashflow.itemsOf('plan').first().click();
+    await page.getByTestId('forecast-plan-delete').click();
+    await expect(cashflow.itemsOf('plan')).toHaveCount(0);
 
     // 가계부로 돌아오면 박스가 사라져 있다
     await cashbook.goto();
