@@ -718,6 +718,98 @@
     },
     "predictFailed": "AI forecast failed. Please try again."
   },
+  "forecast": {
+    "summary": {
+      "todayBalance": "Expected balance today",
+      "endOn": "On {date}",
+      "endBy": "By {date}",
+      "endRemain": "you'll have <b>{amount}</b> left",
+      "endShort": "you'll be <b>{amount}</b> short",
+      "deltaUp": "you'll have <b>{amount}</b> more",
+      "deltaDown": "you'll have <b>{amount}</b> less",
+      "deltaFlat": "no change from today",
+      "lowest": "Tightest day {date} · <b>{amount}</b>",
+      "lowestShort": "<b>{amount}</b> short on {date}",
+      "lowestDelta": "Biggest drop {date} · <b>{amount}</b>",
+      "anchorFrom": "Based on the balance you set on {date}",
+      "adjust": "Update balance",
+      "enter": "Add balance",
+      "enterHint": "Add your current balance to see how much will actually be left",
+      "stale": "It's been {days} days since you set the balance. Missing records can make it drift"
+    },
+    "chart": {
+      "balance": "Balance",
+      "delta": "Change from today",
+      "variable": "Expected variable spending",
+      "more": "+{count} more",
+      "lowestMark": "Tightest day"
+    },
+    "month": {
+      "rest": "Rest of {month}",
+      "until": "Until {date}",
+      "inflow": "In",
+      "outflow": "Out",
+      "variable": "Variable",
+      "basisBudget": "Budget",
+      "basisAverage": "3-month average",
+      "noVariable": "Variable spending isn't included",
+      "endBalance": "Month-end balance",
+      "endDelta": "Month-end change"
+    },
+    "upcoming": {
+      "title": "Coming up",
+      "addPlan": "Plan",
+      "source": {
+        "recurrence": "Recurring",
+        "plan": "Plan",
+        "entry": "Recorded"
+      },
+      "emptyTitle": "Nothing coming up yet",
+      "emptyDescription": "Set rent and salary as recurring on their categories, and add one-off big amounts as plans",
+      "emptyAction": "Add plan"
+    },
+    "plan": {
+      "addTitle": "Add plan",
+      "editTitle": "Edit plan",
+      "description": "Everyday spending like groceries comes from your budget. Add one-off big amounts here.",
+      "expense": "Spending",
+      "income": "Income",
+      "name": "Name",
+      "namePlaceholder": "e.g. Trip to Jeju, Year-end bonus",
+      "amount": "Amount",
+      "date": "Date",
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "noCategory": "No categories of this type yet. Create one first.",
+      "outOfRange": "It's more than 3 months away, so it isn't on the chart yet",
+      "save": "Save",
+      "delete": "Delete",
+      "saved": "Plan saved",
+      "deleted": "Plan deleted",
+      "saveFailed": "Couldn't save the plan. Please try again.",
+      "errors": {
+        "nameRequired": "Enter a name",
+        "nameMax": "Up to 30 characters",
+        "amountRequired": "Enter an amount",
+        "amountMin": "Must be at least 1",
+        "dateRequired": "Choose a date",
+        "dateRange": "Choose a date from today to a year from now",
+        "categoryRequired": "Choose a category"
+      }
+    },
+    "balance": {
+      "title": "Update current balance",
+      "amount": "Current balance",
+      "hint": "Enter what the two of you have now, including today's records. A rough total of bank and cash is enough.",
+      "save": "Save",
+      "saved": "Balance updated",
+      "saveFailed": "Couldn't save the balance. Please try again.",
+      "errors": {
+        "amountRequired": "Enter an amount",
+        "min": "Must be 0 or more"
+      }
+    }
+  },
   "prediction": {
     "source": {
       "calendar": "Calendar",

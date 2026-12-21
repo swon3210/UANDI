@@ -718,6 +718,98 @@
     },
     "predictFailed": "AI 예측에 실패했어요. 다시 시도해주세요."
   },
+  "forecast": {
+    "summary": {
+      "todayBalance": "오늘 예상 잔액",
+      "endOn": "{date}에는",
+      "endBy": "{date}까지",
+      "endRemain": "<b>{amount}</b> 남아요",
+      "endShort": "<b>{amount}</b> 모자라요",
+      "deltaUp": "<b>{amount}</b> 늘어나요",
+      "deltaDown": "<b>{amount}</b> 줄어요",
+      "deltaFlat": "지금과 같아요",
+      "lowest": "가장 빠듯한 날 {date} · <b>{amount}</b>",
+      "lowestShort": "{date}에 <b>{amount}</b> 모자라요",
+      "lowestDelta": "가장 많이 줄어드는 날 {date} · <b>{amount}</b>",
+      "anchorFrom": "{date}에 맞춘 잔액에서 계산했어요",
+      "adjust": "잔액 맞추기",
+      "enter": "잔액 넣기",
+      "enterHint": "지금 잔액을 넣으면 실제로 얼마 남는지 보여 드려요",
+      "stale": "잔액을 맞춘 지 {days}일 지났어요. 빠진 내역이 있으면 실제와 달라질 수 있어요"
+    },
+    "chart": {
+      "balance": "잔액",
+      "delta": "오늘 대비",
+      "variable": "변동 지출 예상",
+      "more": "외 {count}건",
+      "lowestMark": "가장 빠듯한 날"
+    },
+    "month": {
+      "rest": "{month} 남은 기간",
+      "until": "{date}까지",
+      "inflow": "들어올",
+      "outflow": "나갈",
+      "variable": "변동 지출",
+      "basisBudget": "예산",
+      "basisAverage": "최근 3개월 평균",
+      "noVariable": "변동 지출은 빠져 있어요",
+      "endBalance": "월말 잔액",
+      "endDelta": "월말 변화"
+    },
+    "upcoming": {
+      "title": "다가오는 돈",
+      "addPlan": "계획",
+      "source": {
+        "recurrence": "정기",
+        "plan": "계획",
+        "entry": "기록"
+      },
+      "emptyTitle": "앞으로 잡힌 수입·지출이 없어요",
+      "emptyDescription": "월세·월급은 카테고리의 정기 발생에, 한 번뿐인 큰돈은 계획에 넣어 보세요",
+      "emptyAction": "계획 추가"
+    },
+    "plan": {
+      "addTitle": "계획 추가",
+      "editTitle": "계획 수정",
+      "description": "생활비처럼 매달 쓰는 돈은 예산으로 계산돼요. 여기에는 한 번뿐인 큰돈을 적어 주세요.",
+      "expense": "지출",
+      "income": "수입",
+      "name": "이름",
+      "namePlaceholder": "예: 제주 여행, 연말 보너스",
+      "amount": "금액",
+      "date": "날짜",
+      "category": "카테고리",
+      "categoryPlaceholder": "카테고리 선택",
+      "noCategory": "이 종류의 카테고리가 없어요. 카테고리를 먼저 만들어 주세요.",
+      "outOfRange": "3개월 뒤라 그래프에는 아직 보이지 않아요",
+      "save": "저장",
+      "delete": "삭제",
+      "saved": "계획을 저장했어요",
+      "deleted": "계획을 지웠어요",
+      "saveFailed": "계획을 저장하지 못했어요. 다시 시도해주세요.",
+      "errors": {
+        "nameRequired": "이름을 적어 주세요",
+        "nameMax": "30자까지 적을 수 있어요",
+        "amountRequired": "금액을 입력해주세요",
+        "amountMin": "1 이상이어야 해요",
+        "dateRequired": "날짜를 골라 주세요",
+        "dateRange": "오늘부터 1년 뒤까지 고를 수 있어요",
+        "categoryRequired": "카테고리를 골라 주세요"
+      }
+    },
+    "balance": {
+      "title": "지금 잔액 맞추기",
+      "amount": "지금 잔액",
+      "hint": "오늘 적은 내역까지 반영된, 지금 우리 둘이 가진 돈을 넣어 주세요. 통장·현금을 합친 대략의 금액이면 충분해요.",
+      "save": "저장",
+      "saved": "잔액을 맞췄어요",
+      "saveFailed": "잔액을 저장하지 못했어요. 다시 시도해주세요.",
+      "errors": {
+        "amountRequired": "금액을 입력해주세요",
+        "min": "0 이상이어야 해요"
+      }
+    }
+  },
   "prediction": {
     "source": {
       "calendar": "캘린더",

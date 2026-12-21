@@ -60,10 +60,10 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
   test('하위 페이지에 직접 진입해도 뒤로가기는 앱 안의 부모 페이지로 간다', async ({
     authedPage,
   }) => {
-    // 딥링크처럼 현금흐름에 바로 진입(전체 로드) → 내역 → 대시보드로 거슬러 올라간다
-    await authedPage.goto('/inner/cashbook/cashflow');
+    // 딥링크처럼 배경 꾸미기에 바로 진입(전체 로드) → 가계부 설정 → 대시보드로 거슬러 올라간다
+    await authedPage.goto('/inner/cashbook/settings/background');
     await authedPage.getByTestId('header-back').click();
-    await authedPage.waitForURL(/\/inner\/cashbook\/history$/, { timeout: 60000 });
+    await authedPage.waitForURL(/\/inner\/cashbook\/settings$/, { timeout: 60000 });
     await authedPage.getByTestId('header-back').click();
     await authedPage.waitForURL(/\/inner\/cashbook$/, { timeout: 60000 });
     await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
@@ -113,7 +113,7 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     await expect(authedPage.getByTestId('cashbook-fab')).toBeVisible();
 
     await authedPage.goto('/inner/cashbook/cashflow');
-    await expect(authedPage.getByTestId('cashflow-setup-button')).toBeVisible();
+    await expect(authedPage.getByTestId('forecast-summary')).toBeVisible();
     await expect(authedPage.getByTestId('cashbook-fab')).toHaveCount(0);
   });
 
@@ -123,7 +123,14 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     await expect(link).toHaveText('현금흐름 보기');
     await link.click();
     await authedPage.waitForURL(/\/inner\/cashbook\/cashflow$/, { timeout: 60000 });
-    await expect(authedPage.getByTestId('cashflow-setup-button')).toBeVisible();
+    await expect(authedPage.getByTestId('forecast-summary')).toBeVisible();
+  });
+
+  test('현금흐름에 바로 진입하면 뒤로가기는 대시보드로 간다', async ({ authedPage }) => {
+    await authedPage.goto('/inner/cashbook/cashflow');
+    await authedPage.getByTestId('header-back').click();
+    await authedPage.waitForURL(/\/inner\/cashbook$/, { timeout: 60000 });
+    await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
   });
 
   test('가계부 설정 → 예산로 목표 화면에 진입한다', async ({ authedContext }) => {

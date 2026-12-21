@@ -1,0 +1,434 @@
+# 페이지 명세: 현금흐름 — 앞으로의 돈 (/inner/cashbook/cashflow)
+
+> **상태: 1차 설계 (2026-12-21).** 기존 현금흐름(결제일·주 단위 카드 목록, AI 예상 내역)을 이 명세로 **대체**한다.
+> 관련: `cashflow-recurrence-integration.md`(정기 발생 → 예측 파생, G1/G2), `cashbook-calendar.md`(예정 점·프롬프트),
+> `cashbook-annual-plan.md`(예산), `cashbook-assistant.md`(말랑이), `10-i18n.md`
+
+## 목적
+
+화면 하나가 한 가지 질문에 답한다. **"이대로 가면 언제, 얼마가 남아?"**
+
+예전 화면은 결제일·주 단위로 끊은 카드에 들어올/나갈/남는 돈을 늘어놓을 뿐이라, 가장 빠듯한 날이나 몇 달 뒤
+잔액은 사용자가 카드를 넘기며 직접 계산해야 했다. 사람별 시작 잔액을 넣기 전에는 화면이 열리지도 않았고,
+AI 예상 내역은 기기마다 따로 저장(localStorage)돼 짝꿍과 같은 숫자를 보지 못했다. 앞으로 쓸 큰돈(이사비, 보너스)을
+넣을 곳도 없었다.
+
+## 범위
+
+### 1차 (이 명세의 구현 범위)
+
+- 결론 카드: 오늘 예상 잔액, 기간 끝 잔액, 가장 빠듯한 날
+- 일별 잔액 그래프(오늘 ~ 3개월)
+- 월별 요약(들어올 · 나갈 · 변동 지출 예상 · 월말 잔액)
+- 다가오는 돈 목록(정기 발생 · 계획 · 미리 적은 내역)
+- **계획**(일회성 수입·지출) 추가 · 수정 · 삭제
+- **잔액 맞추기**: 커플 합계 한 숫자. 잔액이 없어도 화면은 열린다(순변화 모드)
+- 변동 지출 예측: 예산 기반(없으면 최근 3개월 평균)
+- 기존 기능 제거(「제거」)
+
+### 2차 (말랑이) — 1차 머지 후 같은 명세에 이어서
+
+- 말랑이 도구 `read_forecast`, `propose_plan`, `propose_balance`(「말랑이」)
+- 확인 카드에 반영 전/후 미니 그래프
+- 현금흐름 화면 하단의 "말랑이에게 계획 말하기" 입구
+
+### 3차 (덤)
+
+- 대시보드 "들어올 돈" 카드를 예상 잔액 미니 카드(스파크라인 + 한 줄 결론)로 교체
+- "만약에" — 저장하지 않고 그래프에만 겹쳐 보는 시뮬레이션
+
+### 범위 밖
+
+- 사람별 잔액(각자 잔액). 커플 합계 하나만 다룬다
+- 반복 계획. 반복은 카테고리의 정기 발생(`recurrence`)이 단일 출처다
+- 3개월 넘는 기간 선택
+
+## 내비게이션
+
+`.claude/rules/cashbook-navigation.md` 트리에서 현금흐름을 **대시보드 직속**으로 옮긴다.
+
+- 헤더 좌측 `BackButton`의 `fallbackHref`는 대시보드(`/inner/cashbook`).
+- 진입점은 그대로 둔다: 대시보드 "들어올 돈" 카드의 "현금흐름 보기", 내역 화면의 "현금흐름 보기".
+- 경로(`/inner/cashbook/cashflow`)와 화면 이름("현금흐름")은 바꾸지 않는다. 딥링크·말랑이 `navigate`(`page: 'cashflow'`)가 그대로 동작한다.
+
+## UI 구성
+
+```
+┌──────────────────────────────────┐
+│ ← 현금흐름                         │
+├──────────────────────────────────┤
+│ ┌ 결론 카드 ─────────────────────┐ │
+│ │ 오늘 예상 잔액  1,820,000원      │ │
+│ │ 3월 21일에는                     │ │
+│ │ 4,200,000원 남아요               │ │  ← 기간 끝 잔액 (큰 글씨)
+│ │ ▼ 가장 빠듯한 날 1월 24일 · 380,000원│ │
+│ │ 12월 18일에 맞춘 잔액에서 계산  [잔액 맞추기]│
+│ └───────────────────────────────┘ │
+│ ┌ 그래프 ───────────────────────┐ │
+│ │ ▇▇▇▆▆▅▅▄▄▃█▇▇▆▆▅▅▄▃▃█▇▇▆▅   │ │  ← 일별 잔액 계단, 최저점 점
+│ │ 오늘            1월        2월   │ │
+│ └───────────────────────────────┘ │
+│ [ 12월 남은 기간 | 1월 | 2월 | 3월 ]│  ← 월별 요약 (가로 스크롤 카드)
+│  들어올 +3,200,000                  │
+│  나갈   -1,450,000                  │
+│  변동 지출 예상 -900,000 (예산)     │
+│  월말 2,640,000                     │
+├──────────────────────────────────┤
+│ 다가오는 돈                [+ 계획] │
+│ 12월 25일 (금)                      │
+│  💰 정기급여        +3,200,000 [정기]│
+│ 1월 2일 (토)                        │
+│  🏠 월세              -550,000 [정기]│
+│ 1월 15일 (금)                       │
+│  ✈️ 제주 여행        -1,500,000 [계획]│  ← 누르면 계획 수정 시트
+└──────────────────────────────────┘
+```
+
+### 결론 카드 (`ForecastSummaryCard`)
+
+잔액이 있을 때(`mode: 'balance'`)
+
+- 첫 줄: "오늘 예상 잔액" + 금액(`forecast-today-balance`).
+- 결론: "{기간 끝 날짜}에는" / "{금액} 남아요"(`forecast-end-balance`). 기간 끝 잔액이 음수면 "{금액} 모자라요"
+  (`text-destructive`, 금액은 절댓값).
+- 최저점 줄(`forecast-lowest`): "가장 빠듯한 날 {날짜} · {금액}". 최저점이 음수면 줄 전체를
+  `text-destructive`로 바꾸고 "{날짜}에 {절댓값} 모자라요"로 쓴다. 최저점이 오늘이면 이 줄을 그리지 않는다
+  (줄어들 일이 없다는 뜻이다).
+- 기준점 줄: "{기준일}에 맞춘 잔액에서 계산했어요" + `잔액 맞추기` 버튼(`forecast-balance-button`).
+- 기준일이 오늘보다 **60일 넘게** 지났으면 기준점 줄 아래에 안내(`forecast-stale-notice`):
+  "잔액을 맞춘 지 {n}일 지났어요. 빠진 내역이 있으면 실제와 달라질 수 있어요".
+
+잔액이 없을 때(`mode: 'delta'`)
+
+- 첫 줄 없음. 결론: "{기간 끝 날짜}까지" / "{금액} 늘어나요" 또는 "{금액} 줄어요"(`forecast-end-balance`, 절댓값).
+- 최저점 줄: "가장 많이 줄어드는 날 {날짜} · {금액}"(오늘 대비, 줄어드는 경우만).
+- 안내 + 버튼: "지금 잔액을 넣으면 실제로 얼마 남는지 보여 드려요" + `잔액 넣기`(`forecast-balance-button`).
+
+### 그래프 (`ForecastChart`)
+
+- recharts `AreaChart` + `type="stepAfter"`(잔액은 하루 안에서 계단처럼 바뀐다). shadcn `ChartContainer`로 감싼다.
+- x축: 오늘 ~ 기간 끝(일 단위). 눈금은 매달 1일만, 라벨은 `dateFormat('monthShort')` 같은 달 표기.
+- y축은 그리지 않는다(금액은 결론 카드·툴팁이 말한다). 높이 160px.
+- 최저점에 점을 찍는다. 잔액이 0 아래로 내려가는 구간이 있으면 y=0 기준선을 점선으로 그리고 영역 색을
+  `--destructive` 계열로 바꾼다. 그 밖에는 `--primary`.
+- 툴팁(누르기/호버): 날짜, 그날 잔액, 그날의 항목 최대 3개(`라벨 ±금액`).
+- 접근성: 그래프 영역은 `role="img"`에 결론 문장을 `aria-label`로 단다. 숫자 정보의 접근 가능한 버전은 아래 목록이다.
+
+### 월별 요약 (`ForecastMonthStrip`)
+
+- 기간이 걸치는 달마다 카드 하나(이번 달은 "12월 남은 기간", 마지막 달은 기간 끝까지 — "3월 21일까지").
+- 카드 내용: 들어올(`text-income`), 나갈(`text-expense`, 정기·계획·미리 적은 내역 합), 변동 지출 예상
+  (`forecast-month-variable`, 근거 라벨 "예산" / "최근 3개월 평균"), 월말 잔액(잔액 모드) 또는 월말 변화(순변화 모드).
+- 변동 지출 근거가 없으면(예산도 과거 내역도 없음) 변동 지출 줄 대신 "변동 지출은 빠져 있어요" 한 줄.
+- 가로 스크롤(`overflow-x-auto snap-x`). 카드 폭 `min-w-[176px]`.
+
+### 다가오는 돈 (`ForecastUpcomingList`)
+
+- 머리글 "다가오는 돈" + `+ 계획` 버튼(`forecast-add-plan`).
+- 날짜별 묶음(`dateFormat('monthDayWeekday')`), 그 안에 항목 행(`forecast-item`, `data-source`).
+- 행: 카테고리 아이콘(`CategoryIcon`), 라벨, 보조 줄, 금액(`formatAmount`), 출처 배지(`Badge variant="outline"`).
+
+| 출처 `source` | 라벨                    | 보조 줄                     | 배지 | 누르면               |
+| ------------- | ----------------------- | --------------------------- | ---- | -------------------- |
+| `recurrence`  | 카테고리 이름           | 정기 발생 표기("매월 25일") | 정기 | 없음(설명 툴팁 없음) |
+| `plan`        | 계획 이름               | 카테고리 이름               | 계획 | 계획 수정 시트       |
+| `entry`       | 내역 설명 또는 카테고리 | 카테고리 이름               | 기록 | 없음                 |
+
+- `entry`는 오늘 이후 날짜로 **미리 적은** 실제 내역이다. 오늘 이전 내역은 목록에 나오지 않는다(잔액에만 반영).
+- 오늘 날짜로 실제 기록한 내역도 목록에 나오지 않는다(이미 오늘 예상 잔액에 들어 있다).
+- 비었을 때(`forecast-empty`): "앞으로 잡힌 수입·지출이 없어요" + "월세·월급은 카테고리의 정기 발생에,
+  한 번뿐인 큰돈은 계획에 넣어 보세요" + `계획 추가` 버튼. `EmptyState`를 쓴다.
+
+### 고정 지출 등록 제안
+
+기존 `RecurrenceSuggestionCard` 목록(`recurrence-suggestion-list`)은 그대로 두고, 월별 요약과 다가오는 돈 사이에 둔다.
+동작·테스트 ID는 바꾸지 않는다.
+
+### 계획 시트 (`ForecastPlanForm`)
+
+overlay-kit + `Sheet`(바텀 시트, `rounded-t-[20px] max-h-[90vh]`). `forecast-plan-sheet`.
+
+| 필드     | 컨트롤                                     | 검증                                                                                              |
+| -------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| 종류     | `Tabs` 지출 / 수입                         | 기본 지출                                                                                         |
+| 이름     | `Input` (`forecast-plan-name`)             | 필수, 1~30자. 예: "제주 여행", "연말 보너스"                                                      |
+| 금액     | 금액 입력 (`forecast-plan-amount`)         | 필수, 1 이상 정수                                                                                 |
+| 날짜     | `Input type="date"` (`forecast-plan-date`) | 필수, 오늘 ~ 1년 뒤                                                                               |
+| 카테고리 | `Select` (`forecast-plan-category`)        | 필수. 종류의 카테고리 목록, 기본값은 그 종류의 첫 카테고리. 종류를 바꾸면 그 종류의 첫 카테고리로 |
+
+- 저장 버튼 `forecast-plan-save`. 수정 모드에서는 삭제 버튼(`forecast-plan-delete`, `variant="ghost"` 위험 색)이
+  추가되고 누르면 바로 지운다(되돌리기 토스트 없음).
+- 날짜가 3개월 기간 밖이면 저장은 되고, 시트 아래에 "3개월 뒤라 그래프에는 아직 보이지 않아요" 안내를 띄운다.
+- 폼은 React Hook Form + Zod + shadcn `<Form>`.
+
+### 잔액 시트 (`ForecastBalanceForm`)
+
+`forecast-balance-sheet`. 제목 "지금 잔액 맞추기".
+
+- 금액 하나(`forecast-balance-input`, 0 이상 정수). 기존 기준점이 있으면 지금 계산된 오늘 예상 잔액을 기본값으로 채운다.
+- 안내: "오늘 적은 내역까지 반영된, 지금 우리 둘이 가진 돈을 넣어 주세요. 통장·현금을 합친 대략의 금액이면 충분해요."
+- 저장(`forecast-balance-save`) → 기준점 = (오늘, 금액). 토스트 "잔액을 맞췄어요".
+
+## 기술 명세
+
+### 데이터
+
+새 컬렉션은 없다.
+
+| 무엇           | 저장                                                            | 비고                      |
+| -------------- | --------------------------------------------------------------- | ------------------------- |
+| 잔액 기준점    | `couples/{coupleId}/meta/cashflow`의 `balanceAnchor` 필드       | 아래                      |
+| 계획           | `couples/{coupleId}/cashbookPredictions` (`source: 'calendar'`) | 기존 타입 그대로          |
+| 정기 발생      | 카테고리 `recurrence`                                           | 기존. G1/G2 게이트 그대로 |
+| 변동 지출 예산 | `annualPlans/{planId}/items`                                    | 기존                      |
+
+#### 잔액 기준점
+
+```ts
+// CashflowSettings에 추가
+balanceAnchor?: {
+  /** 기준일 끝(그날 기록한 내역까지 반영된) 커플 합계 잔액 */
+  amount: number;
+  /** 기준일 00:00 */
+  date: Timestamp;
+  updatedBy: string;
+  updatedAt: Timestamp;
+};
+```
+
+- 저장은 `setDoc(merge: true)`. 다른 필드(`paydays` 등 레거시)는 건드리지 않는다.
+- **레거시 변환(읽기 시점)**: `balanceAnchor`가 없고 `initialDate`가 있으면 `{ amount: initialCash, date: initialDate - 1일 }`로
+  읽는다. 예전 정의는 "기준일 **시작** 시점의 현금"이라, 하루 전 끝의 잔액과 같다. 마이그레이션 쓰기는 하지 않는다.
+  예전 `currentCash`만 있는 문서는 기존 읽기 경로(`services/cashflow-settings.ts`)가 이미 `initialCash/initialDate`로 바꿔 준다.
+- `initialCashByUid`(사람별)는 더 읽지 않는다. 합계(`initialCash`)만 쓴다.
+
+#### 계획
+
+`CashbookPrediction` 그대로. 새로 만들 때:
+
+```ts
+{ source: 'calendar', status: 'predicted', type, amount, category, description: 이름, date,
+  recurrenceKey: null, confidence: 1, rejectedUntil: null, linkedEntryId: null, promptDismissed: false, createdBy: uid }
+```
+
+- 내역 화면의 예정 점·확정/거절 프롬프트(`useDayPredictions`, `PredictionPromptList`)와 지난 계획 회고 배너가
+  **그대로** 이어진다. 계획한 날에 내역 화면에서 ✓를 누르면 실제 내역이 생기고 예측은 `confirmed`가 된다.
+- 현금흐름은 `status === 'predicted'`인 계획만 더한다(`promptDismissed`와 무관 — 가계부 프롬프트만 닫은 계획도 잔액엔 남는다).
+- `cashbook-core`의 `PredictionSource` 주석에서 `calendar`를 "사용자가 넣은 계획"으로 고친다. `llm`은 타입에서 뺀다.
+
+### 계산 (`apps/web/src/utils/forecast.ts`, 순수 함수)
+
+Firebase에 의존하지 않는다(`Date`·숫자만). 화면 훅과 2차의 말랑이 서버 읽기(`assistant-data-core`)가 같은 함수를 쓴다.
+
+```ts
+export const FORECAST_HORIZON_MONTHS = 3;
+export const STALE_ANCHOR_DAYS = 60;
+
+type ForecastSource = 'recurrence' | 'plan' | 'entry';
+
+type ForecastInputEntry = {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  category: string;
+  description: string;
+  date: Date;
+};
+type ForecastInputPlan = ForecastInputEntry; // id = prediction id
+type ForecastInputOccurrence = {
+  categoryId: string;
+  categoryName: string;
+  type: 'income' | 'expense';
+  amount: number;
+  date: Date;
+  note: string;
+};
+
+type ForecastInput = {
+  today: Date; // 기기 기준 오늘(시각 무시)
+  anchor: { amount: number; date: Date } | null;
+  /** 이번 달 1일과 (기준일+1) 중 이른 날 ~ 기간 끝의 실제 내역 */
+  entries: ForecastInputEntry[];
+  /** status === 'predicted'인 계획 */
+  plans: ForecastInputPlan[];
+  /** buildRecurrenceOccurrences 결과(게이트 미적용) */
+  occurrences: ForecastInputOccurrence[];
+  /** 변동 지출 월 예상: 'YYYY-MM' → 금액, 근거 */
+  variable: {
+    byMonth: Record<string, number>;
+    basis: 'budget' | 'average' | 'none';
+    spentThisMonth: number;
+  };
+  horizonMonths?: number;
+};
+
+type ForecastItem = {
+  id: string;
+  source: ForecastSource;
+  type: 'income' | 'expense';
+  amount: number;
+  label: string;
+  category: string;
+  note: string;
+  date: Date;
+};
+type ForecastDay = {
+  key: string;
+  date: Date;
+  inflow: number;
+  outflow: number;
+  variable: number;
+  balance: number;
+  items: ForecastItem[];
+};
+type ForecastMonth = {
+  key: string;
+  start: Date;
+  end: Date;
+  partial: 'start' | 'end' | null;
+  inflow: number;
+  outflow: number;
+  variable: number;
+  endBalance: number;
+};
+
+type Forecast = {
+  mode: 'balance' | 'delta';
+  todayBalance: number; // delta 모드면 0
+  anchorDate: Date | null;
+  anchorAgeDays: number | null;
+  isStale: boolean;
+  days: ForecastDay[]; // 오늘 ~ 기간 끝, 하루 하나
+  months: ForecastMonth[];
+  items: ForecastItem[]; // 다가오는 돈(오늘 이후 날짜 순)
+  lowest: { date: Date; balance: number };
+  end: { date: Date; balance: number };
+  variableBasis: 'budget' | 'average' | 'none';
+};
+
+export function buildForecast(input: ForecastInput): Forecast;
+```
+
+규칙
+
+1. **기간**: 오늘 00:00 ~ `today + horizonMonths개월`의 하루 전 끝(3개월이면 12/21 ~ 3/20). `days`는 이 날짜들을 하루씩.
+2. **오늘 예상 잔액**(잔액 모드): `anchor.amount + Σ(실제 내역: 기준일 < 날짜 ≤ 오늘)`. 수입 +, 지출 −.
+   순변화 모드는 0에서 시작한다.
+3. **날짜별 변화**
+   - 실제 내역: 오늘 **이후** 날짜(미리 적은 내역)만 그날 `items`(`entry`)와 잔액에 더한다. 오늘 이하 날짜는 2에 이미 들어 있다.
+   - 계획: 날짜가 오늘 이상이고 기간 안인 것. `plan` 항목.
+   - 정기 발생: `recurrenceTransactions`의 G1/G2를 그대로 쓴다 — 같은 카테고리 이름의 실제 내역(`entries`, 이번 달 포함)이나
+     같은 달 계획이 있으면 그 달 발생분은 뺀다. `recurrence` 항목(id `recurrence-{categoryId}-{YYYY-MM-DD}`).
+   - 변동 지출: 4.
+4. **변동 지출 분배**
+   - 이번 달: `max(0, byMonth[이번 달] − spentThisMonth)`를 **내일 ~ 말일**에 고르게 나눈다(오늘 쓴 돈은 실제 내역으로 들어간다).
+     말일이 오늘이면 0.
+   - 다음 달부터: `byMonth[그 달]`을 그 달 날짜 수로 나눠 매일 뺀다. 기간 끝 달은 기간 안의 날짜만큼만.
+   - 원 단위 정수: 하루 몫은 내림, 나머지는 그 구간의 마지막 날에 더한다.
+   - `items`에는 넣지 않는다(목록이 하루 단위 잡음으로 덮이지 않게). 월별 요약과 그래프에만 보인다.
+5. **잔액**: `balance[d] = balance[d-1] + inflow[d] − outflow[d] − variable[d]`, `balance[-1] = todayBalance`.
+6. **최저점**: `days`에서 잔액이 가장 낮은 날(같으면 이른 날). **끝**: 마지막 날.
+7. **월별**: 그 달에 걸친 `days`의 합. `endBalance` = 그 달 마지막 날의 잔액.
+8. **기준점 나이**: `today − anchor.date`(일). `isStale = 나이 > 60`.
+
+### 변동 지출 근거 (훅에서 만든다)
+
+`useForecast` 훅이 `variable`을 만든다.
+
+- **변동 카테고리** = 지출 카테고리 중, 정기 발생이 예측에 포함되는 것(`recurrence.enabled && expectedAmount > 0`)을 **뺀** 나머지.
+  정기 발생으로 이미 잡힌 고정 지출을 예산으로 한 번 더 빼지 않기 위해서다.
+- **예산(`basis: 'budget'`)**: 올해 예산 플랜이 있으면, 기간이 걸치는 달마다 변동 카테고리 예산 항목의 `monthlyAmounts[월]` 합.
+  그 해의 플랜이 없는 달(예: 12월에 본 1~3월)은 **가장 최근 플랜의 같은 달** 값을 쓴다.
+- **평균(`basis: 'average'`)**: 예산 플랜이 하나도 없으면, 지난 3개의 **꽉 찬 달**의 변동 카테고리 지출 합 ÷ 3을 매달 같은 값으로 쓴다.
+  지난 3개월 조회는 이때만 한다(`enabled`).
+- 둘 다 0이면 `basis: 'none'`.
+- `spentThisMonth` = 이번 달 1일 ~ 오늘의 변동 카테고리 지출 합.
+- 계획은 예산과 **따로** 더한다. 계획은 "예산 밖의 큰돈"을 적는 곳이라는 전제다(시트 설명에도 쓴다:
+  "생활비처럼 매달 쓰는 돈은 예산으로 계산돼요. 여기에는 한 번뿐인 큰돈을 적어 주세요").
+
+### 조회 (Firestore 규칙 준수)
+
+| 데이터           | 쿼리                                                                              |
+| ---------------- | --------------------------------------------------------------------------------- |
+| 설정(기준점)     | `meta/cashflow` 문서 1개                                                          |
+| 실제 내역        | `useCashbookEntriesInRange(min(이번 달 1일, 기준일+1), 기간 끝)` — 날짜 범위 필터 |
+| 계획             | `useActivePredictions(오늘)` (기존, 날짜 하한 필터)                               |
+| 카테고리         | 기존 캐시                                                                         |
+| 예산             | `useAnnualPlan(올해)` + 항목, 없으면 전년도. 항목은 플랜 하위 컬렉션              |
+| 평균용 과거 내역 | 예산이 없을 때만 `useCashbookEntriesInRange(3개월 전 1일, 지난달 말)`             |
+
+기준점이 아주 오래되면 내역 조회 범위가 길어진다. 60일 넘으면 「오래된 기준점」 안내로 다시 맞추기를 권한다
+(조회를 자르지는 않는다 — 자르면 잔액이 틀린다).
+
+### 훅 · 서비스
+
+| 이름                                             | 위치                            | 역할                                                           |
+| ------------------------------------------------ | ------------------------------- | -------------------------------------------------------------- |
+| `useForecast(coupleId)`                          | `hooks/useForecast.ts`          | 위 조회 + `buildForecast`. `{ forecast, isLoading, settings }` |
+| `useSetBalanceAnchor`                            | `hooks/useCashflowSettings.ts`  | 기준점 저장 mutation                                           |
+| `useAddPlan` / `useUpdatePlan` / `useDeletePlan` | `hooks/usePredictions.ts`       | 계획 쓰기. 성공 시 예측·현금흐름 쿼리 무효화                   |
+| `setBalanceAnchor`                               | `services/cashflow-settings.ts` | `setDoc(merge)`                                                |
+| `resolveBalanceAnchor`                           | `utils/forecast.ts`             | 설정 → 기준점(레거시 변환 포함), 순수 함수                     |
+
+### 컴포넌트
+
+모두 `apps/web/src/components/cashbook/forecast/`. 프레젠테이션 컴포넌트이며 데이터 훅을 부르지 않는다. 스토리를 같이 쓴다.
+스토리 공용 목 데이터는 `ForecastSummaryCard.stories.tsx`에 두고 `excludeStories`로 뺀다(한글 데이터라 `.ts`에 두면 하드코딩 검사에 걸린다).
+
+| 컴포넌트               | 역할              | 스토리                                                                                      |
+| ---------------------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| `ForecastSummaryCard`  | 결론 카드         | 잔액 모드 / 최저점 음수 / 끝 잔액 음수 / 순변화 늘어남·줄어듦 / 오래된 기준점 / 최저점=오늘 |
+| `ForecastChart`        | 일별 잔액 그래프  | 기본 / 0 아래로 내려감 / 평평함(항목 없음) / 순변화                                         |
+| `ForecastMonthStrip`   | 월별 요약         | 예산 근거 / 평균 근거 / 근거 없음 / 순변화                                                  |
+| `ForecastUpcomingList` | 다가오는 돈       | 기본(세 출처) / 빈 상태 / 긴 라벨                                                           |
+| `ForecastPlanForm`     | 계획 추가·수정 폼 | 추가 / 수정 / 기간 밖 날짜 안내 / 검증 오류                                                 |
+| `ForecastBalanceForm`  | 잔액 맞추기 폼    | 처음 / 기존 값 있음                                                                         |
+| `ForecastSkeleton`     | 로딩              | 기본                                                                                        |
+
+### i18n
+
+`cashbook.json`의 `cashflow` 네임스페이스를 새 키로 **갈아 끼운다**(쓰지 않게 된 키는 지운다). 금액은 `formatCurrency`/`formatAmount`,
+날짜는 `dateFormat()`. 영어 문구도 함께.
+
+## 제거
+
+| 대상                                                                                                                           | 이유                                                |
+| ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `CashflowCard`, `CashflowCardList`, `CashflowTransactionRow` (+스토리)                                                         | 기간 카드 UI 대체                                   |
+| `CashflowBaselineCard`, `CashflowNegativeBanner`, `useCashflowNegativeAlert`                                                   | 결론 카드·최저점으로 대체                           |
+| `CashflowSettingsForm` (+스토리)                                                                                               | 사람별 시작 잔액 → 잔액 시트                        |
+| `useCashflowCalendar`, `useCashflowPrediction`                                                                                 | `useForecast`로 대체                                |
+| `utils/cashflow.ts`의 결제일·주 단위·카드·LLM 함수                                                                             | 정기 발생 파생 함수만 남겨 옮긴다                   |
+| `/api/ai/predict-cashflow`, `services/ai.ts`의 `predictCashflow`                                                               | AI 예상 내역 제거                                   |
+| AI 설정의 「현금흐름 예측」(`CashflowPredictionPreferences`, `cashflowPrediction` 설정, 말랑이 `updateAiSettings`의 해당 섹션) | 쓰는 곳이 없어진다. 저장된 값은 읽지 않고 남겨 둔다 |
+| E2E `cashflow-calendar`, `cashflow-llm-prediction`, `cashflow-per-person`, `cashflow-recurrence`                               | `cashflow-forecast.spec.ts`로 대체                  |
+
+`CashflowSettings.paydays`·`variableMode`·`initialCashByUid`는 타입에 `@deprecated`로 남긴다(저장된 문서 호환).
+
+## E2E (`e2e/specs/cashflow-forecast.spec.ts`)
+
+| 시나리오                                                                                           |
+| -------------------------------------------------------------------------------------------------- |
+| 잔액이 없으면 순변화 모드로 열리고, 계획 지출만큼 줄어든다고 보여 준다                             |
+| 잔액을 넣으면 오늘 예상 잔액과 기간 끝 잔액이 바뀌고, 설정 문서에 기준점이 저장된다                |
+| 기준일 다음 날부터 기록한 내역이 오늘 예상 잔액에 더해진다                                         |
+| 레거시 설정(시작 잔액·기준 날짜)을 기준점으로 읽는다                                               |
+| 기준점이 60일 넘었으면 다시 맞추라는 안내가 뜬다                                                   |
+| 계획을 추가하면 다가오는 돈에 [계획]으로 보이고 끝 잔액에 반영된다(예측 문서 `source: 'calendar'`) |
+| 계획을 눌러 금액을 고치고, 지운다                                                                  |
+| 정기 발생이 [정기]로 보이고, 같은 달 실제 내역을 적으면 그 달 발생분이 빠진다                      |
+| 잔액이 모자라는 날이 있으면 최저점 줄이 "모자라요"로 바뀐다                                        |
+| 예산이 있으면 다음 달 변동 지출 예상이 그 달 예산(정기 발생 카테고리 제외)이다                     |
+| ← 뒤로가기 딥링크 폴백은 대시보드다                                                                |
+
+## 말랑이 (2차)
+
+| 도구              | 동작(`assistantActionSchema`) | 인자                                                                            |
+| ----------------- | ----------------------------- | ------------------------------------------------------------------------------- |
+| `read_forecast`   | (읽기) + `showDetails`        | `date?`(YYYY-MM-DD) 또는 `month?`(YYYY-MM). 없으면 기간 끝·최저점               |
+| `propose_plan`    | `setPlan` (add/update/remove) | `name`, `type`, `amount`, `date`, `category?`; 수정·삭제는 이름(+날짜)로 찾는다 |
+| `propose_balance` | `setBalance`                  | `amount`                                                                        |
+
+- 서버 읽기는 `assistant-data-core`에서 `buildForecast`를 그대로 쓴다.
+- 확인 카드에 반영 전/후 결과(끝 잔액, 최저점)와 미니 그래프를 보여 준다. 저장은 지금처럼 브라우저가 카드 버튼으로 한다.
+- 2차를 시작할 때 이 절을 상세화한다.

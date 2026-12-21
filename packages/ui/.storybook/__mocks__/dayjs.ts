@@ -60,6 +60,15 @@ function dayjsObj(d: Date) {
     date() {
       return d.getDate();
     },
+    daysInMonth() {
+      return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    },
+    hour(n?: number): any {
+      if (n === undefined) return d.getHours();
+      const nd = new Date(d);
+      nd.setHours(n);
+      return dayjsObj(nd);
+    },
     day() {
       return d.getDay();
     },
