@@ -157,7 +157,7 @@ export const DeltaDown: Story = {
   },
 };
 
-/** 잔액을 맞춘 지 60일이 넘었다 */
+/** 실제 잔액을 입력한 지 60일이 넘었다 */
 export const Stale: Story = {
   args: { forecast: makeForecast({ anchor: { amount: 3_000_000, date: at(2026, 9, 30) } }) },
 };

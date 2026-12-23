@@ -14,7 +14,7 @@ export function useCashflowSettings(coupleId: string | null) {
   });
 }
 
-/** 잔액 맞추기 — 기준점 = (오늘, 금액). */
+/** 실제 잔액 저장 — 기준점 = (오늘, 금액). */
 export function useSetBalanceAnchor(coupleId: string | null, uid: string | null) {
   const t = useTranslations('cashbook.forecast.balance');
   const qc = useQueryClient();

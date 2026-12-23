@@ -959,7 +959,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
   };
 
   /**
-   * 앞으로의 돈 — 계획 넣기·바꾸기·지우기, 잔액 맞추기. 지금 예측과 반영 후 예측을 함께 계산해
+   * 앞으로의 돈 — 계획 넣기·바꾸기·지우기, 실제 잔액 저장. 지금 예측과 반영 후 예측을 함께 계산해
    * 확인 카드로 보여 준다(docs/pages/inner/cashbook-forecast.md 「브라우저 처리」).
    */
   const replyWithForecast = async (
@@ -1113,7 +1113,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     });
   };
 
-  /** 계획·잔액 확인 카드의 [넣기]·[바꾸기]·[지우기]·[맞추기] — 현금흐름 화면의 시트와 같은 값으로 저장한다 */
+  /** 계획·잔액 확인 카드의 [넣기]·[바꾸기]·[지우기]·[저장] — 현금흐름 화면의 시트와 같은 값으로 저장한다 */
   const confirmForecast = async (messageId: string, card: ForecastProposalCardData) => {
     setProposalStatus(messageId, card.id, 'running');
     try {

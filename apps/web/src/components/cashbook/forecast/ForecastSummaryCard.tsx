@@ -153,7 +153,7 @@ export function ForecastSummaryCard({ forecast, today, onBalanceClick }: Forecas
           onClick={onBalanceClick}
           data-testid="forecast-balance-button"
         >
-          {isBalance ? t('adjust') : t('enter')}
+          {t('enter')}
         </Button>
       </div>
 

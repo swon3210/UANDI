@@ -188,7 +188,7 @@ export const Remove: Story = {
   },
 };
 
-/** 잔액을 맞춘 적 없는 커플 — 순변화로 보여 준다(빠듯한 날 줄 없음) */
+/** 잔액을 입력한 적 없는 커플 — 순변화로 보여 준다(빠듯한 날 줄 없음) */
 export const AddInDeltaMode: Story = {
   args: {
     before: snapshot('delta', 0, [], 0),
@@ -224,7 +224,7 @@ export const BalanceFirst: Story = {
   },
 };
 
-/** 이미 맞춘 잔액을 다시 맞춘다 */
+/** 이미 입력한 잔액을 다시 입력한다 */
 export const BalanceAdjust: Story = {
   args: {
     mode: 'balance',

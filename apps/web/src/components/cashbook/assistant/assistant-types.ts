@@ -285,7 +285,7 @@ export type ForecastProposalPlan = {
 
 export type ForecastProposalMode = 'addPlan' | 'updatePlan' | 'removePlan' | 'balance';
 
-/** 앞으로의 돈 — 계획 넣기·바꾸기·지우기, 잔액 맞추기 전에 반영 전/후를 보여 주고 확인받는 카드 */
+/** 앞으로의 돈 — 계획 넣기·바꾸기·지우기, 실제 잔액 저장 전에 반영 전/후를 보여 주고 확인받는 카드 */
 export type ForecastProposalCardData = {
   kind: 'forecastProposal';
   id: string;
@@ -296,7 +296,7 @@ export type ForecastProposalCardData = {
   plan?: ForecastProposalPlan;
   /** 바꾸기 전의 계획 */
   previousPlan?: ForecastProposalPlan;
-  /** 잔액 맞추기: 새 잔액과 지금 잔액(처음이면 null) */
+  /** 실제 잔액 저장: 새 잔액과 지금 잔액(처음이면 null) */
   balance?: { amount: number; previous: number | null };
   before: ForecastSnapshot;
   after: ForecastSnapshot;

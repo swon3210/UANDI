@@ -53,7 +53,7 @@ test.describe('현금흐름 — 결론 카드와 잔액', () => {
     await expect(forecast.todayBalance).toHaveCount(0);
     await expect(forecast.endBalance).toHaveText('300,000원');
     await expect(forecast.summary).toContainText('줄어요');
-    await expect(forecast.balanceButton).toHaveText('잔액 넣기');
+    await expect(forecast.balanceButton).toHaveText('실제 잔액 입력');
     // 일별 그래프는 두지 않는다 — 결론 카드가 이미 답한다
     await expect(page.getByTestId('forecast-chart')).toHaveCount(0);
   });
@@ -77,7 +77,7 @@ test.describe('현금흐름 — 결론 카드와 잔액', () => {
     await expect(forecast.todayBalance).toHaveText('2,000,000원');
     await expect(forecast.endBalance).toHaveText('1,700,000원');
     await expect(forecast.summary).toContainText('남아요');
-    await expect(forecast.balanceButton).toHaveText('잔액 맞추기');
+    await expect(forecast.balanceButton).toHaveText('실제 잔액 입력');
 
     await expect
       .poll(async () => (await getCashflowBalanceAnchor(coupleId))?.amount ?? null)
@@ -131,7 +131,7 @@ test.describe('현금흐름 — 결론 카드와 잔액', () => {
     await expect(forecast.todayBalance).toHaveText('950,000원');
   });
 
-  test('기준점이 60일 넘었으면 다시 맞추라는 안내가 뜬다', async ({ authedContext }) => {
+  test('기준점이 60일 넘었으면 다시 입력하라는 안내가 뜬다', async ({ authedContext }) => {
     const { page, coupleId } = authedContext;
     await seedCashflowSettings(coupleId, {
       balanceAnchor: { amount: 500000, date: daysFromNow(-90).toISOString() },

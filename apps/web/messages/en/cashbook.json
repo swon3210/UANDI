@@ -670,11 +670,10 @@
       "lowest": "Tightest day {date} · <b>{amount}</b>",
       "lowestShort": "<b>{amount}</b> short on {date}",
       "lowestDelta": "Biggest drop {date} · <b>{amount}</b>",
-      "anchorFrom": "Based on the balance you set on {date}",
-      "adjust": "Update balance",
-      "enter": "Add balance",
-      "enterHint": "Add your current balance to see how much will actually be left",
-      "stale": "It's been {days} days since you set the balance. Missing records can make it drift"
+      "anchorFrom": "Based on the balance you entered on {date}",
+      "enter": "Enter actual balance",
+      "enterHint": "Enter what's in your accounts to see how much will actually be left",
+      "stale": "It's been {days} days since you entered your actual balance. If it doesn't match your accounts, enter it again"
     },
     "month": {
       "rest": "Rest of {month}",
@@ -730,11 +729,11 @@
       }
     },
     "balance": {
-      "title": "Update current balance",
-      "amount": "Current balance",
-      "hint": "Enter what the two of you have now, including today's records. A rough total of bank and cash is enough.",
+      "title": "Enter actual balance",
+      "amount": "What you have now",
+      "hint": "Enter the bank and cash total the two of you have right now. A rough number is fine. We'll recalculate your future balance from here, and your records won't change.",
       "save": "Save",
-      "saved": "Balance updated",
+      "saved": "Balance saved",
       "saveFailed": "Couldn't save the balance. Please try again.",
       "errors": {
         "amountRequired": "Enter an amount",
@@ -1232,7 +1231,7 @@
       "planAdd": "Here's how adding this plan changes things.",
       "planUpdate": "Here's how changing the plan changes things.",
       "planRemove": "Here's how deleting this plan changes things.",
-      "balanceSet": "Here's how it looks with this balance.",
+      "balanceSet": "Here's how it looks starting from this balance.",
       "planNotFound": "I couldn’t find a plan called “{name}”. Could you tell me the name again?",
       "planAmbiguous": "There are {count} plans called “{name}” ({dates}). Please tell me the date too.",
       "planPast": "{date} has already passed, so it can't be a plan. If you spent it, ask me to record it as an entry.",
@@ -1290,19 +1289,19 @@
         "addPlan": "Add this plan?",
         "updatePlan": "Change the plan like this?",
         "removePlan": "Delete this plan?",
-        "balance": "Set your balance?"
+        "balance": "Save your current balance?"
       },
       "done": {
         "addPlan": "Plan added",
         "updatePlan": "Plan changed",
         "removePlan": "Plan deleted",
-        "balance": "Balance set"
+        "balance": "Balance saved"
       },
       "confirm": {
         "addPlan": "Add",
         "updatePlan": "Change",
         "removePlan": "Delete",
-        "balance": "Set"
+        "balance": "Save"
       },
       "balanceLabel": "Current balance",
       "balanceFirst": "First time",

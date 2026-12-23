@@ -806,7 +806,7 @@ describe('toAssistantAction — 앞으로의 돈(계획·잔액)', () => {
     });
   });
 
-  it('잔액 맞추기: 음수는 버린다', () => {
+  it('실제 잔액 저장: 음수는 버린다', () => {
     assert.deepEqual(call('propose_balance', { amount: 5200000 }), {
       kind: 'action',
       action: { type: 'setBalance', amount: 5200000 },

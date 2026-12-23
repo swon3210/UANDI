@@ -36,7 +36,7 @@ const buildSchema = (msg: { amountRequired: string; min: string }) =>
 type FormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 /**
- * 잔액 맞추기 시트 내용 — 커플 합계 한 숫자. 저장하면 기준점 = (오늘, 금액).
+ * 실제 잔액 입력 시트 내용 — 커플 합계 한 숫자. 저장하면 기준점 = (오늘, 금액).
  * 명세: docs/pages/inner/cashbook-forecast.md 「잔액 시트」
  */
 export function ForecastBalanceForm({ initialAmount, onSubmit }: ForecastBalanceFormProps) {

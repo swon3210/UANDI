@@ -627,7 +627,7 @@ const FORECAST_UPCOMING_MAX = 10;
 
 export type ForecastOutput = {
   today: string;
-  /** balance: 잔액을 맞춘 커플(금액이 잔액) / change: 잔액이 없어 오늘부터 늘고 준 양 */
+  /** balance: 잔액을 입력한 커플(금액이 잔액) / change: 잔액이 없어 오늘부터 늘고 준 양 */
   mode: 'balance' | 'change';
   todayBalance: string | null;
   balanceSetOn: string | null;

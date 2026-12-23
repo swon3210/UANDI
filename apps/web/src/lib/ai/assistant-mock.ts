@@ -165,7 +165,7 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
       },
     };
   }
-  // 잔액 맞추기: "잔액 520만원으로 맞춰줘"
+  // 실제 잔액 저장: "잔액 520만원으로 맞춰줘"
   if (text.includes('잔액') && text.includes('맞춰') && findAmountOrNull(text) !== null) {
     return { kind: 'action', action: { type: 'setBalance', amount: findAmountOrNull(text)! } };
   }
@@ -481,7 +481,7 @@ export function mockReadAnswer(tool: ReadToolName, output: Record<string, unknow
       const point = forecast.at ?? forecast.end;
       return forecast.mode === 'balance'
         ? `${point.date} 예상 잔액은 ${point.balance}이에요. 가장 빠듯한 날은 ${forecast.lowest.date}(${forecast.lowest.balance})예요.`
-        : `잔액을 아직 맞추지 않아서, ${point.date}까지 오늘보다 ${point.balance} 달라져요.`;
+        : `실제 잔액을 아직 입력하지 않아서, ${point.date}까지 오늘보다 ${point.balance} 달라져요.`;
     }
   }
 }

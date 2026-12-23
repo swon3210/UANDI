@@ -670,11 +670,10 @@
       "lowest": "가장 빠듯한 날 {date} · <b>{amount}</b>",
       "lowestShort": "{date}에 <b>{amount}</b> 모자라요",
       "lowestDelta": "가장 많이 줄어드는 날 {date} · <b>{amount}</b>",
-      "anchorFrom": "{date}에 맞춘 잔액에서 계산했어요",
-      "adjust": "잔액 맞추기",
-      "enter": "잔액 넣기",
-      "enterHint": "지금 잔액을 넣으면 실제로 얼마 남는지 보여 드려요",
-      "stale": "잔액을 맞춘 지 {days}일 지났어요. 빠진 내역이 있으면 실제와 달라질 수 있어요"
+      "anchorFrom": "{date}에 입력한 잔액 기준",
+      "enter": "실제 잔액 입력",
+      "enterHint": "통장에 있는 돈을 입력하면 실제로 얼마 남는지 보여 드려요",
+      "stale": "실제 잔액을 입력한 지 {days}일 지났어요. 통장 잔액과 다르면 다시 입력해 주세요"
     },
     "month": {
       "rest": "{month} 남은 기간",
@@ -730,11 +729,11 @@
       }
     },
     "balance": {
-      "title": "지금 잔액 맞추기",
-      "amount": "지금 잔액",
-      "hint": "오늘 적은 내역까지 반영된, 지금 우리 둘이 가진 돈을 넣어 주세요. 통장·현금을 합친 대략의 금액이면 충분해요.",
+      "title": "실제 잔액 입력",
+      "amount": "지금 가진 돈",
+      "hint": "둘의 통장과 현금을 합친 지금 금액을 넣어 주세요. 대략이어도 괜찮아요. 이 금액부터 앞으로의 잔액을 다시 계산하고, 적어 둔 내역은 바뀌지 않아요.",
       "save": "저장",
-      "saved": "잔액을 맞췄어요",
+      "saved": "잔액을 저장했어요",
       "saveFailed": "잔액을 저장하지 못했어요. 다시 시도해주세요.",
       "errors": {
         "amountRequired": "금액을 입력해주세요",
@@ -1232,7 +1231,7 @@
       "planAdd": "이 계획을 넣으면 이렇게 바뀌어요.",
       "planUpdate": "계획을 바꾸면 이렇게 바뀌어요.",
       "planRemove": "이 계획을 지우면 이렇게 바뀌어요.",
-      "balanceSet": "잔액을 맞추면 이렇게 보여요.",
+      "balanceSet": "이 잔액부터 계산하면 이렇게 보여요.",
       "planNotFound": "‘{name}’ 계획을 찾지 못했어요. 이름을 다시 알려 주세요.",
       "planAmbiguous": "‘{name}’ 계획이 {count}개 있어요({dates}). 날짜도 함께 말해 주세요.",
       "planPast": "{date}는 이미 지난 날짜라 계획으로 넣을 수 없어요. 쓴 돈이면 내역으로 적어 달라고 말해 주세요.",
@@ -1290,22 +1289,22 @@
         "addPlan": "이 계획을 넣을까요?",
         "updatePlan": "계획을 이렇게 바꿀까요?",
         "removePlan": "이 계획을 지울까요?",
-        "balance": "잔액을 맞출까요?"
+        "balance": "지금 잔액을 저장할까요?"
       },
       "done": {
         "addPlan": "계획을 넣었어요",
         "updatePlan": "계획을 바꿨어요",
         "removePlan": "계획을 지웠어요",
-        "balance": "잔액을 맞췄어요"
+        "balance": "잔액을 저장했어요"
       },
       "confirm": {
         "addPlan": "넣기",
         "updatePlan": "바꾸기",
         "removePlan": "지우기",
-        "balance": "맞추기"
+        "balance": "저장"
       },
       "balanceLabel": "지금 잔액",
-      "balanceFirst": "처음 맞춰요",
+      "balanceFirst": "처음 입력해요",
       "endLabel": "{date}에는",
       "endDeltaLabel": "{date}까지 달라지는 돈",
       "lowestLabel": "가장 빠듯한 날",
