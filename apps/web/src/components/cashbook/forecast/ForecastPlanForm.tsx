@@ -49,7 +49,7 @@ type ForecastPlanFormProps = {
   initial?: PlanFormValue;
   categories: PlanFormCategory[];
   today: Date;
-  /** 그래프 기간의 마지막 날. 이 뒤 날짜면 "그래프에 아직 안 보여요" 안내 */
+  /** 예상 기간(3개월)의 마지막 날. 이 뒤 날짜면 "아직 반영되지 않아요" 안내 */
   horizonLast: Date;
   onSubmit: (value: PlanFormValue) => void | Promise<void>;
   /** 있으면 수정 모드(삭제 버튼) */

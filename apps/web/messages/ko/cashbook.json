@@ -676,14 +676,6 @@
       "enterHint": "지금 잔액을 넣으면 실제로 얼마 남는지 보여 드려요",
       "stale": "잔액을 맞춘 지 {days}일 지났어요. 빠진 내역이 있으면 실제와 달라질 수 있어요"
     },
-    "chart": {
-      "balance": "잔액",
-      "delta": "오늘 대비",
-      "variable": "변동 지출 예상",
-      "more": "외 {count}건",
-      "lowestMark": "가장 빠듯한 날",
-      "aria": "{date}까지의 예상 잔액 그래프. 가장 낮은 날은 {lowestDate}, {lowest}"
-    },
     "month": {
       "rest": "{month} 남은 기간",
       "until": "{date}까지",
@@ -721,7 +713,7 @@
       "category": "카테고리",
       "categoryPlaceholder": "카테고리 선택",
       "noCategory": "이 종류의 카테고리가 없어요. 카테고리를 먼저 만들어 주세요.",
-      "outOfRange": "3개월 뒤라 그래프에는 아직 보이지 않아요",
+      "outOfRange": "3개월 뒤라 예상 잔액에는 아직 반영되지 않아요",
       "save": "저장",
       "delete": "삭제",
       "saved": "계획을 저장했어요",
@@ -1318,7 +1310,7 @@
       "endDeltaLabel": "{date}까지 달라지는 돈",
       "lowestLabel": "가장 빠듯한 날",
       "unchanged": "그대로",
-      "outOfRange": "3개월 그래프 밖이라 아직 반영되지 않아요",
+      "outOfRange": "3개월 뒤라 예상 잔액에는 아직 반영되지 않아요",
       "open": "현금흐름 보기",
       "chartAria": "반영 전후 일별 잔액 그래프",
       "legendBefore": "지금",

@@ -54,7 +54,8 @@ test.describe('현금흐름 — 결론 카드와 잔액', () => {
     await expect(forecast.endBalance).toHaveText('300,000원');
     await expect(forecast.summary).toContainText('줄어요');
     await expect(forecast.balanceButton).toHaveText('잔액 넣기');
-    await expect(forecast.chart).toBeVisible();
+    // 일별 그래프는 두지 않는다 — 결론 카드가 이미 답한다
+    await expect(page.getByTestId('forecast-chart')).toHaveCount(0);
   });
 
   test('잔액을 넣으면 오늘 예상 잔액과 기간 끝 잔액이 바뀌고 기준점이 저장된다', async ({
@@ -167,6 +168,41 @@ test.describe('현금흐름 — 결론 카드와 잔액', () => {
     await expect(forecast.lowest).toContainText('200,000원');
     await expect(forecast.lowest).toContainText('모자라요');
     await expect(forecast.endBalance).toHaveText('800,000원');
+  });
+});
+
+test.describe('현금흐름 — 월별 요약', () => {
+  test('카드가 화면 끝에 붙지 않고 다른 카드와 같은 좌우 여백에 맞춰 멈춘다', async ({
+    authedContext,
+  }) => {
+    const { page } = authedContext;
+    await page.setViewportSize({ width: 390, height: 844 });
+    const forecast = new ForecastPage(page);
+    await forecast.goto();
+
+    const summary = (await forecast.summary.boundingBox())!;
+    const left = async (index: number) =>
+      Math.round((await forecast.months.nth(index).boundingBox())!.x);
+
+    // 처음 열었을 때: 첫 카드 왼쪽 = 결론 카드 왼쪽
+    await expect.poll(() => left(0)).toBe(Math.round(summary.x));
+
+    // 조금 넘기면 두 번째 카드가 같은 자리에 멈춘다
+    const second = await left(1);
+    await forecast.monthStrip.evaluate(
+      (el, by) => el.scrollBy({ left: by }),
+      second - Math.round(summary.x) - 10
+    );
+    await expect.poll(() => left(1)).toBe(Math.round(summary.x));
+
+    // 끝까지 넘기면 마지막 카드 오른쪽 = 결론 카드 오른쪽
+    await forecast.monthStrip.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+    await expect
+      .poll(async () => {
+        const box = (await forecast.months.last().boundingBox())!;
+        return Math.round(box.x + box.width);
+      })
+      .toBe(Math.round(summary.x + summary.width));
   });
 });
 

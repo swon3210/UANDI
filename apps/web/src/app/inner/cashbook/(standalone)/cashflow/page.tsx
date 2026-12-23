@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
-import dayjs from 'dayjs';
 import { Header, Sheet } from '@uandi/ui';
 import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { userAtom } from '@/stores/auth.store';
@@ -18,7 +17,6 @@ import {
 } from '@/hooks/useRecurrenceSuggestions';
 import { BackButton } from '@/components/shell/BackButton';
 import { ForecastSummaryCard } from '@/components/cashbook/forecast/ForecastSummaryCard';
-import { ForecastChart } from '@/components/cashbook/forecast/ForecastChart';
 import { ForecastMonthStrip } from '@/components/cashbook/forecast/ForecastMonthStrip';
 import {
   ForecastUpcomingList,
@@ -40,8 +38,6 @@ import {
 import { CategoryForm } from '@/components/cashbook/CategoryForm';
 import { recurrenceSubGroupFor } from '@/constants/default-categories';
 import { buildRecurrencePayload } from '@/utils/recurrence-form';
-import { formatCurrency } from '@/utils/currency';
-import { dateFormat } from '@/utils/date';
 import type { CashbookCategory } from '@/types';
 
 /** 시트를 닫고 애니메이션이 끝난 뒤 오버레이를 걷어낸다. */
@@ -118,7 +114,6 @@ function MoveSuggestionSheetContent({
  */
 export default function CashflowPage() {
   const t = useTranslations('cashbook.cashflow');
-  const tChart = useTranslations('cashbook.forecast.chart');
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? null;
@@ -242,8 +237,6 @@ export default function CashflowPage() {
     ));
   };
 
-  const day = (d: Date) => dayjs(d).format(dateFormat('monthDay'));
-
   return (
     <div className="flex min-h-screen flex-col">
       <Header title={t('title')} leftSlot={<BackButton fallbackHref="/inner/cashbook" />} />
@@ -254,17 +247,6 @@ export default function CashflowPage() {
         ) : (
           <div className="space-y-4">
             <ForecastSummaryCard forecast={forecast} today={today} onBalanceClick={openBalance} />
-
-            <ForecastChart
-              days={forecast.days}
-              mode={forecast.mode}
-              lowest={forecast.lowest}
-              ariaLabel={tChart('aria', {
-                date: day(forecast.end.date),
-                lowestDate: day(forecast.lowest.date),
-                lowest: formatCurrency(forecast.lowest.balance),
-              })}
-            />
 
             <ForecastMonthStrip
               months={forecast.months}

@@ -50,7 +50,7 @@ export const Edit: Story = {
   },
 };
 
-/** 3개월 뒤 날짜 — 그래프에 아직 안 보인다는 안내 */
+/** 3개월 뒤 날짜 — 예상에 아직 반영되지 않는다는 안내 */
 export const OutOfRange: Story = {
   args: {
     initial: {

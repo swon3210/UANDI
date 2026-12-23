@@ -37,8 +37,13 @@ export class ForecastPage {
     return this.page.getByTestId('forecast-balance-button');
   }
 
-  get chart(): Locator {
-    return this.page.getByTestId('forecast-chart');
+  /** 월별 요약 가로 스크롤 줄 */
+  get monthStrip(): Locator {
+    return this.page.getByTestId('forecast-month-strip');
+  }
+
+  get months(): Locator {
+    return this.page.getByTestId('forecast-month');
   }
 
   /** 월별 요약 카드. data-month = 'YYYY-MM' */

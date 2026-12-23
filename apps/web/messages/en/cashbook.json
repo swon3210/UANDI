@@ -676,14 +676,6 @@
       "enterHint": "Add your current balance to see how much will actually be left",
       "stale": "It's been {days} days since you set the balance. Missing records can make it drift"
     },
-    "chart": {
-      "balance": "Balance",
-      "delta": "Change from today",
-      "variable": "Expected variable spending",
-      "more": "+{count} more",
-      "lowestMark": "Tightest day",
-      "aria": "Expected balance through {date}. Lowest on {lowestDate}: {lowest}"
-    },
     "month": {
       "rest": "Rest of {month}",
       "until": "Until {date}",
@@ -721,7 +713,7 @@
       "category": "Category",
       "categoryPlaceholder": "Choose a category",
       "noCategory": "No categories of this type yet. Create one first.",
-      "outOfRange": "It's more than 3 months away, so it isn't on the chart yet",
+      "outOfRange": "It's more than 3 months away, so it isn't in the forecast yet",
       "save": "Save",
       "delete": "Delete",
       "saved": "Plan saved",
@@ -1318,7 +1310,7 @@
       "endDeltaLabel": "Change by {date}",
       "lowestLabel": "Tightest day",
       "unchanged": "No change",
-      "outOfRange": "It's past the 3-month chart, so it isn't reflected yet",
+      "outOfRange": "It's more than 3 months away, so it isn't in the forecast yet",
       "open": "View cash flow",
       "chartAria": "Daily balance before and after",
       "legendBefore": "Now",
