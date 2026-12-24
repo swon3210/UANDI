@@ -998,8 +998,8 @@ test.describe('말랑이 대화', () => {
       await expect(page.getByText('김치찌개')).toBeVisible();
       await expect(page.getByText('택시')).toHaveCount(0);
 
-      // 돌아오면 이동 카드가 대화에 남아 있다
-      await page.getByTestId('header-back').click();
+      // 내역은 하단 탭 화면이라 ←가 없다. 기기 뒤로가기로 돌아오면 이동 카드가 대화에 남아 있다
+      await page.goBack();
       await page.waitForURL(/\/inner\/cashbook\/assistant/);
       await expect(assistant.navigationCard).toContainText('내역');
       await expect(assistant.navigationCard).toContainText('식비');
