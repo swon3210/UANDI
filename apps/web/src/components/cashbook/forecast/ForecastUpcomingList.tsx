@@ -3,8 +3,8 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
-import { CalendarClock, Plus } from 'lucide-react';
-import { Badge, Button, EmptyState, cn } from '@uandi/ui';
+import { CalendarClock } from 'lucide-react';
+import { Badge, EmptyState, cn } from '@uandi/ui';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
 import { formatAmount } from '@/utils/currency';
 import { dateFormat } from '@/utils/date';
@@ -20,7 +20,6 @@ type ForecastUpcomingListProps = {
   items: ForecastItemView[];
   /** 계획 행을 눌렀을 때 */
   onPlanClick: (item: ForecastItemView) => void;
-  onAddPlan: () => void;
 };
 
 function ItemRow({
@@ -95,9 +94,10 @@ function ItemRow({
 
 /**
  * 다가오는 돈 — 날짜별로 묶은 정기 발생 · 계획 · 미리 적은 내역.
+ * 새 계획은 화면 아래 말랑이 FAB(`CashbookFab`)로 넣는다.
  * 명세: docs/pages/inner/cashbook-forecast.md 「다가오는 돈」
  */
-export function ForecastUpcomingList({ items, onPlanClick, onAddPlan }: ForecastUpcomingListProps) {
+export function ForecastUpcomingList({ items, onPlanClick }: ForecastUpcomingListProps) {
   const t = useTranslations('cashbook.forecast.upcoming');
   const groups = useMemo(() => {
     const out: { key: string; date: Date; items: ForecastItemView[] }[] = [];
@@ -112,13 +112,7 @@ export function ForecastUpcomingList({ items, onPlanClick, onAddPlan }: Forecast
 
   return (
     <section data-testid="forecast-upcoming-list">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-foreground">{t('title')}</h2>
-        <Button variant="outline" size="sm" onClick={onAddPlan} data-testid="forecast-add-plan">
-          <Plus size={14} className="mr-1" aria-hidden />
-          {t('addPlan')}
-        </Button>
-      </div>
+      <h2 className="mb-2 text-base font-semibold text-foreground">{t('title')}</h2>
 
       {groups.length === 0 ? (
         <div data-testid="forecast-empty">
@@ -126,7 +120,6 @@ export function ForecastUpcomingList({ items, onPlanClick, onAddPlan }: Forecast
             icon={<CalendarClock size={40} className="text-muted-foreground" />}
             title={t('emptyTitle')}
             description={t('emptyDescription')}
-            action={<Button onClick={onAddPlan}>{t('emptyAction')}</Button>}
           />
         </div>
       ) : (

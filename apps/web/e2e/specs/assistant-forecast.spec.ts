@@ -211,9 +211,35 @@ test.describe('말랑이 — 잔액', () => {
 });
 
 test('현금흐름 화면에서 말랑이로 가고 뒤로가기로 돌아온다', async ({ authedContext }) => {
-  const { page } = authedContext;
+  const { page, uid, coupleId } = authedContext;
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (let i = 1; i <= 12; i++) {
+    await seedPrediction(coupleId, uid, {
+      type: 'expense',
+      amount: 10000 * i,
+      category: '여행',
+      description: `계획 ${i}`,
+      date: daysFromNow(i * 5).toISOString(),
+    });
+  }
   const forecast = new ForecastPage(page);
   await forecast.goto();
+
+  // 목록이 길어도 늘 보이게 화면 아래에 떠 있고, 무엇이 열리는지 문구로 알려 준다
+  await expect(forecast.items).toHaveCount(12);
+  await expect(forecast.askAssistant).toBeInViewport({ ratio: 1 });
+  await expect(forecast.askAssistant).toHaveText('말랑이에게 계획 말하기');
+
+  // 끝까지 내리면 마지막 항목이 버튼에 가리지 않는다
+  await forecast.items.last().scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect
+    .poll(async () => {
+      const last = (await forecast.items.last().boundingBox())!;
+      const fab = (await forecast.askAssistant.boundingBox())!;
+      return last.y + last.height <= fab.y;
+    })
+    .toBe(true);
 
   await forecast.askAssistant.click();
   await page.waitForURL(/\/inner\/cashbook\/assistant/);

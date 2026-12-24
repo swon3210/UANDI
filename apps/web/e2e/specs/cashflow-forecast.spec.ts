@@ -10,6 +10,7 @@ import {
   seedCashflowSettings,
   seedPrediction,
 } from '../helpers/emulator';
+import { AssistantPage } from '../page-objects/AssistantPage';
 import { ForecastPage } from '../page-objects/ForecastPage';
 
 // 현금흐름 — 앞으로의 돈. 명세: docs/pages/inner/cashbook-forecast.md
@@ -207,39 +208,51 @@ test.describe('현금흐름 — 월별 요약', () => {
 });
 
 test.describe('현금흐름 — 계획', () => {
-  test('계획을 추가하면 다가오는 돈에 계획으로 보이고 끝 잔액에 반영된다', async ({
+  test('말랑이에게 말해 넣은 계획이 다가오는 돈에 보이고 끝 잔액에 반영된다', async ({
     authedContext,
   }) => {
     const { page, coupleId } = authedContext;
     await seedCashbookCategory(coupleId, {
-      group: 'expense',
-      subGroup: 'variable_common',
-      name: '여행',
-      icon: 'Plane',
+      group: 'income',
+      subGroup: 'irregular_income',
+      name: '상여',
+      icon: 'gift',
     });
     await seedCashflowSettings(coupleId, {
       balanceAnchor: { amount: 1000000, date: daysFromNow(0).toISOString() },
     });
+    const date = daysFromNow(20);
 
     const forecast = new ForecastPage(page);
     await forecast.goto();
     await expect(forecast.empty).toBeVisible();
+    // 직접 적는 [+ 계획] 버튼은 없다. 계획을 넣는 입구는 말랑이 버튼 하나뿐이다
+    await expect(page.getByTestId('forecast-add-plan')).toHaveCount(0);
+    await expect(forecast.askAssistant).toHaveCount(1);
+    await forecast.askAssistant.click();
+    await page.waitForURL(/\/inner\/cashbook\/assistant/);
 
-    await forecast.addPlanButton.click();
-    await expect(forecast.planSheet).toBeVisible();
-    await forecast.fillPlan({ name: '제주 여행', amount: 300000, date: ymd(daysFromNow(10)) });
-    await forecast.savePlan();
+    const assistant = new AssistantPage(page);
+    await assistant.send(
+      `${date.getMonth() + 1}월 ${date.getDate()}일에 보너스 200만원 들어올 계획이야`
+    );
+    const card = assistant.forecastProposal;
+    await assistant.confirmIn(card).click();
+    await expect(card).toHaveAttribute('data-status', 'done');
+    await assistant.backButton.click();
+    await page.waitForURL(/\/inner\/cashbook\/cashflow/);
 
     const plan = forecast.itemsOf('plan');
     await expect(plan).toHaveCount(1);
-    await expect(plan).toContainText('제주 여행');
+    await expect(plan).toContainText('보너스');
     await expect(plan).toContainText('계획');
-    await expect(plan).toContainText('-300,000원');
-    await expect(forecast.endBalance).toHaveText('700,000원');
+    await expect(plan).toContainText('+2,000,000원');
+    await expect(plan).toHaveAttribute('data-date', ymd(date));
+    await expect(forecast.endBalance).toHaveText('3,000,000원');
 
     await expect
       .poll(async () => (await listPredictions(coupleId)).map((p) => [p.source, p.description]))
-      .toEqual([['calendar', '제주 여행']]);
+      .toEqual([['calendar', '보너스']]);
   });
 
   test('계획을 눌러 금액을 고치고, 지운다', async ({ authedContext }) => {

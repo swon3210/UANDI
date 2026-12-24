@@ -60,17 +60,13 @@ export class ForecastPage {
     return this.page.locator(`[data-testid="forecast-item"][data-source="${source}"]`);
   }
 
-  /** 다가오는 돈 아래 [말랑이에게 계획 말하기] */
+  /** 화면 아래에 떠 있는 [말랑이에게 계획 말하기] 버튼 */
   get askAssistant(): Locator {
     return this.page.getByTestId('forecast-ask-assistant');
   }
 
   get empty(): Locator {
     return this.page.getByTestId('forecast-empty');
-  }
-
-  get addPlanButton(): Locator {
-    return this.page.getByTestId('forecast-add-plan');
   }
 
   get planSheet(): Locator {

@@ -689,18 +689,15 @@
     },
     "upcoming": {
       "title": "다가오는 돈",
-      "addPlan": "계획",
       "source": {
         "recurrence": "정기",
         "plan": "계획",
         "entry": "기록"
       },
       "emptyTitle": "앞으로 잡힌 수입·지출이 없어요",
-      "emptyDescription": "월세·월급은 카테고리의 정기 발생에, 한 번뿐인 큰돈은 계획에 넣어 보세요",
-      "emptyAction": "계획 추가"
+      "emptyDescription": "월세·월급은 카테고리의 정기 발생에, 한 번뿐인 큰돈은 말랑이에게 \"다음 달 보너스 200만원 들어와\"처럼 말해 보세요"
     },
     "plan": {
-      "addTitle": "계획 추가",
       "editTitle": "계획 수정",
       "description": "생활비처럼 매달 쓰는 돈은 예산으로 계산돼요. 여기에는 한 번뿐인 큰돈을 적어 주세요.",
       "expense": "지출",
@@ -741,8 +738,7 @@
       }
     },
     "askAssistant": {
-      "label": "말랑이에게 계획 말하기",
-      "hint": "\"다음 달 보너스 200만원 들어와\"처럼 말해도 넣어 드려요"
+      "label": "말랑이에게 계획 말하기"
     }
   },
   "prediction": {

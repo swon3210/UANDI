@@ -119,35 +119,11 @@ export type PlanInput = {
   category: string;
 };
 
-/** 계획 추가·수정·삭제. 성공하면 예측 캐시(현금흐름·내역 예정 점)를 함께 무효화한다. */
-export function usePlanMutations(coupleId: string | null, uid: string | null) {
+/** 계획 수정·삭제(추가는 말랑이 — useAssistant). 성공하면 예측 캐시(현금흐름·내역 예정 점)를 함께 무효화한다. */
+export function usePlanMutations(coupleId: string | null) {
   const t = useTranslations('cashbook.forecast.plan');
   const qc = useQueryClient();
   const invalidate = () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
-
-  const add = useMutation({
-    mutationFn: (plan: PlanInput) =>
-      addPrediction(coupleId!, {
-        createdBy: uid ?? '',
-        source: 'calendar',
-        status: 'predicted',
-        type: plan.type,
-        amount: plan.amount,
-        category: plan.category,
-        description: plan.name,
-        date: Timestamp.fromDate(plan.date),
-        recurrenceKey: null,
-        confidence: 1,
-        rejectedUntil: null,
-        linkedEntryId: null,
-        promptDismissed: false,
-      }),
-    onSuccess: () => {
-      invalidate();
-      toast.success(t('saved'));
-    },
-    onError: () => toast.error(t('saveFailed')),
-  });
 
   const update = useMutation({
     mutationFn: ({ id, plan }: { id: string; plan: PlanInput }) =>
@@ -174,5 +150,5 @@ export function usePlanMutations(coupleId: string | null, uid: string | null) {
     onError: () => toast.error(t('saveFailed')),
   });
 
-  return { add, update, remove };
+  return { update, remove };
 }

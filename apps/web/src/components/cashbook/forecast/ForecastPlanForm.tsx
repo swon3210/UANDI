@@ -46,14 +46,13 @@ export type PlanFormValue = {
 export type PlanFormCategory = { name: string; group: 'income' | 'expense' };
 
 type ForecastPlanFormProps = {
-  initial?: PlanFormValue;
+  initial: PlanFormValue;
   categories: PlanFormCategory[];
   today: Date;
   /** 예상 기간(3개월)의 마지막 날. 이 뒤 날짜면 "아직 반영되지 않아요" 안내 */
   horizonLast: Date;
   onSubmit: (value: PlanFormValue) => void | Promise<void>;
-  /** 있으면 수정 모드(삭제 버튼) */
-  onDelete?: () => void | Promise<void>;
+  onDelete: () => void | Promise<void>;
 };
 
 type Messages = {
@@ -81,7 +80,7 @@ const buildSchema = (msg: Messages, min: string, max: string) =>
 type FormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 /**
- * 계획(일회성 수입·지출) 추가·수정 시트 내용. 저장하면 cashbookPredictions(source: 'calendar')가 된다.
+ * 계획(일회성 수입·지출) 수정·삭제 시트 내용. 새 계획은 말랑이에게 말해서 넣는다(CashbookFab).
  * 시트를 닫는 일은 onSubmit/onDelete를 넘긴 쪽(페이지)이 한다.
  * 명세: docs/pages/inner/cashbook-forecast.md 「계획 시트」
  */
@@ -113,16 +112,15 @@ export function ForecastPlanForm({
 
   const firstOf = (type: 'income' | 'expense') =>
     categories.find((c) => c.group === type)?.name ?? '';
-  const initialType = initial?.type ?? 'expense';
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      type: initialType,
-      name: initial?.name ?? '',
-      amount: initial?.amount ?? ('' as unknown as number),
-      date: initial ? dayjs(initial.date).format(DATE_KEY) : '',
-      category: initial?.category ?? firstOf(initialType),
+      type: initial.type,
+      name: initial.name,
+      amount: initial.amount,
+      date: dayjs(initial.date).format(DATE_KEY),
+      category: initial.category,
     },
   });
 
@@ -154,7 +152,7 @@ export function ForecastPlanForm({
       data-testid="forecast-plan-sheet"
     >
       <SheetHeader>
-        <SheetTitle>{onDelete ? t('editTitle') : t('addTitle')}</SheetTitle>
+        <SheetTitle>{t('editTitle')}</SheetTitle>
         <SheetDescription className="text-xs leading-5">{t('description')}</SheetDescription>
       </SheetHeader>
 
@@ -283,17 +281,15 @@ export function ForecastPlanForm({
           />
 
           <div className="mt-2 flex gap-2">
-            {onDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-destructive hover:text-destructive"
-                onClick={() => onDelete()}
-                data-testid="forecast-plan-delete"
-              >
-                {t('delete')}
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={() => onDelete()}
+              data-testid="forecast-plan-delete"
+            >
+              {t('delete')}
+            </Button>
             <Button
               type="submit"
               className="flex-1"

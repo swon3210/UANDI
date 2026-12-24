@@ -24,6 +24,15 @@ export const Default: Story = {
   ),
 };
 
+/** 현금흐름 화면 — 문구로 계획을 말하는 곳임을 알린다 */
+export const PlanLabel: Story = {
+  render: () => (
+    <div className="relative min-h-[320px] w-[320px] bg-background">
+      <AssistantFab label="말랑이에게 계획 말하기" />
+    </div>
+  ),
+};
+
 /** 화면 흐름 안에 놓는 모형(튜토리얼) — 고정 위치를 풀고 누를 수 없게 한다 */
 export const InlinePreview: Story = {
   render: () => (

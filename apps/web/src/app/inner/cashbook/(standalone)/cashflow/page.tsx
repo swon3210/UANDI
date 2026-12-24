@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
@@ -29,8 +28,6 @@ import {
 } from '@/components/cashbook/forecast/ForecastPlanForm';
 import { ForecastBalanceForm } from '@/components/cashbook/forecast/ForecastBalanceForm';
 import { ForecastSkeleton } from '@/components/cashbook/forecast/ForecastSkeleton';
-import { ForecastAskAssistant } from '@/components/cashbook/forecast/ForecastAskAssistant';
-import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 import {
   RecurrenceSuggestionCard,
   type RecurrenceSuggestionView,
@@ -117,11 +114,10 @@ export default function CashflowPage() {
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? null;
-  const router = useRouter();
 
   const { forecast, today, horizonLast, categories, plansById, isLoading } = useForecast(coupleId);
   const setBalance = useSetBalanceAnchor(coupleId, uid);
-  const plans = usePlanMutations(coupleId, uid);
+  const plans = usePlanMutations(coupleId);
   const {
     suggestions,
     accept: acceptSuggestion,
@@ -176,41 +172,31 @@ export default function CashflowPage() {
     category: v.category,
   });
 
-  const openPlan = (item?: ForecastItemView) => {
-    const original = item ? plansById.get(item.id) : undefined;
-    const initial: PlanFormValue | undefined = original
-      ? {
-          type: original.type,
-          name: original.description,
-          amount: original.amount,
-          date: original.date.toDate(),
-          category: original.category,
-        }
-      : undefined;
+  const openPlan = (item: ForecastItemView) => {
+    const original = plansById.get(item.id);
+    if (!original) return;
 
     overlay.open(({ isOpen, close, unmount }) => (
       <Sheet open={isOpen} onOpenChange={(open) => !open && closeLater(close, unmount)}>
         <ForecastPlanForm
-          initial={initial}
+          initial={{
+            type: original.type,
+            name: original.description,
+            amount: original.amount,
+            date: original.date.toDate(),
+            category: original.category,
+          }}
           categories={planCategories}
           today={today}
           horizonLast={horizonLast}
           onSubmit={async (value) => {
-            if (original) {
-              await plans.update.mutateAsync({ id: original.id, plan: toPlanInput(value) });
-            } else {
-              await plans.add.mutateAsync(toPlanInput(value));
-            }
+            await plans.update.mutateAsync({ id: original.id, plan: toPlanInput(value) });
             closeLater(close, unmount);
           }}
-          onDelete={
-            original
-              ? async () => {
-                  await plans.remove.mutateAsync(original.id);
-                  closeLater(close, unmount);
-                }
-              : undefined
-          }
+          onDelete={async () => {
+            await plans.remove.mutateAsync(original.id);
+            closeLater(close, unmount);
+          }}
         />
       </Sheet>
     ));
@@ -241,7 +227,8 @@ export default function CashflowPage() {
     <div className="flex min-h-screen flex-col">
       <Header title={t('title')} leftSlot={<BackButton fallbackHref="/inner/cashbook" />} />
 
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-20 pt-4">
+      {/* 아래 여백은 말랑이 FAB(CashbookFab) 자리 — 마지막 항목이 가리지 않게 한다 */}
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-[calc(6rem+var(--safe-bottom))] pt-4">
         {isLoading || !forecast ? (
           <ForecastSkeleton />
         ) : (
@@ -269,12 +256,7 @@ export default function CashflowPage() {
               </div>
             )}
 
-            <ForecastUpcomingList
-              items={items}
-              onPlanClick={(it) => openPlan(it)}
-              onAddPlan={() => openPlan()}
-            />
-            <ForecastAskAssistant onClick={() => router.push(CASHBOOK_ROUTES.assistant)} />
+            <ForecastUpcomingList items={items} onPlanClick={openPlan} />
           </div>
         )}
       </main>

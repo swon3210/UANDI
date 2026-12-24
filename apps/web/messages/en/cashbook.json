@@ -689,18 +689,15 @@
     },
     "upcoming": {
       "title": "Coming up",
-      "addPlan": "Plan",
       "source": {
         "recurrence": "Recurring",
         "plan": "Plan",
         "entry": "Recorded"
       },
       "emptyTitle": "Nothing coming up yet",
-      "emptyDescription": "Set rent and salary as recurring on their categories, and add one-off big amounts as plans",
-      "emptyAction": "Add plan"
+      "emptyDescription": "Set rent and salary as recurring on their categories, and tell Mallang about one-off big amounts, like \"a 2M bonus comes in next month\""
     },
     "plan": {
-      "addTitle": "Add plan",
       "editTitle": "Edit plan",
       "description": "Everyday spending like groceries comes from your budget. Add one-off big amounts here.",
       "expense": "Spending",
@@ -741,8 +738,7 @@
       }
     },
     "askAssistant": {
-      "label": "Tell Mallang a plan",
-      "hint": "Say something like \"a 2M bonus comes in next month\" and I'll add it"
+      "label": "Tell Mallang a plan"
     }
   },
   "prediction": {

@@ -5,7 +5,7 @@ import { makeForecast, withIcons } from './ForecastSummaryCard.stories';
 const meta: Meta<typeof ForecastUpcomingList> = {
   title: 'Cashbook/Forecast/UpcomingList',
   component: ForecastUpcomingList,
-  args: { onPlanClick: () => {}, onAddPlan: () => {} },
+  args: { onPlanClick: () => {} },
   decorators: [
     (Story) => (
       <div className="max-w-md p-4">

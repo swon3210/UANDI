@@ -19,7 +19,15 @@ const meta: Meta<typeof ForecastPlanForm> = {
     categories,
     today: TODAY,
     horizonLast: new Date(2027, 2, 20),
+    initial: {
+      type: 'expense',
+      name: '제주 여행',
+      amount: 1_500_000,
+      date: new Date(2027, 0, 15, 12),
+      category: '여행',
+    },
     onSubmit: () => {},
+    onDelete: () => {},
   },
   decorators: [
     (Story) => (
@@ -33,22 +41,8 @@ const meta: Meta<typeof ForecastPlanForm> = {
 export default meta;
 type Story = StoryObj<typeof ForecastPlanForm>;
 
-/** 추가 — 지출, 첫 카테고리가 기본값 */
-export const Add: Story = {};
-
-/** 수정 — 삭제 버튼이 생긴다 */
-export const Edit: Story = {
-  args: {
-    initial: {
-      type: 'expense',
-      name: '제주 여행',
-      amount: 1_500_000,
-      date: new Date(2027, 0, 15, 12),
-      category: '여행',
-    },
-    onDelete: () => {},
-  },
-};
+/** 수정 — 저장·삭제 */
+export const Edit: Story = {};
 
 /** 3개월 뒤 날짜 — 예상에 아직 반영되지 않는다는 안내 */
 export const OutOfRange: Story = {
@@ -60,7 +54,6 @@ export const OutOfRange: Story = {
       date: new Date(2027, 4, 20, 12),
       category: '기타 수입',
     },
-    onDelete: () => {},
   },
 };
 

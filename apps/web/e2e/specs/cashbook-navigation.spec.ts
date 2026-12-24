@@ -106,14 +106,22 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(homeBox.x);
   });
 
-  test('말랑이 버튼은 대시보드에만 떠서 하위 화면의 버튼을 가리지 않는다', async ({
+  test('말랑이에게 말하기 버튼은 대시보드에, 계획 말하기 버튼은 현금흐름에만 뜬다', async ({
     authedPage,
   }) => {
     await authedPage.goto('/inner/cashbook');
     await expect(authedPage.getByTestId('cashbook-fab')).toBeVisible();
+    await expect(authedPage.getByTestId('forecast-ask-assistant')).toHaveCount(0);
 
     await authedPage.goto('/inner/cashbook/cashflow');
     await expect(authedPage.getByTestId('forecast-summary')).toBeVisible();
+    await expect(authedPage.getByTestId('forecast-ask-assistant')).toBeVisible();
+    await expect(authedPage.getByTestId('cashbook-fab')).toHaveCount(0);
+
+    // 그 밖의 하위 화면에는 둘 다 없다
+    await authedPage.goto('/inner/cashbook/analysis');
+    await expect(authedPage.getByTestId('category-analysis-back')).toBeVisible();
+    await expect(authedPage.getByTestId('forecast-ask-assistant')).toHaveCount(0);
     await expect(authedPage.getByTestId('cashbook-fab')).toHaveCount(0);
   });
 

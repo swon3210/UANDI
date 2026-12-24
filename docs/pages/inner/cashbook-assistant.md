@@ -474,6 +474,7 @@ pnpm --filter web assistant:eval -- --only entry --repeat 5   # 질문마다 5�
 
 **내역 페이지만 예외다** (2026-12-04). 내역 페이지에서는 이 자리에 대화 이전의 + 버튼을 두고, 누르면 빠른 추가
 시트를 연다 — 두 방식을 나란히 쓰며 비교하기 위해서다(`docs/pages/inner/cashbook.md` 「내역 페이지의 + 버튼」).
+현금흐름에서는 같은 버튼에 "말랑이에게 계획 말하기" 문구를 쓴다(`cashbook-forecast.md`).
 
 ### 제안 칩 (첫 화면)
 
