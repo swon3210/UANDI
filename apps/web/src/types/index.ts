@@ -242,25 +242,37 @@ export type CashflowPayday = {
 
 export type CashflowSettings = {
   coupleId: string;
-  /** 최초 현금 — initialDate 시점에 보유하던 현금(사람별 합계). 오늘 잔액 계산의 출발점(§9-2). */
+  /** @deprecated 레거시 시작 잔액 — initialDate 시작 시점의 현금(합계). balanceAnchor가 없을 때만 읽는다. */
   initialCash: number;
   /**
    * 사람별 최초 현금(uid→금액). 각자 예상 잔액 계산의 출발점.
    * 없으면(레거시 문서) initialCash를 멤버 수로 균등 분배해 사용한다.
    * 합계 = Σ initialCashByUid = initialCash 를 항상 유지한다.
    */
+  /** @deprecated 사람별 시작 잔액. 더 읽지 않는다(커플 합계 하나만 쓴다). */
   initialCashByUid?: Record<string, number>;
   /**
    * 최초 현금 기준일. 이 날부터 오늘까지 가계부에 기록된 실제 거래를 더해 오늘 잔액을 구한다.
    * 한 번 설정하면 유지되며, 거래가 쌓이면 자동으로 오늘 잔액이 맞춰진다.
    */
-  initialDate: Timestamp;
+  initialDate?: Timestamp;
   /** @deprecated 레거시(오늘 기준 현금). 마이그레이션 시 initialCash로 승계하고 더는 쓰지 않는다. */
   currentCash?: number;
-  /** 비어 있으면 캘린더는 주 단위로 묶어서 표시(§9-1). */
-  paydays: CashflowPayday[];
-  /** @deprecated 변동지출은 "AI 예상 내역"으로 일원화됨. 레거시 저장 문서 호환용으로만 잔존. */
+  /** @deprecated 수동 결제일(레거시). 더 읽지 않는다. */
+  paydays?: CashflowPayday[];
+  /** @deprecated 변동지출은 예산 기반으로 계산한다. 레거시 저장 문서 호환용으로만 잔존. */
   variableMode?: 1 | 3 | 6;
+  /**
+   * 잔액 기준점(docs/pages/inner/cashbook-forecast.md). 기준일 끝(그날 적은 내역까지 반영)의 커플 합계 잔액.
+   * 없으면 initialCash/initialDate(레거시)를 `resolveBalanceAnchor`가 변환해 읽는다.
+   */
+  balanceAnchor?: {
+    amount: number;
+    /** 기준일 00:00 */
+    date: Timestamp;
+    updatedBy: string;
+    updatedAt: Timestamp;
+  };
   updatedAt: Timestamp;
 };
 

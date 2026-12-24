@@ -6,15 +6,18 @@ import {
   resolvePeriod,
   summarizeBudget,
   summarizeEntries,
+  summarizeForecast,
   summarizeRecurring,
   summarizeTotals,
   type BudgetOutput,
   type EntriesOutput,
+  type ForecastOutput,
   type ReadCategory,
   type ReadEntry,
   type RecurringOutput,
   type TotalsOutput,
 } from '@/lib/ai/assistant-data-core';
+import { assembleForecast } from '@/utils/forecast-assemble';
 
 const TODAY = '2026-12-04';
 const FORMAT = { currency: 'KRW', locale: 'ko', today: TODAY } as const;
@@ -532,5 +535,85 @@ describe('nextOccurrence', () => {
       ),
       '2027-01-10'
     );
+  });
+});
+
+describe('summarizeForecast', () => {
+  // 오늘(12/4) 잔액 1,000,000원, 12/14에 여행 300,000원 계획
+  const day = (date: string) => new Date(`${date}T00:00:00`);
+  const forecast = (anchor: boolean) =>
+    assembleForecast({
+      today: day(TODAY),
+      anchor: anchor ? { amount: 1_000_000, date: day(TODAY) } : null,
+      entries: [],
+      plans: [
+        {
+          id: 'trip',
+          type: 'expense',
+          amount: 300_000,
+          category: '여행',
+          description: '제주 여행',
+          date: day('2026-12-14'),
+        },
+      ],
+      categories: [],
+      budgetPlans: [],
+      pastEntries: [],
+    });
+
+  it('기간 끝·최저점·다가오는 돈을 서식 입힌 금액으로 준다', () => {
+    const { output, destination } = summarizeForecast(
+      { date: null, month: null },
+      forecast(true),
+      FORMAT
+    );
+    const out = output as ForecastOutput;
+    assert.equal(out.mode, 'balance');
+    assert.equal(out.todayBalance, '1,000,000원');
+    assert.equal(out.horizonEnd, '2027-03-03');
+    assert.deepEqual(out.end, { date: '2027-03-03', balance: '700,000원' });
+    assert.deepEqual(out.lowest, { date: '2026-12-14', balance: '700,000원', belowZero: false });
+    assert.deepEqual(out.upcoming[0], {
+      date: '2026-12-14',
+      label: '제주 여행',
+      type: 'expense',
+      amount: '300,000원',
+      source: 'plan',
+    });
+    assert.equal(out.at, undefined);
+    assert.deepEqual(destination, { page: 'cashflow' });
+  });
+
+  it('물은 날·달 말의 잔액을 at으로 준다(기간 끝을 넘는 달 말은 기간 끝으로)', () => {
+    const at = (args: { date: string | null; month: string | null }) =>
+      (summarizeForecast(args, forecast(true), FORMAT).output as ForecastOutput).at;
+    assert.deepEqual(at({ date: '2026-12-10', month: null }), {
+      date: '2026-12-10',
+      balance: '1,000,000원',
+    });
+    assert.deepEqual(at({ date: null, month: '2026-12' }), {
+      date: '2026-12-31',
+      balance: '700,000원',
+    });
+    assert.deepEqual(at({ date: null, month: '2027-03' }), {
+      date: '2027-03-03',
+      balance: '700,000원',
+    });
+  });
+
+  it('기간 밖을 물으면 outOfRange', () => {
+    const out = summarizeForecast({ date: '2027-06-01', month: null }, forecast(true), FORMAT)
+      .output as ForecastOutput;
+    assert.equal(out.error, 'outOfRange');
+    assert.equal(out.at, undefined);
+  });
+
+  it('잔액을 맞추지 않았으면 change 모드로 늘고 준 양을 준다', () => {
+    const out = summarizeForecast({ date: null, month: null }, forecast(false), FORMAT)
+      .output as ForecastOutput;
+    assert.equal(out.mode, 'change');
+    assert.equal(out.todayBalance, null);
+    assert.equal(out.end.balance, '-300,000원');
+    assert.equal(out.lowest.belowZero, false);
   });
 });

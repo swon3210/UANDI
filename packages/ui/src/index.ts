@@ -76,11 +76,9 @@ export { CurrencyPickerSheet } from './custom/inner/CurrencyPickerSheet';
 export type { CurrencyPickerSheetProps } from './custom/inner/CurrencyPickerSheet';
 
 // AI 설정 — 가계부 프롬프트 맞춤화 (프레젠테이션 전용 — 도메인 디커플)
-// A. 지출 분석 / B. 현금흐름 예측 / C. 거래 파싱 — 세 기능 섹션
+// A. 지출 분석 / C. 거래 파싱 — 두 기능 섹션 (B. 현금흐름 예측은 2026-12 현금흐름 개편으로 제거)
 export { AnalyzeSpendingPreferences } from './custom/settings/AnalyzeSpendingPreferences';
 export type { AnalyzeSpendingPreferencesProps } from './custom/settings/AnalyzeSpendingPreferences';
-export { CashflowPredictionPreferences } from './custom/settings/CashflowPredictionPreferences';
-export type { CashflowPredictionPreferencesProps } from './custom/settings/CashflowPredictionPreferences';
 export { ParseEntriesPreferences } from './custom/settings/ParseEntriesPreferences';
 export type { ParseEntriesPreferencesProps } from './custom/settings/ParseEntriesPreferences';
 // 의견 보내기 — 피드백·버그 제보 폼 (docs/pages/07-feedback.md)
@@ -117,13 +115,11 @@ export {
   AI_TONE_VALUES,
   AI_FOCUS_VALUES,
   AI_LENGTH_VALUES,
-  AI_PREDICTION_STANCE_VALUES,
   MAX_CATEGORY_RULES,
   MAX_RULE_MATCH_LEN,
   MAX_TRANSFER_KEYWORDS,
   MAX_TRANSFER_KEYWORD_LEN,
   DEFAULT_ANALYZE_SPENDING,
-  DEFAULT_CASHFLOW_PREDICTION,
   DEFAULT_PARSE_ENTRIES,
   DEFAULT_AI_PREFERENCES,
 } from './custom/settings/aiPreferences';
@@ -131,9 +127,7 @@ export type {
   AiTone,
   AiFocus,
   AiLength,
-  PredictionStance,
   AnalyzeSpendingPrefs,
-  CashflowPredictionPrefs,
   ParseEntriesPrefs,
   CategoryRule,
   AiPreferences,

@@ -15,6 +15,7 @@ import { EntryProposalCard } from './EntryProposalCard';
 import { DetailsLink } from './DetailsLink';
 import { NavigationCard } from './NavigationCard';
 import { NudgeProposalCard } from './NudgeProposalCard';
+import { ForecastProposalCard } from './ForecastProposalCard';
 import { PendingEntriesCard } from './PendingEntriesCard';
 import { RecurrenceProposalCard } from './RecurrenceProposalCard';
 import { SavedEntriesCard } from './SavedEntriesCard';
@@ -214,6 +215,22 @@ export function AssistantThread({
             entries={card.entries}
             matchedCount={card.matchedCount}
             categories={categories}
+          />
+        );
+      case 'forecastProposal':
+        return (
+          <ForecastProposalCard
+            mode={card.mode}
+            plan={card.plan}
+            previousPlan={card.previousPlan}
+            balance={card.balance}
+            before={card.before}
+            after={card.after}
+            outOfRange={card.outOfRange}
+            status={card.status}
+            onConfirm={confirm}
+            onCancel={cancel}
+            onOpen={() => act({ type: 'go' })}
           />
         );
       case 'nudgeProposal':

@@ -8,7 +8,7 @@ import {
 import { CashbookPage } from '../page-objects/CashbookPage';
 
 // 내역 화면의 달력 보기. 명세: docs/pages/inner/cashbook-calendar.md
-// (현금흐름 화면의 cashflow-calendar.spec.ts 와는 다른 기능이다.)
+// (현금흐름 화면의 cashflow-forecast.spec.ts 와는 다른 기능이다.)
 
 const NOW = new Date();
 const TODAY = NOW.getDate();

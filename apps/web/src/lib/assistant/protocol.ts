@@ -75,10 +75,6 @@ export const AI_OPTION_VALUES = {
     focus: ['saving', 'investment', 'balanced'],
     length: ['short', 'normal', 'detailed'],
   },
-  cashflowPrediction: {
-    enabled: ['true', 'false'],
-    stance: ['conservative', 'standard', 'aggressive'],
-  },
   // 거래 파싱(분류 규칙·송금 키워드)은 켜기 스위치 없이 늘 적용되므로 바꿀 옵션이 없다
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
@@ -107,15 +103,11 @@ export const assistantAiSettingChangeSchema = z.discriminatedUnion('kind', [
     kind: z.enum(['addTransferKeyword', 'removeTransferKeyword']),
     keyword: ruleText(20),
   }),
-  z.object({
-    kind: z.enum(['excludeCategory', 'includeCategory']),
-    category: ruleText(60),
-  }),
   z
     .object({
       kind: z.literal('setOption'),
-      section: z.enum(['analyzeSpending', 'cashflowPrediction']),
-      field: z.enum(['enabled', 'tone', 'focus', 'length', 'stance']),
+      section: z.enum(['analyzeSpending']),
+      field: z.enum(['enabled', 'tone', 'focus', 'length']),
       value: z.string(),
     })
     .refine((v) => isValidAiOption(v.section, v.field, v.value), {
@@ -239,6 +231,38 @@ export const recurrenceChangesSchema = z
   });
 
 export type RecurrenceChanges = z.infer<typeof recurrenceChangesSchema>;
+
+/** 계획 이름 상한. 현금흐름 계획 시트(`ForecastPlanForm`)와 같다 */
+export const ASSISTANT_PLAN_NAME_MAX = 30;
+
+const planName = z.string().trim().min(1).max(ASSISTANT_PLAN_NAME_MAX);
+
+/** 고치거나 지울 계획을 찾는 조건: 이름(설명에 들어 있는 글자)과, 말했으면 그 날짜 */
+const planTargetSchema = z.object({
+  name: planName,
+  date: isoDate.nullable(),
+});
+
+/** 계획 수정으로 바꿀 값. 바꾸지 않는 값은 null */
+export const planChangesSchema = z
+  .object({
+    name: planName.nullable(),
+    type: z.enum(['income', 'expense']).nullable(),
+    amount: z.number().int().positive().max(ASSISTANT_BUDGET_MAX).nullable(),
+    date: isoDate.nullable(),
+    category: categoryName.nullable(),
+  })
+  .refine(
+    (c) =>
+      c.name !== null ||
+      c.type !== null ||
+      c.amount !== null ||
+      c.date !== null ||
+      c.category !== null,
+    { message: 'nothing to change' }
+  );
+
+export type PlanChanges = z.infer<typeof planChangesSchema>;
 
 /**
  * 한 턴이 돌려줄 수 있는 내역 수의 상한. 첨부는 한 장(한 쪽)마다 따로 읽어 합치므로
@@ -413,6 +437,44 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
       targetSubGroup: subGroupEnum.nullable(),
     }),
   ]),
+  /**
+   * 앞으로의 돈 — 한 번뿐인 계획(수입·지출)을 넣거나(add) 고치거나(update) 지운다(remove).
+   * 확인 카드에 반영 전/후를 보여 주고, 사용자가 눌러야 저장한다(docs/pages/inner/cashbook-forecast.md 「말랑이」).
+   */
+  z.discriminatedUnion('operation', [
+    z.object({
+      type: z.literal('setPlan'),
+      operation: z.literal('add'),
+      plan: z.object({
+        name: planName,
+        type: z.enum(['income', 'expense']),
+        amount: z.number().int().positive().max(ASSISTANT_BUDGET_MAX),
+        date: isoDate,
+        /** 모르면 null — 앱이 그 구분의 첫 카테고리를 쓴다 */
+        category: categoryName.nullable(),
+      }),
+    }),
+    z.object({
+      type: z.literal('setPlan'),
+      operation: z.literal('update'),
+      target: planTargetSchema,
+      changes: planChangesSchema,
+    }),
+    z.object({
+      type: z.literal('setPlan'),
+      operation: z.literal('remove'),
+      target: planTargetSchema,
+    }),
+  ]),
+  /** 지금 잔액(커플 합계, 최소 단위)을 오늘 기준으로 맞춘다. 확인 카드로 보여 준다 */
+  z.object({
+    type: z.literal('setBalance'),
+    amount: z
+      .number()
+      .int()
+      .min(0)
+      .max(ASSISTANT_BUDGET_MAX * 100),
+  }),
   /** 카드·계좌 내역을 올리는 방법 안내. 내용은 앱이 정한다(인자 없음) */
   z.object({ type: z.literal('showAttachGuide') }),
 ]);

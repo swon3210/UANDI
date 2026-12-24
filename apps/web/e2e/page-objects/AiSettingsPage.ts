@@ -1,8 +1,9 @@
 import { type Page, type Locator, type Response } from '@playwright/test';
 
 /**
- * AI 설정 페이지(/settings/ai) — 가계부 프롬프트 맞춤화 3섹션 Page Object.
- *  A. 지출 분석(ai-analyze-*)  B. 현금흐름 예측(ai-predict-*)  C. 거래 파싱(ai-parse-*)
+ * AI 설정 페이지(/settings/ai) — 가계부 프롬프트 맞춤화 Page Object.
+ *  A. 지출 분석(ai-analyze-*)  C. 거래 파싱(ai-parse-*)
+ *  (B. 현금흐름 예측 ai-predict-*는 제거됨 — predictEnabled는 '없음'을 확인할 때만 쓴다)
  * knob 옵션은 RadioGroupItem(role=radio, data-state), 토글은 Switch(aria-checked)이다.
  */
 export class AiSettingsPage {
@@ -12,7 +13,7 @@ export class AiSettingsPage {
   // A. 지출 분석
   readonly analyzeEnabled: Locator;
 
-  // B. 현금흐름 예측
+  // B. 현금흐름 예측(제거됨) — 섹션이 없는지 확인할 때만 쓴다
   readonly predictEnabled: Locator;
 
   // C. 거래 파싱
@@ -51,9 +52,6 @@ export class AiSettingsPage {
   enableAnalyze() {
     return this.ensureOn(this.analyzeEnabled);
   }
-  enablePredict() {
-    return this.ensureOn(this.predictEnabled);
-  }
   // A
   tone(value: 'friendly' | 'concise' | 'strict') {
     return this.page.getByTestId(`ai-analyze-tone-${value}`);
@@ -63,14 +61,6 @@ export class AiSettingsPage {
   }
   length(value: 'short' | 'normal' | 'detailed') {
     return this.page.getByTestId(`ai-analyze-length-${value}`);
-  }
-
-  // B
-  stance(value: 'conservative' | 'standard' | 'aggressive') {
-    return this.page.getByTestId(`ai-predict-stance-${value}`);
-  }
-  excludeChip(category: string) {
-    return this.page.getByTestId(`ai-predict-exclude-${category}`);
   }
 
   // C

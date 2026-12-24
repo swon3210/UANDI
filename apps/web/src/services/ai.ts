@@ -3,7 +3,6 @@ import { getAuth } from '@/lib/firebase/config';
 import type { CashbookEntryType, EntryCategorySource } from '@/types';
 import type { CategoryHint } from '@/utils/category-hints';
 import type { SuggestedCategory } from '@/lib/ai/parse-entries-core';
-import type { LlmPrediction } from '@/utils/cashflow';
 import type { SplitReceipt } from '@/utils/split-entry';
 
 export async function getAuthHeaders(): Promise<HeadersInit> {
@@ -190,37 +189,6 @@ export type AnalyzeSpendingParams = {
     category: string;
   }[];
 };
-
-// ── 현금흐름 LLM 예측 ──
-
-export type PredictCashflowParams = {
-  entries: {
-    type: CashbookEntryType;
-    amount: number;
-    category: string;
-    date: string;
-    description: string;
-  }[];
-  horizonStart: string;
-  horizonEnd: string;
-  declaredCategories: string[];
-  categories: string[];
-};
-
-/** 과거 패턴 기반 예상 지출/수입을 LLM으로 추정한다(표시 전용, 잔액 미반영). */
-export async function predictCashflow(params: PredictCashflowParams): Promise<LlmPrediction[]> {
-  const headers = await getAuthHeaders();
-  const res = await fetch('/api/ai/predict-cashflow', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(params),
-  });
-
-  if (!res.ok) throw aiRequestError(res);
-
-  const { predictions } = (await res.json()) as { predictions: LlmPrediction[] };
-  return predictions;
-}
 
 /** `data: {"text"}` SSE 응답을 텍스트 청크로 풀어낸다. `[DONE]`에서 끝난다. */
 async function* readSseText(res: Response): AsyncGenerator<string> {

@@ -13,11 +13,7 @@ type AiSettingsProposalCardProps = {
   onCancel: () => void;
 };
 
-const REMOVING: AiSettingChange['kind'][] = [
-  'removeCategoryRule',
-  'removeTransferKeyword',
-  'includeCategory',
-];
+const REMOVING: AiSettingChange['kind'][] = ['removeCategoryRule', 'removeTransferKeyword'];
 
 /** AI 설정(`/settings/ai`) 변경 확인 카드. 바뀌는 항목을 한 줄씩 보여 준다. */
 export function AiSettingsProposalCard({
@@ -48,9 +44,6 @@ export function AiSettingsProposalCard({
       case 'addTransferKeyword':
       case 'removeTransferKeyword':
         return { label: t(change.kind), value: change.keyword };
-      case 'excludeCategory':
-      case 'includeCategory':
-        return { label: t(change.kind), value: change.category };
       case 'setOption':
         return {
           label: `${t(`sections.${change.section}`)} · ${t(`fields.${change.field}`)}`,

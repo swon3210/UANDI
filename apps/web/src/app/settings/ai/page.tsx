@@ -8,7 +8,6 @@ import {
   Header,
   Button,
   AnalyzeSpendingPreferences,
-  CashflowPredictionPreferences,
   ParseEntriesPreferences,
   DEFAULT_AI_PREFERENCES,
   type AiPreferences,
@@ -87,12 +86,6 @@ function AiPreferencesEditor({
       <AnalyzeSpendingPreferences
         value={prefs.analyzeSpending}
         onChange={(analyzeSpending) => setPrefs((p) => ({ ...p, analyzeSpending }))}
-        disabled={isSaving}
-      />
-      <CashflowPredictionPreferences
-        value={prefs.cashflowPrediction}
-        onChange={(cashflowPrediction) => setPrefs((p) => ({ ...p, cashflowPrediction }))}
-        categories={categories}
         disabled={isSaving}
       />
       <ParseEntriesPreferences

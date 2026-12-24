@@ -73,31 +73,9 @@
         "description": "항목별 근거까지 자세히"
       }
     },
-    "stance": {
-      "legend": "예측 성향",
-      "conservative": {
-        "label": "보수적",
-        "description": "적게, 낮은 확신으로 예측"
-      },
-      "standard": {
-        "label": "표준",
-        "description": "평소 패턴 그대로"
-      },
-      "aggressive": {
-        "label": "적극적",
-        "description": "더 많이, 높은 확신으로 예측"
-      }
-    },
     "analyze": {
       "title": "지출 분석 맞춤화",
       "description": "월 지출 분석 보고서의 말투와 방향을 우리 커플에 맞게 바꿔요."
-    },
-    "predict": {
-      "title": "현금흐름 예측 맞춤화",
-      "description": "캘린더의 'AI 예상 내역' 추정 방식을 조정해요.",
-      "excludeLegend": "예측에서 제외할 카테고리",
-      "noCategories": "등록된 카테고리가 없어요.",
-      "excludeHint": "선택한 카테고리는 예측 목록에 나타나지 않아요."
     },
     "parse": {
       "title": "내역 읽기 규칙",

@@ -2,6 +2,7 @@ import type { AssistantAction, AssistantStreamEvent } from '@/lib/assistant/prot
 import type {
   BudgetOutput,
   EntriesOutput,
+  ForecastOutput,
   ReadToolName,
   RecurringOutput,
   TotalsOutput,
@@ -50,6 +51,28 @@ function findCategoryName(text: string, names: string[]): string | null {
   return [...names].sort((a, b) => b.length - a.length).find((name) => text.includes(name)) ?? null;
 }
 
+/** "2027-01-10" 또는 "1월 10일"(오늘 이후 가장 가까운 날) → YYYY-MM-DD. 없으면 null */
+function findPlanDate(text: string, today: string): string | null {
+  const iso = text.match(/\d{4}-\d{2}-\d{2}/);
+  if (iso) return iso[0];
+  const md = text.match(/(\d{1,2})월\s*(\d{1,2})일/);
+  if (!md) return null;
+  const pad = (v: string) => v.padStart(2, '0');
+  const year = Number(today.slice(0, 4));
+  const thisYear = `${year}-${pad(md[1])}-${pad(md[2])}`;
+  return thisYear >= today ? thisYear : `${year + 1}-${pad(md[1])}-${pad(md[2])}`;
+}
+
+/** 계획 줄에서 금액·날짜·조사를 뺀 이름("1월 10일에 보너스 200만원 들어올 계획이야" → 보너스) */
+function findPlanName(text: string): string {
+  const words = text
+    .replace(/\d{4}-\d{2}-\d{2}(에)?/, '')
+    .replace(/\d{1,2}월\s*\d{1,2}일(에)?/, '')
+    .split(/\s+/)
+    .filter((w) => w && !/\d/.test(w) && !/계획|들어|나갈|나가|이야|거야/.test(w));
+  return words[0] ?? '계획';
+}
+
 export function decideMockTurn(input: AssistantRequestData, today: string): MockTurn {
   const text = input.message;
   const names = input.categories.map((c) => c.name);
@@ -89,6 +112,74 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
         },
       },
     };
+  }
+
+  // 앞으로의 돈 — 계획 지우기: "제주 여행 계획 지워줘"
+  const planRemove = text.match(/^(.+?)\s*계획\s*지워/);
+  if (planRemove) {
+    return {
+      kind: 'action',
+      action: {
+        type: 'setPlan',
+        operation: 'remove',
+        target: { name: planRemove[1].trim(), date: null },
+      },
+    };
+  }
+  // 계획 금액 바꾸기: "제주 여행 계획 50만원으로 바꿔줘"
+  const planUpdate = text.match(/^(.+?)\s*계획\s*.*바꿔/);
+  if (planUpdate && findAmountOrNull(text) !== null) {
+    return {
+      kind: 'action',
+      action: {
+        type: 'setPlan',
+        operation: 'update',
+        target: { name: planUpdate[1].trim(), date: null },
+        changes: {
+          name: null,
+          type: null,
+          amount: findAmountOrNull(text),
+          date: null,
+          category: null,
+        },
+      },
+    };
+  }
+  // 계획 넣기: "1월 10일에 보너스 200만원 들어올 계획이야"
+  const planDate = text.includes('계획') ? findPlanDate(text, today) : null;
+  if (planDate && findAmountOrNull(text) !== null) {
+    const income = /들어|수입|보너스/.test(text);
+    const name = findPlanName(text);
+    return {
+      kind: 'action',
+      action: {
+        type: 'setPlan',
+        operation: 'add',
+        plan: {
+          name,
+          type: income ? 'income' : 'expense',
+          amount: findAmountOrNull(text)!,
+          date: planDate,
+          category: names.includes(name) ? name : null,
+        },
+      },
+    };
+  }
+  // 실제 잔액 저장: "잔액 520만원으로 맞춰줘"
+  if (text.includes('잔액') && text.includes('맞춰') && findAmountOrNull(text) !== null) {
+    return { kind: 'action', action: { type: 'setBalance', amount: findAmountOrNull(text)! } };
+  }
+  // 앞으로의 잔액을 묻는 말: "앞으로 잔액 얼마 남아?", "3월 말에 얼마 남아?"
+  if (/남아\?|잔액\s*얼마/.test(text) && !text.includes('예산')) {
+    const monthEnd = text.match(/(\d{1,2})월\s*말/);
+    const month = monthEnd
+      ? (() => {
+          const m = monthEnd[1].padStart(2, '0');
+          const year = Number(today.slice(0, 4));
+          return `${year}-${m}` >= today.slice(0, 7) ? `${year}-${m}` : `${year + 1}-${m}`;
+        })()
+      : null;
+    return { kind: 'read', tool: 'read_forecast', args: { date: null, month } };
   }
 
   // 데이터를 묻는 말
@@ -383,6 +474,14 @@ export function mockReadAnswer(tool: ReadToolName, output: Record<string, unknow
         [i.category, i.schedule, i.expectedAmount].filter(Boolean).join(' ')
       );
       return `등록된 고정 지출은 ${lines.join(', ')}이에요.`;
+    }
+    case 'read_forecast': {
+      const forecast = output as ForecastOutput;
+      if (forecast.error === 'outOfRange') return `${forecast.horizonEnd}까지만 볼 수 있어요.`;
+      const point = forecast.at ?? forecast.end;
+      return forecast.mode === 'balance'
+        ? `${point.date} 예상 잔액은 ${point.balance}이에요. 가장 빠듯한 날은 ${forecast.lowest.date}(${forecast.lowest.balance})예요.`
+        : `실제 잔액을 아직 입력하지 않아서, ${point.date}까지 오늘보다 ${point.balance} 달라져요.`;
     }
   }
 }

@@ -188,13 +188,12 @@ export type CategoryProposalCardData = {
   errorCode?: CashbookCategoryErrorCode;
 };
 
-export type AiSettingSection = 'analyzeSpending' | 'cashflowPrediction' | 'parseEntries';
-export type AiSettingOptionField = 'enabled' | 'tone' | 'focus' | 'length' | 'stance';
+export type AiSettingSection = 'analyzeSpending' | 'parseEntries';
+export type AiSettingOptionField = 'enabled' | 'tone' | 'focus' | 'length';
 
 export type AiSettingChange =
   | { kind: 'addCategoryRule' | 'removeCategoryRule'; match: string; category: string }
   | { kind: 'addTransferKeyword' | 'removeTransferKeyword'; keyword: string }
-  | { kind: 'excludeCategory' | 'includeCategory'; category: string }
   | {
       kind: 'setOption';
       section: AiSettingSection;
@@ -260,6 +259,52 @@ export type RecurrenceProposalCardData = {
   errorCode?: CashbookCategoryErrorCode;
 };
 
+/** 확인 카드에 담는 예측 요약(반영 전 또는 후). 날짜는 YYYY-MM-DD, 금액은 최소 단위 */
+export type ForecastSnapshot = {
+  /** balance: 잔액 / delta: 잔액이 없어 오늘부터 늘고 준 양 */
+  mode: 'balance' | 'delta';
+  /** 일별 잔액(오늘 ~ 기간 끝, 하루 하나) */
+  series: number[];
+  /** series[0]의 날짜 */
+  startDate: string;
+  end: { date: string; balance: number };
+  lowest: { date: string; balance: number };
+};
+
+/** 확인 카드에 보여 줄 계획 한 줄 */
+export type ForecastProposalPlan = {
+  name: string;
+  type: CashbookEntryType;
+  amount: number;
+  /** YYYY-MM-DD */
+  date: string;
+  category: string;
+  icon?: string;
+  color?: string;
+};
+
+export type ForecastProposalMode = 'addPlan' | 'updatePlan' | 'removePlan' | 'balance';
+
+/** 앞으로의 돈 — 계획 넣기·바꾸기·지우기, 실제 잔액 저장 전에 반영 전/후를 보여 주고 확인받는 카드 */
+export type ForecastProposalCardData = {
+  kind: 'forecastProposal';
+  id: string;
+  mode: ForecastProposalMode;
+  /** 바꾸거나 지울 계획(예측 문서) id */
+  predictionId?: string;
+  /** 넣을 계획 / 바꾼 뒤의 계획 / 지울 계획 */
+  plan?: ForecastProposalPlan;
+  /** 바꾸기 전의 계획 */
+  previousPlan?: ForecastProposalPlan;
+  /** 실제 잔액 저장: 새 잔액과 지금 잔액(처음이면 null) */
+  balance?: { amount: number; previous: number | null };
+  before: ForecastSnapshot;
+  after: ForecastSnapshot;
+  /** 계획 날짜(전·후 중 하나라도)가 그래프 기간 뒤 */
+  outOfRange?: boolean;
+  status: ProposalStatus;
+};
+
 export type AssistantCard =
   | SavedEntriesCardData
   | EntryProposalCardData
@@ -270,7 +315,8 @@ export type AssistantCard =
   | BudgetProposalCardData
   | RecurrenceProposalCardData
   | EntryListCardData
-  | NudgeProposalCardData;
+  | NudgeProposalCardData
+  | ForecastProposalCardData;
 
 /** 카드에서 올라오는 동작. 실행은 페이지가 한다. */
 export type AssistantCardAction =

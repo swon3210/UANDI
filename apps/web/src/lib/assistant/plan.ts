@@ -84,8 +84,6 @@ export function planCategoryUpdate(
 function sectionNeeding(change: AssistantAiSettingChange): AiSettingSection | null {
   switch (change.kind) {
     // 분류 규칙·송금 키워드는 켜기 스위치 없이 늘 적용된다
-    case 'excludeCategory':
-      return 'cashflowPrediction';
     case 'setOption':
       return change.field === 'enabled' ? null : change.section;
     default:
@@ -133,13 +131,6 @@ export function planAiSettingChanges(
         planned.push({ kind: change.kind, keyword: change.keyword });
         break;
       }
-      case 'excludeCategory':
-      case 'includeCategory': {
-        const has = prefs.cashflowPrediction.excludedCategories.includes(change.category);
-        if (has === (change.kind === 'excludeCategory')) continue;
-        planned.push({ kind: change.kind, category: change.category });
-        break;
-      }
       case 'setOption': {
         const before = optionValue(prefs, change.section, change.field);
         if (before === change.value) continue;
@@ -182,10 +173,6 @@ export function applyAiSettingChanges(
 ): AiPreferences {
   const next: AiPreferences = {
     analyzeSpending: { ...prefs.analyzeSpending },
-    cashflowPrediction: {
-      ...prefs.cashflowPrediction,
-      excludedCategories: [...prefs.cashflowPrediction.excludedCategories],
-    },
     parseEntries: {
       ...prefs.parseEntries,
       categoryRules: [...prefs.parseEntries.categoryRules],
@@ -216,15 +203,6 @@ export function applyAiSettingChanges(
         next.parseEntries.transferKeywords = next.parseEntries.transferKeywords.filter(
           (k) => k !== change.keyword
         );
-        break;
-      case 'excludeCategory':
-        if (!next.cashflowPrediction.excludedCategories.includes(change.category)) {
-          next.cashflowPrediction.excludedCategories.push(change.category);
-        }
-        break;
-      case 'includeCategory':
-        next.cashflowPrediction.excludedCategories =
-          next.cashflowPrediction.excludedCategories.filter((c) => c !== change.category);
         break;
       case 'setOption': {
         const section = next[change.section] as Record<string, unknown>;

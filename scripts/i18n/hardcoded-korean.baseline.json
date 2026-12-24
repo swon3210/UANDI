@@ -8,7 +8,6 @@
   "apps/web/src/app/api/ai/analyze-spending/route.ts": 37,
   "apps/web/src/app/api/ai/forex-outlook/route.ts": 35,
   "apps/web/src/app/api/ai/parse-entries/route.ts": 4,
-  "apps/web/src/app/api/ai/predict-cashflow/route.ts": 41,
   "apps/web/src/app/api/ai/preferences/route.ts": 4,
   "apps/web/src/app/api/community/crawl/route.ts": 1,
   "apps/web/src/app/api/community/moderate/route.ts": 3,

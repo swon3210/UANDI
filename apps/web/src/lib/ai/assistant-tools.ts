@@ -11,6 +11,7 @@ import {
 import {
   readBudgetArgs,
   readEntriesArgs,
+  readForecastArgs,
   readRecurringArgs,
   readTotalsArgs,
 } from './assistant-data-core';
@@ -89,15 +90,13 @@ const aiSettingsArgs = z.object({
         'removeCategoryRule',
         'addTransferKeyword',
         'removeTransferKeyword',
-        'excludeCategory',
-        'includeCategory',
         'setOption',
       ]),
       match: z.string().nullable(),
       category: z.string().nullable(),
       keyword: z.string().nullable(),
-      section: z.enum(['analyzeSpending', 'cashflowPrediction']).nullable(),
-      field: z.enum(['enabled', 'tone', 'focus', 'length', 'stance']).nullable(),
+      section: z.enum(['analyzeSpending']).nullable(),
+      field: z.enum(['enabled', 'tone', 'focus', 'length']).nullable(),
       value: z.string().nullable(),
     })
   ),
@@ -160,6 +159,22 @@ const recurrenceArgs = z.object({
   payer: z.enum(['me', 'partner']).nullable(),
 });
 
+const planArgs = z.object({
+  operation: z.enum(['add', 'update', 'remove']),
+  /** add: 새 계획 이름 / update·remove: 찾을 계획 이름 */
+  name: z.string(),
+  /** update·remove: 찾을 계획의 날짜(말했을 때만) */
+  targetDate: z.string().nullable(),
+  planType: z.enum(['income', 'expense']).nullable(),
+  amount: z.number().nullable(),
+  date: z.string().nullable(),
+  category: z.string().nullable(),
+  /** update: 새 이름 */
+  newName: z.string().nullable(),
+});
+
+const balanceArgs = z.object({ amount: z.number() });
+
 const attachGuideArgs = z.object({});
 
 const nudgeArgs = z.object({
@@ -194,6 +209,12 @@ export const ASSISTANT_READ_TOOLS = [
     description:
       '이 커플이 켜 둔 고정 지출·정기 수입(정기 발생)을 읽는다: 주기, 예상 금액, 다음 발생일, 이번 달에 남은 발생과 예상 합계, 다음 달 발생과 예상 합계(nextMonth). group(expense|income)은 한쪽만 물었을 때만. "고정 지출 뭐 있어?", "이번 달 남은 고정 지출 얼마야?", "월급 언제 들어와?", "다음 달에 돈 얼마나 나가?"',
     parameters: readRecurringArgs,
+  }),
+  zodResponsesFunction({
+    name: 'read_forecast',
+    description:
+      '앞으로의 돈(현금흐름 예상)을 읽는다: 오늘부터 3개월 동안 정기 발생·계획·변동 지출 예산을 반영한 일별 잔액에서 오늘 잔액, 기간 끝 잔액, 가장 빠듯한 날(최저점), 달별 들어올·나갈 돈과 월말 잔액, 다가오는 돈. 특정 날의 잔액을 물으면 date(YYYY-MM-DD), 어느 달 말을 물으면 month(YYYY-MM), 아니면 둘 다 null. mode가 change면 실제 잔액을 입력한 적이 없어 금액이 "오늘부터 늘고 준 양"이다 — 그렇게 말하고 지금 잔액을 알려 주면 그 금액부터 계산해 준다고 덧붙인다. balanceStale이면 실제 잔액을 다시 입력해 보라고 권한다. "3월 말에 얼마 남아?", "돈 모자라는 날 있어?", "다음 달 말 잔액 얼마야?", "앞으로 돈 괜찮아?"',
+    parameters: readForecastArgs,
   }),
 ];
 
@@ -231,10 +252,8 @@ export const ASSISTANT_TOOLS = [
     description: `AI 설정(프롬프트 맞춤 설정) 변경을 제안한다. changes의 kind별 인자(나머지는 null):
 - addCategoryRule / removeCategoryRule: match(내역에 포함된 글자), category(카테고리 이름) — "스타벅스는 식비로 분류해줘". 앞으로 분류할 약속이다 — 이미 적힌 내역의 카테고리를 바꿔 달라는 말("스타벅스 내역 식비로 바꿔줘")은 propose_entry_edit
 - addTransferKeyword / removeTransferKeyword: keyword — 이 글자가 있는 계좌 거래를 송금으로 표시
-- excludeCategory / includeCategory: category — 현금흐름 예측에서 빼거나 다시 넣을 카테고리
 - setOption: section, field, value
   · analyzeSpending(지출 분석): enabled(true|false), tone(friendly|concise|strict), focus(saving|investment|balanced), length(short|normal|detailed)
-  · cashflowPrediction(현금흐름 예측): enabled(true|false), stance(conservative|standard|aggressive)
 분류 규칙·송금 키워드는 켜기 스위치 없이 늘 적용된다(따로 켤 필요 없음).`,
     parameters: aiSettingsArgs,
   }),
@@ -277,6 +296,21 @@ category는 목록의 이름 그대로(같은 이름이 여러 구분에 있으�
 set일 때(말하지 않은 값은 null — 앱이 지금 값이나 기본값을 쓴다): 발생일은 dayOfMonth(1~31) 또는 week(1~5, 마지막 주는 -1)+weekday(1=월~7=일) 중 하나. intervalMonths는 1(매월)·2(격월)·3(분기)·6(반기)·12(매년). anchorMonth(YYYY-MM)는 격월 이상에서 발생하는 달을 말했을 때만. expectedAmount는 예상 금액(통화 기본 단위 숫자, "80만원"은 800000). leadDays는 며칠 전에 알릴지(0~7, "당일"은 0). autoRecord는 발생일에 내역을 자동으로 적을지(사용자가 말했을 때만 true/false). payer는 자동 기록 내역의 작성자 — "내 돈"·"내가"는 me, "짝꿍·남편·아내가 내"는 partner, 말하지 않으면 null.
 remove면 정기 발생 값은 모두 null.`,
     parameters: recurrenceArgs,
+  }),
+  zodResponsesFunction({
+    name: 'propose_plan',
+    description: `앞으로 한 번 들어오거나 나갈 돈(계획)을 현금흐름 예상에 넣거나(operation=add) 고치거나(update) 지운다(remove). 앱이 반영 전/후를 확인 카드로 보여 주고, 사용자가 눌러야 저장된다.
+"3월 15일에 보너스 200만원 들어와", "다음 달 말에 이사비 300만원 나갈 거야", "보너스 계획 250만원으로 바꿔줘", "이사비 계획 지워줘"가 이 도구다. 이미 쓴 돈·번 돈은 record_entries, 매달·매년 반복되는 돈은 propose_recurrence다.
+add: name(짧은 이름, 30자 이내), planType(income|expense — 들어오면 income), amount(통화 기본 단위 숫자, "200만원"은 2000000), date(YYYY-MM-DD — 연도를 말하지 않았으면 오늘 이후 가장 가까운 날), category(목록의 이름 그대로, 어울리는 게 없으면 null). targetDate·newName은 null.
+update: name은 찾을 계획 이름, targetDate는 사용자가 그 계획의 날짜를 말했을 때만. 바꿀 값만 채운다 — newName, planType, amount, date, category. 나머지는 null.
+remove: name, targetDate(말했을 때만). 나머지는 null.`,
+    parameters: planArgs,
+  }),
+  zodResponsesFunction({
+    name: 'propose_balance',
+    description:
+      '지금 통장 잔액(커플 합계)을 현금흐름 예상의 기준으로 맞춘다. 앱이 반영 전/후를 확인 카드로 보여 주고, 사용자가 눌러야 저장된다. amount는 통화 기본 단위 숫자("520만원"은 5200000). "지금 통장에 520만원 있어", "잔액 520만원으로 맞춰줘"',
+    parameters: balanceArgs,
   }),
   zodResponsesFunction({
     name: 'propose_nudge',
@@ -467,6 +501,39 @@ function toRecurrenceAction(args: z.infer<typeof recurrenceArgs>, currency: Curr
   };
 }
 
+function toPlanAction(args: z.infer<typeof planArgs>, currency: CurrencyCode) {
+  const name = args.name.trim();
+  const target = { name, date: validDate(args.targetDate) };
+  if (args.operation === 'remove') return { type: 'setPlan', operation: 'remove', target };
+  // 금액·날짜는 너그럽게 받지 않는다 — 틀린 값은 그대로 넘겨 스키마가 거른다
+  const amount = args.amount === null ? null : toMinorUnits(args.amount, currency);
+  if (args.operation === 'add') {
+    return {
+      type: 'setPlan',
+      operation: 'add',
+      plan: {
+        name,
+        type: args.planType ?? 'expense',
+        amount,
+        date: args.date,
+        category: validName(args.category),
+      },
+    };
+  }
+  return {
+    type: 'setPlan',
+    operation: 'update',
+    target,
+    changes: {
+      name: args.newName?.trim() || null,
+      type: args.planType,
+      amount,
+      date: args.date,
+      category: validName(args.category),
+    },
+  };
+}
+
 export type AssistantToolResult =
   /** 브라우저에 그대로 보낼 동작 */
   | { kind: 'action'; action: AssistantAction }
@@ -588,6 +655,16 @@ export function toAssistantAction(
         const args = read(recurrenceArgs);
         if (!args) return null;
         return toRecurrenceAction(args, currency);
+      }
+      case 'propose_plan': {
+        const args = read(planArgs);
+        if (!args) return null;
+        return toPlanAction(args, currency);
+      }
+      case 'propose_balance': {
+        const args = read(balanceArgs);
+        if (!args) return null;
+        return { type: 'setBalance', amount: toMinorUnits(args.amount, currency) };
       }
       case 'propose_nudge': {
         const args = read(nudgeArgs);

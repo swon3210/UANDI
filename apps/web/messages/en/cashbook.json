@@ -655,68 +655,91 @@
   },
   "cashflow": {
     "title": "Cash flow",
-    "movedDescription": "Repeating item moved from ''{name}'' ({schedule})",
-    "setupTitle": "Set up to see your cash flow",
-    "setupDescription": "Enter the cash you had on a starting date, and we'll add every entry since then to forecast today's balance and what's left on upcoming dates",
-    "setup": "Set starting cash",
-    "aiTitle": "AI expected entries",
-    "aiLoading": "AI is loading expected entries…",
-    "aiApplied": "{count} entries added to the cash flow",
-    "aiAsOf": " · as of {time}",
-    "aiNone": "Couldn't find a pattern to forecast",
-    "aiSoon": "Expected entries are coming soon",
-    "refresh": "Refresh",
-    "guide": "Items marked <mark>◇</mark> are forecasts, not confirmed yet. They come from the <b>recurring items</b> you set up and <b>AI inference</b> from your past income and spending. Expand an item to see why it's there.",
-    "baseline": {
-      "edit": "Edit starting cash",
-      "todayCash": "Expected cash today",
-      "initial": "Starting cash ",
-      "asOf": " · as of {date}",
-      "computed": ", plus entries since then.",
-      "editShort": "Edit"
+    "movedDescription": "Repeating item moved from ''{name}'' ({schedule})"
+  },
+  "forecast": {
+    "summary": {
+      "todayBalance": "Expected balance today",
+      "endOn": "On {date}",
+      "endBy": "By {date}",
+      "endRemain": "you'll have <b>{amount}</b> left",
+      "endShort": "you'll be <b>{amount}</b> short",
+      "deltaUp": "you'll have <b>{amount}</b> more",
+      "deltaDown": "you'll have <b>{amount}</b> less",
+      "deltaFlat": "no change from today",
+      "lowest": "Tightest day {date} · <b>{amount}</b>",
+      "lowestShort": "<b>{amount}</b> short on {date}",
+      "lowestDelta": "Biggest drop {date} · <b>{amount}</b>",
+      "anchorFrom": "Based on the balance you entered on {date}",
+      "enter": "Enter actual balance",
+      "enterHint": "Enter what's in your accounts to see how much will actually be left",
+      "stale": "It's been {days} days since you entered your actual balance. If it doesn't match your accounts, enter it again"
     },
-    "card": {
-      "remaining": "Left over",
+    "month": {
+      "rest": "Rest of {month}",
+      "until": "Until {date}",
       "inflow": "In",
       "outflow": "Out",
-      "noTransactions": "No transactions up to this date"
+      "variable": "Variable",
+      "basisBudget": "Budget",
+      "basisAverage": "3-month average",
+      "noVariable": "Variable spending isn't included",
+      "endBalance": "Month-end balance",
+      "endDelta": "Month-end change"
     },
-    "list": {
-      "emptyTitle": "No upcoming spending dates",
-      "emptyDescription": "Set big upcoming expenses and your current cash to see the cash flow"
+    "upcoming": {
+      "title": "Coming up",
+      "source": {
+        "recurrence": "Recurring",
+        "plan": "Plan",
+        "entry": "Recorded"
+      },
+      "emptyTitle": "Nothing coming up yet",
+      "emptyDescription": "Set rent and salary as recurring on their categories, and tell Mallang about one-off big amounts, like \"a 2M bonus comes in next month\""
     },
-    "negative": {
-      "title": "Low balance warning",
-      "body": "On <em>{label}</em>{sub} the balance drops to <amount>{balance}</amount>",
-      "dismiss": "Dismiss"
-    },
-    "settings": {
-      "dateRequired": "Please choose a starting date",
-      "amountRequired": "Please enter an amount",
-      "min": "Must be 0 or more",
-      "integer": "Enter the amount in whole won",
-      "title": "Starting cash",
-      "date": "Starting date",
-      "dateHint": "We take the cash each of you had on this date and add each person's entries since then to get today's balance.",
-      "perPerson": "Starting cash per person (on the starting date)",
-      "total": "Total",
-      "hint": "Enter each person's cash on the starting date <strong>once</strong>, and we'll add the income and spending you log afterwards to forecast each person's balance and upcoming cash flow.",
-      "tip": "<strong>Fixed spending and income</strong> such as rent, utilities and salary show up here automatically when you set a date and expected amount under a category's <strong>recurring</strong> settings.",
+    "plan": {
+      "editTitle": "Edit plan",
+      "description": "Everyday spending like groceries comes from your budget. Add one-off big amounts here.",
+      "expense": "Spending",
+      "income": "Income",
+      "name": "Name",
+      "namePlaceholder": "e.g. Trip to Jeju, Year-end bonus",
+      "amount": "Amount",
+      "date": "Date",
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "noCategory": "No categories of this type yet. Create one first.",
+      "outOfRange": "It's more than 3 months away, so it isn't in the forecast yet",
       "save": "Save",
-      "saved": "Starting cash saved.",
-      "saveFailed": "Couldn't save cash flow settings. Please try again."
+      "delete": "Delete",
+      "saved": "Plan saved",
+      "deleted": "Plan deleted",
+      "saveFailed": "Couldn't save the plan. Please try again.",
+      "errors": {
+        "nameRequired": "Enter a name",
+        "nameMax": "Up to 30 characters",
+        "amountRequired": "Enter an amount",
+        "amountMin": "Must be at least 1",
+        "dateRequired": "Choose a date",
+        "dateRange": "Choose a date from today to a year from now",
+        "categoryRequired": "Choose a category"
+      }
     },
-    "row": {
-      "recurrence": "Recurring",
-      "recurrenceWith": "Recurring · {detail}",
-      "llm": "AI inference",
-      "llmWith": "AI inference · {detail}",
-      "prediction": "Forecast",
-      "predictionWith": "Forecast · {detail}",
-      "confirmed": "Confirmed",
-      "delete": "Delete forecast"
+    "balance": {
+      "title": "Enter actual balance",
+      "amount": "What you have now",
+      "hint": "Enter the bank and cash total the two of you have right now. A rough number is fine. We'll recalculate your future balance from here, and your records won't change.",
+      "save": "Save",
+      "saved": "Balance saved",
+      "saveFailed": "Couldn't save the balance. Please try again.",
+      "errors": {
+        "amountRequired": "Enter an amount",
+        "min": "Must be 0 or more"
+      }
     },
-    "predictFailed": "AI forecast failed. Please try again."
+    "askAssistant": {
+      "label": "Tell Mallang a plan"
+    }
   },
   "prediction": {
     "source": {
@@ -1118,8 +1141,6 @@
       "removeCategoryRule": "Remove sorting rule",
       "addTransferKeyword": "Add transfer keyword",
       "removeTransferKeyword": "Remove transfer keyword",
-      "excludeCategory": "Exclude from prediction",
-      "includeCategory": "Include in prediction again",
       "rule": "{match} → {category}",
       "enabled": {
         "on": "On",
@@ -1127,15 +1148,13 @@
       },
       "sections": {
         "analyzeSpending": "Spending analysis",
-        "cashflowPrediction": "Cash flow prediction",
         "parseEntries": "Reading entries"
       },
       "fields": {
         "enabled": "Customization",
         "tone": "Tone",
         "focus": "Focus",
-        "length": "Length",
-        "stance": "Prediction stance"
+        "length": "Length"
       }
     },
     "budget": {
@@ -1204,7 +1223,18 @@
       "recurrenceWrongGroup": "‘{name}’ has subcategories or sits under another category, so it can't move to fixed expenses. Please tidy it up in category settings first.",
       "nudge": "Send this to your partner?",
       "nudgeNoPartner": "Your partner isn't connected yet, so I can't nudge them. Invite your partner first.",
-      "partnerFallback": "Partner"
+      "partnerFallback": "Partner",
+      "planAdd": "Here's how adding this plan changes things.",
+      "planUpdate": "Here's how changing the plan changes things.",
+      "planRemove": "Here's how deleting this plan changes things.",
+      "balanceSet": "Here's how it looks starting from this balance.",
+      "planNotFound": "I couldn’t find a plan called “{name}”. Could you tell me the name again?",
+      "planAmbiguous": "There are {count} plans called “{name}” ({dates}). Please tell me the date too.",
+      "planPast": "{date} has already passed, so it can't be a plan. If you spent it, ask me to record it as an entry.",
+      "planNoCategory": {
+        "income": "There's no income category, so I can't add the plan. Please create a category first.",
+        "expense": "There's no expense category, so I can't add the plan. Please create a category first."
+      }
     },
     "recurrence": {
       "registerTitle": "Register as a fixed expense?",
@@ -1249,6 +1279,37 @@
       "hint": "{name} will get a notification",
       "cooldown": "You can send again in about {minutes} min",
       "fallbackName": "your partner"
+    },
+    "forecast": {
+      "title": {
+        "addPlan": "Add this plan?",
+        "updatePlan": "Change the plan like this?",
+        "removePlan": "Delete this plan?",
+        "balance": "Save your current balance?"
+      },
+      "done": {
+        "addPlan": "Plan added",
+        "updatePlan": "Plan changed",
+        "removePlan": "Plan deleted",
+        "balance": "Balance saved"
+      },
+      "confirm": {
+        "addPlan": "Add",
+        "updatePlan": "Change",
+        "removePlan": "Delete",
+        "balance": "Save"
+      },
+      "balanceLabel": "Current balance",
+      "balanceFirst": "First time",
+      "endLabel": "On {date}",
+      "endDeltaLabel": "Change by {date}",
+      "lowestLabel": "Tightest day",
+      "unchanged": "No change",
+      "outOfRange": "It's more than 3 months away, so it isn't in the forecast yet",
+      "open": "View cash flow",
+      "chartAria": "Daily balance before and after",
+      "legendBefore": "Now",
+      "legendAfter": "After"
     }
   }
 }

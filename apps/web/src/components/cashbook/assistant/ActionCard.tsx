@@ -27,6 +27,8 @@ type ActionCardProps = {
   errorMessage?: string;
   children?: ReactNode;
   className?: string;
+  /** 카드 안 동작의 종류(`data-mode`). 같은 카드가 여러 동작을 보여 줄 때 */
+  dataMode?: string;
 };
 
 /**
@@ -47,6 +49,7 @@ export function ActionCard({
   errorMessage,
   children,
   className,
+  dataMode,
 }: ActionCardProps) {
   const t = useTranslations('cashbook.assistant.card');
   const isDone = status === 'done';
@@ -59,6 +62,7 @@ export function ActionCard({
     <section
       data-testid={testId}
       data-status={status}
+      data-mode={dataMode}
       className={cn('rounded-xl border border-border bg-card p-3', className)}
     >
       <header className="flex items-center gap-2">

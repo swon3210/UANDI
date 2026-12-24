@@ -16,6 +16,7 @@ import { RECURRENCE_SUBGROUPS } from '@/constants/default-categories';
 import type { AssistantEntryList } from '@/lib/assistant/protocol';
 import type { CashbookDestination } from '@/lib/cashbook-routes';
 import type { Locale } from '@/lib/locale';
+import type { Forecast } from '@/utils/forecast';
 
 /**
  * 말랑이의 데이터 읽기 — 읽어 온 값을 모델에 줄 결과로 정리하는 순수 함수들
@@ -63,16 +64,23 @@ export const readRecurringArgs = z.object({
   group: entryTypeArg,
 });
 
+export const readForecastArgs = z.object({
+  date: z.string().nullable(),
+  month: z.string().nullable(),
+});
+
 export type ReadBudgetArgs = z.infer<typeof readBudgetArgs>;
 export type ReadTotalsArgs = z.infer<typeof readTotalsArgs>;
 export type ReadEntriesArgs = z.infer<typeof readEntriesArgs>;
 export type ReadRecurringArgs = z.infer<typeof readRecurringArgs>;
+export type ReadForecastArgs = z.infer<typeof readForecastArgs>;
 
 export const READ_TOOL_NAMES = [
   'read_budget',
   'read_totals',
   'read_entries',
   'read_recurring',
+  'read_forecast',
 ] as const;
 export type ReadToolName = (typeof READ_TOOL_NAMES)[number];
 
@@ -117,6 +125,8 @@ export type ReadCategory = {
 
 export type ReadBudgetItem = {
   categoryId: string;
+  /** 'income' | 'expense' — 앞으로의 돈의 변동 지출 예산에서 지출만 고른다 */
+  group?: string;
   /** 길이 12 (1월 = 0), 최소 단위 */
   monthlyAmounts: number[];
 };
@@ -606,6 +616,108 @@ export function summarizeRecurring(
       expectedExpense: money(expectedOf('expense', nextMonthItems)),
       expectedIncome: money(expectedOf('income', nextMonthItems)),
     },
+  };
+  return { output, destination: { page: 'cashflow' } };
+}
+
+// ── 앞으로의 돈 (docs/pages/inner/cashbook-forecast.md 「말랑이」) ──
+
+/** 다가오는 돈 목록에 넣는 건수 상한 */
+const FORECAST_UPCOMING_MAX = 10;
+
+export type ForecastOutput = {
+  today: string;
+  /** balance: 잔액을 입력한 커플(금액이 잔액) / change: 잔액이 없어 오늘부터 늘고 준 양 */
+  mode: 'balance' | 'change';
+  todayBalance: string | null;
+  balanceSetOn: string | null;
+  balanceStale: boolean;
+  horizonEnd: string;
+  end: { date: string; balance: string };
+  lowest: { date: string; balance: string; belowZero: boolean };
+  at?: { date: string; balance: string };
+  months: {
+    month: string;
+    inflow: string;
+    outflow: string;
+    variableSpending: string;
+    endBalance: string;
+  }[];
+  upcoming: {
+    date: string;
+    label: string;
+    type: CashbookEntryType;
+    amount: string;
+    source: 'recurring' | 'plan' | 'entry';
+  }[];
+  variableBasis: Forecast['variableBasis'];
+  error?: 'outOfRange';
+};
+
+const ymd = (date: Date) => dayjs(date).format('YYYY-MM-DD');
+
+/**
+ * 예측(assembleForecast 결과) → 모델에 줄 결과. date·month를 물었으면 그 날(달은 마지막 날, 기간 끝을
+ * 넘지 않게)의 잔액을 at으로 준다. 오늘 이전이거나 기간 뒤면 error: outOfRange(나머지 값은 그대로 준다).
+ */
+export function summarizeForecast(
+  args: ReadForecastArgs,
+  forecast: Forecast,
+  context: { today: string } & ReadFormat
+): ReadResult {
+  const money = moneyOf(context);
+  const first = forecast.days[0];
+  const last = forecast.days[forecast.days.length - 1];
+  const horizonEnd = ymd(last.date);
+
+  let error: ForecastOutput['error'];
+  let at: ForecastOutput['at'];
+  const asked = isDate(args.date)
+    ? args.date
+    : isMonth(args.month)
+      ? dayjs(`${args.month}-01`).endOf('month').format('YYYY-MM-DD')
+      : null;
+  if (asked) {
+    // 달을 물었고 그 달이 기간 안에서 시작하면 기간 끝까지로 줄인다
+    const clipped =
+      !isDate(args.date) && asked > horizonEnd && args.month! <= horizonEnd.slice(0, 7)
+        ? horizonEnd
+        : asked;
+    const day = forecast.days.find((d) => ymd(d.date) === clipped);
+    if (day) at = { date: clipped, balance: money(day.balance) };
+    else error = 'outOfRange';
+  }
+
+  const output: ForecastOutput = {
+    today: ymd(first.date),
+    mode: forecast.mode === 'balance' ? 'balance' : 'change',
+    todayBalance: forecast.mode === 'balance' ? money(forecast.todayBalance) : null,
+    balanceSetOn: forecast.anchorDate ? ymd(forecast.anchorDate) : null,
+    balanceStale: forecast.isStale,
+    horizonEnd,
+    end: { date: ymd(forecast.end.date), balance: money(forecast.end.balance) },
+    lowest: {
+      date: ymd(forecast.lowest.date),
+      balance: money(forecast.lowest.balance),
+      belowZero: forecast.mode === 'balance' && forecast.lowest.balance < 0,
+    },
+    ...(at ? { at } : {}),
+    months: forecast.months.map((m) => ({
+      month: m.key,
+      inflow: money(m.inflow),
+      outflow: money(m.outflow),
+      variableSpending: money(m.variable),
+      endBalance: money(m.endBalance),
+    })),
+    upcoming: forecast.items.slice(0, FORECAST_UPCOMING_MAX).map((item) => ({
+      date: ymd(item.date),
+      label: (item.label || item.category).slice(0, DESCRIPTION_MAX),
+      type: item.type,
+      amount: money(item.amount),
+      source: item.source === 'recurrence' ? 'recurring' : item.source,
+    })),
+    variableBasis: forecast.variableBasis,
+    ...(error ? { error } : {}),
   };
   return { output, destination: { page: 'cashflow' } };
 }

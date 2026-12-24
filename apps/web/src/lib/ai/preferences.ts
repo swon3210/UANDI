@@ -1,16 +1,12 @@
 import { z } from 'zod';
-import type {
-  AiPreferences,
-  AnalyzeSpendingPrefs,
-  CashflowPredictionPrefs,
-  ParseEntriesPrefs,
-} from '@uandi/ui';
+import type { AiPreferences, AnalyzeSpendingPrefs, ParseEntriesPrefs } from '@uandi/ui';
 
 // 가계부 AI 프롬프트 맞춤화 — 서버 검증(Zod) + 프롬프트 guidance 빌더.
 //
 // 보안 요지:
 //  - 저장값은 전부 이 스키마로 검증/정규화한다(쓰기 시 + 읽기 시 방어적으로).
-//  - A(지출 분석)·B(현금흐름 예측)은 enum/카테고리 선택뿐이라 자유 텍스트가 없다.
+//  - A(지출 분석)는 enum 선택뿐이라 자유 텍스트가 없다. (B. 현금흐름 예측은 2026-12 개편으로 제거 —
+//    저장된 옛 값은 이 스키마가 읽을 때 버린다.)
 //  - C(거래 파싱)의 match/category/이체 키워드만 사용자 자유 입력이다. sanitizeKeyword 로
 //    개행·제어문자·따옴표·백틱을 제거하고 길이/개수를 캡한 뒤, 프롬프트에서는 별도 섹션에
 //    격리하고(카테고리 선택에만 우선, 시스템 규칙은 못 바꿈) 출력 JSON 계약을 재확인한다.
@@ -22,7 +18,6 @@ const MAX_CATEGORY_RULES = 20;
 const MAX_RULE_MATCH_LEN = 40;
 const MAX_TRANSFER_KEYWORDS = 20;
 const MAX_TRANSFER_KEYWORD_LEN = 20;
-const MAX_EXCLUDED_CATEGORIES = 100;
 const MAX_CATEGORY_NAME_LEN = 60;
 
 /** 한 줄 짧은 키워드로 정규화: 개행/제어문자/따옴표/백틱 제거 + 공백 축약 + 길이 캡. */
@@ -42,19 +37,6 @@ const analyzeSpendingSchema = z.object({
   tone: z.enum(['friendly', 'concise', 'strict']),
   focus: z.enum(['saving', 'investment', 'balanced']),
   length: z.enum(['short', 'normal', 'detailed']),
-});
-
-const cashflowPredictionSchema = z.object({
-  enabled: z.boolean(),
-  stance: z.enum(['conservative', 'standard', 'aggressive']),
-  // preprocess 로 원소 파싱 전에 개수를 자른다 → 거대 배열이 와도 per-element sanitize 작업을
-  // 상한으로 묶는다(DoS 방지). 라우트의 바디 크기 가드와 함께 CPU/메모리를 모두 제한한다.
-  excludedCategories: z
-    .preprocess(
-      (v) => (Array.isArray(v) ? v.slice(0, MAX_EXCLUDED_CATEGORIES) : v),
-      z.array(shortText(MAX_CATEGORY_NAME_LEN))
-    )
-    .transform((arr) => [...new Set(arr.filter(Boolean))]),
 });
 
 const categoryRuleSchema = z.object({
@@ -80,7 +62,6 @@ const parseEntriesSchema = z.object({
 
 export const aiPreferencesSchema = z.object({
   analyzeSpending: analyzeSpendingSchema,
-  cashflowPrediction: cashflowPredictionSchema,
   parseEntries: parseEntriesSchema,
 });
 
@@ -98,7 +79,6 @@ void _assertPrefsInSync;
 /** 서버 기본값 (문서 없음/파손 시 반환). @uandi/ui DEFAULT_AI_PREFERENCES 와 동일. */
 export const DEFAULT_STORED_AI_PREFERENCES: StoredAiPreferences = {
   analyzeSpending: { enabled: false, tone: 'friendly', focus: 'balanced', length: 'normal' },
-  cashflowPrediction: { enabled: false, stance: 'standard', excludedCategories: [] },
   parseEntries: { enabled: false, categoryRules: [], transferKeywords: [] },
 };
 
@@ -132,23 +112,6 @@ export function buildAnalyzeSpendingGuidance(prefs: AnalyzeSpendingPrefs): strin
 export function analyzeSpendingMaxTokens(prefs: AnalyzeSpendingPrefs): number {
   if (!prefs.enabled) return 1024;
   return prefs.length === 'short' ? 640 : prefs.length === 'detailed' ? 1536 : 1024;
-}
-
-const STANCE_TEXT: Record<CashflowPredictionPrefs['stance'], string> = {
-  conservative: '예측은 보수적으로: 확실히 반복되는 항목만 넣고 금액과 confidence를 낮게 잡아.',
-  standard: '',
-  aggressive:
-    '예측은 적극적으로: 가능성 있는 항목까지 폭넓게 넣고 금액과 confidence를 다소 높여도 좋아.',
-};
-
-/** B. 현금흐름 예측 — 성향 스니펫 + 추가 제외 카테고리. 비활성이면 빈 값. */
-export function buildPredictionGuidance(prefs: CashflowPredictionPrefs): {
-  snippet: string;
-  excludedCategories: string[];
-} {
-  if (!prefs.enabled) return { snippet: '', excludedCategories: [] };
-  const snippet = prefs.stance !== 'standard' ? `\n- ${STANCE_TEXT[prefs.stance]}` : '';
-  return { snippet, excludedCategories: prefs.excludedCategories };
 }
 
 /**

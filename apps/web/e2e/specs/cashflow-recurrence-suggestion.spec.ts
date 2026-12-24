@@ -6,7 +6,7 @@ import {
   seedCashbookEntry,
   listCashbookEntries,
 } from '../helpers/emulator';
-import { CashflowPage } from '../page-objects/CashflowPage';
+import { ForecastPage } from '../page-objects/ForecastPage';
 
 // Phase 6: 정기 발생을 선언하지 않은 반복 항목을 "정기 발생 등록 제안"으로 띄운다(영속 예측 doc 없음).
 // 명세: docs/pages/inner/cashflow-recurrence-integration.md (Phase 6)
@@ -97,7 +97,7 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     });
     await seedRecurringCommonBill(coupleId, uid);
 
-    const cashflow = new CashflowPage(page);
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
 
     const suggestion = page.getByTestId('recurrence-suggestion-card').filter({ hasText: '공과금' });
@@ -112,7 +112,9 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     // 등록 → recurrence 설정 → 제안 사라지고 캘린더에 예측으로 노출
     await suggestion.getByTestId('recurrence-suggestion-accept').click();
     await expect(page.getByTestId('recurrence-suggestion-card')).toHaveCount(0);
-    await expect(cashflow.cards.filter({ hasText: '공과금' }).first()).toBeVisible();
+    await expect(
+      cashflow.itemsOf('recurrence').filter({ hasText: '공과금' }).first()
+    ).toBeVisible();
   });
 
   test('제안을 "안 함"으로 닫으면 사라지고, 재방문해도 다시 뜨지 않는다', async ({
@@ -128,7 +130,7 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     });
     await seedRecurringCommonBill(coupleId, uid);
 
-    const cashflow = new CashflowPage(page);
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
 
     const suggestion = page.getByTestId('recurrence-suggestion-card').filter({ hasText: '공과금' });
@@ -158,11 +160,11 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     });
     await seedRecurringCommonBill(coupleId, uid);
 
-    const cashflow = new CashflowPage(page);
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
 
     // 카드 목록은 뜨지만 제안은 없다.
-    await expect(cashflow.cardList).toBeVisible();
+    await expect(cashflow.summary).toBeVisible();
     await expect(page.getByTestId('recurrence-suggestion-card')).toHaveCount(0);
   });
 
@@ -174,7 +176,7 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     await seedCashflowSettings(coupleId, { currentCash: 5000000, paydays: [] });
     await seedStoppedRegularSalary(coupleId, uid);
 
-    const cashflow = new CashflowPage(page);
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
 
     const card = page.getByTestId('recurrence-suggestion-card').filter({ hasText: '정기급여' });
@@ -196,7 +198,7 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     await seedCashflowSettings(coupleId, { currentCash: 2000000, paydays: [] });
     await seedRecurringVariableSubscription(coupleId, uid);
 
-    const cashflow = new CashflowPage(page);
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
 
     const suggestion = page.getByTestId('recurrence-suggestion-card').filter({ hasText: '구독' });
@@ -230,7 +232,9 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
 
     // 제안 소멸 + 새 카테고리의 정기 발생이 캘린더 예측으로 노출
     await expect(page.getByTestId('recurrence-suggestion-card')).toHaveCount(0);
-    await expect(cashflow.cards.filter({ hasText: 'OTT 구독' }).first()).toBeVisible();
+    await expect(
+      cashflow.itemsOf('recurrence').filter({ hasText: 'OTT 구독' }).first()
+    ).toBeVisible();
 
     // 패턴 내역 3건만 새 카테고리로 이동, 패턴 밖 내역은 '구독'에 남는다.
     const entries = await listCashbookEntries(coupleId);
@@ -247,7 +251,7 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     await seedCashflowSettings(coupleId, { currentCash: 2000000, paydays: [] });
     await seedRecurringVariableSubscription(coupleId, uid);
 
-    const cashflow = new CashflowPage(page);
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
 
     const suggestion = page.getByTestId('recurrence-suggestion-card').filter({ hasText: '구독' });
@@ -256,7 +260,7 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     await expect(page.getByTestId('recurrence-suggestion-card')).toHaveCount(0);
 
     await cashflow.goto();
-    await expect(cashflow.cardList).toBeVisible();
+    await expect(cashflow.summary).toBeVisible();
     await expect(page.getByTestId('recurrence-suggestion-card')).toHaveCount(0);
   });
 
@@ -267,7 +271,7 @@ test.describe('정기 발생 등록 제안 (Phase 6)', () => {
     await seedCashflowSettings(coupleId, { currentCash: 5000000, paydays: [] });
     await seedStoppedRegularSalary(coupleId, uid);
 
-    const cashflow = new CashflowPage(page);
+    const cashflow = new ForecastPage(page);
     await cashflow.goto();
 
     const card = page.getByTestId('recurrence-suggestion-card').filter({ hasText: '정기급여' });

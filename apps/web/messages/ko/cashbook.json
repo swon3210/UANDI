@@ -655,68 +655,91 @@
   },
   "cashflow": {
     "title": "현금흐름",
-    "movedDescription": "''{name}''에서 {schedule} 반복되던 항목",
-    "setupTitle": "현금흐름을 보려면 설정이 필요해요",
-    "setupDescription": "기준 날짜에 가지고 있던 현금(시작 잔액)을 넣으면, 그 뒤로 기록한 수입·지출을 더해 오늘 잔액과 앞으로의 날짜별 남는 돈을 예측해 드려요",
-    "setup": "시작 잔액 설정하기",
-    "aiTitle": "AI 예상 내역",
-    "aiLoading": "AI가 예상 내역을 불러오는 중…",
-    "aiApplied": "{count}건이 현금흐름에 반영됐어요",
-    "aiAsOf": " · {time} 기준",
-    "aiNone": "예상할 만한 패턴을 찾지 못했어요",
-    "aiSoon": "곧 예상 내역을 불러올게요",
-    "refresh": "갱신",
-    "guide": "<mark>◇</mark> 표시는 아직 확정되지 않은 예측이에요. 직접 등록한 <b>정기 발생</b>과 과거 소비·수입 패턴을 분석한 <b>AI 추론</b>으로 계산해요. 각 항목을 펼치면 어떤 근거로 잡혔는지 볼 수 있어요.",
-    "baseline": {
-      "edit": "시작 잔액 수정",
-      "todayCash": "오늘 기준 예상 현금",
-      "initial": "시작 잔액 ",
-      "asOf": " · {date} 기준",
-      "computed": "에서 기록을 더해 계산했어요.",
-      "editShort": "수정"
+    "movedDescription": "''{name}''에서 {schedule} 반복되던 항목"
+  },
+  "forecast": {
+    "summary": {
+      "todayBalance": "오늘 예상 잔액",
+      "endOn": "{date}에는",
+      "endBy": "{date}까지",
+      "endRemain": "<b>{amount}</b> 남아요",
+      "endShort": "<b>{amount}</b> 모자라요",
+      "deltaUp": "<b>{amount}</b> 늘어나요",
+      "deltaDown": "<b>{amount}</b> 줄어요",
+      "deltaFlat": "지금과 같아요",
+      "lowest": "가장 빠듯한 날 {date} · <b>{amount}</b>",
+      "lowestShort": "{date}에 <b>{amount}</b> 모자라요",
+      "lowestDelta": "가장 많이 줄어드는 날 {date} · <b>{amount}</b>",
+      "anchorFrom": "{date}에 입력한 잔액 기준",
+      "enter": "실제 잔액 입력",
+      "enterHint": "통장에 있는 돈을 입력하면 실제로 얼마 남는지 보여 드려요",
+      "stale": "실제 잔액을 입력한 지 {days}일 지났어요. 통장 잔액과 다르면 다시 입력해 주세요"
     },
-    "card": {
-      "remaining": "남는 돈",
+    "month": {
+      "rest": "{month} 남은 기간",
+      "until": "{date}까지",
       "inflow": "들어올",
       "outflow": "나갈",
-      "noTransactions": "이 날짜까지 잡힌 내역이 없어요"
+      "variable": "변동 지출",
+      "basisBudget": "예산",
+      "basisAverage": "최근 3개월 평균",
+      "noVariable": "변동 지출은 빠져 있어요",
+      "endBalance": "월말 잔액",
+      "endDelta": "월말 변화"
     },
-    "list": {
-      "emptyTitle": "표시할 지출 예정일이 없어요",
-      "emptyDescription": "큰 지출 예정일과 현재 보유 현금을 설정하면 현금흐름이 보여요"
+    "upcoming": {
+      "title": "다가오는 돈",
+      "source": {
+        "recurrence": "정기",
+        "plan": "계획",
+        "entry": "기록"
+      },
+      "emptyTitle": "앞으로 잡힌 수입·지출이 없어요",
+      "emptyDescription": "월세·월급은 카테고리의 정기 발생에, 한 번뿐인 큰돈은 말랑이에게 \"다음 달 보너스 200만원 들어와\"처럼 말해 보세요"
     },
-    "negative": {
-      "title": "잔액 부족 주의",
-      "body": "<em>{label}</em>{sub}에 잔액이 <amount>{balance}</amount>으로 부족해요",
-      "dismiss": "알림 닫기"
-    },
-    "settings": {
-      "dateRequired": "기준 날짜를 선택해주세요",
-      "amountRequired": "금액을 입력해주세요",
-      "min": "0 이상이어야 해요",
-      "integer": "금액은 원 단위 정수로 입력해주세요",
-      "title": "시작 잔액 설정",
-      "date": "기준 날짜",
-      "dateHint": "이 날 각자 가지고 있던 현금을 기준으로, 이후 기록을 작성자별로 더해 각자 오늘 잔액을 계산해요.",
-      "perPerson": "사람별 시작 잔액 (기준 날짜 기준)",
-      "total": "합계",
-      "hint": "기준 날짜의 각자 보유 현금을 <strong>한 번만</strong> 넣으면, 이후 가계부에 기록한 수입·지출을 작성자별로 더해 각자 오늘 잔액과 앞으로의 현금흐름을 예측해요.",
-      "tip": "월세·관리비·정기 급여 같은 <strong>고정 지출·수입</strong>은 카테고리의 <strong>정기 발생</strong>에서 발생일과 예상 금액을 설정하면 이 캘린더에 자동으로 표시돼요.",
+    "plan": {
+      "editTitle": "계획 수정",
+      "description": "생활비처럼 매달 쓰는 돈은 예산으로 계산돼요. 여기에는 한 번뿐인 큰돈을 적어 주세요.",
+      "expense": "지출",
+      "income": "수입",
+      "name": "이름",
+      "namePlaceholder": "예: 제주 여행, 연말 보너스",
+      "amount": "금액",
+      "date": "날짜",
+      "category": "카테고리",
+      "categoryPlaceholder": "카테고리 선택",
+      "noCategory": "이 종류의 카테고리가 없어요. 카테고리를 먼저 만들어 주세요.",
+      "outOfRange": "3개월 뒤라 예상 잔액에는 아직 반영되지 않아요",
       "save": "저장",
-      "saved": "시작 잔액을 저장했어요.",
-      "saveFailed": "현금흐름 설정 저장에 실패했어요. 다시 시도해주세요."
+      "delete": "삭제",
+      "saved": "계획을 저장했어요",
+      "deleted": "계획을 지웠어요",
+      "saveFailed": "계획을 저장하지 못했어요. 다시 시도해주세요.",
+      "errors": {
+        "nameRequired": "이름을 적어 주세요",
+        "nameMax": "30자까지 적을 수 있어요",
+        "amountRequired": "금액을 입력해주세요",
+        "amountMin": "1 이상이어야 해요",
+        "dateRequired": "날짜를 골라 주세요",
+        "dateRange": "오늘부터 1년 뒤까지 고를 수 있어요",
+        "categoryRequired": "카테고리를 골라 주세요"
+      }
     },
-    "row": {
-      "recurrence": "정기 발생",
-      "recurrenceWith": "정기 발생 · {detail}",
-      "llm": "AI 추론",
-      "llmWith": "AI 추론 · {detail}",
-      "prediction": "예측",
-      "predictionWith": "예측 · {detail}",
-      "confirmed": "확정",
-      "delete": "예측 삭제"
+    "balance": {
+      "title": "실제 잔액 입력",
+      "amount": "지금 가진 돈",
+      "hint": "둘의 통장과 현금을 합친 지금 금액을 넣어 주세요. 대략이어도 괜찮아요. 이 금액부터 앞으로의 잔액을 다시 계산하고, 적어 둔 내역은 바뀌지 않아요.",
+      "save": "저장",
+      "saved": "잔액을 저장했어요",
+      "saveFailed": "잔액을 저장하지 못했어요. 다시 시도해주세요.",
+      "errors": {
+        "amountRequired": "금액을 입력해주세요",
+        "min": "0 이상이어야 해요"
+      }
     },
-    "predictFailed": "AI 예측에 실패했어요. 다시 시도해주세요."
+    "askAssistant": {
+      "label": "말랑이에게 계획 말하기"
+    }
   },
   "prediction": {
     "source": {
@@ -1118,8 +1141,6 @@
       "removeCategoryRule": "분류 규칙 삭제",
       "addTransferKeyword": "송금 키워드 추가",
       "removeTransferKeyword": "송금 키워드 삭제",
-      "excludeCategory": "예측에서 제외",
-      "includeCategory": "예측에 다시 포함",
       "rule": "{match} → {category}",
       "enabled": {
         "on": "켜기",
@@ -1127,15 +1148,13 @@
       },
       "sections": {
         "analyzeSpending": "지출 분석",
-        "cashflowPrediction": "현금흐름 예측",
         "parseEntries": "내역 읽기"
       },
       "fields": {
         "enabled": "맞춤 설정",
         "tone": "말투",
         "focus": "분석 관점",
-        "length": "분량",
-        "stance": "예측 성향"
+        "length": "분량"
       }
     },
     "budget": {
@@ -1204,7 +1223,18 @@
       "recurrenceWrongGroup": "‘{name}’은 하위 카테고리가 있거나 다른 카테고리 아래에 있어서 고정 지출로 옮길 수 없어요. 카테고리 설정에서 먼저 정리해 주세요.",
       "nudge": "짝꿍에게 이렇게 보낼까요?",
       "nudgeNoPartner": "짝꿍이 아직 연결되지 않아 콕 찌를 수 없어요. 짝꿍을 먼저 초대해 주세요.",
-      "partnerFallback": "짝꿍"
+      "partnerFallback": "짝꿍",
+      "planAdd": "이 계획을 넣으면 이렇게 바뀌어요.",
+      "planUpdate": "계획을 바꾸면 이렇게 바뀌어요.",
+      "planRemove": "이 계획을 지우면 이렇게 바뀌어요.",
+      "balanceSet": "이 잔액부터 계산하면 이렇게 보여요.",
+      "planNotFound": "‘{name}’ 계획을 찾지 못했어요. 이름을 다시 알려 주세요.",
+      "planAmbiguous": "‘{name}’ 계획이 {count}개 있어요({dates}). 날짜도 함께 말해 주세요.",
+      "planPast": "{date}는 이미 지난 날짜라 계획으로 넣을 수 없어요. 쓴 돈이면 내역으로 적어 달라고 말해 주세요.",
+      "planNoCategory": {
+        "income": "수입 카테고리가 없어서 계획을 넣을 수 없어요. 카테고리를 먼저 만들어 주세요.",
+        "expense": "지출 카테고리가 없어서 계획을 넣을 수 없어요. 카테고리를 먼저 만들어 주세요."
+      }
     },
     "recurrence": {
       "registerTitle": "고정 지출로 등록할까요?",
@@ -1249,6 +1279,37 @@
       "hint": "{name}님에게 알림으로 가요",
       "cooldown": "약 {minutes}분 후에 다시 보낼 수 있어요",
       "fallbackName": "짝꿍"
+    },
+    "forecast": {
+      "title": {
+        "addPlan": "이 계획을 넣을까요?",
+        "updatePlan": "계획을 이렇게 바꿀까요?",
+        "removePlan": "이 계획을 지울까요?",
+        "balance": "지금 잔액을 저장할까요?"
+      },
+      "done": {
+        "addPlan": "계획을 넣었어요",
+        "updatePlan": "계획을 바꿨어요",
+        "removePlan": "계획을 지웠어요",
+        "balance": "잔액을 저장했어요"
+      },
+      "confirm": {
+        "addPlan": "넣기",
+        "updatePlan": "바꾸기",
+        "removePlan": "지우기",
+        "balance": "저장"
+      },
+      "balanceLabel": "지금 잔액",
+      "balanceFirst": "처음 입력해요",
+      "endLabel": "{date}에는",
+      "endDeltaLabel": "{date}까지 달라지는 돈",
+      "lowestLabel": "가장 빠듯한 날",
+      "unchanged": "그대로",
+      "outOfRange": "3개월 뒤라 예상 잔액에는 아직 반영되지 않아요",
+      "open": "현금흐름 보기",
+      "chartAria": "반영 전후 일별 잔액 그래프",
+      "legendBefore": "지금",
+      "legendAfter": "반영 후"
     }
   }
 }

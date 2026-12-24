@@ -674,6 +674,8 @@ export async function seedCashflowSettings(
     // type은 선택 — 리프레이밍 후 실제 폼은 type을 저장하지 않는다(실데이터와 동일하게 검증).
     paydays?: { id: string; label: string; type?: string; dayOfMonth: number }[];
     variableMode?: 1 | 3 | 6;
+    /** 잔액 기준점(docs/pages/inner/cashbook-forecast.md). date는 ISO(기준일). */
+    balanceAnchor?: { amount: number; date: string; updatedBy?: string };
   } = {}
 ): Promise<void> {
   const paydays = options.paydays ?? [];
@@ -687,6 +689,19 @@ export async function seedCashflowSettings(
     initialCash: { integerValue: String(initialCash) },
     initialDate: { timestampValue: initialDate },
   };
+  if (options.balanceAnchor) {
+    const a = options.balanceAnchor;
+    baseFields.balanceAnchor = {
+      mapValue: {
+        fields: {
+          amount: { integerValue: String(a.amount) },
+          date: { timestampValue: a.date },
+          updatedBy: { stringValue: a.updatedBy ?? 'test' },
+          updatedAt: { timestampValue: new Date().toISOString() },
+        },
+      },
+    };
+  }
   if (byUid) {
     baseFields.initialCashByUid = {
       mapValue: {
@@ -723,6 +738,68 @@ export async function seedCashflowSettings(
       }),
     }
   );
+}
+
+/** 현금흐름 설정 문서의 잔액 기준점. 문서나 필드가 없으면 null. */
+export async function getCashflowBalanceAnchor(
+  coupleId: string
+): Promise<{ amount: number; date: string } | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/meta/cashflow`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (!res.ok) return null;
+  const doc = (await res.json()) as {
+    fields?: {
+      balanceAnchor?: {
+        mapValue?: {
+          fields?: {
+            amount?: { integerValue?: string; doubleValue?: number };
+            date?: { timestampValue?: string };
+          };
+        };
+      };
+    };
+  };
+  const f = doc.fields?.balanceAnchor?.mapValue?.fields;
+  if (!f) return null;
+  return {
+    amount: Number(f.amount?.integerValue ?? f.amount?.doubleValue ?? 0),
+    date: f.date?.timestampValue ?? '',
+  };
+}
+
+export type EmulatorPrediction = {
+  id: string;
+  source: string;
+  status: string;
+  type: string;
+  amount: number;
+  category: string;
+  description: string;
+  date: string;
+};
+
+/** 커플의 예측(계획) 문서 목록. */
+export async function listPredictions(coupleId: string): Promise<EmulatorPrediction[]> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}/cashbookPredictions?pageSize=300`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  if (!res.ok) return [];
+  const body = (await res.json()) as {
+    documents?: { name: string; fields: Record<string, Record<string, string>> }[];
+  };
+  return (body.documents ?? []).map((d) => ({
+    id: d.name.split('/').pop() ?? '',
+    source: d.fields.source?.stringValue ?? '',
+    status: d.fields.status?.stringValue ?? '',
+    type: d.fields.type?.stringValue ?? '',
+    amount: Number(d.fields.amount?.integerValue ?? d.fields.amount?.doubleValue ?? 0),
+    category: d.fields.category?.stringValue ?? '',
+    description: d.fields.description?.stringValue ?? '',
+    date: d.fields.date?.timestampValue ?? '',
+  }));
 }
 
 /**
@@ -1840,8 +1917,7 @@ export async function getAiCategoryRules(
  */
 export async function seedAiCategoryRules(
   coupleId: string,
-  rules: { match: string; category: string }[],
-  options: { excludedCategories?: string[] } = {}
+  rules: { match: string; category: string }[]
 ): Promise<void> {
   const str = (v: string) => ({ stringValue: v });
   await fetch(
@@ -1858,17 +1934,6 @@ export async function seedAiCategoryRules(
                 tone: str('friendly'),
                 focus: str('balanced'),
                 length: str('normal'),
-              },
-            },
-          },
-          cashflowPrediction: {
-            mapValue: {
-              fields: {
-                enabled: { booleanValue: false },
-                stance: str('standard'),
-                excludedCategories: {
-                  arrayValue: { values: (options.excludedCategories ?? []).map(str) },
-                },
               },
             },
           },
