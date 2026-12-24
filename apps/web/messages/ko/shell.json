@@ -20,5 +20,11 @@
   "footer": {
     "announcements": "공지사항",
     "feedback": "의견 보내기"
+  },
+  "tabs": {
+    "label": "가계부 화면",
+    "dashboard": "대시보드",
+    "history": "내역",
+    "cashflow": "현금흐름"
   }
 }

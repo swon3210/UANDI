@@ -21,6 +21,8 @@ export type {
   SidebarLinkProps,
   AppSidebarProps,
 } from './custom/AppSidebar';
+export { BottomNav } from './custom/BottomNav';
+export type { BottomNavProps, BottomNavItem } from './custom/BottomNav';
 export { Fab } from './custom/Fab';
 export type { FabProps } from './custom/Fab';
 

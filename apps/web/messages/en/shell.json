@@ -20,5 +20,11 @@
   "footer": {
     "announcements": "Announcements",
     "feedback": "Send feedback"
+  },
+  "tabs": {
+    "label": "Cashbook sections",
+    "dashboard": "Dashboard",
+    "history": "Entries",
+    "cashflow": "Cash flow"
   }
 }

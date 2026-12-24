@@ -161,6 +161,11 @@
      불필요한 패딩이 생기므로 NativeSafeAreaFix가 0px로 덮어쓴다. */
   --safe-bottom: env(safe-area-inset-bottom);
 
+  /* 하단 탭 바(BottomNav) 높이와 FAB 아래 간격. 탭 바가 없으면 0 / 1.5rem이고,
+     화면에 탭 바가 있으면 아래 :root:has() 규칙이 바꿔 FAB가 탭 바 위로 올라간다. */
+  --bottom-nav-height: 0px;
+  --fab-gap: 1.5rem;
+
   /* 가상 키보드 높이. 기본 0px이며, visualViewport를 추적하는 KeyboardInsetSync가
      키보드가 뜨면 그 높이로 갱신한다. 하단 시트를 키보드 위로 올리는 데 쓴다. */
   --keyboard-inset: 0px;
@@ -227,6 +232,11 @@
   --community-primary-foreground: 0 0% 100%;
   --community-accent: 262 100% 97%; /* violet 틴트 */
   --community-accent-foreground: 262 48% 40%; /* violet 다크 */
+}
+
+:root:has([data-bottom-nav]) {
+  --bottom-nav-height: 3.5rem;
+  --fab-gap: 0.75rem;
 }
 
 /* ─────────────────────────────────────────────────────────────────
