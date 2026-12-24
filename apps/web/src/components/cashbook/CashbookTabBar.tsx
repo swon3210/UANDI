@@ -15,7 +15,7 @@ type CashbookTabBarProps = {
   onTabClick?: (tab: CashbookTab, event: MouseEvent<HTMLAnchorElement>) => void;
 };
 
-// 카테고리 아이콘과 같은 Phosphor 듀오톤을 쓰고, 활성 탭만 채운 모양으로 바꾼다
+// 카테고리 아이콘과 같은 Phosphor 세트. 평소엔 선만, 활성 탭만 채운 모양으로 그린다
 const TABS: { id: CashbookTab; Icon: PhosphorIcon }[] = [
   { id: 'dashboard', Icon: HouseLine },
   { id: 'history', Icon: Receipt },
@@ -38,7 +38,7 @@ export function CashbookTabBar({ activeTab, onTabClick }: CashbookTabBarProps) {
       LinkComponent={TabLink}
       items={TABS.map(({ id, Icon }) => ({
         id,
-        renderIcon: (active) => <Icon size={24} weight={active ? 'fill' : 'duotone'} />,
+        renderIcon: (active) => <Icon size={24} weight={active ? 'fill' : 'regular'} />,
         label: t(id),
         href: CASHBOOK_ROUTES[id],
         'data-testid': `cashbook-tab-${id}`,

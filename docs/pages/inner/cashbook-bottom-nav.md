@@ -50,7 +50,7 @@
 - `packages/ui`의 `BottomNav`는 항목·활성 항목·링크 컴포넌트를 받는 표현 컴포넌트다. 가계부의 세 항목과 문구는
   `CashbookTabBar`가 정한다.
 - 화면 아래 고정, 높이 56px + `--safe-bottom`, 배경 `bg-background`, 위쪽 경계선. 안쪽 폭은 본문과 같은 `max-w-md`.
-- 아이콘은 카테고리 아이콘과 같은 Phosphor 듀오톤 24px: 대시보드 `HouseLine`, 내역 `Receipt`, 현금흐름 `Coins`.
+- 아이콘은 카테고리 아이콘과 같은 Phosphor 세트 24px, 평소에는 안을 칠하지 않은 선(`regular`): 대시보드 `HouseLine`, 내역 `Receipt`, 현금흐름 `Coins`.
 - 활성 탭: 아이콘은 `--primary` 색의 채운 모양(`fill`), 글자는 진하게. 색만으로 구분하지 않는다. `aria-current="page"`.
 - 탭 하나의 누르는 영역은 탭 바 높이 전체다.
 - 테스트 ID: `cashbook-tab-bar`, `cashbook-tab-dashboard` / `-history` / `-cashflow`.
