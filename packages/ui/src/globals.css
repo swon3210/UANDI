@@ -165,6 +165,8 @@
      화면에 탭 바가 있으면 아래 :root:has() 규칙이 바꿔 FAB가 탭 바 위로 올라간다. */
   --bottom-nav-height: 0px;
   --fab-gap: 1.5rem;
+  /* FAB(높이 3rem) 윗변에서 1rem 위. 토스트 위치와, FAB가 마지막 항목을 가리지 않게 하는 본문 아래 여백에 쓴다. */
+  --fab-clearance: calc(var(--safe-bottom) + var(--bottom-nav-height) + var(--fab-gap) + 4rem);
 
   /* 가상 키보드 높이. 기본 0px이며, visualViewport를 추적하는 KeyboardInsetSync가
      키보드가 뜨면 그 높이로 갱신한다. 하단 시트를 키보드 위로 올리는 데 쓴다. */

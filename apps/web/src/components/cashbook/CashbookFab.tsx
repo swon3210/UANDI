@@ -4,10 +4,16 @@ import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Fab } from '@uandi/ui';
-import { AssistantFab } from '@/components/cashbook/assistant/AssistantFab';
+import { AssistantFab, type AssistantFabProps } from '@/components/cashbook/assistant/AssistantFab';
 import { openQuickAddSheet } from '@/components/cashbook/QuickAddSheet';
 import { isChromelessRoute } from '@/components/shell/chromeless-routes';
+import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
+
+/** 아래로 스크롤하는 동안 문구를 접는 말랑이 버튼. 화면마다 key를 달리해 펼친 상태로 시작한다. */
+function ScrollAwareAssistantFab(props: AssistantFabProps) {
+  return <AssistantFab {...props} collapsed={useCollapseOnScroll()} />;
+}
 
 /**
  * 가계부 전역 플로팅 버튼.
@@ -46,7 +52,8 @@ export function CashbookFab() {
 
   if (pathname === CASHBOOK_ROUTES.cashflow) {
     return (
-      <AssistantFab
+      <ScrollAwareAssistantFab
+        key="cashflow"
         label={tForecast('label')}
         data-testid="forecast-ask-assistant"
         onClick={openAssistant}
@@ -58,5 +65,7 @@ export function CashbookFab() {
   // 대화로 넘어가는 오조작만 만든다. 하위 화면에서는 ←로 대시보드에 돌아와 연다.
   if (pathname !== CASHBOOK_ROUTES.dashboard) return null;
 
-  return <AssistantFab data-testid="cashbook-fab" onClick={openAssistant} />;
+  return (
+    <ScrollAwareAssistantFab key="dashboard" data-testid="cashbook-fab" onClick={openAssistant} />
+  );
 }

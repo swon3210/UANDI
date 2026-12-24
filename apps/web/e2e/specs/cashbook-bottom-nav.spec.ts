@@ -82,6 +82,12 @@ test.describe('가계부 하단 탭', () => {
     const start = await authedPage.evaluate(() => window.history.length);
     await openTab(authedPage, 'history');
     await openTab(authedPage, 'cashflow');
+    // 하위 화면에 다녀온 뒤에도 바로 앞이 대시보드인 것을 안다
+    await authedPage.getByTestId('profile-menu-trigger').click();
+    await authedPage.getByTestId('menu-settings').click();
+    await authedPage.waitForURL(/\/settings$/, { timeout: 60000 });
+    await authedPage.goBack();
+    await authedPage.waitForURL(PATHS.cashflow);
     await openTab(authedPage, 'dashboard');
     await openTab(authedPage, 'history');
     // 대시보드 → 다른 탭 하나. 몇 번을 오가도 한 칸만 는다
@@ -100,6 +106,21 @@ test.describe('가계부 하단 탭', () => {
     await openTab(authedPage, 'cashflow');
     await openTab(authedPage, 'history');
     await expect(label).toHaveText(picked);
+  });
+
+  test('내역의 필터는 탭으로 돌아왔을 때만 되살아난다', async ({ authedPage }) => {
+    await authedPage.goto('/inner/cashbook');
+    await openTab(authedPage, 'history');
+    const label = authedPage.getByTestId('cashbook-period-label');
+    const thisMonth = await label.innerText();
+    await authedPage.getByTestId('cashbook-prev-month').click();
+    await expect(label).not.toHaveText(thisMonth);
+    await openTab(authedPage, 'dashboard');
+
+    // "내역 보기" 같은 링크 이동은 방금 적은 내역이 보이도록 이번 달로 연다
+    await authedPage.evaluate(() => (window as any).next.router.push('/inner/cashbook/history'));
+    await authedPage.waitForURL(PATHS.history);
+    await expect(label).toHaveText(thisMonth);
   });
 
   test('현금흐름에서 아래로 스크롤하면 말랑이 버튼 문구가 접히고, 탭과 겹치지 않는다', async ({

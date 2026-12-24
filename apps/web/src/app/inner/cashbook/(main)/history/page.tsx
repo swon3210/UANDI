@@ -2,13 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
-import { BookOpen, CalendarRange } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { Button, Sheet, EmptyState, Skeleton } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import {
@@ -47,6 +46,7 @@ import {
   parseHistoryLinkParams,
   type HistoryLinkParams,
 } from '@/lib/cashbook-routes';
+import { getHistoryStateToRestore, rememberHistoryState } from '@/lib/cashbook-tab-memory';
 import { CashbookFilterBar } from '@/components/cashbook/CashbookFilterBar';
 import { CashbookFilterSheet } from '@/components/cashbook/CashbookFilterSheet';
 import { MonthlySummary } from '@/components/cashbook/MonthlySummary';
@@ -138,7 +138,11 @@ export default function CashbookPage() {
   const searchParams = useSearchParams();
   // 딥링크 파라미터는 최초 렌더에서 한 번만 초기 필터로 반영한다(이후엔 사용자 조작이 소스).
   const [initialLink] = useState(() => parseHistoryLinkParams(searchParams));
-  const [filter, setFilter] = useState<CashbookFilterState>(() => filterFromLink(initialLink));
+  // 하단 탭으로 돌아왔으면 보던 기간·필터·보기를 되살린다(cashbook-bottom-nav.md).
+  const [restored] = useState(() => getHistoryStateToRestore(uid));
+  const [filter, setFilter] = useState<CashbookFilterState>(
+    () => restored?.filter ?? filterFromLink(initialLink)
+  );
 
   // 보기(목록 | 달력) — 마지막으로 쓴 보기를 기억하고, 딥링크가 있으면 이번 방문에서만 그 값이 이긴다.
   // 명세: docs/pages/inner/cashbook-calendar.md
@@ -147,12 +151,18 @@ export default function CashbookPage() {
     'list'
   );
   const [linkView, setLinkView] = useState<HistoryView | null>(
-    initialLink.date ? 'calendar' : (initialLink.view ?? null)
+    restored ? restored.linkView : initialLink.date ? 'calendar' : (initialLink.view ?? null)
   );
   // 달력은 월 모드에서만 뜬다.
   const view: HistoryView =
     (linkView ?? storedView) === 'calendar' && filter.period.mode === 'month' ? 'calendar' : 'list';
-  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(initialLink.date ?? null);
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(
+    restored?.selectedDayKey ?? initialLink.date ?? null
+  );
+  // 탭 이동용 모듈 상태(React 밖)를 화면 상태에 맞춘다
+  useEffect(() => {
+    rememberHistoryState(uid, { filter, linkView, selectedDayKey });
+  }, [uid, filter, linkView, selectedDayKey]);
   const range = useMemo(() => resolvePeriod(filter.period), [filter.period]);
 
   const isFilterActive =
@@ -592,16 +602,9 @@ export default function CashbookPage() {
   );
 
   return (
-    <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4 pb-20">
-      {/* 현금흐름(앞으로의 잔액 예측) 진입점 — 상단 탭 대신 내역 안에서 들어간다 */}
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4 pb-[var(--fab-clearance)]">
+      <div className="mb-3">
         <HistoryViewToggle value={view} onChange={handleViewChange} />
-        <Button asChild variant="outline" size="sm" className="gap-1.5">
-          <Link href={CASHBOOK_ROUTES.cashflow} data-testid="history-cashflow-link">
-            <CalendarRange size={15} aria-hidden />
-            {t('history.cashflowLink')}
-          </Link>
-        </Button>
       </div>
       <div>
         <CashbookFilterBar

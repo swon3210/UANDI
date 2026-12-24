@@ -14,10 +14,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // FAB와 동일한 --safe-bottom 변수를 써서 native Android(0px 덮어쓰기)와도 정합.
       position="bottom-right"
       offset={{
-        bottom: 'calc(var(--safe-bottom) + var(--bottom-nav-height) + var(--fab-gap) + 4rem)',
+        bottom: 'var(--fab-clearance)',
       }}
       mobileOffset={{
-        bottom: 'calc(var(--safe-bottom) + var(--bottom-nav-height) + var(--fab-gap) + 4rem)',
+        bottom: 'var(--fab-clearance)',
         left: '1rem',
         right: '1rem',
       }}

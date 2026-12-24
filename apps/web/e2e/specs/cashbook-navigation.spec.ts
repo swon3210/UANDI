@@ -9,18 +9,11 @@ import {
 } from '../helpers/emulator';
 
 /**
- * 가계부 상단 분류 탭(대시보드/내역/현금흐름/목표) 제거 후의 진입 경로.
- * - 대시보드 헤더의 "내역" → 내역
- * - 내역의 "현금흐름 보기" → 현금흐름
+ * 가계부 진입 경로와 뒤로가기. 하단 탭의 동작은 cashbook-bottom-nav.spec.ts에서 본다.
+ * - 하단 탭 → 대시보드·내역·현금흐름
  * - 가계부 설정 → 예산 → 목표
  */
-test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
-  test('대시보드에 상단 분류 탭이 없다', async ({ authedPage }) => {
-    await authedPage.goto('/inner/cashbook');
-    await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
-    await expect(authedPage.getByTestId('cashbook-tabs')).toHaveCount(0);
-  });
-
+test.describe('가계부 진입 경로', () => {
   test('좌우 버튼 폭이 달라도 대시보드 제목은 헤더 정중앙에 있다', async ({ authedPage }) => {
     await authedPage.goto('/inner/cashbook');
     const header = authedPage.getByTestId('dashboard-header');
@@ -31,30 +24,6 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     const headerCenter = headerBox.x + headerBox.width / 2;
     const titleCenter = titleBox.x + titleBox.width / 2;
     expect(Math.abs(headerCenter - titleCenter)).toBeLessThan(2);
-  });
-
-  test('대시보드 헤더의 내역 버튼으로 내역에 진입한다', async ({ authedPage }) => {
-    await authedPage.goto('/inner/cashbook');
-    await authedPage.getByTestId('dashboard-history-link').click();
-    await authedPage.waitForURL(/\/inner\/cashbook\/history$/, { timeout: 60000 });
-    await expect(authedPage.getByTestId('cashbook-tabs')).toHaveCount(0);
-  });
-
-  test('내역 페이지는 제목이 내역이고 사이드바 토글 대신 뒤로가기로 대시보드에 돌아간다', async ({
-    authedPage,
-  }) => {
-    await authedPage.goto('/inner/cashbook');
-    await authedPage.getByTestId('dashboard-history-link').click();
-    await authedPage.waitForURL(/\/inner\/cashbook\/history$/, { timeout: 60000 });
-
-    const header = authedPage.getByTestId('cashbook-header');
-    await expect(header).toContainText('내역');
-    await expect(header).not.toContainText('가계부');
-    await expect(authedPage.getByTestId('sidebar-trigger')).toHaveCount(0);
-
-    await authedPage.getByTestId('header-back').click();
-    await authedPage.waitForURL(/\/inner\/cashbook$/, { timeout: 60000 });
-    await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
   });
 
   test('하위 페이지에 직접 진입해도 뒤로가기는 앱 안의 부모 페이지로 간다', async ({
@@ -69,11 +38,9 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
   });
 
-  test('시트를 버튼으로 닫은 뒤에도 뒤로가기 한 번에 이전 페이지로 간다', async ({
-    authedPage,
-  }) => {
+  test('시트를 버튼으로 닫은 뒤에도 탭 한 번에 대시보드로 간다', async ({ authedPage }) => {
     await authedPage.goto('/inner/cashbook');
-    await authedPage.getByTestId('dashboard-history-link').click();
+    await authedPage.getByTestId('cashbook-tab-history').click();
     await authedPage.waitForURL(/\/inner\/cashbook\/history$/, { timeout: 60000 });
 
     // 필터 시트를 열었다가 뒤로가기가 아닌 방법(Esc = 닫기 버튼과 같은 경로)으로 닫는다
@@ -82,8 +49,8 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     await authedPage.keyboard.press('Escape');
     await expect(authedPage.getByTestId('cashbook-filter-sheet')).not.toBeVisible();
 
-    // 시트가 남긴 history 더미 때문에 첫 뒤로가기가 헛돌면 안 된다
-    await authedPage.getByTestId('header-back').click();
+    // 시트가 남긴 history 더미 때문에 대시보드 탭의 뒤로가기가 헛돌면 안 된다
+    await authedPage.getByTestId('cashbook-tab-dashboard').click();
     await authedPage.waitForURL(/\/inner\/cashbook$/, { timeout: 10000 });
     await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
   });
@@ -123,22 +90,6 @@ test.describe('가계부 진입 경로 (상단 탭 없음)', () => {
     await expect(authedPage.getByTestId('category-analysis-back')).toBeVisible();
     await expect(authedPage.getByTestId('forecast-ask-assistant')).toHaveCount(0);
     await expect(authedPage.getByTestId('cashbook-fab')).toHaveCount(0);
-  });
-
-  test('내역의 현금흐름 보기로 현금흐름에 진입한다', async ({ authedPage }) => {
-    await authedPage.goto('/inner/cashbook/history');
-    const link = authedPage.getByTestId('history-cashflow-link');
-    await expect(link).toHaveText('현금흐름 보기');
-    await link.click();
-    await authedPage.waitForURL(/\/inner\/cashbook\/cashflow$/, { timeout: 60000 });
-    await expect(authedPage.getByTestId('forecast-summary')).toBeVisible();
-  });
-
-  test('현금흐름에 바로 진입하면 뒤로가기는 대시보드로 간다', async ({ authedPage }) => {
-    await authedPage.goto('/inner/cashbook/cashflow');
-    await authedPage.getByTestId('header-back').click();
-    await authedPage.waitForURL(/\/inner\/cashbook$/, { timeout: 60000 });
-    await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
   });
 
   test('가계부 설정 → 예산로 목표 화면에 진입한다', async ({ authedContext }) => {

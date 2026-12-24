@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Fab, cn } from '@uandi/ui';
 import { MallangAvatar } from './MallangAvatar';
 
-type AssistantFabProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+export type AssistantFabProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   /** 화면에 맞춘 문구. 생략하면 "말랑이에게 말하기" */
   label?: string;
   /** 문구를 접어 말랑이 얼굴만 남긴다(스크롤 중) */

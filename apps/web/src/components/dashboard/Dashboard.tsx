@@ -1,9 +1,6 @@
 'use client';
 
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Receipt } from 'lucide-react';
-import { Button } from '@uandi/ui';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { NudgeButton } from '@/components/cashbook/NudgeButton';
 import { useMemo, useState } from 'react';
@@ -68,19 +65,8 @@ export function Dashboard() {
 
   return (
     <>
-      <PageHeader
-        title={t('title')}
-        data-testid="dashboard-header"
-        rightSlot={
-          <Button asChild variant="ghost" size="sm" className="gap-1 px-2">
-            <Link href="/inner/cashbook/history" data-testid="dashboard-history-link">
-              <Receipt size={16} aria-hidden />
-              {t('history')}
-            </Link>
-          </Button>
-        }
-      />
-      <main className="w-full max-w-md mx-auto px-4 pb-20 pt-4 space-y-4">
+      <PageHeader title={t('title')} data-testid="dashboard-header" />
+      <main className="w-full max-w-md mx-auto px-4 pb-[var(--fab-clearance)] pt-4 space-y-4">
         <CoupleStatusSection />
         <DashboardNotices
           planPrompt={
