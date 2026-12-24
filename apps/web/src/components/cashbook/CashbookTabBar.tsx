@@ -3,8 +3,8 @@
 import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { LayoutDashboard, ReceiptText, TrendingUp } from 'lucide-react';
-import { BottomNav, type BottomNavItem, type SidebarLinkProps } from '@uandi/ui';
+import { Coins, HouseLine, Receipt, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { BottomNav, type SidebarLinkProps } from '@uandi/ui';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 export type CashbookTab = 'dashboard' | 'history' | 'cashflow';
@@ -15,10 +15,11 @@ type CashbookTabBarProps = {
   onTabClick?: (tab: CashbookTab, event: MouseEvent<HTMLAnchorElement>) => void;
 };
 
-const TABS: { id: CashbookTab; Icon: BottomNavItem['Icon'] }[] = [
-  { id: 'dashboard', Icon: LayoutDashboard },
-  { id: 'history', Icon: ReceiptText },
-  { id: 'cashflow', Icon: TrendingUp },
+// 카테고리 아이콘과 같은 Phosphor 듀오톤을 쓰고, 활성 탭만 채운 모양으로 바꾼다
+const TABS: { id: CashbookTab; Icon: PhosphorIcon }[] = [
+  { id: 'dashboard', Icon: HouseLine },
+  { id: 'history', Icon: Receipt },
+  { id: 'cashflow', Icon: Coins },
 ];
 
 const TabLink = (props: SidebarLinkProps) => <Link {...props} />;
@@ -37,7 +38,7 @@ export function CashbookTabBar({ activeTab, onTabClick }: CashbookTabBarProps) {
       LinkComponent={TabLink}
       items={TABS.map(({ id, Icon }) => ({
         id,
-        Icon,
+        renderIcon: (active) => <Icon size={24} weight={active ? 'fill' : 'duotone'} />,
         label: t(id),
         href: CASHBOOK_ROUTES[id],
         'data-testid': `cashbook-tab-${id}`,

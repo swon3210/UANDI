@@ -1,11 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { LayoutDashboard, ReceiptText, TrendingUp } from 'lucide-react';
+import { Coins, House, ReceiptText, type LucideIcon } from 'lucide-react';
 import { BottomNav, type BottomNavItem } from './BottomNav';
 
+const icon = (Icon: LucideIcon) => (active: boolean) => (
+  <Icon size={24} strokeWidth={active ? 2.25 : 1.75} />
+);
+
 const items: BottomNavItem[] = [
-  { id: 'dashboard', label: '대시보드', href: '#dashboard', Icon: LayoutDashboard },
-  { id: 'history', label: '내역', href: '#history', Icon: ReceiptText },
-  { id: 'cashflow', label: '현금흐름', href: '#cashflow', Icon: TrendingUp },
+  { id: 'dashboard', label: '대시보드', href: '#dashboard', renderIcon: icon(House) },
+  { id: 'history', label: '내역', href: '#history', renderIcon: icon(ReceiptText) },
+  { id: 'cashflow', label: '현금흐름', href: '#cashflow', renderIcon: icon(Coins) },
 ];
 
 const meta: Meta<typeof BottomNav> = {

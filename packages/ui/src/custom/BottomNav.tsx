@@ -1,5 +1,4 @@
-import type { ComponentType, HTMLAttributes, MouseEvent } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType, HTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { cn } from '../lib/utils';
 import type { SidebarLinkProps } from './AppSidebar';
 
@@ -7,7 +6,8 @@ export type BottomNavItem = {
   id: string;
   label: string;
   href: string;
-  Icon: LucideIcon;
+  /** 아이콘(24px). 활성일 때 채운 모양으로 바꿀 수 있게 활성 여부를 받는다. */
+  renderIcon: (active: boolean) => ReactNode;
   'data-testid'?: string;
 };
 
@@ -50,7 +50,6 @@ export function BottomNav({
     >
       <ul className="mx-auto flex h-14 max-w-md">
         {items.map((item) => {
-          const { Icon } = item;
           const active = item.id === activeId;
           return (
             <li key={item.id} className="min-w-0 flex-1">
@@ -65,13 +64,8 @@ export function BottomNav({
                   active ? 'font-semibold text-foreground' : 'text-muted-foreground'
                 )}
               >
-                <span
-                  className={cn(
-                    'flex h-6 w-12 items-center justify-center rounded-full transition-colors',
-                    active && 'bg-primary/15 text-primary'
-                  )}
-                >
-                  <Icon size={20} aria-hidden />
+                <span aria-hidden className={cn('transition-colors', active && 'text-primary')}>
+                  {item.renderIcon(active)}
                 </span>
                 <span className="max-w-full truncate">{item.label}</span>
               </LinkComponent>
