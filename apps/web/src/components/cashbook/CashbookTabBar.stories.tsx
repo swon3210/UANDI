@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { Timestamp } from 'firebase/firestore';
 import { Plus, User as UserIcon } from 'lucide-react';
-import { Avatar, AvatarFallback, Fab, Header, Logo } from '@uandi/ui';
+import { Avatar, AvatarFallback, Fab, Header } from '@uandi/ui';
 import type { CashbookCategory, CashbookEntry } from '@/types';
 import { AssistantFab } from '@/components/cashbook/assistant/AssistantFab';
 import { IncomeExpenseMeter } from '@/components/dashboard/IncomeExpenseMeter';
@@ -158,7 +158,6 @@ function ScreenMock({ initialTab }: { initialTab: CashbookTab }) {
       >
         <Header
           title={title}
-          leftSlot={<Logo variant="icon" className="h-7 w-auto" />}
           rightSlot={
             <Avatar className="h-8 w-8">
               <AvatarFallback>

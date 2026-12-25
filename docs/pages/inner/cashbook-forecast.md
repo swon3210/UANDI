@@ -46,7 +46,7 @@ AI 예상 내역은 기기마다 따로 저장(localStorage)돼 짝꿍과 같은
 
 `.claude/rules/cashbook-navigation.md` 트리에서 현금흐름을 **대시보드 직속**으로 옮긴다.
 
-- 하단 탭 화면이라 헤더는 `PageHeader`(좌측 로고, `cashflow-header`)다. ←는 없다(`cashbook-bottom-nav.md`).
+- 하단 탭 화면이라 헤더는 `PageHeader`(좌측 빈칸, `cashflow-header`)다. ←는 없다(`cashbook-bottom-nav.md`).
 - 진입점: 하단 탭, 대시보드 "들어올 돈" 카드의 "현금흐름 보기".
 - 경로(`/inner/cashbook/cashflow`)와 화면 이름("현금흐름")은 바꾸지 않는다. 딥링크·말랑이 `navigate`(`page: 'cashflow'`)가 그대로 동작한다.
 

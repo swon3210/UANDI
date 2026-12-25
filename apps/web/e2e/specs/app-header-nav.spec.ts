@@ -3,19 +3,17 @@ import { test } from '../fixtures/auth.fixture';
 import { ProfileMenuPage } from '../page-objects/ProfileMenuPage';
 
 /**
- * 전역 헤더 — 좌측 로고(하단 탭 화면)/뒤로가기(하위 페이지), 우측 프로필 메뉴.
+ * 전역 헤더 — 좌측 빈칸(하단 탭 화면)/뒤로가기(하위 페이지), 우측 프로필 메뉴.
  * docs/08-spaces.md §4 "네비게이션 패턴"을 사용자 스토리로 변환한 E2E.
  * 가계부의 루트(/inner/cashbook)는 대시보드를 렌더한다.
  */
 test.describe('전역 헤더 네비게이션', () => {
-  test('대시보드 헤더에는 사이드바 토글(햄버거)이 없고 로고와 프로필 메뉴가 있다', async ({
-    authedPage,
-  }) => {
+  test('대시보드 헤더의 왼쪽은 비어 있고 오른쪽에 프로필 메뉴가 있다', async ({ authedPage }) => {
     await expect(authedPage).toHaveURL(/\/inner\/cashbook$/);
     const header = authedPage.getByTestId('dashboard-header');
-    await expect(header.getByTestId('header-logo')).toBeVisible();
-    await expect(authedPage.getByTestId('profile-menu-trigger')).toBeVisible();
-    await expect(authedPage.getByTestId('sidebar-trigger')).toHaveCount(0);
+    await expect(header.getByTestId('profile-menu-trigger')).toBeVisible();
+    // 왼쪽 칸에는 로고·사이드바 토글(☰)·뒤로가기 모두 없다
+    await expect(header.locator('> div').first()).toBeEmpty();
   });
 
   test('프로필 메뉴에 튜토리얼·공지사항·의견 보내기·설정·로그아웃이 순서대로 있다', async ({
@@ -32,10 +30,9 @@ test.describe('전역 헤더 네비게이션', () => {
     ]);
   });
 
-  test('가계부 하위 페이지에는 로고 대신 뒤로가기가 있다', async ({ authedPage }) => {
+  test('가계부 하위 페이지에는 왼쪽에 뒤로가기가 있다', async ({ authedPage }) => {
     await authedPage.goto('/inner/cashbook/settings');
     await expect(authedPage.getByTestId('header-back')).toBeVisible();
-    await expect(authedPage.getByTestId('header-logo')).toHaveCount(0);
   });
 
   test('전역 하단탭(app-nav)은 존재하지 않는다', async ({ authedPage }) => {
