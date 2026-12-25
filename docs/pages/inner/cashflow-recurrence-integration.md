@@ -241,7 +241,7 @@ auto 예측 ↔ 선언 합성의 중복을 생성 단계에서 차단. (G2는 �
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `apps/web/src/hooks/useRecurrencePrompts.ts`               | 신규 — recurrence → 날짜별 프롬프트 뷰(Map), G1/G2 게이트                           |
 | `apps/web/src/components/cashbook/PredictionPromptBox.tsx` | `kind:'recurrence'` 변형("정기" 배지, 액션 버튼 없음). 핸들러 props는 모두 optional |
-| `apps/web/src/app/inner/cashbook/(main)/history/page.tsx`  | recurrence 프롬프트를 day 섹션에 병합(표시 전용)                                    |
+| `apps/web/src/app/[locale]/inner/cashbook/(main)/history/page.tsx`  | recurrence 프롬프트를 day 섹션에 병합(표시 전용)                                    |
 | E2E                                                        | 내역 페이지에 정기 발생 "예상 수입" 프롬프트 노출(액션 버튼 없음)                   |
 
 ### 알려진 한계
@@ -275,7 +275,7 @@ auto 예측 ↔ 선언 합성의 중복을 생성 단계에서 차단. (G2는 �
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `apps/web/src/hooks/usePredictions.ts`                    | `usePredictionsInRange`/`useActivePredictions`에 `select: excludeAutoPredictions`                                        |
 | `apps/web/src/hooks/useAutoPredictions.ts`                | **삭제**                                                                                                                 |
-| `apps/web/src/app/inner/cashbook/(main)/history/page.tsx` | `useAutoPredictions` 호출 제거                                                                                           |
+| `apps/web/src/app/[locale]/inner/cashbook/(main)/history/page.tsx` | `useAutoPredictions` 호출 제거                                                                                           |
 | E2E                                                       | `cashflow-auto-detect.spec.ts`(자동감지 doc 생성·거절) 삭제, `§7-2` 테스트는 `cashflow-variable-estimate.spec.ts`로 이동 |
 
 > **남은 dedup**: G1(실거래)·G2(이제 calendar 예측만)는 유지된다. 사용자가 같은 달·같은 카테고리에 **수동 예측**을
@@ -351,7 +351,7 @@ recurrenceSuggestionDismissed?: boolean;
 | `apps/web/src/utils/auto-detect.ts`                              | `RecurringPattern.entryIds` — 클러스터 내역 id(이동 대상)                                                                                                                                                                             |
 | `apps/web/src/utils/recurrence-form.ts`                          | `buildRecurrencePayload` (카테고리 페이지에서 추출, 현금흐름 페이지와 공유)                                                                                                                                                           |
 | `packages/cashbook-core/src/constants/default-categories.ts`     | `RECURRENCE_SUBGROUPS`, `recurrenceSubGroupFor`                                                                                                                                                                                       |
-| `apps/web/src/app/inner/cashbook/(standalone)/cashflow/page.tsx` | 제안 섹션 렌더 + move 수락 시트(`MoveSuggestionSheetContent`)                                                                                                                                                                         |
+| `apps/web/src/app/[locale]/inner/cashbook/(standalone)/cashflow/page.tsx` | 제안 섹션 렌더 + move 수락 시트(`MoveSuggestionSheetContent`)                                                                                                                                                                         |
 | E2E                                                              | 반복 내역(미선언) → 제안 노출 → "등록" → recurrence 설정·캘린더 반영·제안 소멸 / "안 함" → 재노출 안 함 / 변동 카테고리 패턴 → "고정 지출 카테고리 만들기" → 시트(구분 잠금·prefill) → 이름 중복 거부 → 저장 시 내역 이동·캘린더 반영 |
 
 ## Phase 7 구현 (완료) — 정기 발생 해제 제안 (역방향)
@@ -427,10 +427,10 @@ anchorMonth?: string;    // "YYYY-MM" — interval>1일 때 위상 기준 달
 | `functions/src/notifications/recurringReminder.ts`                 | `isActiveMonth` 미러링(격월은 건너뛰는 달 알림 안 감)                                   |
 | `apps/web/src/utils/cashflow.ts`                                   | 합성 거래 `description`에 `formatRecurrence`(근거 라벨)                                 |
 | `apps/web/src/components/cashbook/RecurringScheduleFields.tsx`     | 발생 빈도 칩 + 시작 월 셀렉트                                                           |
-| `apps/web/src/app/inner/cashbook/(standalone)/categories/page.tsx` | `buildRecurrencePayload`에 interval/anchor 반영                                         |
+| `apps/web/src/app/[locale]/inner/cashbook/(standalone)/categories/page.tsx` | `buildRecurrencePayload`에 interval/anchor 반영                                         |
 | `apps/web/src/components/cashbook/CategoryForm.tsx`                | 스키마·기본값에 신규 필드                                                               |
 | `apps/web/src/components/cashbook/CashflowTransactionRow.tsx`      | 예측 근거 서브라벨(정기 발생/AI 추론)                                                   |
-| `apps/web/src/app/inner/cashbook/(standalone)/cashflow/page.tsx`   | 예측 방식 상단 안내                                                                     |
+| `apps/web/src/app/[locale]/inner/cashbook/(standalone)/cashflow/page.tsx`   | 예측 방식 상단 안내                                                                     |
 | `apps/web/src/app/api/ai/predict-cashflow/route.ts`                | 프롬프트: 주기 리듬 존중                                                                |
 | E2E `cashflow-recurrence.spec.ts`                                  | 격월 정기 발생 노출 + "격월" 근거 표기                                                  |
 
@@ -513,5 +513,5 @@ anchorMonth?: string;    // "YYYY-MM" — interval>1일 때 위상 기준 달
 | 계산        | `apps/web/src/hooks/useCashflowCalendar.ts`                      | 멤버 로드(설정 시트용), 합계 `startingBalance`                             |
 | 표시        | `CashflowBaselineCard` / `CashflowCard`                          | 합계만 표시(사람별 칩 제거)                                                |
 | 설정 폼     | `apps/web/src/components/cashbook/CashflowSettingsForm.tsx`      | 멤버별 입력 + 합계                                                         |
-| 페이지 배선 | `apps/web/src/app/inner/cashbook/(standalone)/cashflow/page.tsx` | members/initial props 주입                                                 |
+| 페이지 배선 | `apps/web/src/app/[locale]/inner/cashbook/(standalone)/cashflow/page.tsx` | members/initial props 주입                                                 |
 | E2E         | `apps/web/e2e/specs/cashflow-per-person.spec.ts`                 | 5개 시나리오(설정·귀속·불변식·마이그레이션·저장)                           |

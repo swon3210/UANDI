@@ -1,13 +1,20 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
 import { ArrowLeft } from 'lucide-react';
 import { Header, Button } from '@uandi/ui';
 import { getLegalDocument, type LegalDocumentName } from '@/content/legal';
+import { getLocaleFromParams, type LocaleParams } from '@/i18n/locale-params';
+
+type LegalPageProps = {
+  name: LegalDocumentName;
+  params: LocaleParams;
+};
 
 /** 공개 안내 문서의 메타데이터 — 표시 언어판의 제목·설명을 쓴다 */
-export async function legalMetadata(name: LegalDocumentName): Promise<Metadata> {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations('common')]);
+export async function legalMetadata({ name, params }: LegalPageProps): Promise<Metadata> {
+  const locale = await getLocaleFromParams(params);
+  const t = await getTranslations('common');
   const doc = getLegalDocument(name, locale);
   return {
     title: `${doc.title} | ${t('appName')}`,
@@ -17,8 +24,9 @@ export async function legalMetadata(name: LegalDocumentName): Promise<Metadata> 
 }
 
 /** 공개 안내 문서 화면(로그인 없이 열람) — 헤더 + 언어별 본문 */
-export async function LegalPage({ name }: { name: LegalDocumentName }) {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations('common')]);
+export async function LegalPage({ name, params }: LegalPageProps) {
+  const locale = await getLocaleFromParams(params);
+  const t = await getTranslations('common');
   const { title, Body } = getLegalDocument(name, locale);
 
   return (

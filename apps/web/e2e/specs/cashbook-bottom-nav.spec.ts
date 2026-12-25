@@ -33,6 +33,35 @@ test.describe('가계부 하단 탭', () => {
     await expect(authedPage.getByTestId('dashboard-header')).toBeVisible();
   });
 
+  test('탭을 누르면 다음 화면을 받기 전이라도 바로 그 탭이 활성으로 바뀐다', async ({
+    authedPage,
+  }) => {
+    await authedPage.goto('/inner/cashbook');
+    await expect(tab(authedPage, 'dashboard')).toHaveAttribute('aria-current', 'page');
+
+    // 화면 응답을 붙잡아 느린 네트워크를 흉내 낸다
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await authedPage.route(/\/inner\/cashbook\/history/, async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    await tab(authedPage, 'history').click();
+    await expect(tab(authedPage, 'history')).toHaveAttribute('aria-current', 'page');
+    await expect(tab(authedPage, 'dashboard')).not.toHaveAttribute('aria-current', 'page');
+
+    release();
+    await authedPage.waitForURL(PATHS.history, { timeout: 60000 });
+    // 브라우저 뒤로가기로 돌아오면 눌렀던 탭이 남지 않는다
+    await authedPage.goBack();
+    await authedPage.waitForURL(PATHS.dashboard);
+    await expect(tab(authedPage, 'dashboard')).toHaveAttribute('aria-current', 'page');
+    await expect(tab(authedPage, 'history')).not.toHaveAttribute('aria-current', 'page');
+  });
+
   test('탭 화면에는 ☰와 뒤로가기가 없고 프로필 메뉴에 공지사항과 의견 보내기가 있다', async ({
     authedPage,
   }) => {

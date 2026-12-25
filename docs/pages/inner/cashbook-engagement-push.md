@@ -171,7 +171,7 @@ type Couple = {
 ### 클라이언트
 
 - `apps/web/src/components/cashbook/NotificationSettingsForm.tsx`
-- `apps/web/src/app/inner/cashbook/(standalone)/history/weekly/notifications/page.tsx`
+- `apps/web/src/app/[locale]/inner/cashbook/(standalone)/history/weekly/notifications/page.tsx`
 - `apps/web/src/services/notification-settings.ts`, `apps/web/src/hooks/useNotificationSettings.ts`
 - `apps/web/src/types/index.ts`, `apps/web/messages/{ko,en}/cashbook.json`
 

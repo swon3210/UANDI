@@ -1,6 +1,6 @@
 'use client';
 
-import type { MouseEvent } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
@@ -22,7 +22,12 @@ export function CashbookTabs() {
   const uid = useAtomValue(userAtom)?.uid ?? '';
   const activeTab = TABS.find((tab) => CASHBOOK_ROUTES[tab] === pathname);
 
+  // 누르는 즉시 강조를 옮긴다. 화면이 바뀌면(뒤로가기 포함) 실제 경로를 따른다.
+  const [pending, setPending] = useState<{ tab: CashbookTab; from: string } | null>(null);
+  if (pending && pending.from !== pathname) setPending(null);
+
   if (!activeTab) return null;
+  const shownTab = pending?.from === pathname ? pending.tab : activeTab;
 
   const handleTabClick = (tab: CashbookTab, event: MouseEvent<HTMLAnchorElement>) => {
     // 새 탭으로 열기 등은 브라우저에 맡긴다
@@ -33,6 +38,10 @@ export function CashbookTabs() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+
+    // 이미 그 탭으로 가는 중이면 기록이 두 번 쌓이지 않게 무시한다
+    if (tab === shownTab) return;
+    setPending({ tab, from: pathname });
 
     if (tab === 'history') requestHistoryRestore();
 
@@ -54,5 +63,5 @@ export function CashbookTabs() {
     router.replace(CASHBOOK_ROUTES[tab]);
   };
 
-  return <CashbookTabBar activeTab={activeTab} onTabClick={handleTabClick} />;
+  return <CashbookTabBar activeTab={shownTab} onTabClick={handleTabClick} />;
 }

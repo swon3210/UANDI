@@ -72,7 +72,7 @@
 
 가계부 내역 페이지 상단에 활성 경고 배너를 마운트한다.
 
-마운트 위치: `apps/web/src/app/inner/cashbook/(main)/history/layout.tsx` — 내역 페이지(`/inner/cashbook/history`) 레이아웃. (주간/월간 탭 페이지는 제거됨)
+마운트 위치: `apps/web/src/app/[locale]/inner/cashbook/(main)/history/layout.tsx` — 내역 페이지(`/inner/cashbook/history`) 레이아웃. (주간/월간 탭 페이지는 제거됨)
 
 ```
 ┌──────────────────────────────┐
@@ -267,7 +267,7 @@ type FcmToken = {
 - `apps/web/src/hooks/useFcmToken.ts` (신규)
 - `apps/web/src/hooks/useMonthlyBudget.ts` — `getBudgetThreshold` 함수 추가
 - `apps/web/src/hooks/useCashbook.ts` — `useAddEntry` `onSuccess`에서 토스트 트리거
-- `apps/web/src/app/inner/cashbook/(main)/history/layout.tsx` — 3페이지 공통 레이아웃에 배너 마운트
+- `apps/web/src/app/[locale]/inner/cashbook/(main)/history/layout.tsx` — 3페이지 공통 레이아웃에 배너 마운트
 - `apps/web/public/firebase-messaging-sw.js` (신규)
 
 ### Cloud Functions
