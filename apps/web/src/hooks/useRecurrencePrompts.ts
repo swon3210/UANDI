@@ -6,7 +6,6 @@ import { useFormatRecurrence, useRecurrenceLabels } from '@/i18n/cashbook-labels
 import { useCashbookCategories } from './useCashbookCategories';
 import { useCashbookEntriesInRange } from './useCashbook';
 import { usePredictionsInRange } from './usePredictions';
-import { isRestoredData } from '@/lib/session-snapshot';
 import { buildRecurrenceOccurrences, recurrenceMonthKey } from '@/utils/cashflow';
 import type { PredictionPromptView } from '@/components/cashbook/PredictionPromptBox';
 
@@ -16,8 +15,6 @@ import type { PredictionPromptView } from '@/components/cashbook/PredictionPromp
  * - 표시 구간: `[오늘, range.end]` (과거 달이면 비어 있음 — useDayPredictions와 동일하게 date >= 오늘).
  * - G1: 같은 달 같은 카테고리 실거래가 있으면 제외(이미 기록됨).
  * - G2: 같은 달 같은 카테고리 활성 예측 doc이 있으면 제외(doc 프롬프트와 중복 방지).
- * - 내역이 되살린 지난 화면의 것이거나 예측을 아직 못 받았으면 비워 둔다. 이미 기록된 것을 G1·G2 가
- *   거르지 못한 채 ✓ 를 누르면 같은 내역이 두 번 생긴다(docs/12-session-snapshot.md).
  * - 반환: 날짜키(YYYY-MM-DD) → recurrence 프롬프트 뷰 목록. doc이 없어 `kind: 'recurrence'`로 표시.
  */
 export function useRecurrencePrompts(
@@ -26,24 +23,14 @@ export function useRecurrencePrompts(
 ): Map<string, PredictionPromptView[]> {
   const { data: categories } = useCashbookCategories(coupleId);
   // 같은 쿼리키라 useCashbook/useDayPredictions와 React Query 캐시를 공유(중복 페치 없음).
-  const { data: entries, dataUpdatedAt: entriesUpdatedAt } = useCashbookEntriesInRange(
-    coupleId,
-    range.start,
-    range.end
-  );
-  const { data: predictions, isPending: predictionsPending } = usePredictionsInRange(
-    coupleId,
-    range.start,
-    range.end
-  );
-  const isUnverified =
-    predictionsPending || (entries !== undefined && isRestoredData(entriesUpdatedAt));
+  const { data: entries } = useCashbookEntriesInRange(coupleId, range.start, range.end);
+  const { data: predictions } = usePredictionsInRange(coupleId, range.start, range.end);
   const recurrenceLabels = useRecurrenceLabels();
   const formatRecurrence = useFormatRecurrence();
 
   return useMemo(() => {
     const map = new Map<string, PredictionPromptView[]>();
-    if (!categories || isUnverified) return map;
+    if (!categories) return map;
 
     const rangeEnd = dayjs(range.end);
     const occurrences = buildRecurrenceOccurrences(
@@ -91,13 +78,5 @@ export function useRecurrencePrompts(
     }
 
     return map;
-  }, [
-    categories,
-    entries,
-    predictions,
-    isUnverified,
-    range.end,
-    recurrenceLabels,
-    formatRecurrence,
-  ]);
+  }, [categories, entries, predictions, range.end, recurrenceLabels, formatRecurrence]);
 }

@@ -69,8 +69,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/((?!__/).*)', headers: securityHeaders }];
   },
-  // 이 기기에 남긴 지난 화면을 배포마다 새로 시작하게 하는 값 — docs/12-session-snapshot.md
-  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? 'local' },
   transpilePackages: ['@uandi/ui'],
   // Firebase Auth 핸드오프를 1st-party 도메인으로 만들기 위한 투명 리버스 프록시.
   // authDomain 을 이 앱 도메인(uandi-web.vercel.app, mallang.dev)으로 두면, Firebase SDK 는

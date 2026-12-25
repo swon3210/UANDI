@@ -4,15 +4,13 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useSetAtom } from 'jotai';
-import { useQueryClient } from '@tanstack/react-query';
 import { WifiOff } from 'lucide-react';
 import { Button, EmptyState, FullScreenSpinner } from '@uandi/ui';
 import { onAuthStateChanged, getRedirectSignInResult } from '@/lib/firebase/auth';
 import { setAuthCookie } from '@/lib/auth-cookie';
 import { getActiveLocale, setLocaleCookie } from '@/lib/locale';
 import { signUpMethod, trackEvent } from '@/lib/analytics';
-import { isRestorablePath, loadSnapshot, restoreQueries } from '@/lib/session-snapshot';
-import { userAtom, userRestoredAtom } from '@/stores/auth.store';
+import { userAtom } from '@/stores/auth.store';
 import { useAccountDeletionResume } from '@/hooks/useAccountDeletionResume';
 import {
   createUserDocumentIfAbsent,
@@ -25,8 +23,6 @@ import type { User } from '@/types';
 // layout.tsx > Providers > AuthInit 순서로 마운트됩니다.
 export function AuthInit() {
   const setUser = useSetAtom(userAtom);
-  const setUserRestored = useSetAtom(userRestoredAtom);
-  const queryClient = useQueryClient();
   const router = useRouter();
   const t = useTranslations('common.loadFailed');
   // 내 users 문서를 끝내 못 읽었을 때 — 신규 가입으로 착각해 문서를 만들지 않고 재시도 화면을 띄운다
@@ -53,42 +49,13 @@ export function AuthInit() {
     // 권한 없는 읽기가 실패해, 이미 로그아웃된 화면에 "계정 정보를 불러오지 못했어요"가 남았다.)
     let latestUid: string | null = null;
 
-    // 서버 확인(로그인 확인 → 내 문서 → 조회)을 기다리는 동안 지난번 화면을 먼저 보여 준다
-    // (docs/12-session-snapshot.md). 로그인 상태가 먼저 정해졌으면 아무것도 하지 않는다.
-    let settled = false;
-    let restoredUid: string | null = null;
-    if (isRestorablePath(window.location.pathname)) {
-      void loadSnapshot().then((snapshot) => {
-        if (settled || !snapshot) return;
-        const { user, queries } = snapshot;
-        if (latestUid !== null && latestUid !== user.uid) return;
-        // 언어가 다르면(쿠키 삭제) 곧 그 언어의 화면으로 다시 그려진다 — 두 번 바뀌지 않게 기다린다
-        if (user.locale && user.locale !== getActiveLocale()) return;
-        restoredUid = user.uid;
-        restoreQueries(queryClient, queries);
-        // 웹뷰는 앱을 끄면 세션 쿠키를 잃을 수 있다. 없으면 middleware 가 탭 화면을 랜딩으로 되돌린다
-        setAuthCookie('with_couple');
-        setUserRestored(true);
-        setUser(user);
-      });
-    }
-
     const unsubscribe = onAuthStateChanged(async (firebaseUser) => {
       latestUid = firebaseUser?.uid ?? null;
       if (!firebaseUser) {
-        settled = true;
         setAuthCookie(null);
-        setUserRestored(false);
         setUser(null);
         setLoadFailed(false);
         return;
-      }
-
-      // 되살린 화면이 지금 로그인한 계정의 것이 아니면 바로 치운다
-      if (restoredUid !== null && restoredUid !== firebaseUser.uid) {
-        restoredUid = null;
-        setUserRestored(false);
-        setUser(undefined);
       }
 
       let userDoc: User | null;
@@ -112,16 +79,13 @@ export function AuthInit() {
       } catch (e) {
         if (latestUid !== firebaseUser.uid) return;
         console.error('[AuthInit] 사용자 문서 로드 실패:', e);
-        settled = true;
         setLoadFailed(true);
         return;
       }
       if (latestUid !== firebaseUser.uid) return;
 
-      settled = true;
       setLoadFailed(false);
       setAuthCookie(userDoc.coupleId !== null ? 'with_couple' : 'no_couple');
-      setUserRestored(false);
       setUser(userDoc);
 
       if (userDoc.locale) {
@@ -139,11 +103,8 @@ export function AuthInit() {
       }
     });
 
-    return () => {
-      settled = true;
-      unsubscribe();
-    };
-  }, [setUser, setUserRestored, queryClient, router, resumeAccountDeletion]);
+    return () => unsubscribe();
+  }, [setUser, router, resumeAccountDeletion]);
 
   if (isResumingDeletion) {
     return (

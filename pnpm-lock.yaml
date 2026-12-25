@@ -460,9 +460,6 @@ importers:
       html2canvas-pro:
         specifier: ^2.0.4
         version: 2.0.4
-      idb-keyval:
-        specifier: ^6.2.2
-        version: 6.3.0
       jotai:
         specifier: ^2.11.0
         version: 2.18.0(@babel/core@7.29.0)(@babel/template@7.28.6)(@types/react@19.1.17)(react@19.1.0)
@@ -7544,9 +7541,6 @@ packages:
 
   icu-minify@4.15.0:
     resolution: {integrity: sha512-sXWXhMtb08DDkxxiU0EyiNmTJ8GTXkVygFdyGChTJ3nQ7kqyq+TtE99QH+owJonTbLjx7GtPKHkvuSnG3dGJNQ==}
-
-  idb-keyval@6.3.0:
-    resolution: {integrity: sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow==}
 
   idb@7.1.1:
     resolution: {integrity: sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==}
@@ -19034,8 +19028,6 @@ snapshots:
   icu-minify@4.15.0:
     dependencies:
       '@formatjs/icu-messageformat-parser': 3.5.23
-
-  idb-keyval@6.3.0: {}
 
   idb@7.1.1: {}
 

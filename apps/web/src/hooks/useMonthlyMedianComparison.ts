@@ -11,7 +11,6 @@ import {
   type PeriodComparison,
   type SubGroupFilter,
 } from '@/hooks/useDashboardData';
-import { isRestoredData } from '@/lib/session-snapshot';
 import type { CashbookEntry } from '@/types';
 import {
   categoryMedians,
@@ -36,7 +35,6 @@ function combineMonths(results: UseQueryResult<CashbookEntry[]>[]) {
   return {
     months: results.map((r) => r.data),
     isLoading: results.some((r) => r.isLoading),
-    isRestored: results.some((r) => isRestoredData(r.dataUpdatedAt)),
   };
 }
 
@@ -46,8 +44,6 @@ export type MonthWindowEntries = {
   /** 기준 달·직전 달 각각의 1일 커서. months와 같은 순서 */
   cursors: Dayjs[];
   isLoading: boolean;
-  /** 지난 화면에서 되살린 달이 있고 아직 다시 받지 못했는가 (docs/12-session-snapshot.md) */
-  isRestored: boolean;
 };
 
 /**
@@ -65,7 +61,7 @@ export function useMonthWindowEntries(
     return Array.from({ length: MEDIAN_WINDOW_MONTHS + 1 }, (_, i) => base.subtract(i, 'month'));
   }, [cursor]);
 
-  const { months, isLoading, isRestored } = useQueries({
+  const { months, isLoading } = useQueries({
     queries: cursors.map((month) => ({
       ...cashbookEntriesInRangeOptions(
         coupleId,
@@ -77,7 +73,7 @@ export function useMonthWindowEntries(
     combine: combineMonths,
   });
 
-  return { months, cursors, isLoading: enabled && isLoading, isRestored };
+  return { months, cursors, isLoading: enabled && isLoading };
 }
 
 /** 이번 달 금액 vs 카테고리별 평소. 어느 한쪽에라도 금액이 있는 카테고리, 이번 달 → 평소 내림차순 */

@@ -7,7 +7,6 @@ import { OverlayProvider } from 'overlay-kit';
 import { Toaster, TooltipProvider } from '@uandi/ui';
 import { createQueryClient } from '@/lib/query-client';
 import { AuthInit } from '@/components/AuthInit';
-import { SessionSnapshotSync } from '@/components/SessionSnapshotSync';
 import { FcmForegroundListener } from '@/components/FcmForegroundListener';
 import { NativeFcmBridge } from '@/components/NativeFcmBridge';
 import { NativeSafeAreaFix } from '@/components/NativeSafeAreaFix';
@@ -37,7 +36,6 @@ export function Providers({ children, previewAccess = false }: ProvidersProps) {
         <TooltipProvider delayDuration={150}>
           <OverlayProvider>
             <AuthInit />
-            <SessionSnapshotSync />
             <FcmForegroundListener />
             <NativeFcmBridge />
             <NativeSafeAreaFix />

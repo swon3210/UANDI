@@ -102,10 +102,9 @@ export function useBudgetAlerts(coupleId: string | null, year: number, month1: n
   const { data: entries } = useCashbookEntries(coupleId, year, month1 - 1);
   const { data: budget } = useMonthlyBudget(coupleId, year, month1);
   const { data: categories } = useCashbookCategories(coupleId);
-  const { data: settings, isPending: settingsPending } = useNotificationSettings(uid);
+  const { data: settings } = useNotificationSettings(uid);
 
-  // 설정을 받기 전에는 끈다 — 알림을 끈 사람에게 배너가 잠깐 떴다 사라지지 않게
-  const enabled = !settingsPending && (settings?.budgetWarning?.enabled ?? true);
+  const enabled = settings?.budgetWarning?.enabled ?? true;
   const budgetItems = budget?.items;
 
   const allAlerts = useMemo<BudgetAlert[]>(() => {

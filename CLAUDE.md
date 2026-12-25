@@ -30,7 +30,6 @@ sh scripts/setup-env.sh
 | --------------- | ----------------------------- |
 | UI 문자열 추가·수정 | `docs/10-i18n.md`           |
 | 인증 / 미들웨어 | `docs/04-auth-flow.md`        |
-| 새 조회(useQuery)·자동 동작 추가 | `docs/12-session-snapshot.md` |
 | E2E 테스트 작성 | `docs/05-testing-strategy.md` |
 | 페이지 구현     | `docs/pages/[해당 페이지].md` |
 | 문서 뷰어 작업  | `docs/06-docs-site.md`        |
