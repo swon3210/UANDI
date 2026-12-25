@@ -9,6 +9,7 @@ import {
   revokeAppleAccessToken,
 } from '@/lib/firebase/auth';
 import { setAuthCookie } from '@/lib/auth-cookie';
+import { clearSnapshot } from '@/lib/session-snapshot';
 import {
   clearPendingAccountDeletion,
   isPendingAccountDeletionFor,
@@ -36,6 +37,7 @@ export async function deleteAccount(): Promise<void> {
   });
   if (!res.ok) throw new Error(`DELETE_ACCOUNT_FAILED_${res.status}`);
 
+  await clearSnapshot();
   await firebaseSignOut(auth).catch(() => {});
   setAuthCookie(null);
 }

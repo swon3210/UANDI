@@ -18,6 +18,7 @@ import type {
 } from 'firebase/auth';
 import { getAuth } from './config';
 import { removeCurrentDeviceTokens } from '@/services/fcm-token';
+import { clearSnapshot } from '@/lib/session-snapshot';
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -78,6 +79,8 @@ export async function signOut(): Promise<void> {
   if (uid) {
     await removeCurrentDeviceTokens(uid).catch(() => {});
   }
+  // 이 기기에 남긴 지난 화면도 지운다 — 로그아웃한 뒤에 앱을 열었을 때 잠깐이라도 보이지 않게
+  await clearSnapshot();
   await firebaseSignOut(getAuth());
 }
 

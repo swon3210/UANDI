@@ -10,6 +10,7 @@ import { cashbookEntriesInRangeOptions } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { buildFixedLookup, filterEntries } from '@/hooks/useDashboardData';
 import { useMonthWindowEntries } from '@/hooks/useMonthlyMedianComparison';
+import { isRestoredData } from '@/lib/session-snapshot';
 import { streamCategoryAnalysis, type CategoryAnalysisParams } from '@/services/ai';
 import type { CashbookEntry } from '@/types';
 import type { CategoryAnalysisParams as PageParams } from '@/utils/category-analysis';
@@ -68,6 +69,8 @@ export type CategoryAnalysisData = {
    * 금액이 있는 카테고리 + 지금 고른 카테고리. 이번 달 금액 내림차순
    */
   scopeCategories: string[];
+  /** 지난 화면에서 되살린 값이 섞여 있는가. 옛 내역으로 AI 를 부르지 않게 하는 데 쓴다 */
+  isRestored: boolean;
 };
 
 /** AI 요청 바디 상한 (내역은 금액 큰 순, 카테고리는 이번 달 금액 순으로 자른다) */
@@ -101,6 +104,7 @@ export function useCategoryAnalysisData(
     months,
     cursors,
     isLoading: isMonthsLoading,
+    isRestored: isMonthsRestored,
   } = useMonthWindowEntries(coupleId, cursor, params !== null);
   const compareMonth = params && params.compare !== 'median' ? params.compare : null;
   const compareQuery = useQuery({
@@ -117,6 +121,10 @@ export function useCategoryAnalysisData(
     (isMonthsLoading ||
       categoriesQuery.isLoading ||
       (compareMonth !== null && compareQuery.isLoading));
+  const isRestored =
+    isMonthsRestored ||
+    isRestoredData(categoriesQuery.dataUpdatedAt) ||
+    (compareMonth !== null && isRestoredData(compareQuery.dataUpdatedAt));
 
   const data = useMemo<CategoryAnalysisData | null>(() => {
     if (!params || isLoading) return null;
@@ -200,8 +208,18 @@ export function useCategoryAnalysisData(
       points,
       trends,
       scopeCategories,
+      isRestored,
     };
-  }, [params, isLoading, months, cursors, compareMonth, compareQuery.data, categoriesQuery.data]);
+  }, [
+    params,
+    isLoading,
+    isRestored,
+    months,
+    cursors,
+    compareMonth,
+    compareQuery.data,
+    categoriesQuery.data,
+  ]);
 
   return { data, isLoading };
 }
@@ -257,7 +275,8 @@ export function toCategoryAnalysisRequest(
 /**
  * 분석 범위 전체에 대한 AI 종합 보고서 1개. 데이터가 준비되면 자동으로 스트리밍을 시작하고
  * 청크를 문자열로 누적한다. 같은 범위·달·비교 대상은 캐시를 다시 써서(staleTime 무한)
- * 뒤로 갔다 와도 한도를 소모하지 않는다.
+ * 뒤로 갔다 와도 한도를 소모하지 않는다. 결과를 다시 만들지 않으므로, 되살린 지난 화면의 내역으로는
+ * 시작하지 않고 최신 내역을 받은 뒤에 시작한다.
  */
 export function useCategoryAnalysisReport(
   coupleId: string | null,
@@ -270,7 +289,7 @@ export function useCategoryAnalysisReport(
     usual: t('usual'),
     usualWithWindow: t('usualWithWindow', { months: MEDIAN_WINDOW_MONTHS }),
   };
-  const enabled = !!coupleId && params !== null && data !== null;
+  const enabled = !!coupleId && params !== null && data !== null && !data.isRestored;
   const queryKey: QueryKey = [
     'categoryAnalysis',
     coupleId,

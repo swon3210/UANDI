@@ -31,6 +31,7 @@
 | 디자인 시스템 | shadcn/ui             | latest | Radix UI 기반, 컴포넌트 소유권                     |
 | 상태 관리     | Jotai                 | v2     | atomic 전역 상태, 파생 atom 지원 (인증, 커플 정보) |
 | 서버 상태     | TanStack Query        | v5     | Firebase 데이터 페칭/캐싱/무효화                   |
+| 지난 화면 저장 | idb-keyval           | v6     | IndexedDB 에 탭 화면 데이터를 남겨 다시 열 때 먼저 표시 — `docs/12-session-snapshot.md` |
 | 폼            | React Hook Form + Zod | —      | shadcn Form과 통합, 유효성 검사                    |
 | 날짜 처리     | dayjs                 | v1     | 경량 날짜 유틸리티                                 |
 | 오버레이 UI   | overlay-kit           | v1     | Modal, Bottom Sheet, Snackbar 선언적 관리          |
