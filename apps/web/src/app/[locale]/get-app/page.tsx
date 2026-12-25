@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { AppInstallLanding } from '@/components/landing/AppInstallLanding';
 import { BrowserSessionCleanup } from '@/components/landing/BrowserSessionCleanup';
+import { getLocaleFromParams, type LocaleParams } from '@/i18n/locale-params';
 import { APP_STORE_URL, PLAY_STORE_URL } from '@/constants/store-links';
 import { APP_CLIENT_COOKIE, sanitizeNextPath } from '@/lib/app-gate';
 import { isPreviewAccessEnabled, previewAccessHref } from '@/lib/preview-access';
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ params }: GetAppPageProps): Promise<Metadata> {
+  await getLocaleFromParams(params);
   const t = await getTranslations('metadata.getApp');
   return { title: t('title'), description: t('description') };
 }
@@ -32,10 +34,12 @@ const RETURN_TO_APP_SCRIPT = `(function(){
 })();`;
 
 type GetAppPageProps = {
+  params: LocaleParams;
   searchParams: Promise<{ next?: string | string[] }>;
 };
 
-export default async function GetAppPage({ searchParams }: GetAppPageProps) {
+export default async function GetAppPage({ params, searchParams }: GetAppPageProps) {
+  await getLocaleFromParams(params);
   const { next } = await searchParams;
   const nextPath = sanitizeNextPath(typeof next === 'string' ? next : null);
   const previewAccess = isPreviewAccessEnabled();

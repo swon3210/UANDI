@@ -316,8 +316,8 @@ export function isLaterMonth(a: string, b: string): boolean;
 - `apps/web/src/components/cashbook/RecurringBadge.tsx` (+ 스토리)
 - `apps/web/src/components/cashbook/EntryCard.tsx` (+ 스토리)
 - `apps/web/src/services/cashbook.ts` — `getEntry`
-- `apps/web/src/app/inner/cashbook/(main)/history/page.tsx` — `entryId` 딥링크
-- `apps/web/src/app/inner/cashbook/(standalone)/categories/page.tsx` — `payerOptions` 주입
+- `apps/web/src/app/[locale]/inner/cashbook/(main)/history/page.tsx` — `entryId` 딥링크
+- `apps/web/src/app/[locale]/inner/cashbook/(standalone)/categories/page.tsx` — `payerOptions` 주입
 
 ### Cloud Functions
 

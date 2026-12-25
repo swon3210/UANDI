@@ -51,7 +51,7 @@ export function pickLocaleFromAcceptLanguage(header: string | null | undefined):
   return null;
 }
 
-/** 쿠키 → Accept-Language → 기본값 순으로 로케일을 결정한다(서버 request config 와 manifest 가 사용). */
+/** 쿠키 → Accept-Language → 기본값 순으로 로케일을 결정한다(middleware·manifest·AI 라우트가 사용). */
 export function resolveLocale(input: {
   cookieValue?: string | null;
   acceptLanguage?: string | null;
@@ -60,22 +60,14 @@ export function resolveLocale(input: {
   return pickLocaleFromAcceptLanguage(input.acceptLanguage) ?? DEFAULT_LOCALE;
 }
 
-/** 브라우저 쿠키에서 로케일을 읽는다(클라이언트 전용). 없거나 잘못된 값이면 null. */
-export function getLocaleCookie(): Locale | null {
-  if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(new RegExp(`(?:^|; )${LOCALE_COOKIE}=([^;]*)`));
-  const value = match ? decodeURIComponent(match[1]) : null;
-  return isLocale(value) ? value : null;
-}
-
-/** 로케일 쿠키를 쓴다(클라이언트 전용). 서버 컴포넌트는 다음 요청·router.refresh() 부터 반영한다. */
+/** 로케일 쿠키를 쓴다(클라이언트 전용). 화면은 다음 요청·router.refresh() 부터 바뀐다. */
 export function setLocaleCookie(locale: Locale) {
   if (typeof document === 'undefined') return;
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax`;
 }
 
 /**
- * 지금 렌더 중인 문서의 로케일. 클라이언트는 `<html lang>`(서버가 요청마다 확정) 을 읽고,
+ * 지금 렌더 중인 문서의 로케일. 클라이언트는 `<html lang>`(언어별로 미리 만든 화면에 박혀 있다) 을 읽고,
  * 서버(SSR)에서는 기본값을 돌려준다. React 컴포넌트 안에서는 next-intl 의 `useLocale()` 을 쓰고,
  * 이 함수는 훅을 쓸 수 없는 순수 포맷 유틸(통화·날짜)에서만 쓴다.
  */

@@ -8,7 +8,7 @@ import { WifiOff } from 'lucide-react';
 import { Button, EmptyState, FullScreenSpinner } from '@uandi/ui';
 import { onAuthStateChanged, getRedirectSignInResult } from '@/lib/firebase/auth';
 import { setAuthCookie } from '@/lib/auth-cookie';
-import { getActiveLocale, getLocaleCookie, setLocaleCookie } from '@/lib/locale';
+import { getActiveLocale, setLocaleCookie } from '@/lib/locale';
 import { signUpMethod, trackEvent } from '@/lib/analytics';
 import { userAtom } from '@/stores/auth.store';
 import { useAccountDeletionResume } from '@/hooks/useAccountDeletionResume';
@@ -88,12 +88,13 @@ export function AuthInit() {
       setAuthCookie(userDoc.coupleId !== null ? 'with_couple' : 'no_couple');
       setUser(userDoc);
 
-      // 설정에서 고른 언어(users.locale)가 이 기기의 쿠키와 다르면(새 기기·쿠키 삭제) 쿠키를 맞추고
-      // 서버 컴포넌트를 다시 렌더해 메시지·<html lang> 을 갱신한다. 쿠키 값이 우선이 아니라 문서 값이 우선.
-      if (userDoc.locale && userDoc.locale !== getLocaleCookie()) {
+      if (userDoc.locale) {
+        // 언어는 문서 값이 우선이다. 쿠키를 맞추고, 지금 보이는 화면의 언어가 다르면(새 기기·쿠키 삭제)
+        // 그 언어로 만든 화면을 다시 받아 메시지·<html lang> 을 갱신한다.
+        // 쿠키가 아니라 화면과 비교한다 — 화면을 받은 뒤 쿠키만 바뀌었으면 쿠키로는 어긋난 것을 알 수 없다.
         setLocaleCookie(userDoc.locale);
-        router.refresh();
-      } else if (!userDoc.locale) {
+        if (userDoc.locale !== getActiveLocale()) router.refresh();
+      } else {
         // 언어를 고른 적 없는 계정은 지금 보고 있는 언어(기기 언어 자동 감지 포함)를 남겨
         // 푸시 알림(Cloud Functions)이 같은 언어로 가게 한다. 화면은 이미 이 언어라 다시 그리지 않는다.
         void updateUserDocument(firebaseUser.uid, { locale: getActiveLocale() }).catch((e) =>

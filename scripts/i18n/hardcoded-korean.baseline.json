@@ -1,5 +1,5 @@
 {
-  "apps/web/src/app/admin/page.tsx": 15,
+  "apps/web/src/app/[locale]/admin/page.tsx": 15,
   "apps/web/src/app/api/account/delete/route.ts": 5,
   "apps/web/src/app/api/admin/announcements/[id]/push/route.ts": 5,
   "apps/web/src/app/api/admin/feedback/[id]/route.ts": 1,
@@ -14,8 +14,8 @@
   "apps/web/src/app/api/community/sources/discover/route.ts": 3,
   "apps/web/src/app/api/community/sources/route.ts": 11,
   "apps/web/src/app/api/forex/rates/route.ts": 5,
-  "apps/web/src/app/community/admin/page.tsx": 39,
-  "apps/web/src/app/settings/feedback/page.tsx": 1,
+  "apps/web/src/app/[locale]/community/admin/page.tsx": 39,
+  "apps/web/src/app/[locale]/settings/feedback/page.tsx": 1,
   "apps/web/src/components/admin/admin-feedback-fixtures.ts": 6,
   "apps/web/src/components/admin/admin-fixtures.ts": 3,
   "apps/web/src/components/admin/admin-push-fixtures.ts": 6,

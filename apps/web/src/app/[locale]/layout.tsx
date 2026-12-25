@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages, getTranslations } from 'next-intl/server';
-import { Providers } from './providers';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { LocaleSync } from '@/components/LocaleSync';
+import { getLocaleFromParams, type LocaleParams } from '@/i18n/locale-params';
+import { LOCALES } from '@/lib/locale';
 import { isPreviewAccessEnabled } from '@/lib/preview-access';
-import './globals.css';
+import { Providers } from '../providers';
+import '../globals.css';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -14,7 +16,18 @@ export const viewport: Viewport = {
   themeColor: '#E8837A',
 };
 
-export async function generateMetadata(): Promise<Metadata> {
+/** 언어별(ko/en)로 화면을 빌드 때 미리 만든다. 주소에는 언어가 없고 middleware 가 골라 준다. */
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
+
+type RootLayoutProps = {
+  children: React.ReactNode;
+  params: LocaleParams;
+};
+
+export async function generateMetadata({ params }: RootLayoutProps): Promise<Metadata> {
+  await getLocaleFromParams(params);
   const t = await getTranslations('metadata');
   return {
     title: t('title'),
@@ -39,9 +52,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // 로케일은 요청마다 src/i18n/request.ts 가 쿠키/Accept-Language 로 정한다(URL prefix 없음).
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
+export default async function RootLayout({ children, params }: RootLayoutProps) {
+  // 여기서 cookies()·headers() 를 읽으면 모든 화면이 정적 생성에서 빠져 탭 전환이 느려진다.
+  const locale = await getLocaleFromParams(params);
+  const messages = await getMessages();
 
   return (
     <html lang={locale}>

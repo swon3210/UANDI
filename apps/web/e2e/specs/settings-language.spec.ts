@@ -105,6 +105,42 @@ test.describe('설정 — 언어', () => {
     await expect(composer.getByRole('button', { name: 'Thanks for today ❤️' })).toBeVisible();
   });
 
+  test('영어로 바꾼 뒤 뒤로 가거나 다른 화면으로 이동해도 영어다', async ({ authedContext }) => {
+    // 언어별로 미리 만든 화면을 쓰므로, 바꾸기 전에 받아 둔 한국어 화면이 되살아나지 않는지 본다
+    test.slow();
+    const { page } = authedContext;
+    const settings = new SettingsPage(page);
+    await page.goto('/inner/cashbook');
+    await expect(page.getByTestId('dashboard-header')).toContainText('대시보드');
+    await page.getByTestId('profile-menu-trigger').click();
+    await page.getByTestId('menu-settings').click();
+    await expect(settings.header).toContainText('설정');
+
+    await settings.selectLanguage('en');
+    await expect(settings.header).toContainText('Settings');
+
+    await settings.header.getByRole('button').first().click();
+    await expect(page.getByTestId('dashboard-header')).toContainText('Dashboard');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    await page.getByTestId('cashbook-tab-history').click();
+    await expect(page.getByTestId('cashbook-header')).toContainText('Entries');
+    await page.goBack();
+    await expect(page.getByTestId('dashboard-header')).toContainText('Dashboard');
+  });
+
+  test('주소에는 언어 접두어가 없고, 접두어를 붙인 주소는 열리지 않는다', async ({
+    authedContext,
+  }) => {
+    const { page } = authedContext;
+    await page.goto('/inner/cashbook');
+    await expect(page).toHaveURL(/\/inner\/cashbook$/);
+    for (const path of ['/ko/inner/cashbook', '/en/privacy']) {
+      const res = await page.goto(path);
+      expect(res?.status()).toBe(404);
+    }
+  });
+
   test('공개 안내 문서는 쿠키 언어에 맞춰 한국어·영어판을 보여준다', async ({ page }) => {
     const pages = [
       { path: '/privacy', ko: '개인정보처리방침', en: 'Privacy Policy' },

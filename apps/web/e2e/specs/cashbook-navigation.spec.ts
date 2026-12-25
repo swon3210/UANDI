@@ -4,6 +4,7 @@ import { openDashboardNotices } from '../helpers/dashboard';
 import {
   listAnnualPlans,
   seedAnnualPlan,
+  seedAnnualPlanItem,
   seedAnnualPlanRevision,
   seedDefaultCategories,
 } from '../helpers/emulator';
@@ -61,6 +62,13 @@ test.describe('가계부 진입 경로', () => {
     const { page, uid, coupleId } = authedContext;
     const planId = await seedAnnualPlan(coupleId, new Date().getFullYear(), uid);
     await seedAnnualPlanRevision(coupleId, planId, uid);
+    // 항목이 하나도 없으면 예산 화면이 위저드로 보낸다
+    await seedAnnualPlanItem(coupleId, planId, {
+      categoryId: 'cat-salary',
+      group: 'income',
+      subGroup: 'regular_income',
+      monthlyAmounts: Array(12).fill(3_000_000),
+    });
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/inner/cashbook/plan/annual?from=onboarding');
 

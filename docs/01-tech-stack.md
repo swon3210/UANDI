@@ -34,7 +34,7 @@
 | 폼            | React Hook Form + Zod | —      | shadcn Form과 통합, 유효성 검사                    |
 | 날짜 처리     | dayjs                 | v1     | 경량 날짜 유틸리티                                 |
 | 오버레이 UI   | overlay-kit           | v1     | Modal, Bottom Sheet, Snackbar 선언적 관리          |
-| 국제화        | next-intl (라우팅 없음) | 4.x    | 쿠키/Accept-Language 로 로케일 결정, ko/en 메시지 — `docs/10-i18n.md` |
+| 국제화        | next-intl (URL prefix 없음) | 4.x    | 쿠키/Accept-Language 로 고른 언어의 정적 화면(`app/[locale]`)으로 내부 rewrite — `docs/10-i18n.md` |
 
 ## 백엔드 (Firebase)
 
@@ -85,11 +85,13 @@ uandi/                              # 루트
 ├── apps/
 │   └── web/                        # Next.js 앱
 │       ├── src/
-│       │   ├── app/                # App Router 페이지
-│       │   │   ├── layout.tsx
-│       │   │   ├── page.tsx        # / (루트)
-│       │   │   ├── onboarding/page.tsx
-│       │   │   └── cashbook/page.tsx
+│       │   ├── app/
+│       │   │   ├── [locale]/       # 화면 — 언어별 정적 생성, 주소에는 안 보임 (10-i18n.md)
+│       │   │   │   ├── layout.tsx
+│       │   │   │   ├── page.tsx    # / (루트)
+│       │   │   │   ├── onboarding/page.tsx
+│       │   │   │   └── inner/cashbook/page.tsx
+│       │   │   └── api/            # 라우트 핸들러
 │       │   ├── components/         # 앱 전용 컴포넌트 (도메인)
 │       │   │   └── cashbook/
 │       │   ├── lib/
@@ -290,7 +292,7 @@ const status = useAtomValue(authStatusAtom);
 
 ### overlay-kit — Modal / Bottom Sheet / Snackbar
 
-`apps/web/src/app/layout.tsx`에서 `OverlayProvider`를 앱 루트에 추가해야 합니다.
+`apps/web/src/app/providers.tsx`(루트 레이아웃 `app/[locale]/layout.tsx`가 감싼다)에서 `OverlayProvider`를 앱 루트에 추가해야 합니다.
 
 ```tsx
 import { OverlayProvider } from 'overlay-kit';

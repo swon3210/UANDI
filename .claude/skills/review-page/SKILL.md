@@ -28,8 +28,8 @@ description: 구현된 페이지를 명세와 대조해 감사. 누락 기능, �
 
 명세의 경로(예: `/onboarding`)를 기반으로 아래 위치를 탐색하고 존재하는 파일을 모두 읽는다.
 
-- `apps/web/src/app/<route>/page.tsx`
-- `apps/web/src/app/<route>/` 하위 컴포넌트
+- `apps/web/src/app/[locale]/<route>/page.tsx`
+- `apps/web/src/app/[locale]/<route>/` 하위 컴포넌트
 - `apps/web/src/components/` 중 해당 페이지에서 사용하는 것
 - `apps/web/src/hooks/use<Feature>.ts`
 - `apps/web/src/services/<feature>.ts`
