@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
-import { Header, Sheet } from '@uandi/ui';
+import { Sheet } from '@uandi/ui';
 import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { userAtom } from '@/stores/auth.store';
 import { useForecast } from '@/hooks/useForecast';
@@ -14,7 +14,7 @@ import {
   useRecurrenceSuggestions,
   useMoveRecurrenceToNewCategory,
 } from '@/hooks/useRecurrenceSuggestions';
-import { BackButton } from '@/components/shell/BackButton';
+import { PageHeader } from '@/components/shell/PageHeader';
 import { ForecastSummaryCard } from '@/components/cashbook/forecast/ForecastSummaryCard';
 import { ForecastMonthStrip } from '@/components/cashbook/forecast/ForecastMonthStrip';
 import {
@@ -225,10 +225,9 @@ export default function CashflowPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header title={t('title')} leftSlot={<BackButton fallbackHref="/inner/cashbook" />} />
+      <PageHeader title={t('title')} data-testid="cashflow-header" />
 
-      {/* 아래 여백은 말랑이 FAB(CashbookFab) 자리 — 마지막 항목이 가리지 않게 한다 */}
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-[calc(6rem+var(--safe-bottom))] pt-4">
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-[var(--fab-clearance)] pt-4">
         {isLoading || !forecast ? (
           <ForecastSkeleton />
         ) : (

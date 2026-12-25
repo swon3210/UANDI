@@ -46,8 +46,8 @@ AI 예상 내역은 기기마다 따로 저장(localStorage)돼 짝꿍과 같은
 
 `.claude/rules/cashbook-navigation.md` 트리에서 현금흐름을 **대시보드 직속**으로 옮긴다.
 
-- 헤더 좌측 `BackButton`의 `fallbackHref`는 대시보드(`/inner/cashbook`).
-- 진입점은 그대로 둔다: 대시보드 "들어올 돈" 카드의 "현금흐름 보기", 내역 화면의 "현금흐름 보기".
+- 하단 탭 화면이라 헤더는 `PageHeader`(좌측 빈칸, `cashflow-header`)다. ←는 없다(`cashbook-bottom-nav.md`).
+- 진입점: 하단 탭, 대시보드 "들어올 돈" 카드의 "현금흐름 보기".
 - 경로(`/inner/cashbook/cashflow`)와 화면 이름("현금흐름")은 바꾸지 않는다. 딥링크·말랑이 `navigate`(`page: 'cashflow'`)가 그대로 동작한다.
 
 ## UI 구성
@@ -534,7 +534,7 @@ type ForecastOutput = {
 ### 현금흐름 화면의 입구
 
 화면 우하단에 [말랑이에게 계획 말하기] FAB(`AssistantFab`, `forecast-ask-assistant`)를 띄우고 말랑이 대화로 보낸다.
-목록이 길어도 늘 보인다. `CashbookFab`이 경로로 나눠 그리고, 본문 아래 여백을 두어 마지막 항목을 가리지 않는다.
+목록이 길어도 늘 보이고, 아래로 스크롤하면 문구를 접어 얼굴만 남긴다. `CashbookFab`이 경로로 나눠 그리고, 본문 아래 여백을 두어 마지막 항목을 가리지 않는다.
 말랑이에서 ←를 누르면 현금흐름으로 돌아온다(앱 안 이동 기록).
 
 ### E2E (`e2e/specs/assistant-forecast.spec.ts`, 목 신호)

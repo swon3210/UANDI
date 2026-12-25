@@ -189,7 +189,7 @@ test.describe('대시보드', () => {
       await dashboard.periodPrevButton.click();
       await expect(dashboard.periodNavLabel).toHaveText(`${year}년`);
 
-      await authedPage.getByTestId('dashboard-history-link').click();
+      await authedPage.getByTestId('cashbook-tab-history').click();
       await expect(authedPage).toHaveURL(/\/inner\/cashbook\/history/, { timeout: 30000 });
       await authedPage.goBack();
 
@@ -243,7 +243,7 @@ test.describe('대시보드', () => {
         await dashboard.groupTabExpense.click();
         await expect(authedPage).toHaveURL(/group=expense/);
 
-        await authedPage.getByTestId('dashboard-history-link').click();
+        await authedPage.getByTestId('cashbook-tab-history').click();
         await expect(authedPage).toHaveURL(/\/inner\/cashbook\/history/, { timeout: 30000 });
         await authedPage.goBack();
 

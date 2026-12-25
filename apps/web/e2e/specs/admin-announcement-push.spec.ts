@@ -286,7 +286,7 @@ test.describe('공지 푸시로 들어온 공지사항', () => {
     authedPage,
   }) => {
     // 내역 화면을 보던 중(앱 안 이동 기록이 있는 상태)
-    await authedPage.getByTestId('dashboard-history-link').click();
+    await authedPage.getByTestId('cashbook-tab-history').click();
     await authedPage.waitForURL('**/inner/cashbook/history');
     // 포그라운드 푸시 토스트의 「보기」와 같은 앱 안 이동
     // (useFcmForegroundMessages 의 onAction 이 router.push(click_action) 을 부른다)

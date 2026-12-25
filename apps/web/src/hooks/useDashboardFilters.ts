@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useAtomValue } from 'jotai';
 import dayjs, { type Dayjs } from 'dayjs';
 import { supportsSubGroup, type GroupFilter, type SubGroupFilter } from '@/hooks/useDashboardData';
+import { rememberDashboardQuery } from '@/lib/cashbook-tab-memory';
+import { userAtom } from '@/stores/auth.store';
 import { isCurrentPeriod, normalizeCursor, type PeriodKind } from '@/utils/date';
 
 /** 기간 비교의 비교 대상을 "평소"(최근 달 중위값)로 고른 상태. 월간 탭 전용 */
@@ -112,6 +115,7 @@ export function useDashboardFilters(): [
   (patch: Partial<DashboardFilters>) => void,
 ] {
   const pathname = usePathname();
+  const uid = useAtomValue(userAtom)?.uid ?? '';
   const searchParams = useSearchParams();
   const urlQuery = searchParams.toString();
 
@@ -133,7 +137,9 @@ export function useDashboardFilters(): [
       // history.replaceState를 쓴다 — Next.js가 useSearchParams와 동기화해 준다.
       window.history.replaceState(null, '', query ? `${pathname}?${query}` : pathname);
     }
-  }, [query, urlQuery, pathname]);
+    // 하단 탭으로 돌아올 때 되살릴 쿼리
+    rememberDashboardQuery(uid, query);
+  }, [query, urlQuery, pathname, uid]);
 
   return [filters, update];
 }

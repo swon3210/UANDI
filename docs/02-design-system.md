@@ -306,7 +306,7 @@ AppShell이 현재 공간에 따라 root 요소에 `data-space="inner" | "outer"
 ```tsx
 /* 모든 페이지의 기본 레이아웃 */
 <main className="max-w-md mx-auto px-4 pb-8">
-  {/* 상시 하단 네비가 없으므로 콘텐츠 하단 여백만 확보 */}
+  {/* 하단 탭 화면(대시보드·내역·현금흐름)은 pb-[var(--fab-clearance)] — 탭 바 + FAB 자리 */}
 </main>
 ```
 
@@ -396,6 +396,7 @@ AppShell이 현재 공간에 따라 root 요소에 `data-space="inner" | "outer"
 | ---------------- | ---------------------------------------------- | --------------------------------- |
 | `Header`         | `title`, `leftSlot?`, `rightSlot?`             | 페이지 헤더                       |
 | `AppSidebar`     | `open`, `onOpenChange`, `sections`, `activePath`, `space?`, `LinkComponent?`, `onNavigate?` | 좌측 네비게이션 드로어 (Sheet side=left). 우리집/재테크 두 공간 + 페이지를 한 목록에 통합 |
+| `BottomNav`      | `items`, `activeId`, `label`, `LinkComponent?`, `onItemClick?`                               | 화면 아래 고정 탭 바. 있으면 FAB·토스트가 그 위로 올라간다                               |
 | `EmptyState`     | `icon`, `title`, `description`, `action?`      | 빈 상태 화면                      |
 | `FullScreenSpinner` | —                                           | 전체 화면 로딩                    |
 | `AccountInfoCard` | `email`, `provider: 'google' \| 'apple' \| null` | 계정 관리 페이지의 이메일·로그인 수단 카드 |
@@ -465,6 +466,7 @@ function LedgerEntryForm() {
 ## 아이콘
 
 - **라이브러리**: `lucide-react`
+- **예외**: 카테고리 아이콘과 가계부 하단 탭은 `@phosphor-icons/react` (탭은 평소 `regular`, 활성 `fill`)
 - **기본 크기**: `size={20}` (인라인), `size={24}` (단독)
 - **컬러**: 부모 컨텍스트 color 상속 (`currentColor`)
 
@@ -476,7 +478,7 @@ function LedgerEntryForm() {
 
 - 기본 레이아웃은 `max-w-md` 단일 컬럼
 - 태블릿/데스크탑 (`md:` 이상)에서는 2열 그리드로 전환 가능
-- 네비게이션은 헤더 메뉴 버튼으로 여는 `AppSidebar`(좌측 드로어) 하나로 통일하며, 전 뷰포트에서 동일하게 동작한다 (상시 하단 바 없음)
+- 가계부는 하단 탭(`BottomNav`)으로 대시보드·내역·현금흐름을 오가고, 하위 페이지는 헤더의 뒤로가기로 돌아간다. 공지사항·의견 보내기·설정은 헤더 우측 프로필 메뉴에 둔다 (`docs/08-spaces.md` §4). `AppSidebar` 컴포넌트는 공간을 다시 열 때를 위해 남겨 둔다
 
 ---
 

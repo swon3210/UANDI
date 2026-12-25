@@ -32,7 +32,7 @@ export function AppShell({ space, children }: AppShellProps) {
     return <MascotLoader fullScreen />;
   }
 
-  // 네비게이션은 헤더 좌측 햄버거(☰) → 좌측 사이드바 드로어(AppSidebarTrigger)로 제공한다.
+  // 전역 네비게이션은 없다. 대시보드가 루트이고, 하위 페이지는 헤더의 뒤로가기로 거슬러 올라간다.
   return (
     <div data-space={space} className="min-h-screen">
       {children}

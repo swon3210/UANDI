@@ -10,11 +10,17 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="light"
       className="toaster group"
-      // 우하단 FAB(bottom: 24px + safe-bottom, 높이 48px)와 겹치지 않도록 그 위로 띄운다.
+      // 우하단 FAB(높이 48px)와 겹치지 않도록 그 위로 띄운다. 탭 바(BottomNav)가 있으면 함께 올라간다.
       // FAB와 동일한 --safe-bottom 변수를 써서 native Android(0px 덮어쓰기)와도 정합.
       position="bottom-right"
-      offset={{ bottom: 'calc(var(--safe-bottom) + 5.5rem)' }}
-      mobileOffset={{ bottom: 'calc(var(--safe-bottom) + 5.5rem)', left: '1rem', right: '1rem' }}
+      offset={{
+        bottom: 'var(--fab-clearance)',
+      }}
+      mobileOffset={{
+        bottom: 'var(--fab-clearance)',
+        left: '1rem',
+        right: '1rem',
+      }}
       icons={{
         success: <CircleCheck className="h-4 w-4" />,
         info: <Info className="h-4 w-4" />,
