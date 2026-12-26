@@ -42,6 +42,7 @@ function Row({
 /**
  * 월별 요약 — 들어올 · 나갈 · 변동 지출 예상 · 월말 잔액(또는 변화). 가로 스크롤 카드. 누르면 그 달 말일을 고른다.
  * `scroll-px-4`는 `px-4`와 짝이다. 빠지면 스냅이 여백을 무시하고 카드를 화면 끝에 붙인다.
+ * `relative`는 카드 안의 `sr-only`(absolute)를 이 줄 안에 가둔다. 빠지면 숨은 글자가 줄 밖으로 나가 페이지가 옆으로 밀린다.
  * 명세: docs/pages/inner/cashbook-forecast.md 「월별 요약」
  */
 export function ForecastMonthStrip({
@@ -67,7 +68,7 @@ export function ForecastMonthStrip({
 
   return (
     <div
-      className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
+      className="relative -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
       data-testid="forecast-month-strip"
     >
       {months.map((m) => {

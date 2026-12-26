@@ -469,6 +469,25 @@ test.describe('현금흐름 — 날짜 고르기', () => {
     );
   });
 
+  test('월별 카드 줄만 옆으로 넘어가고 페이지는 옆으로 밀리지 않는다', async ({
+    authedContext,
+  }) => {
+    const { page } = authedContext;
+    const forecast = new ForecastPage(page);
+    await forecast.goto();
+
+    const pageOverflow = () =>
+      page.evaluate(() => {
+        const root = document.scrollingElement!;
+        return root.scrollWidth - root.clientWidth;
+      });
+    expect(await pageOverflow()).toBe(0);
+
+    await forecast.monthStrip.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+    await expect(forecast.months.last()).toBeInViewport();
+    expect(await pageOverflow()).toBe(0);
+  });
+
   test('3개월 넘은 날을 고르면 그 사이 계획이 반영되고 어림 안내가 뜬다', async ({
     authedContext,
   }) => {
