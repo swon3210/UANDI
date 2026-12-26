@@ -21,6 +21,27 @@ import { getClientPlatform } from '@/lib/native';
 
 export type EntriesAddedSource = 'history' | 'bubble' | 'import' | 'assistant';
 
+/** 가계부 기능 이름. 값마다 무엇을 세는지는 docs/09-analytics.md 「feature_used」 표에 적는다. */
+export type FeatureName =
+  | 'entry_add'
+  | 'entry_edit'
+  | 'entry_delete'
+  | 'entry_split'
+  | 'entry_filter'
+  | 'calendar_view'
+  | 'prediction_review'
+  | 'category'
+  | 'recurrence'
+  | 'budget'
+  | 'forecast_plan'
+  | 'forecast_balance'
+  | 'nudge'
+  | 'ai_settings'
+  | 'assistant_chat';
+
+/** 화면에서 직접 했는지, 말랑이 대화에서 했는지 */
+export type FeatureVia = 'screen' | 'assistant';
+
 type AnalyticsEvents = {
   sign_up: { method: 'google' | 'apple' | 'other' };
   couple_created: undefined;
@@ -28,6 +49,7 @@ type AnalyticsEvents = {
   entries_added: { source: EntriesAddedSource; count: number };
   annual_plan_created: undefined;
   feedback_submit: { type: 'bug' | 'idea' | 'other' };
+  feature_used: { feature: FeatureName; via: FeatureVia };
 };
 
 let analyticsPromise: Promise<Analytics | null> | null = null;
@@ -73,9 +95,28 @@ export function trackEvent<K extends keyof AnalyticsEvents>(
   name: K,
   ...params: AnalyticsEvents[K] extends undefined ? [] : [AnalyticsEvents[K]]
 ): void {
+  if (process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR === 'true') recordForTest(name, params[0]);
   void loadAnalytics().then((analytics) => {
     if (analytics) logEvent(analytics, name as string, params[0]);
   });
+}
+
+/** 에뮬레이터 모드에서는 GA로 보내지 않는 대신 E2E 가 읽을 수 있게 쌓아 둔다. */
+function recordForTest(name: string, params: unknown): void {
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as { __analyticsEvents?: { name: string; params: unknown }[] };
+  (w.__analyticsEvents ??= []).push({ name, params });
+}
+
+/** 기능을 써서 저장·전송에 성공했을 때 한 번 부른다(건수와 상관없이 행동 하나에 1회). */
+export function trackFeature(feature: FeatureName, via: FeatureVia): void {
+  trackEvent('feature_used', { feature, via });
+}
+
+/** 내역 추가 성공. 경로·건수(`entries_added`)와 기능 순위용 `entry_add` 를 함께 남긴다. */
+export function trackEntriesAdded(source: EntriesAddedSource, count: number): void {
+  trackEvent('entries_added', { source, count });
+  trackFeature('entry_add', source === 'assistant' ? 'assistant' : 'screen');
 }
 
 export function trackPageView(pathname: string): void {

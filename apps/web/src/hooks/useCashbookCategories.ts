@@ -10,6 +10,7 @@ import {
   type CategoryUpdate,
 } from '@/services/cashbook-categories';
 import { AI_PREFERENCES_QUERY_KEY } from '@/hooks/useAiPreferences';
+import { trackFeature } from '@/lib/analytics';
 import { followCategoryRename } from '@/services/ai-preferences';
 import type { CashbookCategory, CategoryGroup } from '@/types';
 import { categoryRenameToFollow } from '@/utils/ai-preferences-rename';
@@ -84,7 +85,10 @@ export function useDeleteCategory(coupleId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (categoryId: string) => deleteCategory(coupleId!, categoryId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
+    onSuccess: () => {
+      trackFeature('category', 'screen');
+      return qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
+    },
     onError: () => toast.error(t('categoryDeleteFailed')),
   });
 }

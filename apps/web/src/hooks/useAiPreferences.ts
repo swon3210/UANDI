@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { AiPreferences } from '@uandi/ui';
+import { trackFeature } from '@/lib/analytics';
 import { fetchAiPreferences, saveAiPreferences } from '@/services/ai-preferences';
 
 export const AI_PREFERENCES_QUERY_KEY = 'aiPreferences';
@@ -23,6 +24,7 @@ export function useSaveAiPreferences(coupleId: string | null) {
   return useMutation({
     mutationFn: (preferences: AiPreferences) => saveAiPreferences(preferences),
     onSuccess: (saved) => {
+      trackFeature('ai_settings', 'screen');
       qc.setQueryData([QUERY_KEY, coupleId], saved);
       toast.success(t('saved'));
     },

@@ -27,6 +27,8 @@ import { placeNewCategory } from '@/utils/cashbook-category-draft';
 import type { CashbookCategory, CategoryGroup } from '@/types';
 import { BackButton } from '@/components/shell/BackButton';
 import { openConfirmDialog } from '@/components/shell/confirmDialog';
+import { trackFeature } from '@/lib/analytics';
+import { hasRecurrenceChange } from '@/lib/assistant/recurrence-plan';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 const TAB_ORDER: CategoryGroup[] = ['income', 'expense'];
@@ -83,6 +85,11 @@ function CashbookCategoriesPageInner() {
           onSubmit={async (data) => {
             if (props.editingCategory) {
               const editSubGroup = data.subGroup as CashbookCategory['subGroup'];
+              // 정기 발생은 고정 지출/정기 수입 전용. 변동/비정기로 구분을 바꾸면 함께 해제해
+              // 폼에서 보이지도 않는 recurrence가 남아 캘린더·알림에 계속 잡히는 일을 막는다.
+              const recurrence = RECURRENCE_SUBGROUPS.includes(editSubGroup)
+                ? buildRecurrencePayload(data.recurrence)
+                : null;
               await updateMutation.mutateAsync({
                 categoryId: props.editingCategory.id,
                 data: {
@@ -92,13 +99,15 @@ function CashbookCategoriesPageInner() {
                   subGroup: editSubGroup,
                   description: data.description,
                   examples: data.examples,
-                  // 정기 발생은 고정 지출/정기 수입 전용. 변동/비정기로 구분을 바꾸면 함께 해제해
-                  // 폼에서 보이지도 않는 recurrence가 남아 캘린더·알림에 계속 잡히는 일을 막는다.
-                  recurrence: RECURRENCE_SUBGROUPS.includes(editSubGroup)
-                    ? buildRecurrencePayload(data.recurrence)
-                    : null,
+                  recurrence,
                 },
               });
+              trackFeature(
+                hasRecurrenceChange(props.editingCategory.recurrence, recurrence)
+                  ? 'recurrence'
+                  : 'category',
+                'screen'
+              );
               return;
             }
 
@@ -110,6 +119,10 @@ function CashbookCategoriesPageInner() {
             if (!placed.ok) throw new Error(placed.error);
             const { placement } = placed;
 
+            const recurrence = RECURRENCE_SUBGROUPS.includes(placement.subGroup)
+              ? buildRecurrencePayload(data.recurrence)
+              : undefined;
+
             await addMutation.mutateAsync({
               ...placement,
               name: data.name,
@@ -118,10 +131,12 @@ function CashbookCategoriesPageInner() {
               isDefault: false,
               description: data.description,
               examples: data.examples,
-              ...(RECURRENCE_SUBGROUPS.includes(placement.subGroup)
-                ? { recurrence: buildRecurrencePayload(data.recurrence) }
-                : {}),
+              ...(recurrence !== undefined ? { recurrence } : {}),
             });
+            trackFeature(
+              hasRecurrenceChange(null, recurrence) ? 'recurrence' : 'category',
+              'screen'
+            );
           }}
           onClose={() => {
             close();

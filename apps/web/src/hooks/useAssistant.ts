@@ -38,7 +38,7 @@ import { COUPLE_MEMBERS_QUERY_KEY, getCoupleMembers } from '@/hooks/useCoupleMem
 import { MONTHLY_BUDGET_QUERY_KEY } from '@/hooks/useMonthlyBudget';
 import { NUDGE_LATEST_QUERY_KEY } from '@/hooks/useSendNudge';
 import { FALLBACK_CATEGORY_ICON } from '@/lib/ai/parse-entries-core';
-import { trackEvent } from '@/lib/analytics';
+import { trackEntriesAdded, trackFeature } from '@/lib/analytics';
 import { isAttachGuideJustShown, shouldHintAttach } from '@/lib/assistant/attach-hint';
 import {
   changesForEntry,
@@ -373,7 +373,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
 
     const drafts = action.entries.map(toEntryDraft);
     const ids = await addEntryDrafts(coupleId!, uid!, drafts);
-    trackEvent('entries_added', { source: 'assistant', count: ids.length });
+    trackEntriesAdded('assistant', ids.length);
     invalidateEntries();
     const card: SavedEntriesCardData = {
       kind: 'savedEntries',
@@ -950,6 +950,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         toUid: card.partnerUid,
         message: card.message,
       });
+      trackFeature('nudge', 'assistant');
       qc.invalidateQueries({ queryKey: [NUDGE_LATEST_QUERY_KEY] });
       setProposalStatus(messageId, card.id, 'done');
     } catch (error) {
@@ -1146,6 +1147,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       } else {
         await deletePrediction(coupleId!, card.predictionId!);
       }
+      trackFeature(card.mode === 'balance' ? 'forecast_balance' : 'forecast_plan', 'assistant');
       qc.invalidateQueries({ queryKey: [PREDICTIONS_QUERY_KEY, coupleId] });
       qc.invalidateQueries({ queryKey: [CASHFLOW_SETTINGS_QUERY_KEY, coupleId] });
       setProposalStatus(messageId, card.id, 'done');
@@ -1368,6 +1370,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         },
       ])
     );
+    trackFeature('assistant_chat', 'assistant');
     await enqueueTurn(uid, () => runTurn(replyId, request));
   };
 
@@ -1424,7 +1427,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       // 나눠진 내역은 조각마다 1건으로 편다(같은 splitGroup)
       const drafts = selected.flatMap((entry) => expandSplitEntry(entry));
       const ids = await addEntryDrafts(coupleId!, uid!, drafts);
-      trackEvent('entries_added', { source: 'assistant', count: ids.length });
+      trackEntriesAdded('assistant', ids.length);
       invalidateEntries();
       patchCard(messageId, card.id, (c) =>
         c.kind === 'entryProposal' ? { ...c, status: 'done', savedCount: ids.length } : c
@@ -1460,6 +1463,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           })
         );
       }
+      trackFeature(card.operation === 'delete' ? 'entry_delete' : 'entry_edit', 'assistant');
       invalidateEntries();
       patchCard(messageId, card.id, (c) =>
         c.kind === 'entryEditProposal' ? { ...c, status: 'done', doneCount: selected.length } : c
@@ -1511,6 +1515,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         const rename = categoryRenameToFollow(categories, current.id, card.update.name);
         if (rename) void followRenameInAiPreferences(qc, coupleId, rename);
       }
+      trackFeature('category', 'assistant');
       await qc.invalidateQueries({ queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId] });
       setProposalStatus(messageId, card.id, 'done');
     } catch (error) {
@@ -1545,6 +1550,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           ...(card.moveFrom ? { subGroup: card.subGroup } : {}),
         });
       }
+      trackFeature('recurrence', 'assistant');
       await qc.invalidateQueries({ queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId] });
       setProposalStatus(messageId, card.id, 'done');
     } catch (error) {
@@ -1562,6 +1568,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       // 확인을 누르는 사이 설정이 바뀌었을 수 있어 지금 값에 적용한다
       const prefs = await fetchAiPreferences();
       const saved = await saveAiPreferences(applyAiSettingChanges(prefs, card.changes));
+      trackFeature('ai_settings', 'assistant');
       qc.setQueryData([AI_PREFERENCES_QUERY_KEY, coupleId], saved);
       setProposalStatus(messageId, card.id, 'done');
     } catch (error) {
@@ -1582,6 +1589,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
             .map((item) => deletePlanItem(coupleId!, plan.id, item.id))
         );
       }
+      trackFeature('budget', 'assistant');
       qc.invalidateQueries({ queryKey: [ANNUAL_PLAN_QUERY_KEY, coupleId] });
       qc.invalidateQueries({ queryKey: [ANNUAL_PLAN_ITEMS_QUERY_KEY, coupleId] });
       qc.invalidateQueries({ queryKey: [MONTHLY_BUDGET_QUERY_KEY, coupleId] });
@@ -1610,6 +1618,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         category,
         amount: card.amount,
       });
+      trackFeature('budget', 'assistant');
       qc.invalidateQueries({ queryKey: [ANNUAL_PLAN_QUERY_KEY, coupleId] });
       qc.invalidateQueries({ queryKey: [ANNUAL_PLAN_ITEMS_QUERY_KEY, coupleId] });
       qc.invalidateQueries({ queryKey: [MONTHLY_BUDGET_QUERY_KEY, coupleId] });
@@ -1789,6 +1798,7 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           // 카테고리를 바꿨으면 AI 출처 표시를 지워 사용자가 정한 내역으로 만든다
           { clearCategorySource: data.category !== target.category }
         );
+        trackFeature('entry_edit', 'assistant');
         patchCard(messageId, cardId, (c) =>
           c.kind === 'savedEntries'
             ? {

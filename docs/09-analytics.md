@@ -41,6 +41,7 @@ Firebase 프로젝트에 연결된 GA4 속성 하나로 웹·앱(WebView) 데이
 | `entries_added`       | `source`, `count`                          | 가계부 내역 저장 성공                             |
 | `annual_plan_created` | —                                          | 연간 목표(플랜) 생성 성공                         |
 | `feedback_submit`     | `type`: `bug` \| `idea` \| `other`         | 의견 보내기 제출 성공 (내용·이메일은 보내지 않음) |
+| `feature_used`        | `feature`, `via` (아래 표)                 | 가계부 기능을 써서 결과가 나온 때                 |
 
 `entries_added.source`
 
@@ -53,10 +54,67 @@ Firebase 프로젝트에 연결된 GA4 속성 하나로 웹·앱(WebView) 데이
 
 AI 분석 리포트 열람 같은 화면 단위 지표는 별도 이벤트 없이 `page_view`의 `page_path`로 본다.
 
+### `feature_used` — 어떤 기능을 많이 쓰는지
+
+「가계부에서 어떤 기능을 가장 많이 쓰나」를 표 하나로 보기 위한 이벤트다. `page_view`로는 알 수 없다 —
+대시보드가 첫 화면이라 방문 수가 항상 가장 많고, 한 화면 안에서 무엇을 했는지는 남지 않는다.
+
+- **한 번의 행동에 한 번만 보낸다.** 내역 10건을 한꺼번에 지워도 1회다(건수가 필요한 것은 `entries_added.count`뿐).
+- **저장·전송에 성공했을 때만 보낸다.** 시트를 열었다 닫거나 확인 카드를 취소한 것은 세지 않는다.
+- 카테고리 저장 한 번은 `category`와 `recurrence` 중 하나로만 센다. 정기 발생이 달라졌으면 `recurrence`다.
+- 어떤 카테고리인지, 얼마인지, 무엇을 물었는지는 보내지 않는다.
+
+`feature_used.feature`
+
+| 값                  | 기능                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `entry_add`         | 내역 추가. `entries_added`와 함께 나간다(순위 표에 추가도 들어가도록). 경로별 구분은 `entries_added.source` |
+| `entry_edit`        | 내역 수정(미분류 내역의 카테고리 일괄 변경 포함)                                                            |
+| `entry_delete`      | 내역 삭제                                                                                                   |
+| `entry_split`       | 저장된 내역 나누기                                                                                          |
+| `entry_filter`      | 내역 화면 필터 시트의 적용                                                                                  |
+| `calendar_view`     | 내역 화면을 달력 보기로 전환                                                                                |
+| `prediction_review` | 내역 화면의 예상 수입/지출을 추가·거절                                                                      |
+| `category`          | 카테고리 추가·수정·삭제                                                                                     |
+| `recurrence`        | 고정 지출·정기 수입의 정기 발생 등록·수정·해제                                                              |
+| `budget`            | 예산 항목 추가·수정·삭제, 일괄 수정 저장, 위저드 완료                                                       |
+| `forecast_plan`     | 현금흐름 계획 추가·수정·삭제                                                                                |
+| `forecast_balance`  | 현금흐름 실제 잔액 저장                                                                                     |
+| `nudge`             | 콕 찌르기 전송                                                                                              |
+| `ai_settings`       | AI 설정 저장                                                                                                |
+| `assistant_chat`    | 말랑이에게 메시지 보내기(보낸 때 1회, 실패한 답 다시 받기는 세지 않음)                                      |
+
+`feature_used.via`
+
+| 값          | 뜻                                                        |
+| ----------- | --------------------------------------------------------- |
+| `screen`    | 화면에서 직접 했다(플로팅 버블·명세 가져오기 포함)        |
+| `assistant` | 말랑이 대화에서 했다. `assistant_chat`은 항상 `assistant` |
+
+세지 않는 것:
+
+- 위저드의 단계별 저장(완료할 때 `budget` 1회), 가져오기 중 카테고리 생성(가져오기의 일부)
+- 말랑이가 저장한 내역 [되돌리기], 말랑이의 확인 카드를 저장 전에 고치기
+- 정기 발생 제안 닫기, 정기 발생 자동 기록(사용자가 한 행동이 아니다)
+
+예상 수입/지출을 추가하면 내역이 생기지만 `prediction_review`로만 세고 `entry_add`로는 세지 않는다.
+
+**읽는 법**: GA4 탐색 → 자유 형식에서 행에 `feature`(열에 `via`), 값에 **총 사용자**와 이벤트 수를 두고, 이벤트 이름을
+`feature_used`로 거른다. 순위는 총 사용자(그 기능을 쓴 사람 수)를 기간의 활성 사용자로 나눈 비율로 본다 — 이벤트 수만 보면
+몇 사람이 많이 쓴 기능이 앞에 온다. 사용자 수가 적을 때는 순위가 쉽게 뒤집히므로 방향만 참고한다.
+
+**기능을 추가할 때**: `apps/web/src/lib/analytics.ts`의 `FeatureName`과 위 표에 값을 함께 추가하고, 저장에 성공한 자리에서
+`trackFeature(feature, via)`를 부른다. 수집 항목이 늘면 개인정보처리방침(ko/en)도 같이 고친다.
+
 ## 구현 위치
 
-- `apps/web/src/lib/analytics.ts` — 초기화, `trackEvent`, 경로 정리, 사용자 식별
+- `apps/web/src/lib/analytics.ts` — 초기화, `trackEvent`·`trackFeature`·`trackEntriesAdded`, 경로 정리, 사용자 식별
 - `apps/web/src/components/AnalyticsTracker.tsx` — 경로 변경 시 page_view, 로그인 사용자 식별 (Providers에 마운트)
+
+## 테스트
+
+에뮬레이터 모드에서는 GA로 보내지 않는 대신 `trackEvent`가 이벤트를 `window.__analyticsEvents`에 쌓는다.
+E2E(`e2e/specs/analytics-feature-usage.spec.ts`)가 이 배열로 이벤트 이름·파라미터·횟수를 확인한다. 새로고침하면 비워진다.
 
 ## 운영 설정 (콘솔에서 수동)
 
@@ -65,6 +123,7 @@ AI 분석 리포트 열람 같은 화면 단위 지표는 별도 이벤트 없�
 3. GA4 관리 → 데이터 스트림(웹) → **향상된 측정 토글이 꺼져 있는지 확인**.
    아래에 표시되는 「측정: 페이지 조회」는 끌 수 없는 표준 측정이라 그대로 둔다(첫 로드 page_view는 코드에서 중복을 막는다).
    (확인: 프로덕션에서 `google-analytics.com/g/collect` 요청 중 `en=page_view`가 화면당 한 번만 나가야 한다)
-4. GA4 관리 → 맞춤 정의 → 사용자 범위 `client_platform`, `has_couple` / 이벤트 범위 `source`, `method` 등록
+4. GA4 관리 → 맞춤 정의 → 사용자 범위 `client_platform`, `has_couple` / 이벤트 범위 `source`, `method`, `feature`, `via` 등록
+   (등록하기 전에 쌓인 값은 보고서에 나오지 않으므로 이벤트를 배포하기 전에 등록한다)
 5. Vercel `uandi-web` Production 환경변수에 `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` 추가 후 재배포
 6. 개인정보처리방침(`/privacy`), Play 데이터 보안 양식, App Store 개인정보 라벨 갱신

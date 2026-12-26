@@ -18,7 +18,7 @@ import {
   type AnnualPlanTotals,
   type AnnualPlanValidation,
 } from '@/services/annual-plan';
-import { trackEvent } from '@/lib/analytics';
+import { trackEvent, trackFeature } from '@/lib/analytics';
 import type { AnnualPlanItem, AnnualPlanRevision, CategoryGroup } from '@/types';
 
 export const ANNUAL_PLAN_QUERY_KEY = 'annualPlan';
@@ -84,11 +84,15 @@ export function useUpsertPlanItem(coupleId: string | null, planId: string | null
   return useMutation({
     mutationFn: ({ itemId, data }: { itemId: string; data: Omit<AnnualPlanItem, 'id'> }) =>
       upsertPlanItem(coupleId!, planId!, itemId, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] }),
+    onSuccess: () => {
+      trackFeature('budget', 'screen');
+      return qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] });
+    },
     onError: () => toast.error(t('itemSaveFailed')),
   });
 }
 
+/** 위저드의 단계별 저장에도 쓰므로 사용 기록(trackFeature)은 부르는 쪽이 남긴다. */
 export function useUpdatePlanItemAmount(coupleId: string | null, planId: string | null) {
   const t = useTranslations('cashbook.goals.toasts');
   const qc = useQueryClient();
@@ -115,7 +119,10 @@ export function useDeletePlanItem(coupleId: string | null, planId: string | null
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (itemId: string) => deletePlanItem(coupleId!, planId!, itemId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] }),
+    onSuccess: () => {
+      trackFeature('budget', 'screen');
+      return qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] });
+    },
     onError: () => toast.error(t('itemDeleteFailed')),
   });
 }
@@ -137,6 +144,7 @@ export function useBulkUpdatePlanItems(coupleId: string | null, planId: string |
       }
     },
     onSuccess: () => {
+      trackFeature('budget', 'screen');
       qc.invalidateQueries({ queryKey: [ITEMS_KEY, coupleId, planId] });
       qc.invalidateQueries({ queryKey: [REVISIONS_KEY, coupleId, planId] });
     },

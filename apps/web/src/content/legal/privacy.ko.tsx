@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL, OPERATOR_NAME } from './operator';
 import type { LegalDocument } from './types';
 
-const EFFECTIVE_DATE = '2026년 12월 9일';
+const EFFECTIVE_DATE = '2026년 12월 26일';
 
 function PrivacyPolicyBody() {
   return (
@@ -74,10 +74,12 @@ function PrivacyPolicyBody() {
         </li>
         <li>
           <strong>서비스 이용 기록</strong>: 방문한 화면, 주요 기능 사용 여부(가입, 커플 연결,
-          가계부 내역 추가 건수와 추가 경로, 연간 목표 생성, 의견 보내기 제출과 그 유형), 이용
+          가계부 내역 추가 건수와 추가 경로, 연간 목표 생성, 의견 보내기 제출과 그 유형, 내역
+          수정·삭제·나누기, 필터·달력 보기, 카테고리·정기 발생·예산·현금흐름·AI 설정 변경, 콕 찌르기
+          전송, 말랑이 대화 이용 등 가계부 기능별 사용 여부와 화면·말랑이 중 사용 경로), 이용
           환경(웹·Android·iOS), 서비스 내부 회원 식별자(uid), 분석용 쿠키·기기 식별자 — Google
-          Analytics를 통해 수집합니다. 가계부 금액·메모·카테고리 이름, 사진, 이메일·이름 등은 분석
-          목적으로 전송하지 않습니다.
+          Analytics를 통해 수집합니다. 가계부 금액·메모·카테고리 이름, 말랑이와 나눈 대화 내용,
+          사진, 이메일·이름 등은 분석 목적으로 전송하지 않습니다.
         </li>
       </ul>
 
