@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import dayjs from 'dayjs';
 import { test } from '../fixtures/auth.fixture';
 import {
   getCashflowBalanceAnchor,
@@ -357,5 +358,226 @@ test.describe('현금흐름 — 정기 발생과 변동 지출', () => {
     const month = forecast.month(monthKey(nextMonth()));
     await expect(month.getByTestId('forecast-month-variable')).toContainText('300,000원');
     await expect(month.getByTestId('forecast-month-variable')).toContainText('예산');
+  });
+});
+
+test.describe('현금흐름 — 날짜 고르기', () => {
+  const today = () => dayjs().startOf('day');
+  const key = (d: dayjs.Dayjs) => d.format('YYYY-MM-DD');
+  /** 처음 보이는 날: 3개월 뒤 하루 전 */
+  const defaultDay = () => today().add(3, 'month').subtract(1, 'day');
+
+  test('날짜 시트에서 날짜를 고르면 결론과 근거가 그날 기준으로 바뀌고 새로고침해도 남는다', async ({
+    authedContext,
+  }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedCashflowSettings(coupleId, {
+      balanceAnchor: { amount: 1000000, date: daysFromNow(0).toISOString() },
+    });
+    await seedPrediction(coupleId, uid, {
+      type: 'expense',
+      amount: 300000,
+      description: '이사비',
+      date: daysFromNow(10).toISOString(),
+    });
+    await seedPrediction(coupleId, uid, {
+      type: 'income',
+      amount: 2000000,
+      description: '보너스',
+      date: daysFromNow(40).toISOString(),
+    });
+
+    const forecast = new ForecastPage(page);
+    await forecast.goto();
+    await expect(forecast.dateButton).toHaveAttribute('data-date', key(defaultDay()));
+    await expect(forecast.endBalance).toHaveText('2,700,000원');
+
+    const picked = key(today().add(20, 'day'));
+    await forecast.openDateSheet();
+    await expect(forecast.dateSheetBalance).toContainText('2,700,000원');
+    // 시트를 닫지 않고 날짜를 옮겨 가며 견줄 수 있다
+    await forecast.pickDate(key(today().add(5, 'day')));
+    await expect(forecast.dateSheetBalance).toContainText('1,000,000원');
+    await forecast.pickDate(picked);
+    await expect(forecast.dateSheetBalance).toContainText('700,000원');
+    await forecast.closeDateSheet();
+
+    await expect(forecast.dateButton).toHaveAttribute('data-date', picked);
+    await expect(forecast.endBalance).toHaveText('700,000원');
+    await expect(forecast.breakdown('inflow')).toContainText('0원');
+    await expect(forecast.breakdown('outflow')).toContainText('-300,000원');
+    await expect(page).toHaveURL(new RegExp(`date=${picked}`));
+    // 고른 날 뒤의 계획도 목록에서 사라지지 않는다
+    await expect(forecast.itemsOf('plan')).toHaveCount(2);
+
+    await page.reload();
+    await expect(forecast.dateButton).toHaveAttribute('data-date', picked);
+    await expect(forecast.endBalance).toHaveText('700,000원');
+  });
+
+  test('바로가기로 이번 달 말, 급여 전날, 3개월 뒤를 고른다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    // 모레가 급여일 — 전날(내일)은 늘 오늘 뒤다
+    const payday = today().add(2, 'day');
+    await seedCashbookCategory(coupleId, {
+      group: 'income',
+      subGroup: 'regular_income',
+      name: '정기급여',
+      icon: 'wallet',
+      recurrence: {
+        enabled: true,
+        kind: 'dayOfMonth',
+        dayOfMonth: payday.date(),
+        expectedAmount: 3000000,
+      },
+    });
+
+    const forecast = new ForecastPage(page);
+    await forecast.goto();
+    await forecast.openDateSheet();
+
+    await expect(forecast.shortcut('payday')).toContainText('정기급여 전날');
+    await forecast.shortcut('payday').click();
+    await expect(forecast.dateButton).toHaveAttribute('data-date', key(payday.subtract(1, 'day')));
+
+    const monthEnd = today().endOf('month').startOf('day');
+    if (monthEnd.isAfter(today(), 'day')) {
+      await forecast.shortcut('monthEnd').click();
+      await expect(forecast.dateButton).toHaveAttribute('data-date', key(monthEnd));
+    } else {
+      await expect(forecast.shortcut('monthEnd')).toHaveCount(0);
+    }
+
+    await forecast.shortcut('default').click();
+    await expect(forecast.dateButton).toHaveAttribute('data-date', key(defaultDay()));
+    await forecast.closeDateSheet();
+    // 기본 날짜면 주소에 쿼리를 남기지 않는다
+    await expect(page).not.toHaveURL(/date=/);
+  });
+
+  test('월별 카드를 누르면 그 달 말일이 골라진다', async ({ authedContext }) => {
+    const { page } = authedContext;
+    const forecast = new ForecastPage(page);
+    await forecast.goto();
+
+    const month = forecast.month(monthKey(nextMonth()));
+    await month.click();
+    await expect(month).toHaveAttribute('aria-pressed', 'true');
+    await expect(forecast.dateButton).toHaveAttribute(
+      'data-date',
+      key(dayjs(nextMonth()).endOf('month'))
+    );
+  });
+
+  test('3개월 넘은 날을 고르면 그 사이 계획이 반영되고 어림 안내가 뜬다', async ({
+    authedContext,
+  }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedCashflowSettings(coupleId, {
+      balanceAnchor: { amount: 1000000, date: daysFromNow(0).toISOString() },
+    });
+    await seedPrediction(coupleId, uid, {
+      type: 'expense',
+      amount: 400000,
+      description: '여름휴가',
+      date: today().add(6, 'month').hour(12).toISOString(),
+    });
+
+    const forecast = new ForecastPage(page);
+    await forecast.goto();
+    await expect(forecast.endBalance).toHaveText('1,000,000원');
+    await expect(forecast.farNotice).toHaveCount(0);
+    await expect(forecast.itemsOf('plan')).toContainText('여름휴가');
+
+    await forecast.openDateSheet();
+    await forecast.pickDate(key(today().add(1, 'year').subtract(1, 'day')));
+    await forecast.closeDateSheet();
+    await expect(forecast.endBalance).toHaveText('600,000원');
+    await expect(forecast.farNotice).toBeVisible();
+  });
+
+  test('가까운 날을 골라도 그 뒤의 가장 빠듯한 날을 알려 준다', async ({ authedContext }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedCashflowSettings(coupleId, {
+      balanceAnchor: { amount: 1000000, date: daysFromNow(0).toISOString() },
+    });
+    await seedPrediction(coupleId, uid, {
+      type: 'expense',
+      amount: 900000,
+      description: '큰 지출',
+      date: daysFromNow(30).toISOString(),
+    });
+
+    await page.goto(`/inner/cashbook/cashflow?date=${key(today().add(3, 'day'))}`);
+    const forecast = new ForecastPage(page);
+    await expect(forecast.endBalance).toHaveText('1,000,000원');
+    await expect(forecast.lowest).toContainText('100,000원');
+  });
+
+  test('범위 밖이거나 틀린 날짜 쿼리는 기본 날짜로 본다', async ({ authedContext }) => {
+    const { page } = authedContext;
+    const forecast = new ForecastPage(page);
+    for (const bad of [key(today().subtract(1, 'day')), key(today().add(2, 'year')), 'abc']) {
+      await page.goto(`/inner/cashbook/cashflow?date=${bad}`);
+      await expect(forecast.dateButton).toHaveAttribute('data-date', key(defaultDay()));
+    }
+  });
+
+  test('잔액 기준일이 지난해면 연도까지 적는다', async ({ authedContext }) => {
+    const { page, coupleId } = authedContext;
+    const anchor = today().subtract(1, 'year').endOf('year').hour(12);
+    await seedCashflowSettings(coupleId, {
+      balanceAnchor: { amount: 1000000, date: anchor.toISOString() },
+    });
+
+    const forecast = new ForecastPage(page);
+    await forecast.goto();
+    await expect(forecast.summary).toContainText(`${anchor.year()}년 12월 31일에 입력한 잔액 기준`);
+  });
+
+  test('이번 달 예산을 다 썼으면 이번 달 변동 지출은 최근 3개월 평균으로 잡는다', async ({
+    authedContext,
+  }) => {
+    test.skip(today().isSame(today().endOf('month'), 'day'), '말일에는 이번 달 남은 날이 없다');
+    const { page, uid, coupleId } = authedContext;
+    const foodId = await seedCashbookCategory(coupleId, {
+      group: 'expense',
+      subGroup: 'variable_common',
+      name: '식비',
+      icon: 'Utensils',
+    });
+    const planId = await seedAnnualPlan(coupleId, today().year(), uid);
+    await seedAnnualPlanItem(coupleId, planId, {
+      categoryId: foodId,
+      group: 'expense',
+      subGroup: 'variable_common',
+      monthlyAmounts: Array.from({ length: 12 }, () => 300000),
+    });
+    // 이번 달 예산보다 더 썼다
+    await seedCashbookEntry(coupleId, uid, {
+      type: 'expense',
+      amount: 350000,
+      category: '식비',
+      date: daysFromNow(0).toISOString(),
+    });
+    // 지난달에 하루 10,000원꼴(3개월 월평균 = 10,000원 × 이번 달 날짜 수)
+    await seedCashbookEntry(coupleId, uid, {
+      type: 'expense',
+      amount: 30000 * today().daysInMonth(),
+      category: '식비',
+      date: today().startOf('month').subtract(5, 'day').hour(12).toISOString(),
+    });
+
+    const forecast = new ForecastPage(page);
+    await forecast.goto();
+
+    const left = today().daysInMonth() - today().date();
+    const month = forecast.month(today().format('YYYY-MM')).getByTestId('forecast-month-variable');
+    await expect(month).toContainText(`${(10000 * left).toLocaleString('ko-KR')}원`);
+    await expect(month).toContainText('최근 3개월 평균');
+    // 다음 달은 그대로 예산
+    const next = forecast.month(monthKey(nextMonth())).getByTestId('forecast-month-variable');
+    await expect(next).toContainText('300,000원');
+    await expect(next).toContainText('예산');
   });
 });

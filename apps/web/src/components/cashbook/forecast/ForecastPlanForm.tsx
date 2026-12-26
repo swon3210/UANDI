@@ -5,7 +5,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import dayjs from 'dayjs';
-import { Info } from 'lucide-react';
 import {
   Button,
   Form,
@@ -49,7 +48,7 @@ type ForecastPlanFormProps = {
   initial: PlanFormValue;
   categories: PlanFormCategory[];
   today: Date;
-  /** 예상 기간(3개월)의 마지막 날. 이 뒤 날짜면 "아직 반영되지 않아요" 안내 */
+  /** 예측 기간(1년)의 마지막 날. 이날까지 고를 수 있다 */
   horizonLast: Date;
   onSubmit: (value: PlanFormValue) => void | Promise<void>;
   onDelete: () => void | Promise<void>;
@@ -95,7 +94,7 @@ export function ForecastPlanForm({
   const t = useTranslations('cashbook.forecast.plan');
   const currency = useCurrency();
   const min = dayjs(today).format(DATE_KEY);
-  const max = dayjs(today).add(1, 'year').format(DATE_KEY);
+  const max = dayjs(horizonLast).format(DATE_KEY);
   const schema = buildSchema(
     {
       nameRequired: t('errors.nameRequired'),
@@ -125,9 +124,7 @@ export function ForecastPlanForm({
   });
 
   const type = useWatch({ control: form.control, name: 'type' });
-  const date = useWatch({ control: form.control, name: 'date' });
   const options = categories.filter((c) => c.group === type);
-  const outOfRange = !!date && date > dayjs(horizonLast).format(DATE_KEY) && date <= max;
 
   const handleTypeChange = (next: string) => {
     const nextType = next === 'income' ? 'income' : 'expense';
@@ -237,15 +234,6 @@ export function ForecastPlanForm({
                     {...field}
                   />
                 </FormControl>
-                {outOfRange && (
-                  <p
-                    className="flex items-center gap-1 text-xs text-muted-foreground"
-                    data-testid="forecast-plan-out-of-range"
-                  >
-                    <Info size={12} aria-hidden />
-                    {t('outOfRange')}
-                  </p>
-                )}
                 <FormMessage />
               </FormItem>
             )}

@@ -561,7 +561,7 @@ describe('summarizeForecast', () => {
       pastEntries: [],
     });
 
-  it('기간 끝·최저점·다가오는 돈을 서식 입힌 금액으로 준다', () => {
+  it('3개월 뒤·최저점·다가오는 돈을 서식 입힌 금액으로 준다', () => {
     const { output, destination } = summarizeForecast(
       { date: null, month: null },
       forecast(true),
@@ -570,7 +570,7 @@ describe('summarizeForecast', () => {
     const out = output as ForecastOutput;
     assert.equal(out.mode, 'balance');
     assert.equal(out.todayBalance, '1,000,000원');
-    assert.equal(out.horizonEnd, '2027-03-03');
+    assert.equal(out.horizonEnd, '2027-12-03');
     assert.deepEqual(out.end, { date: '2027-03-03', balance: '700,000원' });
     assert.deepEqual(out.lowest, { date: '2026-12-14', balance: '700,000원', belowZero: false });
     assert.deepEqual(out.upcoming[0], {
@@ -595,14 +595,24 @@ describe('summarizeForecast', () => {
       date: '2026-12-31',
       balance: '700,000원',
     });
-    assert.deepEqual(at({ date: null, month: '2027-03' }), {
-      date: '2027-03-03',
+    assert.deepEqual(at({ date: null, month: '2027-12' }), {
+      date: '2027-12-03',
       balance: '700,000원',
     });
   });
 
+  it('3개월 넘은 날을 물으면 끝과 달별 요약을 그날까지 늘린다', () => {
+    const of = (date: string | null) =>
+      summarizeForecast({ date, month: null }, forecast(true), FORMAT).output as ForecastOutput;
+    assert.equal(of(null).months.at(-1)?.month, '2027-03');
+    const far = of('2027-08-10');
+    assert.deepEqual(far.at, { date: '2027-08-10', balance: '700,000원' });
+    assert.equal(far.end.date, '2027-08-10');
+    assert.equal(far.months.at(-1)?.month, '2027-08');
+  });
+
   it('기간 밖을 물으면 outOfRange', () => {
-    const out = summarizeForecast({ date: '2027-06-01', month: null }, forecast(true), FORMAT)
+    const out = summarizeForecast({ date: '2028-01-01', month: null }, forecast(true), FORMAT)
       .output as ForecastOutput;
     assert.equal(out.error, 'outOfRange');
     assert.equal(out.at, undefined);

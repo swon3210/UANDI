@@ -14,7 +14,11 @@ import {
   type ForecastInputPlan,
   type VariableBudgetPlan,
 } from '@/utils/forecast';
-import { forecastAverageRange, type ForecastRaw } from '@/utils/forecast-assemble';
+import {
+  forecastAverageRange,
+  needsPastEntries,
+  type ForecastRaw,
+} from '@/utils/forecast-assemble';
 import { getAnnualPlan, getPlanItems } from './annual-plan';
 import { getEntriesInRange } from './cashbook';
 import { getCashflowSettings } from './cashflow-settings';
@@ -105,25 +109,21 @@ export async function loadForecastRaw(
   if (endPlanItems) budgetPlans.push({ year: endYear, items: endPlanItems });
   if (prevItems) budgetPlans.push({ year: year - 1, items: prevItems });
 
-  let pastEntries: ForecastRaw['pastEntries'] = null;
-  if (budgetPlans.length === 0) {
+  const predictions = active.filter((p) => p.source !== 'auto');
+  const raw: ForecastRaw = {
+    today,
+    anchor,
+    entries: entries.map(toForecastEntry),
+    plans: toForecastPlans(predictions),
+    categories,
+    budgetPlans,
+    pastEntries: null,
+    recurrenceLabels,
+  };
+  if (needsPastEntries(raw)) {
     const { from, to } = forecastAverageRange(today);
-    pastEntries = (await getEntriesInRange(coupleId, from, to)).map(toForecastEntry);
+    raw.pastEntries = (await getEntriesInRange(coupleId, from, to)).map(toForecastEntry);
   }
 
-  const predictions = active.filter((p) => p.source !== 'auto');
-  return {
-    raw: {
-      today,
-      anchor,
-      entries: entries.map(toForecastEntry),
-      plans: toForecastPlans(predictions),
-      categories,
-      budgetPlans,
-      pastEntries,
-      recurrenceLabels,
-    },
-    predictions,
-    horizonLast: last.toDate(),
-  };
+  return { raw, predictions, horizonLast: last.toDate() };
 }

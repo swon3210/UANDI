@@ -16,7 +16,7 @@ import { RECURRENCE_SUBGROUPS } from '@/constants/default-categories';
 import type { AssistantEntryList } from '@/lib/assistant/protocol';
 import type { CashbookDestination } from '@/lib/cashbook-routes';
 import type { Locale } from '@/lib/locale';
-import type { Forecast } from '@/utils/forecast';
+import { viewForecast, type Forecast } from '@/utils/forecast';
 
 /**
  * 말랑이의 데이터 읽기 — 읽어 온 값을 모델에 줄 결과로 정리하는 순수 함수들
@@ -657,8 +657,8 @@ export type ForecastOutput = {
 const ymd = (date: Date) => dayjs(date).format('YYYY-MM-DD');
 
 /**
- * 예측(assembleForecast 결과) → 모델에 줄 결과. date·month를 물었으면 그 날(달은 마지막 날, 기간 끝을
- * 넘지 않게)의 잔액을 at으로 준다. 오늘 이전이거나 기간 뒤면 error: outOfRange(나머지 값은 그대로 준다).
+ * 예측(assembleForecast 결과) → 모델에 줄 결과. 끝·최저점은 3개월 뒤까지 본다(물은 날이 더 뒤면 그날까지).
+ * date·month를 물었으면 그 날(달은 마지막 날, 기간 끝을 넘지 않게)의 잔액을 at으로 준다. 오늘 이전이거나 기간 뒤면 error: outOfRange(나머지 값은 그대로 준다).
  */
 export function summarizeForecast(
   args: ReadForecastArgs,
@@ -672,6 +672,7 @@ export function summarizeForecast(
 
   let error: ForecastOutput['error'];
   let at: ForecastOutput['at'];
+  let atKey: string | null = null;
   const asked = isDate(args.date)
     ? args.date
     : isMonth(args.month)
@@ -684,9 +685,15 @@ export function summarizeForecast(
         ? horizonEnd
         : asked;
     const day = forecast.days.find((d) => ymd(d.date) === clipped);
-    if (day) at = { date: clipped, balance: money(day.balance) };
-    else error = 'outOfRange';
+    if (day) {
+      at = { date: clipped, balance: money(day.balance) };
+      atKey = clipped;
+    } else error = 'outOfRange';
   }
+
+  const view = viewForecast(forecast, atKey);
+  const untilKey = ymd(view.until);
+  const endDay = forecast.days.find((d) => d.key === untilKey) ?? last;
 
   const output: ForecastOutput = {
     today: ymd(first.date),
@@ -695,21 +702,23 @@ export function summarizeForecast(
     balanceSetOn: forecast.anchorDate ? ymd(forecast.anchorDate) : null,
     balanceStale: forecast.isStale,
     horizonEnd,
-    end: { date: ymd(forecast.end.date), balance: money(forecast.end.balance) },
+    end: { date: ymd(endDay.date), balance: money(endDay.balance) },
     lowest: {
-      date: ymd(forecast.lowest.date),
-      balance: money(forecast.lowest.balance),
-      belowZero: forecast.mode === 'balance' && forecast.lowest.balance < 0,
+      date: ymd(view.lowest.date),
+      balance: money(view.lowest.balance),
+      belowZero: forecast.mode === 'balance' && view.lowest.balance < 0,
     },
     ...(at ? { at } : {}),
-    months: forecast.months.map((m) => ({
-      month: m.key,
-      inflow: money(m.inflow),
-      outflow: money(m.outflow),
-      variableSpending: money(m.variable),
-      endBalance: money(m.endBalance),
-    })),
-    upcoming: forecast.items.slice(0, FORECAST_UPCOMING_MAX).map((item) => ({
+    months: forecast.months
+      .filter((m) => m.key <= untilKey.slice(0, 7))
+      .map((m) => ({
+        month: m.key,
+        inflow: money(m.inflow),
+        outflow: money(m.outflow),
+        variableSpending: money(m.variable),
+        endBalance: money(m.endBalance),
+      })),
+    upcoming: view.items.slice(0, FORECAST_UPCOMING_MAX).map((item) => ({
       date: ymd(item.date),
       label: (item.label || item.category).slice(0, DESCRIPTION_MAX),
       type: item.type,

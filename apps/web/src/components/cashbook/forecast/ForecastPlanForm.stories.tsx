@@ -18,7 +18,7 @@ const meta: Meta<typeof ForecastPlanForm> = {
   args: {
     categories,
     today: TODAY,
-    horizonLast: new Date(2027, 2, 20),
+    horizonLast: new Date(2027, 11, 20),
     initial: {
       type: 'expense',
       name: '제주 여행',
@@ -43,19 +43,6 @@ type Story = StoryObj<typeof ForecastPlanForm>;
 
 /** 수정 — 저장·삭제 */
 export const Edit: Story = {};
-
-/** 3개월 뒤 날짜 — 예상에 아직 반영되지 않는다는 안내 */
-export const OutOfRange: Story = {
-  args: {
-    initial: {
-      type: 'income',
-      name: '연말정산 환급',
-      amount: 480_000,
-      date: new Date(2027, 4, 20, 12),
-      category: '기타 수입',
-    },
-  },
-};
 
 /** 그 종류의 카테고리가 없다 */
 export const NoCategory: Story = {

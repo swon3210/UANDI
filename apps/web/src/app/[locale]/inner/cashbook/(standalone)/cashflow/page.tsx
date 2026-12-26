@@ -33,6 +33,7 @@ import {
   type RecurrenceSuggestionView,
 } from '@/components/cashbook/RecurrenceSuggestionCard';
 import { CategoryForm } from '@/components/cashbook/CategoryForm';
+import { viewForecast } from '@/utils/forecast';
 import { recurrenceSubGroupFor } from '@/constants/default-categories';
 import { buildRecurrencePayload } from '@/utils/recurrence-form';
 import type { CashbookCategory } from '@/types';
@@ -135,14 +136,16 @@ export default function CashflowPage() {
     [categories]
   );
 
+  const view = useMemo(() => (forecast ? viewForecast(forecast) : null), [forecast]);
+
   const items = useMemo<ForecastItemView[]>(() => {
-    if (!forecast) return [];
+    if (!view) return [];
     const meta = new Map<string, { icon: string; color: string }>();
     for (const c of categories) {
       if (!meta.has(c.name)) meta.set(c.name, { icon: c.icon, color: c.color });
     }
-    return forecast.items.map((it) => ({ ...it, ...meta.get(it.category) }));
-  }, [forecast, categories]);
+    return view.items.map((it) => ({ ...it, ...meta.get(it.category) }));
+  }, [view, categories]);
 
   const closeLater = (close: () => void, unmount: () => void) => {
     close();
@@ -228,17 +231,18 @@ export default function CashflowPage() {
       <PageHeader title={t('title')} data-testid="cashflow-header" />
 
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-[var(--fab-clearance)] pt-4">
-        {isLoading || !forecast ? (
+        {isLoading || !forecast || !view ? (
           <ForecastSkeleton />
         ) : (
           <div className="space-y-4">
-            <ForecastSummaryCard forecast={forecast} today={today} onBalanceClick={openBalance} />
-
-            <ForecastMonthStrip
-              months={forecast.months}
-              mode={forecast.mode}
-              variableBasis={forecast.variableBasis}
+            <ForecastSummaryCard
+              forecast={forecast}
+              view={view}
+              today={today}
+              onBalanceClick={openBalance}
             />
+
+            <ForecastMonthStrip months={forecast.months} mode={forecast.mode} />
 
             {suggestions.length > 0 && (
               <div className="space-y-2" data-testid="recurrence-suggestion-list">

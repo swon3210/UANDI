@@ -3,7 +3,7 @@ import type {
   ForecastProposalPlan,
   ForecastSnapshot,
 } from '@/components/cashbook/assistant/assistant-types';
-import type { Forecast, ForecastInputPlan } from '@/utils/forecast';
+import { viewForecast, type Forecast, type ForecastInputPlan } from '@/utils/forecast';
 import type { PlanChanges } from './protocol';
 
 /**
@@ -13,14 +13,26 @@ import type { PlanChanges } from './protocol';
 
 const YMD = 'YYYY-MM-DD';
 
-/** 예측 → 카드에 담는 요약(직렬화 가능한 값만) */
-export function toForecastSnapshot(forecast: Forecast): ForecastSnapshot {
+/**
+ * 예측 → 카드에 담는 요약(직렬화 가능한 값만). 오늘 ~ 3개월 뒤를 담고, 계획 날짜(planDates)가 더 뒤면
+ * 그날까지 늘린다 — 먼 계획도 반영 전/후가 달라 보여야 한다. 예측 기간 밖 날짜는 무시한다.
+ */
+export function toForecastSnapshot(forecast: Forecast, planDates: string[] = []): ForecastSnapshot {
+  const horizonKey = forecast.days[forecast.days.length - 1].key;
+  const furthest = planDates
+    .filter((d) => d <= horizonKey)
+    .sort()
+    .at(-1);
+  const view = viewForecast(forecast, furthest);
+  const untilKey = dayjs(view.until).format(YMD);
+  const days = forecast.days.filter((d) => d.key <= untilKey);
+  const end = days[days.length - 1];
   return {
     mode: forecast.mode,
-    series: forecast.days.map((d) => d.balance),
+    series: days.map((d) => d.balance),
     startDate: dayjs(forecast.days[0].date).format(YMD),
-    end: { date: dayjs(forecast.end.date).format(YMD), balance: forecast.end.balance },
-    lowest: { date: dayjs(forecast.lowest.date).format(YMD), balance: forecast.lowest.balance },
+    end: { date: end.key, balance: end.balance },
+    lowest: { date: dayjs(view.lowest.date).format(YMD), balance: view.lowest.balance },
   };
 }
 
