@@ -22,7 +22,7 @@ type ForecastSummaryCardProps = {
   /** 기간 첫날(오늘). 최저점이 오늘이면 최저점 줄을 그리지 않는다. */
   today: Date;
   /** 날짜 버튼을 눌렀을 때 — 날짜 시트를 연다 */
-  onDateClick?: () => void;
+  onDateClick: () => void;
   onBalanceClick: () => void;
 };
 
@@ -46,25 +46,22 @@ export function ForecastSummaryCard({
   const anchorLabel = (d: Date) =>
     dayjs(d).isSame(today, 'year') ? day(d) : dayjs(d).format(dateFormat('full'));
 
-  const dateTag = (chunks: ReactNode) =>
-    onDateClick ? (
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="h-8 gap-1 px-2.5 text-sm font-semibold text-foreground"
-        aria-haspopup="dialog"
-        onClick={onDateClick}
-        data-testid="forecast-date-button"
-        data-date={view.key}
-      >
-        {chunks}
-        <ChevronDown aria-hidden />
-        <span className="sr-only">{t('pickDate')}</span>
-      </Button>
-    ) : (
-      <span>{chunks}</span>
-    );
+  const dateTag = (chunks: ReactNode) => (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="h-8 gap-1 px-2.5 text-sm font-semibold text-foreground"
+      aria-haspopup="dialog"
+      onClick={onDateClick}
+      data-testid="forecast-date-button"
+      data-date={view.key}
+    >
+      {chunks}
+      <ChevronDown aria-hidden />
+      <span className="sr-only">{t('pickDate')}</span>
+    </Button>
+  );
 
   const isToday = dayjs(view.date).isSame(today, 'day');
 

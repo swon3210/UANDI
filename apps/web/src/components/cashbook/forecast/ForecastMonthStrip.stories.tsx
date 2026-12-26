@@ -5,7 +5,7 @@ import { makeForecast, monthlyAmounts } from './ForecastSummaryCard.stories';
 const meta: Meta<typeof ForecastMonthStrip> = {
   title: 'Cashbook/Forecast/MonthStrip',
   component: ForecastMonthStrip,
-  args: { onSelect: () => {} },
+  args: { selectedKey: '2027-03-20', onSelect: () => {} },
   decorators: [
     (Story) => (
       <div className="max-w-md overflow-hidden p-4">

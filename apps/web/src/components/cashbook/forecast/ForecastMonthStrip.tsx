@@ -15,9 +15,9 @@ type ForecastMonthStripProps = {
   months: ForecastMonth[];
   mode: ForecastMode;
   /** 고른 날 'YYYY-MM-DD'. 카드의 마지막 날과 같으면 고른 카드로 표시한다 */
-  selectedKey?: string;
+  selectedKey: string;
   /** 카드를 눌렀을 때 — 그 달의 마지막 날 'YYYY-MM-DD' */
-  onSelect?: (key: string) => void;
+  onSelect: (key: string) => void;
 };
 
 function Row({
@@ -81,7 +81,7 @@ export function ForecastMonthStrip({
             type="button"
             variant="outline"
             aria-pressed={isSelected}
-            onClick={() => onSelect?.(endKey)}
+            onClick={() => onSelect(endKey)}
             className={cn(
               'flex h-auto min-w-[176px] flex-1 snap-start flex-col items-stretch justify-start gap-1.5 rounded-xl border-border bg-card p-3 text-left font-normal hover:bg-card hover:text-foreground',
               isSelected && 'border-primary ring-1 ring-inset ring-primary'

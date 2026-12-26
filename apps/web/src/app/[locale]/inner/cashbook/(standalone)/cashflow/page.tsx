@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
@@ -8,6 +8,7 @@ import { Sheet } from '@uandi/ui';
 import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { userAtom } from '@/stores/auth.store';
 import { useForecast } from '@/hooks/useForecast';
+import { useForecastDate } from '@/hooks/useForecastDate';
 import { useSetBalanceAnchor } from '@/hooks/useCashflowSettings';
 import { usePlanMutations, type PlanInput } from '@/hooks/usePredictions';
 import {
@@ -16,6 +17,7 @@ import {
 } from '@/hooks/useRecurrenceSuggestions';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { ForecastSummaryCard } from '@/components/cashbook/forecast/ForecastSummaryCard';
+import { ForecastDateSheet } from '@/components/cashbook/forecast/ForecastDateSheet';
 import { ForecastMonthStrip } from '@/components/cashbook/forecast/ForecastMonthStrip';
 import {
   ForecastUpcomingList,
@@ -112,11 +114,28 @@ function MoveSuggestionSheetContent({
  */
 export default function CashflowPage() {
   const t = useTranslations('cashbook.cashflow');
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <PageHeader title={t('title')} data-testid="cashflow-header" />
+
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-[var(--fab-clearance)] pt-4">
+        {/* 고른 날을 URL 쿼리(useSearchParams)로 읽으므로 Suspense 경계가 필요하다 */}
+        <Suspense fallback={<ForecastSkeleton />}>
+          <CashflowContent />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+function CashflowContent() {
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? null;
 
   const { forecast, today, horizonLast, categories, plansById, isLoading } = useForecast(coupleId);
+  const [dateKey, selectDate] = useForecastDate(today);
   const setBalance = useSetBalanceAnchor(coupleId, uid);
   const plans = usePlanMutations(coupleId);
   const {
@@ -136,7 +155,10 @@ export default function CashflowPage() {
     [categories]
   );
 
-  const view = useMemo(() => (forecast ? viewForecast(forecast) : null), [forecast]);
+  const view = useMemo(
+    () => (forecast ? viewForecast(forecast, dateKey) : null),
+    [forecast, dateKey]
+  );
 
   const items = useMemo<ForecastItemView[]>(() => {
     if (!view) return [];
@@ -150,6 +172,20 @@ export default function CashflowPage() {
   const closeLater = (close: () => void, unmount: () => void) => {
     close();
     setTimeout(unmount, SHEET_EXIT_MS);
+  };
+
+  const openDate = () => {
+    if (!forecast || !view) return;
+    overlay.open(({ isOpen, close, unmount }) => (
+      <Sheet open={isOpen} onOpenChange={(open) => !open && closeLater(close, unmount)}>
+        <ForecastDateSheet
+          forecast={forecast}
+          initialKey={view.key}
+          onSelect={selectDate}
+          onDone={() => closeLater(close, unmount)}
+        />
+      </Sheet>
+    ));
   };
 
   const openBalance = () => {
@@ -226,43 +262,39 @@ export default function CashflowPage() {
     ));
   };
 
+  if (isLoading || !forecast || !view) return <ForecastSkeleton />;
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <PageHeader title={t('title')} data-testid="cashflow-header" />
+    <div className="space-y-4">
+      <ForecastSummaryCard
+        forecast={forecast}
+        view={view}
+        today={today}
+        onDateClick={openDate}
+        onBalanceClick={openBalance}
+      />
 
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-[var(--fab-clearance)] pt-4">
-        {isLoading || !forecast || !view ? (
-          <ForecastSkeleton />
-        ) : (
-          <div className="space-y-4">
-            <ForecastSummaryCard
-              forecast={forecast}
-              view={view}
-              today={today}
-              onBalanceClick={openBalance}
+      <ForecastMonthStrip
+        months={forecast.months}
+        mode={forecast.mode}
+        selectedKey={view.key}
+        onSelect={selectDate}
+      />
+
+      {suggestions.length > 0 && (
+        <div className="space-y-2" data-testid="recurrence-suggestion-list">
+          {suggestions.map((s) => (
+            <RecurrenceSuggestionCard
+              key={s.categoryId}
+              suggestion={s}
+              onAccept={() => (s.kind === 'move' ? openMoveSuggestion(s) : acceptSuggestion(s))}
+              onDismiss={() => dismissSuggestion(s)}
             />
+          ))}
+        </div>
+      )}
 
-            <ForecastMonthStrip months={forecast.months} mode={forecast.mode} />
-
-            {suggestions.length > 0 && (
-              <div className="space-y-2" data-testid="recurrence-suggestion-list">
-                {suggestions.map((s) => (
-                  <RecurrenceSuggestionCard
-                    key={s.categoryId}
-                    suggestion={s}
-                    onAccept={() =>
-                      s.kind === 'move' ? openMoveSuggestion(s) : acceptSuggestion(s)
-                    }
-                    onDismiss={() => dismissSuggestion(s)}
-                  />
-                ))}
-              </div>
-            )}
-
-            <ForecastUpcomingList items={items} onPlanClick={openPlan} />
-          </div>
-        )}
-      </main>
+      <ForecastUpcomingList items={items} onPlanClick={openPlan} />
     </div>
   );
 }
