@@ -59,11 +59,11 @@ export function buildCalendarDays(
 }
 
 /** 일요일 시작 7열 격자로 자른다. 구간 앞뒤의 빈 칸은 null. */
-export function toCalendarWeeks(days: CalendarDay[]): (CalendarDay | null)[][] {
+export function toCalendarWeeks<T extends { date: Date }>(days: T[]): (T | null)[][] {
   if (days.length === 0) return [];
-  const cells: (CalendarDay | null)[] = [...Array<null>(days[0].date.getDay()).fill(null), ...days];
+  const cells: (T | null)[] = [...Array<null>(days[0].date.getDay()).fill(null), ...days];
   while (cells.length % 7 !== 0) cells.push(null);
-  const weeks: (CalendarDay | null)[][] = [];
+  const weeks: (T | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
 }

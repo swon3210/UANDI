@@ -659,8 +659,8 @@
   "forecast": {
     "summary": {
       "todayBalance": "Expected balance today",
-      "endOn": "On {date}",
-      "endBy": "By {date}",
+      "endOn": "On <d>{date}</d>",
+      "endBy": "By <d>{date}</d>",
       "endRemain": "you'll have <b>{amount}</b> left",
       "endShort": "you'll be <b>{amount}</b> short",
       "deltaUp": "you'll have <b>{amount}</b> more",
@@ -672,7 +672,28 @@
       "anchorFrom": "Based on the balance you entered on {date}",
       "enter": "Enter actual balance",
       "enterHint": "Enter what's in your accounts to see how much will actually be left",
-      "stale": "It's been {days} days since you entered your actual balance. If it doesn't match your accounts, enter it again"
+      "stale": "It's been {days} days since you entered your actual balance. If it doesn't match your accounts, enter it again",
+      "breakdown": {
+        "title": "From today until then",
+        "inflow": "In",
+        "outflow": "Out",
+        "variable": "Variable"
+      },
+      "far": "This is a rough estimate from your budget and recurring items, so the real amount may differ",
+      "pickDate": "Choose a date"
+    },
+    "date": {
+      "title": "Which day are you curious about?",
+      "description": "Tap a date to see how much you'll have that day",
+      "monthEnd": "End of this month",
+      "payday": "Day before {name}",
+      "default": "3 months from now",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "legendIn": "Money in",
+      "legendOut": "Money out",
+      "dayLabel": "{date}, {balance}{flow, select, both {, money in and out} in {, money in} out {, money out} other {}}",
+      "done": "View this day"
     },
     "month": {
       "rest": "Rest of {month}",
@@ -684,7 +705,8 @@
       "basisAverage": "3-month average",
       "noVariable": "Variable spending isn't included",
       "endBalance": "Month-end balance",
-      "endDelta": "Month-end change"
+      "endDelta": "Month-end change",
+      "select": "See balance on {date}"
     },
     "upcoming": {
       "title": "Coming up",
@@ -708,7 +730,6 @@
       "category": "Category",
       "categoryPlaceholder": "Choose a category",
       "noCategory": "No categories of this type yet. Create one first.",
-      "outOfRange": "It's more than 3 months away, so it isn't in the forecast yet",
       "save": "Save",
       "delete": "Delete",
       "saved": "Plan saved",
@@ -1304,7 +1325,7 @@
       "endDeltaLabel": "Change by {date}",
       "lowestLabel": "Tightest day",
       "unchanged": "No change",
-      "outOfRange": "It's more than 3 months away, so it isn't in the forecast yet",
+      "outOfRange": "It's more than a year away, so it isn't in the forecast yet",
       "open": "View cash flow",
       "chartAria": "Daily balance before and after",
       "legendBefore": "Now",

@@ -112,6 +112,7 @@ import {
   toForecastSnapshot,
   toInputPlan,
 } from '@/lib/assistant/forecast-plan';
+import type { Forecast } from '@/utils/forecast';
 import { assembleForecast } from '@/utils/forecast-assemble';
 import { dateFormat } from '@/utils/date';
 import type { EntryDraft } from '@/utils/cashbook-entry-draft';
@@ -979,15 +980,19 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       const found = categories.find((c) => c.name === category);
       return found ? { icon: found.icon, color: found.color } : {};
     };
+    /** planDates: 카드가 보여 줄 기간에 들어와야 하는 계획 날짜 */
     const show = (
       text: string,
-      patch: Omit<ForecastProposalCardData, 'kind' | 'id' | 'status' | 'before'>
+      after: Forecast,
+      planDates: string[],
+      patch: Omit<ForecastProposalCardData, 'kind' | 'id' | 'status' | 'before' | 'after'>
     ) => {
       const card: ForecastProposalCardData = {
         kind: 'forecastProposal',
         id: newAssistantId('card'),
         status: 'pending',
-        before: toForecastSnapshot(before),
+        before: toForecastSnapshot(before, planDates),
+        after: toForecastSnapshot(after, planDates),
         ...patch,
       };
       finishReply(replyId, { text, mood: 'curious', cards: [card] });
@@ -1012,10 +1017,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         ...raw,
         anchor: { amount: action.amount, date: raw.today },
       });
-      show(t('balanceSet'), {
+      show(t('balanceSet'), after, [], {
         mode: 'balance',
         balance: { amount: action.amount, previous },
-        after: toForecastSnapshot(after),
       });
       return;
     }
@@ -1033,10 +1037,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         ...raw,
         plans: [...raw.plans, toInputPlan('draft', draft)],
       });
-      show(t('planAdd'), {
+      show(t('planAdd'), after, [plan.date], {
         mode: 'addPlan',
         plan: draft,
-        after: toForecastSnapshot(after),
         outOfRange: plan.date > lastDay,
       });
       return;
@@ -1078,11 +1081,10 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
 
     if (action.operation === 'remove') {
       const after = assembleForecast({ ...raw, plans: others });
-      show(t('planRemove'), {
+      show(t('planRemove'), after, [current.date], {
         mode: 'removePlan',
         predictionId: found.id,
         plan: current,
-        after: toForecastSnapshot(after),
         outOfRange: current.date > lastDay,
       });
       return;
@@ -1103,12 +1105,11 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
     if (changed.date !== current.date && tooEarly(changed.date)) return;
     const next = { ...changed, ...visual(changed.category) };
     const after = assembleForecast({ ...raw, plans: [...others, toInputPlan(found.id, next)] });
-    show(t('planUpdate'), {
+    show(t('planUpdate'), after, [current.date, next.date], {
       mode: 'updatePlan',
       predictionId: found.id,
       previousPlan: current,
       plan: next,
-      after: toForecastSnapshot(after),
       outOfRange: current.date > lastDay || next.date > lastDay,
     });
   };

@@ -32,6 +32,7 @@ import {
 import {
   assembleForecast,
   forecastAverageRange,
+  needsPastEntries,
   type ForecastRaw,
 } from '@/utils/forecast-assemble';
 
@@ -238,16 +239,6 @@ async function loadForecastRawServer(context: ReadContext): Promise<ForecastRaw>
 
   const fromDate = dayjs(forecastEntriesFrom(today, anchor)).format('YYYY-MM-DD');
   const entries = await loadForecastEntries(context, fromDate, last.format('YYYY-MM-DD'));
-  let pastEntries: ForecastInputEntry[] | null = null;
-  if (budgetPlans.length === 0) {
-    const range = forecastAverageRange(today);
-    pastEntries = await loadForecastEntries(
-      context,
-      dayjs(range.from).format('YYYY-MM-DD'),
-      dayjs(range.to).format('YYYY-MM-DD')
-    );
-  }
-
   const plans = plansSnap.docs.flatMap((doc) => {
     const data = doc.data();
     const date = localDay(data.date);
@@ -264,7 +255,7 @@ async function loadForecastRawServer(context: ReadContext): Promise<ForecastRaw>
     ];
   });
 
-  return {
+  const raw: ForecastRaw = {
     today,
     anchor,
     entries,
@@ -276,8 +267,17 @@ async function loadForecastRawServer(context: ReadContext): Promise<ForecastRaw>
       recurrence: c.recurrence ?? undefined,
     })),
     budgetPlans,
-    pastEntries,
+    pastEntries: null,
   };
+  if (needsPastEntries(raw)) {
+    const range = forecastAverageRange(today);
+    raw.pastEntries = await loadForecastEntries(
+      context,
+      dayjs(range.from).format('YYYY-MM-DD'),
+      dayjs(range.to).format('YYYY-MM-DD')
+    );
+  }
+  return raw;
 }
 
 function parseArgs(raw: string): unknown {

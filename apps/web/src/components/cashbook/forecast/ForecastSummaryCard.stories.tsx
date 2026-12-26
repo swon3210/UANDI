@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import {
   buildForecast,
+  viewForecast,
   type Forecast,
   type ForecastInput,
   type ForecastInputEntry,
@@ -33,6 +34,17 @@ const occ = (
   note: string
 ) => dates.map((date) => ({ categoryId, categoryName, type, amount, date, note }));
 
+/** 2026-12 ~ 2027-12 매월 n일 */
+const monthly = (day: number) => Array.from({ length: 13 }, (_, i) => at(2026, 12 + i, day));
+/** 2026-12 ~ 2027-12 매월 같은 금액 */
+export const monthlyAmounts = (amount: number) =>
+  Object.fromEntries(
+    Array.from({ length: 13 }, (_, i) => {
+      const d = new Date(2026, 11 + i, 1);
+      return [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, amount];
+    })
+  );
+
 export const BASE_INPUT: ForecastInput = {
   today: TODAY,
   anchor: { amount: 1_820_000, date: at(2026, 12, 18) },
@@ -40,42 +52,17 @@ export const BASE_INPUT: ForecastInput = {
   plans: [
     plan('p1', at(2027, 1, 15), 'expense', 1_500_000, '제주 여행', '여행'),
     plan('p2', at(2027, 2, 10), 'income', 2_000_000, '연말 보너스', '상여'),
+    plan('p3', at(2027, 8, 3), 'expense', 2_800_000, '여름휴가', '여행'),
   ],
   occurrences: [
-    ...occ(
-      'salary',
-      '정기급여',
-      'income',
-      3_200_000,
-      [at(2026, 12, 25), at(2027, 1, 25), at(2027, 2, 25)],
-      '매월 25일'
-    ),
-    ...occ(
-      'rent',
-      '월세',
-      'expense',
-      550_000,
-      [at(2027, 1, 2), at(2027, 2, 2), at(2027, 3, 2)],
-      '매월 2일'
-    ),
-    ...occ(
-      'phone',
-      '통신비',
-      'expense',
-      98_000,
-      [at(2026, 12, 28), at(2027, 1, 28), at(2027, 2, 28)],
-      '매월 28일'
-    ),
+    ...occ('salary', '정기급여', 'income', 3_200_000, monthly(25), '매월 25일'),
+    ...occ('rent', '월세', 'expense', 550_000, monthly(2), '매월 2일'),
+    ...occ('phone', '통신비', 'expense', 98_000, monthly(28), '매월 28일'),
   ],
   variable: {
     basis: 'budget',
     spentThisMonth: 1_100_000,
-    byMonth: {
-      '2026-12': 1_600_000,
-      '2027-01': 1_600_000,
-      '2027-02': 1_600_000,
-      '2027-03': 1_600_000,
-    },
+    byMonth: monthlyAmounts(1_600_000),
   },
 };
 
@@ -104,11 +91,17 @@ export function withIcons(items: Forecast['items']): ForecastItemView[] {
 
 // ── 결론 카드 스토리 ──
 
+/** 예측 + 고른 날(생략하면 3개월 뒤) */
+const summaryArgs = (over: Partial<ForecastInput> = {}, selected?: string) => {
+  const forecast = makeForecast(over);
+  return { forecast, view: viewForecast(forecast, selected) };
+};
+
 const meta: Meta<typeof ForecastSummaryCard> = {
   title: 'Cashbook/Forecast/SummaryCard',
   component: ForecastSummaryCard,
-  excludeStories: /^([A-Z0-9_]+|makeForecast|withIcons)$/,
-  args: { today: TODAY, onBalanceClick: () => {} },
+  excludeStories: /^([A-Z0-9_]+|makeForecast|withIcons|monthlyAmounts|summaryArgs)$/,
+  args: { today: TODAY, onDateClick: () => {}, onBalanceClick: () => {} },
   decorators: [
     (Story) => (
       <div className="max-w-md p-4">
@@ -121,55 +114,64 @@ const meta: Meta<typeof ForecastSummaryCard> = {
 export default meta;
 type Story = StoryObj<typeof ForecastSummaryCard>;
 
-/** 잔액 모드 — 오늘 잔액, 기간 끝 잔액, 가장 빠듯한 날 */
+/** 처음 열었을 때 — 3개월 뒤 잔액과 근거, 가장 빠듯한 날 */
 export const Balance: Story = {
-  args: { forecast: makeForecast() },
+  args: summaryArgs(),
+};
+
+/** 가까운 날을 골랐다 — 그 뒤의 가장 빠듯한 날은 그대로 알려 준다 */
+export const NearDay: Story = {
+  args: summaryArgs({}, '2026-12-31'),
+};
+
+/** 3개월 넘은 날을 골랐다 — 어림 안내 */
+export const FarDay: Story = {
+  args: summaryArgs({}, '2027-08-31'),
+};
+
+/** 오늘을 골랐다 — 근거를 그리지 않는다 */
+export const TodaySelected: Story = {
+  args: summaryArgs({}, '2026-12-21'),
 };
 
 /** 여행비가 먼저 나가 잔액이 모자라는 날이 생긴다 */
 export const LowestShort: Story = {
-  args: { forecast: makeForecast(SHORT_INPUT) },
+  args: summaryArgs(SHORT_INPUT),
 };
 
-/** 기간 끝에도 모자란다 */
+/** 고른 날에도 모자란다 */
 export const EndShort: Story = {
-  args: {
-    forecast: makeForecast({
-      ...SHORT_INPUT,
-      occurrences: BASE_INPUT.occurrences.filter((o) => o.type === 'expense'),
-      plans: [],
-    }),
-  },
+  args: summaryArgs({
+    ...SHORT_INPUT,
+    occurrences: BASE_INPUT.occurrences.filter((o) => o.type === 'expense'),
+    plans: [],
+  }),
 };
 
 /** 잔액 없이 — 순변화가 늘어난다 */
 export const DeltaUp: Story = {
-  args: { forecast: makeForecast({ anchor: null }) },
+  args: summaryArgs({ anchor: null }),
 };
 
 /** 잔액 없이 — 순변화가 줄어든다 */
 export const DeltaDown: Story = {
-  args: {
-    forecast: makeForecast({
-      anchor: null,
-      occurrences: BASE_INPUT.occurrences.filter((o) => o.type === 'expense'),
-    }),
-  },
+  args: summaryArgs({
+    anchor: null,
+    occurrences: BASE_INPUT.occurrences.filter((o) => o.type === 'expense'),
+  }),
 };
 
-/** 실제 잔액을 입력한 지 60일이 넘었다 */
+/** 실제 잔액을 입력한 지 60일이 넘었고 해도 다르다 — 연도까지 적는다 */
 export const Stale: Story = {
-  args: { forecast: makeForecast({ anchor: { amount: 3_000_000, date: at(2026, 9, 30) } }) },
+  args: summaryArgs({ anchor: { amount: 3_000_000, date: at(2025, 12, 31) } }),
 };
 
-/** 앞으로 줄어들 일이 없어 최저점이 오늘 — 최저점 줄을 그리지 않는다 */
+/** 앞으로 줄어들 일이 없어 최저점이 오늘 — 최저점 줄을 그리지 않는다. 변동 지출 근거도 없다 */
 export const LowestIsToday: Story = {
-  args: {
-    forecast: makeForecast({
-      occurrences: BASE_INPUT.occurrences.filter((o) => o.type === 'income'),
-      plans: [],
-      entries: [],
-      variable: { basis: 'none', byMonth: {}, spentThisMonth: 0 },
-    }),
-  },
+  args: summaryArgs({
+    occurrences: BASE_INPUT.occurrences.filter((o) => o.type === 'income'),
+    plans: [],
+    entries: [],
+    variable: { basis: 'none', byMonth: {}, spentThisMonth: 0 },
+  }),
 };

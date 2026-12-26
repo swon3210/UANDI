@@ -6,6 +6,7 @@ import {
   FORECAST_HORIZON_MONTHS,
   buildForecast,
   forecastRange,
+  remainingVariable,
   variableAverageByMonth,
   variableBudgetByMonth,
   type Forecast,
@@ -35,7 +36,7 @@ export type ForecastRaw = {
   categories: ForecastRawCategory[];
   /** 예산 플랜(올해·기간 끝 해, 올해가 없으면 전년도) */
   budgetPlans: VariableBudgetPlan[];
-  /** 예산 플랜이 하나도 없을 때만: 지난 꽉 찬 3개월의 내역. 아니면 null */
+  /** needsPastEntries일 때만: 지난 꽉 찬 3개월의 내역. 아니면 null */
   pastEntries: ForecastInputEntry[] | null;
   /** 정기 발생 라벨 로케일. 생략하면 한국어 */
   recurrenceLabels?: RecurrenceLabels;
@@ -60,10 +61,10 @@ function recurrenceCoveredNames(categories: ForecastRawCategory[]): Set<string> 
   return out;
 }
 
-export function assembleForecast(raw: ForecastRaw): Forecast {
+/** 변동 지출 근거에 쓰는 값들. 정기 발생으로 이미 잡힌 카테고리는 뺀다. */
+function variableContext(raw: Omit<ForecastRaw, 'pastEntries'>) {
   const { today, categories } = raw;
-  const { start } = forecastRange(today);
-
+  const start = dayjs(today).startOf('day');
   const covered = recurrenceCoveredNames(categories);
   const variableIds = new Set(
     categories.filter((c) => c.group === 'expense' && !covered.has(c.name)).map((c) => c.id)
@@ -79,16 +80,40 @@ export function assembleForecast(raw: ForecastRaw): Forecast {
       spentThisMonth += e.amount;
     }
   }
+  const budgetByMonth = variableBudgetByMonth(today, raw.budgetPlans, variableIds);
+  return { isVariableExpense, spentThisMonth, budgetByMonth };
+}
+
+/**
+ * 지난 3개월 내역이 필요한가: 예산 플랜이 하나도 없거나(평균 근거), 이번 달 예산을 다 썼을 때
+ * (말일까지는 평균 속도로 잡는다). 필요할 때만 읽어 조회를 아낀다.
+ */
+export function needsPastEntries(raw: Omit<ForecastRaw, 'pastEntries'>): boolean {
+  if (raw.budgetPlans.length === 0) return true;
+  if (dayjs(raw.today).isSame(dayjs(raw.today).endOf('month'), 'day')) return false;
+  const { budgetByMonth, spentThisMonth } = variableContext(raw);
+  if (!Object.values(budgetByMonth).some((v) => v > 0)) return false;
+  return remainingVariable(raw.today, { byMonth: budgetByMonth, spentThisMonth }) <= 0;
+}
+
+export function assembleForecast(raw: ForecastRaw): Forecast {
+  const { today, categories } = raw;
+  const { start } = forecastRange(today);
+  const { isVariableExpense, spentThisMonth, budgetByMonth } = variableContext(raw);
+
+  const pastTotal = (raw.pastEntries ?? [])
+    .filter(isVariableExpense)
+    .reduce((s, e) => s + e.amount, 0);
+  const monthlyAverage = pastTotal / FORECAST_AVERAGE_MONTHS;
 
   let basis: VariableBasis = 'none';
   let byMonth: Record<string, number> = {};
   if (raw.budgetPlans.length > 0) {
-    byMonth = variableBudgetByMonth(today, raw.budgetPlans, variableIds);
+    byMonth = budgetByMonth;
     basis = Object.values(byMonth).some((v) => v > 0) ? 'budget' : 'none';
   } else if (raw.pastEntries) {
-    const total = raw.pastEntries.filter(isVariableExpense).reduce((s, e) => s + e.amount, 0);
-    byMonth = variableAverageByMonth(today, total / FORECAST_AVERAGE_MONTHS);
-    basis = total > 0 ? 'average' : 'none';
+    byMonth = variableAverageByMonth(today, monthlyAverage);
+    basis = pastTotal > 0 ? 'average' : 'none';
   }
 
   const occurrences = buildRecurrenceOccurrences(
@@ -103,6 +128,6 @@ export function assembleForecast(raw: ForecastRaw): Forecast {
     entries: raw.entries,
     plans: raw.plans,
     occurrences,
-    variable: { basis, byMonth, spentThisMonth },
+    variable: { basis, byMonth, spentThisMonth, monthlyAverage },
   });
 }

@@ -9,7 +9,12 @@ import {
   type Forecast,
   type VariableBudgetPlan,
 } from '@/utils/forecast';
-import { assembleForecast, forecastAverageRange } from '@/utils/forecast-assemble';
+import {
+  assembleForecast,
+  forecastAverageRange,
+  needsPastEntries,
+  type ForecastRaw,
+} from '@/utils/forecast-assemble';
 import { anchorFromSettings, toForecastEntry, toForecastPlans } from '@/services/forecast-raw';
 import type { CashbookCategory, CashbookPrediction, CashflowSettings } from '@/types';
 import { useCashflowSettings } from './useCashflowSettings';
@@ -57,12 +62,18 @@ export function useForecast(coupleId: string | null): ForecastResult {
   const year = start.year();
   const endYear = last.year();
   const { data: plan, isLoading: planLoading } = useAnnualPlan(coupleId, year);
-  const { data: endPlan } = useAnnualPlan(endYear !== year ? coupleId : null, endYear);
+  const { data: endPlan, isLoading: endPlanLoading } = useAnnualPlan(
+    endYear !== year ? coupleId : null,
+    endYear
+  );
   const { data: planItems, isLoading: itemsLoading } = useAnnualPlanItems(
     coupleId,
     plan?.id ?? null
   );
-  const { data: endPlanItems } = useAnnualPlanItems(coupleId, endPlan?.id ?? null);
+  const { data: endPlanItems, isLoading: endItemsLoading } = useAnnualPlanItems(
+    coupleId,
+    endPlan?.id ?? null
+  );
   const { data: prevYear, isLoading: prevLoading } = usePreviousYearPlan(
     !planLoading && !plan ? coupleId : null,
     year
@@ -76,31 +87,48 @@ export function useForecast(coupleId: string | null): ForecastResult {
     return out;
   }, [plan, planItems, endPlan, endPlanItems, prevYear, year, endYear]);
 
-  // ── 평균 근거: 예산 플랜이 하나도 없을 때만 지난 3개의 꽉 찬 달을 조회한다 ──
-  const noBudget = !planLoading && !prevLoading && !plan && !prevYear && !endPlan;
-  const avgRange = useMemo(() => forecastAverageRange(today), [today]);
-  const { data: pastEntries } = useCashbookEntriesInRange(
-    noBudget ? coupleId : null,
-    avgRange.from,
-    avgRange.to
-  );
-
+  const budgetLoading =
+    planLoading || itemsLoading || endPlanLoading || endItemsLoading || prevLoading;
   const recurrenceLabels = useRecurrenceLabels();
 
-  const forecast = useMemo<Forecast | null>(() => {
-    if (!entries || !predictions || !categories) return null;
-    return assembleForecast({
+  const raw = useMemo<Omit<ForecastRaw, 'pastEntries'> | null>(() => {
+    if (!entries || !predictions || !categories || budgetLoading) return null;
+    return {
       today,
       anchor,
       entries: entries.map(toForecastEntry),
       plans: toForecastPlans(predictions),
       categories,
       budgetPlans,
-      pastEntries:
-        budgetPlans.length === 0 && pastEntries ? pastEntries.map(toForecastEntry) : null,
       recurrenceLabels,
+    };
+  }, [
+    entries,
+    predictions,
+    categories,
+    budgetLoading,
+    budgetPlans,
+    today,
+    anchor,
+    recurrenceLabels,
+  ]);
+
+  // ── 지난 3개월 내역: 예산이 없거나 이번 달 예산을 다 썼을 때만 읽는다 ──
+  const needsPast = useMemo(() => raw !== null && needsPastEntries(raw), [raw]);
+  const avgRange = useMemo(() => forecastAverageRange(today), [today]);
+  const { data: pastEntries, isLoading: pastLoading } = useCashbookEntriesInRange(
+    needsPast ? coupleId : null,
+    avgRange.from,
+    avgRange.to
+  );
+
+  const forecast = useMemo<Forecast | null>(() => {
+    if (!raw || pastLoading) return null;
+    return assembleForecast({
+      ...raw,
+      pastEntries: needsPast && pastEntries ? pastEntries.map(toForecastEntry) : null,
     });
-  }, [entries, predictions, categories, budgetPlans, pastEntries, today, anchor, recurrenceLabels]);
+  }, [raw, needsPast, pastEntries, pastLoading]);
 
   const plansById = useMemo(
     () => new Map((predictions ?? []).map((p) => [p.id, p] as const)),
@@ -114,13 +142,6 @@ export function useForecast(coupleId: string | null): ForecastResult {
     settings: settings ?? null,
     categories: categories ?? [],
     plansById,
-    isLoading:
-      settingsLoading ||
-      entriesLoading ||
-      plansLoading ||
-      categoriesLoading ||
-      planLoading ||
-      itemsLoading ||
-      !forecast,
+    isLoading: settingsLoading || entriesLoading || plansLoading || categoriesLoading || !forecast,
   };
 }
