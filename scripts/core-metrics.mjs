@@ -20,13 +20,7 @@ import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { createRequire } from 'module';
-import {
-  ACTIVE_DAYS,
-  computeMetrics,
-  dayKey,
-  manualRecords,
-  seoulDay,
-} from './core-metrics-lib.mjs';
+import { computeMetrics, dayKey, seoulDay, splitEntries } from './core-metrics-lib.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -174,7 +168,7 @@ async function load(opts) {
   const lastActiveDays = await loadLastActiveDays(db, memberUids, authUsers);
 
   let withoutCreatedAt = 0;
-  const couples = await mapInChunks(coupleDocs, async (c) => {
+  const books = await mapInChunks(coupleDocs, async (c) => {
     const snap = await entriesOf(c).select('createdAt', 'createdBy', 'autoRecord').get();
     const entries = snap.docs.map((d) => ({
       createdAtMs: d.get('createdAt')?.toMillis?.() ?? null,
@@ -186,14 +180,14 @@ async function load(opts) {
     return {
       memberUids: c.memberUids,
       createdDay: createdAtMs == null ? null : seoulDay(createdAtMs),
-      records: manualRecords(entries),
+      ...splitEntries(entries),
       lastActiveDays,
     };
   });
 
   return {
     userUids: authUsers.map((u) => u.uid).filter((uid) => !excluded.has(uid)),
-    couples,
+    books,
     info: { reads, excludedUsers: excluded.size, withoutCreatedAt },
   };
 }
@@ -202,39 +196,57 @@ async function load(opts) {
 const ratio = ({ count, of }) =>
   of === 0 ? '대상 없음' : `${Math.round((count / of) * 100)}% (${count}/${of})`;
 
-function print(m, { info, couples, userUids }, today) {
-  const linked = couples.filter((c) => c.memberUids.length === 2).length;
+function table(headers, rows) {
+  const line = (cells) => `| ${cells.join(' | ')} |`;
+  console.log([line(headers), line(headers.map(() => '---')), ...rows.map(line)].join('\n'));
+}
+
+function print(m, { info, books, userUids }, today) {
+  const size = (n) => books.filter((b) => b.memberUids.length === n).length;
+  const groups = (row, format = String) => [row.all, row.couple, row.solo].map((v) => format(v));
+  const GROUPS = ['전체', '커플', '혼자'];
+
   console.log(`# 핵심 지표 — ${dayKey(today)} (Asia/Seoul)\n`);
   console.log(
-    `가입자 ${userUids.length}명 · 연결된 커플 ${linked}쌍 · 전체 가계부 ${couples.length}개`
+    `가입자 ${userUids.length}명 · 가계부 ${books.length}개 ` +
+      `(커플 ${size(2)} · 혼자 ${size(1)} · 모두 탈퇴 ${size(0)})`
   );
   if (info.excludedUsers) console.log(`제외한 계정 ${info.excludedUsers}명(짝꿍 포함)`);
-  console.log('「전체」는 혼자 쓰거나 탈퇴한 가계부까지 포함한 값\n');
 
-  console.log(`## 주간 기록 커플 수 (한 주에 ${ACTIVE_DAYS}일 이상 직접 기록)\n`);
-  console.log('| 주 시작 | 주간 기록 커플 | 하루라도 기록 | 전체 가계부 | (참고) 둘 다 기록 |');
-  console.log('| --- | --- | --- | --- | --- |');
-  for (const w of m.weekly)
-    console.log(
-      `| ${w.monday}${w.inProgress ? ' (진행 중)' : ''} | ${w.linked.active} | ` +
-        `${w.linked.recordedOnce} | ${w.all.active} | ` +
-        `${ratio({ count: w.linked.bothRecorded, of: w.linked.active })} |`
-    );
+  console.log(`\n## 살아 있는 가계부 수 (${m.alive.from} ~ ${m.alive.to})\n`);
+  console.log('최근 7일에 새 내역이 쌓였고 누군가 앱을 연 가계부\n');
+  table(GROUPS, [groups(m.alive)]);
 
   console.log('\n## 이 숫자를 움직이는 지표\n');
-  console.log('| 지표 | 연결된 커플 | 전체 |');
-  console.log('| --- | --- | --- |');
-  console.log(`| 연결 (가입자 기준) | — | ${ratio(m.connection)} |`);
-  console.log(`| 활성화 | ${ratio(m.activation.linked)} | ${ratio(m.activation.all)} |`);
-  for (const r of m.retention)
-    console.log(`| 유지 ${r.week}주 뒤 | ${ratio(r.linked)} | ${ratio(r.all)} |`);
-  console.log(`| 함께 보기 (${m.coViewing.from}~${m.coViewing.to}) | ${ratio(m.coViewing)} | — |`);
+  table(
+    ['지표', ...GROUPS],
+    [
+      ['활성화', ...groups(m.activation, ratio)],
+      ...m.retention.map((r) => [`유지 ${r.week}주 뒤`, ...groups(r, ratio)]),
+      ['연결 (가입자 기준)', ratio(m.connection), '—', '—'],
+      ['함께 보기', '—', ratio(m.coViewing), '—'],
+    ]
+  );
 
-  console.log(`\n## 기록 일수 분포 (${m.dayDistribution.monday} 주)\n`);
-  console.log('| 기록한 날 | 연결된 커플 | 전체 |');
-  console.log('| --- | --- | --- |');
-  m.dayDistribution.linked.forEach((n, days) =>
-    console.log(`| ${days}일 | ${n} | ${m.dayDistribution.all[days]} |`)
+  console.log('\n## 주별 추이 (그 주에 하루라도 직접 적은 가계부)\n');
+  table(
+    ['주 시작', ...GROUPS, '(참고) 둘 다 적은 커플'],
+    m.weekly.map((w) => [
+      w.monday + (w.inProgress ? ' (진행 중)' : ''),
+      ...groups(w.recorded),
+      w.bothRecorded,
+    ])
+  );
+
+  console.log('\n## 기록 주기 (최근 4주 중 직접 적은 주, 첫 기록이 4주보다 오래된 가계부)\n');
+  table(
+    ['적은 주', ...GROUPS],
+    m.rhythm.all.map((_, weeks) => [
+      `${weeks}주`,
+      m.rhythm.all[weeks],
+      m.rhythm.couple[weeks],
+      m.rhythm.solo[weeks],
+    ])
   );
 
   if (info.withoutCreatedAt) console.log(`\n작성 시각이 없어 뺀 내역: ${info.withoutCreatedAt}건`);
