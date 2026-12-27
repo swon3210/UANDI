@@ -659,8 +659,8 @@
   "forecast": {
     "summary": {
       "todayBalance": "오늘 예상 잔액",
-      "endOn": "{date}에는",
-      "endBy": "{date}까지",
+      "endOn": "<d>{date}</d>에는",
+      "endBy": "<d>{date}</d>까지",
       "endRemain": "<b>{amount}</b> 남아요",
       "endShort": "<b>{amount}</b> 모자라요",
       "deltaUp": "<b>{amount}</b> 늘어나요",
@@ -672,7 +672,28 @@
       "anchorFrom": "{date}에 입력한 잔액 기준",
       "enter": "실제 잔액 입력",
       "enterHint": "통장에 있는 돈을 입력하면 실제로 얼마 남는지 보여 드려요",
-      "stale": "실제 잔액을 입력한 지 {days}일 지났어요. 통장 잔액과 다르면 다시 입력해 주세요"
+      "stale": "실제 잔액을 입력한 지 {days}일 지났어요. 통장 잔액과 다르면 다시 입력해 주세요",
+      "breakdown": {
+        "title": "오늘부터 그날까지",
+        "inflow": "들어올",
+        "outflow": "나갈",
+        "variable": "변동 지출"
+      },
+      "far": "예산과 정기 수입·지출로 어림한 금액이라 실제와 다를 수 있어요",
+      "pickDate": "날짜 고르기"
+    },
+    "date": {
+      "title": "언제가 궁금해요?",
+      "description": "날짜를 누르면 그날 얼마가 있는지 바로 보여 드려요",
+      "monthEnd": "이번 달 말",
+      "payday": "{name} 전날",
+      "default": "3개월 뒤",
+      "prevMonth": "이전 달",
+      "nextMonth": "다음 달",
+      "legendIn": "들어올 돈",
+      "legendOut": "나갈 돈",
+      "dayLabel": "{date}, {balance}{flow, select, both {, 들어올 돈과 나갈 돈 있음} in {, 들어올 돈 있음} out {, 나갈 돈 있음} other {}}",
+      "done": "이 날로 보기"
     },
     "month": {
       "rest": "{month} 남은 기간",
@@ -684,7 +705,8 @@
       "basisAverage": "최근 3개월 평균",
       "noVariable": "변동 지출은 빠져 있어요",
       "endBalance": "월말 잔액",
-      "endDelta": "월말 변화"
+      "endDelta": "월말 변화",
+      "select": "{date} 잔액 보기"
     },
     "upcoming": {
       "title": "다가오는 돈",
@@ -708,7 +730,6 @@
       "category": "카테고리",
       "categoryPlaceholder": "카테고리 선택",
       "noCategory": "이 종류의 카테고리가 없어요. 카테고리를 먼저 만들어 주세요.",
-      "outOfRange": "3개월 뒤라 예상 잔액에는 아직 반영되지 않아요",
       "save": "저장",
       "delete": "삭제",
       "saved": "계획을 저장했어요",
@@ -1304,7 +1325,7 @@
       "endDeltaLabel": "{date}까지 달라지는 돈",
       "lowestLabel": "가장 빠듯한 날",
       "unchanged": "그대로",
-      "outOfRange": "3개월 뒤라 예상 잔액에는 아직 반영되지 않아요",
+      "outOfRange": "1년 넘게 남아 예상 잔액에는 아직 반영되지 않아요",
       "open": "현금흐름 보기",
       "chartAria": "반영 전후 일별 잔액 그래프",
       "legendBefore": "지금",

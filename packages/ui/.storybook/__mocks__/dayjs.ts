@@ -37,6 +37,7 @@ function dayjsObj(d: Date) {
         .replace('M', String(m))
         .replace('DD', pad(day))
         .replace('D', String(day))
+        .replace('ddd', dow)
         .replace('dd', dow);
     },
     toDate() {

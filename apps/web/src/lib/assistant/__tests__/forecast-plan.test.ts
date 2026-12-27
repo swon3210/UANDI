@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { buildForecast } from '@/utils/forecast';
 import {
   applyPlanChanges,
   isSamePlan,
   matchPlans,
   resolvePlanCategory,
+  toForecastSnapshot,
 } from '@/lib/assistant/forecast-plan';
 
 const CATEGORIES = [
@@ -81,5 +83,40 @@ describe('applyPlanChanges', () => {
   it('같은 값이면 isSamePlan', () => {
     const next = applyPlanChanges(current, { ...none, amount: 300000 }, CATEGORIES)!;
     assert.ok(isSamePlan(current, next));
+  });
+});
+
+describe('toForecastSnapshot', () => {
+  const forecast = buildForecast({
+    today: new Date(2026, 11, 21),
+    anchor: { amount: 1_000_000, date: new Date(2026, 11, 21) },
+    entries: [],
+    plans: [
+      {
+        id: 'summer',
+        type: 'expense',
+        amount: 400_000,
+        category: '여행',
+        description: '여름휴가',
+        date: new Date(2027, 6, 1, 12),
+      },
+    ],
+    occurrences: [],
+    variable: { basis: 'none', byMonth: {}, spentThisMonth: 0 },
+  });
+
+  it('계획 날짜가 없거나 가까우면 3개월 뒤까지 담는다', () => {
+    for (const dates of [[], ['2027-01-05']]) {
+      const s = toForecastSnapshot(forecast, dates);
+      assert.deepEqual(s.end, { date: '2027-03-20', balance: 1_000_000 });
+      assert.equal(s.series.length, 90);
+    }
+  });
+
+  it('먼 계획이면 그날까지 늘려 반영 결과가 보이게 한다. 예측 기간 밖 날짜는 무시한다', () => {
+    const s = toForecastSnapshot(forecast, ['2027-07-01', '2028-05-01']);
+    assert.deepEqual(s.end, { date: '2027-07-01', balance: 600_000 });
+    assert.deepEqual(s.lowest, { date: '2027-07-01', balance: 600_000 });
+    assert.equal(toForecastSnapshot(forecast, ['2028-05-01']).end.date, '2027-03-20');
   });
 });

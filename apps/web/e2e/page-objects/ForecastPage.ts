@@ -21,8 +21,58 @@ export class ForecastPage {
     return this.page.getByTestId('forecast-today-balance');
   }
 
+  /** 결론 카드의 날짜 버튼("3월 20일 (토)"). data-date = 'YYYY-MM-DD' */
+  get dateButton(): Locator {
+    return this.page.getByTestId('forecast-date-button');
+  }
+
+  /** 고른 날의 잔액 */
   get endBalance(): Locator {
     return this.page.getByTestId('forecast-end-balance');
+  }
+
+  /** 근거 줄 — kind = inflow | outflow | variable */
+  breakdown(kind: 'inflow' | 'outflow' | 'variable'): Locator {
+    return this.page.getByTestId(`forecast-breakdown-${kind}`);
+  }
+
+  get farNotice(): Locator {
+    return this.page.getByTestId('forecast-far-notice');
+  }
+
+  get dateSheet(): Locator {
+    return this.page.getByTestId('forecast-date-sheet');
+  }
+
+  get dateSheetBalance(): Locator {
+    return this.page.getByTestId('forecast-date-balance');
+  }
+
+  shortcut(kind: 'monthEnd' | 'payday' | 'default'): Locator {
+    return this.page.locator(`[data-testid="forecast-date-shortcut"][data-kind="${kind}"]`);
+  }
+
+  async openDateSheet() {
+    await this.dateButton.click();
+    await this.dateSheet.waitFor({ state: 'visible' });
+  }
+
+  /** 열린 날짜 시트에서 그 달로 넘겨 날짜를 누른다. date = 'YYYY-MM-DD' */
+  async pickDate(date: string) {
+    const title = this.page.getByTestId('forecast-date-month');
+    const target = date.slice(0, 7);
+    for (let i = 0; i < 13; i += 1) {
+      const shown = (await title.getAttribute('data-month'))!;
+      if (shown === target) break;
+      const step = target < shown ? 'prev' : 'next';
+      await this.page.getByTestId(`forecast-date-${step}`).click();
+    }
+    await this.page.getByTestId(`forecast-day-${date}`).click();
+  }
+
+  async closeDateSheet() {
+    await this.page.getByTestId('forecast-date-done').click();
+    await this.dateSheet.waitFor({ state: 'hidden' });
   }
 
   get lowest(): Locator {

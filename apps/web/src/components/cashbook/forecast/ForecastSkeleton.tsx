@@ -4,7 +4,7 @@ import { Skeleton } from '@uandi/ui';
 export function ForecastSkeleton() {
   return (
     <div className="space-y-4" data-testid="forecast-skeleton">
-      <Skeleton className="h-[168px] rounded-xl" />
+      <Skeleton className="h-[300px] rounded-xl" />
       <div className="flex gap-2">
         <Skeleton className="h-[150px] flex-1 rounded-xl" />
         <Skeleton className="h-[150px] flex-1 rounded-xl" />
