@@ -12,10 +12,11 @@ const rec = (uid, ...days) => days.map((d) => ({ day: d, uid }));
 const today = day(2026, 12, 23);
 const run = (couples, extra = {}) =>
   computeMetrics({ userUids: [], couples, today, weeks: 2, ...extra });
-const couple = (memberUids, records, createdDay = day(2026, 1, 1)) => ({
+const couple = (memberUids, records, createdDay = day(2026, 1, 1), lastActiveDays = {}) => ({
   memberUids,
   records,
   createdDay,
+  lastActiveDays,
 });
 
 test('날짜는 서울 기준으로 바뀌고, 한 주는 월요일에 시작한다', () => {
@@ -47,13 +48,13 @@ test('주간 기록 커플: 서로 다른 2일 이상만 세고, 하루에 여�
   ]).weekly;
   assert.equal(last.monday, '2026-12-14');
   assert.equal(last.inProgress, false);
-  assert.deepEqual(last.linked, { recordedOnce: 3, active: 1, together: 0 });
-  assert.deepEqual(last.all, { recordedOnce: 4, active: 2, together: 0 });
+  assert.deepEqual(last.linked, { recordedOnce: 3, active: 1, bothRecorded: 0 });
+  assert.deepEqual(last.all, { recordedOnce: 4, active: 2, bothRecorded: 0 });
   assert.equal(current.inProgress, true);
   assert.equal(current.all.recordedOnce, 0);
 });
 
-test('함께 쓰기: 주간 기록 커플 중 지금 멤버 둘 다 적은 커플만 센다', () => {
+test('둘 다 기록(참고값): 주간 기록 커플 중 지금 멤버 둘 다 적은 커플만 센다', () => {
   const [last] = run([
     couple(['a', 'b'], [...rec('a', day(2026, 12, 14)), ...rec('b', day(2026, 12, 16))]),
     couple(['c', 'd'], rec('c', day(2026, 12, 14), day(2026, 12, 16))),
@@ -62,7 +63,24 @@ test('함께 쓰기: 주간 기록 커플 중 지금 멤버 둘 다 적은 커�
     // 탈퇴한 사람(x)의 기록은 둘로 치지 않는다
     couple(['g'], [...rec('g', day(2026, 12, 14)), ...rec('x', day(2026, 12, 16))]),
   ]).weekly;
-  assert.deepEqual(last.all, { recordedOnce: 4, active: 3, together: 1 });
+  assert.deepEqual(last.all, { recordedOnce: 4, active: 3, bothRecorded: 1 });
+});
+
+test('함께 보기: 한 사람만 적어도 최근 7일에 둘 다 앱을 열었으면 센다', () => {
+  const from = today - 6;
+  const twoDays = rec('a', from, today);
+  const view = (records, lastActiveDays, members = ['a', 'b']) =>
+    couple(members, records, undefined, lastActiveDays);
+  const m = run([
+    view(twoDays, { a: today, b: from }), // 짝꿍은 보기만 했다 → 센다
+    view(twoDays, { a: today, b: from - 1 }), // 짝꿍이 8일 전에 열었다
+    view(twoDays, { a: today }), // 짝꿍이 연 기록이 없다
+    view([...rec('a', from), ...rec('b', today)], {}), // 연 기록이 없어도 둘 다 적었으면 연 것
+    view(rec('a', today), { a: today, b: today }), // 하루만 적어 대상이 아니다
+    view(rec('a', from - 1, today), { a: today, b: today }), // 7일 안에는 하루뿐이다
+    view(twoDays, { a: today }, ['a']), // 혼자
+  ]);
+  assert.deepEqual(m.coViewing, { from: '2026-12-17', to: '2026-12-23', count: 2, of: 4 });
 });
 
 test('연결: 가입자 중 멤버가 둘인 커플에 속한 사람의 비율', () => {

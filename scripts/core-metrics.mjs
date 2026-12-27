@@ -2,9 +2,9 @@
  * 핵심 지표 조회 (docs/12-metrics.md) — 프로덕션 uandi-55ee4 를 읽기 전용으로 집계해 출력한다.
  *
  * 쓰기는 하지 않는다. 내역에서는 작성 시각·작성자·자동 기록 여부만 가져오고(금액·메모·카테고리는
- * 읽어 오지 않는다), 출력에는 합계만 나온다(이메일·이름·uid 없음).
+ * 읽어 오지 않는다), 사용자 문서에서는 앱을 연 시각만 가져온다. 출력에는 합계만 나온다(이메일·이름·uid 없음).
  *
- * 비용: 커플 수 + 내역 수만큼 문서를 읽는다. 먼저 건수를 세어 --max-reads(기본 30000)를 넘으면 멈춘다.
+ * 비용: 커플 수 + 커플 멤버 수 + 내역 수만큼 문서를 읽는다. 먼저 건수를 세어 --max-reads(기본 30000)를 넘으면 멈춘다.
  *
  * 인증: apps/web/.env.local 의 FIREBASE_SERVICE_ACCOUNT_KEY (list-feedback.mjs 와 동일).
  *
@@ -116,6 +116,29 @@ async function listAuthUsers() {
   return users;
 }
 
+/**
+ * uid → 마지막으로 앱을 연 날. 앱을 새로 불러올 때 남는 clientPlatforms(하루 한 번)만 보면 켜 둔 앱을 다시
+ * 연 날이 빠지므로, 어드민 「최근 활동」이 쓰는 Auth 갱신 시각과 비교해 더 늦은 쪽을 쓴다.
+ */
+async function loadLastActiveDays(db, uids, authUsers) {
+  if (uids.length === 0) return {};
+  const metadataByUid = new Map(authUsers.map((u) => [u.uid, u.metadata]));
+  const docs = await db.getAll(...uids.map((uid) => db.collection('users').doc(uid)), {
+    fieldMask: ['clientPlatforms'],
+  });
+  const result = {};
+  for (const d of docs) {
+    const meta = metadataByUid.get(d.id);
+    const times = [
+      ...Object.values(d.get('clientPlatforms') ?? {}).map((ts) => ts?.toMillis?.()),
+      Date.parse(meta?.lastRefreshTime ?? ''),
+      Date.parse(meta?.lastSignInTime ?? ''),
+    ].filter(Number.isFinite);
+    if (times.length) result[d.id] = seoulDay(Math.max(...times));
+  }
+  return result;
+}
+
 async function load(opts) {
   const db = getFirestore();
   const authUsers = await listAuthUsers();
@@ -141,11 +164,14 @@ async function load(opts) {
     coupleDocs,
     async (c) => (await entriesOf(c).count().get()).data().count
   );
-  const reads = coupleSnap.size + counts.reduce((a, b) => a + b, 0);
+  const memberUids = [...new Set(coupleDocs.flatMap((c) => c.memberUids))];
+  const reads = coupleSnap.size + memberUids.length + counts.reduce((a, b) => a + b, 0);
   if (reads > opts.maxReads)
     throw new Error(
       `문서 ${reads.toLocaleString()}건을 읽어야 해서 멈췄습니다. 괜찮으면 --max-reads ${reads} 로 다시 실행하세요.`
     );
+
+  const lastActiveDays = await loadLastActiveDays(db, memberUids, authUsers);
 
   let withoutCreatedAt = 0;
   const couples = await mapInChunks(coupleDocs, async (c) => {
@@ -161,6 +187,7 @@ async function load(opts) {
       memberUids: c.memberUids,
       createdDay: createdAtMs == null ? null : seoulDay(createdAtMs),
       records: manualRecords(entries),
+      lastActiveDays,
     };
   });
 
@@ -185,13 +212,13 @@ function print(m, { info, couples, userUids }, today) {
   console.log('「전체」는 혼자 쓰거나 탈퇴한 가계부까지 포함한 값\n');
 
   console.log(`## 주간 기록 커플 수 (한 주에 ${ACTIVE_DAYS}일 이상 직접 기록)\n`);
-  console.log('| 주 시작 | 주간 기록 커플 | 그중 둘 다 기록 | 하루라도 기록 | 전체 가계부 |');
+  console.log('| 주 시작 | 주간 기록 커플 | 하루라도 기록 | 전체 가계부 | (참고) 둘 다 기록 |');
   console.log('| --- | --- | --- | --- | --- |');
   for (const w of m.weekly)
     console.log(
       `| ${w.monday}${w.inProgress ? ' (진행 중)' : ''} | ${w.linked.active} | ` +
-        `${ratio({ count: w.linked.together, of: w.linked.active })} | ` +
-        `${w.linked.recordedOnce} | ${w.all.active} |`
+        `${w.linked.recordedOnce} | ${w.all.active} | ` +
+        `${ratio({ count: w.linked.bothRecorded, of: w.linked.active })} |`
     );
 
   console.log('\n## 이 숫자를 움직이는 지표\n');
@@ -201,6 +228,7 @@ function print(m, { info, couples, userUids }, today) {
   console.log(`| 활성화 | ${ratio(m.activation.linked)} | ${ratio(m.activation.all)} |`);
   for (const r of m.retention)
     console.log(`| 유지 ${r.week}주 뒤 | ${ratio(r.linked)} | ${ratio(r.all)} |`);
+  console.log(`| 함께 보기 (${m.coViewing.from}~${m.coViewing.to}) | ${ratio(m.coViewing)} | — |`);
 
   console.log(`\n## 기록 일수 분포 (${m.dayDistribution.monday} 주)\n`);
   console.log('| 기록한 날 | 연결된 커플 | 전체 |');

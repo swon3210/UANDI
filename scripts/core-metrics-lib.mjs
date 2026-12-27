@@ -11,6 +11,8 @@ const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
 export const ACTIVE_DAYS = 2;
 /** 활성화를 판단하는 기간: 가계부를 만든 날부터 7일 */
 export const ACTIVATION_WINDOW_DAYS = 7;
+/** 「함께 보기」를 판단하는 기간: 오늘까지 최근 7일 */
+export const CO_VIEWING_WINDOW_DAYS = 7;
 /** 첫 기록 후 몇 주 뒤를 볼 것인가. 핵심 지표는 4주, 나머지는 기준을 조정할 때 참고한다 */
 export const RETENTION_WEEKS = [1, 2, 4, 8];
 
@@ -42,7 +44,7 @@ const daysBetween = (couple, from, to) =>
 function weekStats(couples, monday) {
   const sunday = monday + 6;
   const active = couples.filter((c) => daysBetween(c, monday, sunday) >= ACTIVE_DAYS);
-  const together = active.filter((c) => {
+  const bothRecorded = active.filter((c) => {
     const authors = new Set(
       c.records.filter((r) => r.day >= monday && r.day <= sunday).map((r) => r.uid)
     );
@@ -51,7 +53,26 @@ function weekStats(couples, monday) {
   return {
     recordedOnce: couples.filter((c) => daysBetween(c, monday, sunday) >= 1).length,
     active: active.length,
-    together: together.length,
+    bothRecorded: bothRecorded.length,
+  };
+}
+
+/**
+ * 함께 보기: 최근 7일(오늘 포함)에 ACTIVE_DAYS 일 이상 기록한 커플 중, 그 7일에 둘 다 앱을 연 커플.
+ * 앱을 연 기록은 마지막 시각만 남아 지난 주의 값은 구할 수 없다. 끝이 오늘인 기간이면 정확히 센다.
+ */
+function coViewing(couples, today) {
+  const from = today - (CO_VIEWING_WINDOW_DAYS - 1);
+  const active = couples.filter((c) => isLinked(c) && daysBetween(c, from, today) >= ACTIVE_DAYS);
+  // 내역을 적었다면 앱을 연 것이다
+  const opened = (c, uid) =>
+    (c.lastActiveDays[uid] ?? -Infinity) >= from ||
+    c.records.some((r) => r.uid === uid && r.day >= from && r.day <= today);
+  return {
+    from: dayKey(from),
+    to: dayKey(today),
+    count: active.filter((c) => c.memberUids.every((uid) => opened(c, uid))).length,
+    of: active.length,
   };
 }
 
@@ -85,7 +106,8 @@ function dayDistribution(couples, monday) {
 
 /**
  * @param userUids 가입한 사람의 uid
- * @param couples {memberUids: string[], createdDay: number|null, records: {day, uid}[]}[]
+ * @param couples {memberUids: string[], createdDay: number|null, records: {day, uid}[],
+ *   lastActiveDays: Record<uid, 마지막으로 앱을 연 날>}[]
  * @param today 서울 날짜 번호
  * @param weeks 최근 몇 주를 볼 것인가 (진행 중인 이번 주 포함)
  */
@@ -107,6 +129,7 @@ export function computeMetrics({ userUids, couples, today, weeks }) {
         ...byGroup(couples, (list) => weekStats(list, monday)),
       };
     }),
+    coViewing: coViewing(couples, today),
     activation: byGroup(couples, (list) => activation(list, today)),
     retention: RETENTION_WEEKS.map((week) => ({
       week,
