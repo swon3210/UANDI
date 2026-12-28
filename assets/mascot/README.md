@@ -27,5 +27,8 @@ Gemini가 생성한 "투명" PNG는 실제론 회색 체커보드가 박힌 불�
 node .context/mascot-bg-remove.js <원본.png> assets/mascot/<name>-master.png 4096 rgba
 ```
 
+> 위 스크립트는 저장소에 없다(`.context/`는 git 무시). 앱 이모티콘(360×360)은 저장소의
+> `scripts/mascot-emoticons.mjs`로 만든다 — [`emoticon-prompts.md`](./emoticon-prompts.md) 참고.
+
 > 505×600은 소스(Gemini 1408×768 중 캐릭터 영역)의 네이티브 한계다. 더 큰 해상도가 필요하면
 > Gemini에서 더 크게 재생성해야 한다.
