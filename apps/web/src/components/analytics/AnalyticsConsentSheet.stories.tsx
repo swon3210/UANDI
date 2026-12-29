@@ -14,8 +14,8 @@ const meta: Meta<typeof AnalyticsConsentSheet> = {
     ),
   ],
   args: {
-    onAccept: () => alert('보낼게요'),
-    onDecline: () => alert('보내지 않을게요'),
+    onAccept: () => alert('동의할게요'),
+    onDecline: () => alert('동의하지 않을게요'),
     onViewPolicy: () => alert('방침 보기'),
   },
 };

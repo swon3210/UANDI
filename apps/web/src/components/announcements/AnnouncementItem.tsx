@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
+// 말랑이가 붙은 공지는 만든 사람이 쓰는 편지라 손글씨로 보여준다
+import '@fontsource/gaegu/700.css';
 import { Badge, Button, cn, type BadgeProps } from '@uandi/ui';
 import {
   localizeAnnouncement,
@@ -35,7 +37,11 @@ export function AnnouncementItem({
 }: AnnouncementItemProps) {
   const t = useTranslations('announcements.kinds');
   const locale = useLocale();
-  const { kind, date, title, body, link, image } = localizeAnnouncement(announcement, locale);
+  const { kind, date, title, body, link, image, mallang } = localizeAnnouncement(
+    announcement,
+    locale
+  );
+  const letter = !!mallang;
 
   return (
     <article className={cn('space-y-2', centered && 'text-center')} data-testid="announcement-item">
@@ -50,12 +56,22 @@ export function AnnouncementItem({
         </time>
       </div>
       <h3
-        className="break-keep text-base font-semibold leading-snug"
+        className={cn(
+          'break-keep',
+          letter
+            ? 'font-letter text-[22px] font-bold leading-tight'
+            : 'text-base font-semibold leading-snug'
+        )}
         data-testid="announcement-title"
       >
         {title}
       </h3>
-      <div className="space-y-3 whitespace-pre-line break-keep text-sm text-muted-foreground">
+      <div
+        className={cn(
+          'space-y-3 whitespace-pre-line break-keep text-muted-foreground',
+          letter ? 'font-letter text-lg font-bold leading-snug' : 'text-sm'
+        )}
+      >
         {body.split('\n\n').map((paragraph) => (
           // 가운데 정렬에서는 두 줄로 넘어갈 때 줄 길이가 고르게 나뉘게 한다
           <p key={paragraph} className={cn(centered && 'text-balance')}>

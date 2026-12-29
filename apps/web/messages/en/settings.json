@@ -14,8 +14,8 @@
     "description": "Helps us improve the app. Amounts and memos are never sent.",
     "saveError": "Couldn't save your usage data setting. Please try again.",
     "sheet": {
-      "title": "Would you like to share usage data?",
-      "description": "Knowing which features you use helps us improve the app. Everything works the same if you say no, and you can change your answer in Settings at any time.",
+      "title": "May we collect your usage data?",
+      "description": "We'll use it to improve the app.\nEverything works the same if you say no.\nYou can change your answer in Settings at any time.",
       "details": {
         "sent": {
           "label": "What's sent",
@@ -39,8 +39,8 @@
         }
       },
       "viewPolicy": "View Privacy Policy",
-      "decline": "Don't share",
-      "accept": "Share"
+      "decline": "I don't agree",
+      "accept": "I agree"
     }
   },
   "profile": {

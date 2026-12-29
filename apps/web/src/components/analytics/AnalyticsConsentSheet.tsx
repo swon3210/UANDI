@@ -35,7 +35,9 @@ export function AnalyticsConsentSheet({
     >
       <SheetHeader>
         <SheetTitle className="break-keep">{t('title')}</SheetTitle>
-        <SheetDescription className="break-keep">{t('description')}</SheetDescription>
+        <SheetDescription className="whitespace-pre-line break-keep">
+          {t('description')}
+        </SheetDescription>
       </SheetHeader>
 
       <div className="-mx-6 flex-1 overflow-y-auto px-6 py-2">

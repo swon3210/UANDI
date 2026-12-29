@@ -112,6 +112,7 @@ type User = {
 ### 시트 구성 (overlay-kit + `Sheet side="bottom"`, `rounded-t-[20px] max-h-[90vh]`)
 
 - 보여 줄 공지에 `mallang`이 있으면 맨 위 가운데에 말랑이 이모티콘 하나(`MallangAvatar`, 96px, 글자 없는 그림). 말투를 부드럽게 할 공지에만 쓰고, 공지사항 목록에는 보이지 않는다.
+- `mallang`이 있는 공지의 제목·본문은 시트와 목록 모두 손글씨 글꼴(`font-letter` = 개구체, `@fontsource/gaegu` 700)로 보여준다.
   이때 보여 줄 공지가 하나뿐이면 글도 가운데 정렬한다(여러 개면 왼쪽 정렬)
 - 제목: 「새 소식」
 - 안 읽은 공지를 최신순으로 **최대 3개**. 각 항목:
