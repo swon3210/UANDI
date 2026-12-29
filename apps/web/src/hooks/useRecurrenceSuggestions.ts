@@ -8,6 +8,7 @@ import { useCategoryLabels, useFormatRecurrence } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
 import { useCashbookCategories, useUpdateCategory } from './useCashbookCategories';
 import { useCashbookEntriesInRange } from './useCashbook';
+import { trackFeature } from '@/lib/analytics';
 import { addCategory } from '@/services/cashbook-categories';
 import { bulkUpdateEntriesCategory } from '@/services/cashbook';
 import { RECURRENCE_SUBGROUPS, recurrenceSubGroupFor } from '@/constants/default-categories';
@@ -115,8 +116,10 @@ export function useRecurrenceSuggestions(coupleId: string | null) {
           data: { recurrence: null, recurrenceSuggestionDismissed: false },
         },
         {
-          onSuccess: () =>
-            toast.success(t('removed', { name: s.categoryName, noun: kindNoun(s.type) })),
+          onSuccess: () => {
+            trackFeature('recurrence', 'screen');
+            toast.success(t('removed', { name: s.categoryName, noun: kindNoun(s.type) }));
+          },
         }
       );
       return;
@@ -134,8 +137,10 @@ export function useRecurrenceSuggestions(coupleId: string | null) {
         },
       },
       {
-        onSuccess: () =>
-          toast.success(t('registered', { name: s.categoryName, noun: kindNoun(s.type) })),
+        onSuccess: () => {
+          trackFeature('recurrence', 'screen');
+          toast.success(t('registered', { name: s.categoryName, noun: kindNoun(s.type) }));
+        },
       }
     );
   };
@@ -187,6 +192,7 @@ export function useMoveRecurrenceToNewCategory(coupleId: string | null) {
       return { name, moved };
     },
     onSuccess: ({ name, moved }, { suggestion }) => {
+      trackFeature('recurrence', 'screen');
       qc.invalidateQueries({ queryKey: ['cashbookCategories', coupleId] });
       qc.invalidateQueries({ queryKey: ['cashbookEntries', coupleId] });
       const targetLabel = labels.subGroup(recurrenceSubGroupFor(suggestion.type));

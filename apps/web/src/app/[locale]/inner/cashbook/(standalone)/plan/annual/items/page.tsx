@@ -37,6 +37,7 @@ import {
   filterItemsByGroup,
 } from '@/hooks/useAnnualPlan';
 import { planItemId, spreadAnnualEvenly } from '@/services/annual-plan';
+import { trackFeature } from '@/lib/analytics';
 import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
 import { GOAL_CATEGORY_BY_KEY, type GoalCategoryKey } from '@/constants/goal-categories';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
@@ -163,6 +164,7 @@ function ItemsPageInner() {
                 itemId: existing.id,
                 data: spread,
               });
+              trackFeature('budget', 'screen');
               toast.success(t('updated'));
               return;
             }

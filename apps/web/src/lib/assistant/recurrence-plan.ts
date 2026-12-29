@@ -149,3 +149,12 @@ export function isSameRecurrence(
   const nb = normalize(b);
   return COMPARED_FIELDS.every((field) => na[field] === nb[field]);
 }
+
+/** 저장으로 정기 발생이 켜지거나 꺼지거나 달라졌는지. 전후 모두 꺼져 있으면 바뀐 것이 아니다. */
+export function hasRecurrenceChange(
+  before: RecurringSchedule | null | undefined,
+  after: RecurringSchedule | null | undefined
+): boolean {
+  if (!before?.enabled && !after?.enabled) return false;
+  return !isSameRecurrence(before, after);
+}
