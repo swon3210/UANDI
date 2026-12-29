@@ -9,6 +9,40 @@
     "description": "앱에 표시되는 언어를 고릅니다",
     "selectAriaLabel": "언어 선택"
   },
+  "analytics": {
+    "label": "이용 기록 보내기",
+    "description": "앱을 더 좋게 고치는 데 써요. 금액과 메모는 보내지 않아요.",
+    "saveError": "이용 기록 설정을 저장하지 못했어요. 다시 시도해주세요.",
+    "sheet": {
+      "title": "이용 기록을 보내 주시겠어요?",
+      "description": "어떤 기능을 쓰는지 알면 앱을 더 좋게 고칠 수 있어요. 보내지 않아도 모든 기능을 똑같이 쓸 수 있고, 답은 설정에서 언제든 바꿀 수 있어요.",
+      "details": {
+        "sent": {
+          "label": "보내는 것",
+          "value": "방문한 화면, 쓴 기능, 추가한 내역 건수, 기기 종류, 회원 번호, 분석용 쿠키와 기기 식별자"
+        },
+        "notSent": {
+          "label": "보내지 않는 것",
+          "value": "금액, 메모, 카테고리 이름, 말랑이와 나눈 대화, 사진, 이름과 이메일"
+        },
+        "purpose": {
+          "label": "쓰는 곳",
+          "value": "이용 통계를 보고 기능을 고치는 데만 써요. 광고에는 쓰지 않아요."
+        },
+        "recipient": {
+          "label": "받는 곳",
+          "value": "Google LLC(미국 등)의 Google Analytics로 보내요."
+        },
+        "retention": {
+          "label": "보관 기간",
+          "value": "마지막으로 이용한 날부터 최대 14개월"
+        }
+      },
+      "viewPolicy": "개인정보처리방침 보기",
+      "decline": "보내지 않을게요",
+      "accept": "보낼게요"
+    }
+  },
   "profile": {
     "title": "프로필 편집",
     "nameLabel": "이름",
