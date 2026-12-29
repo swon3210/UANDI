@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
@@ -9,9 +10,11 @@ import { Button, EmptyState, Header, Tabs, TabsContent, TabsList, TabsTrigger } 
 import { MascotLoader } from '@/components/MascotLoader';
 import { AdminAnnouncementPushSection } from '@/components/admin/AdminAnnouncementPushSection';
 import { AdminFeedbackPanel } from '@/components/admin/AdminFeedbackPanel';
+import { AdminMetricsSection } from '@/components/admin/AdminMetricsSection';
 import { AdminSummaryCards } from '@/components/admin/AdminSummaryCards';
 import { AdminUserTable } from '@/components/admin/AdminUserTable';
 import { useAdminFeedback } from '@/hooks/useAdminFeedback';
+import { ADMIN_METRICS_KEY } from '@/hooks/useAdminMetrics';
 import { useAdminUsers } from '@/hooks/useAdminUsers';
 import { signInWithGoogle, signOut } from '@/lib/firebase/auth';
 import { AdminForbiddenError } from '@/services/admin';
@@ -27,10 +30,11 @@ async function handleSignIn() {
 }
 
 /**
- * 운영자용 사용자 현황(docs/pages/06-admin.md). 어드민 전용 도메인에서는 / 로 열린다.
+ * 운영자용 지표·사용자·피드백·공지 푸시(docs/pages/06-admin.md). 어드민 전용 도메인에서는 / 로 열린다.
  * 접근 제어는 서버(ADMIN_EMAILS)가 하고, 이 화면은 로그인·권한 없음 안내만 맡는다.
  */
 export default function AdminUsersPage() {
+  const queryClient = useQueryClient();
   const status = useAtomValue(authStatusAtom);
   const user = useAtomValue(userAtom);
   const signedIn = status === 'authenticated_with_couple' || status === 'authenticated_no_couple';
@@ -56,6 +60,7 @@ export default function AdminUsersPage() {
                 onClick={() => {
                   void refetch();
                   void feedback.refetch();
+                  void queryClient.invalidateQueries({ queryKey: ADMIN_METRICS_KEY });
                 }}
                 disabled={isFetching || feedback.isFetching}
               >
@@ -129,6 +134,9 @@ export default function AdminUsersPage() {
         ) : data ? (
           <Tabs defaultValue="users">
             <TabsList>
+              <TabsTrigger value="metrics" data-testid="admin-tab-metrics">
+                지표
+              </TabsTrigger>
               <TabsTrigger value="users" data-testid="admin-tab-users">
                 사용자
               </TabsTrigger>
@@ -139,6 +147,9 @@ export default function AdminUsersPage() {
                 공지 푸시
               </TabsTrigger>
             </TabsList>
+            <TabsContent value="metrics">
+              <AdminMetricsSection />
+            </TabsContent>
             <TabsContent value="users" className="space-y-4">
               <AdminSummaryCards users={data.users} />
               <AdminUserTable users={data.users} />

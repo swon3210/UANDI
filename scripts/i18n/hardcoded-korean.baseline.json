@@ -1,5 +1,5 @@
 {
-  "apps/web/src/app/[locale]/admin/page.tsx": 15,
+  "apps/web/src/app/[locale]/admin/page.tsx": 16,
   "apps/web/src/app/[locale]/community/admin/page.tsx": 39,
   "apps/web/src/app/[locale]/settings/feedback/page.tsx": 1,
   "apps/web/src/app/api/account/delete/route.ts": 5,
