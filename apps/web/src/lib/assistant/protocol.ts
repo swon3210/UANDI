@@ -367,9 +367,16 @@ export const assistantActionSchema = z.discriminatedUnion('type', [
       description: z.string().trim().max(140).nullable(),
       icon: iconEnum.nullable(),
       examples: z.array(z.string().trim().min(1).max(20)).max(8).nullable(),
+      /** 옮길 구분. 예: "적금을 저축으로 바꿔줘" → saving */
+      subGroup: subGroupEnum.nullable(),
     })
     .refine(
-      (v) => v.name !== null || v.description !== null || v.icon !== null || v.examples !== null,
+      (v) =>
+        v.name !== null ||
+        v.description !== null ||
+        v.icon !== null ||
+        v.examples !== null ||
+        v.subGroup !== null,
       { message: 'nothing to update' }
     ),
   z.object({

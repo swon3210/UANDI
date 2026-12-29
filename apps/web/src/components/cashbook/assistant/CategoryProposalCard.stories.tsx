@@ -63,6 +63,29 @@ export const UpdateManyFields: Story = {
   },
 };
 
+/** "적금을 저축으로 바꿔줘" */
+export const MoveToSaving: Story = {
+  args: {
+    mode: 'update',
+    name: '적금',
+    icon: 'piggy_bank',
+    color: '#5C9CE6',
+    subGroup: 'fixed_expense',
+    changes: [{ field: 'subGroup', before: 'fixed_expense', after: 'saving' }],
+  },
+};
+
+/** 하위 카테고리가 따라 옮겨지고, 정해 둔 정기 발생이 꺼지는 구분으로 갈 때 */
+export const MoveWithNotes: Story = {
+  args: {
+    ...MoveToSaving.args,
+    subGroup: 'saving',
+    changes: [{ field: 'subGroup', before: 'saving', after: 'variable_common' }],
+    childNames: ['주택청약', '정기적금'],
+    clearsRecurrence: true,
+  },
+};
+
 export const Running: Story = { args: { status: 'running' } };
 
 export const AddDone: Story = { args: { status: 'done' } };

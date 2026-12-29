@@ -80,6 +80,7 @@ const categoryUpdateArgs = z.object({
   description: z.string().nullable(),
   icon: iconEnum.nullable(),
   examples: z.array(z.string()).nullable(),
+  newSubGroup: subGroupEnum.nullable(),
 });
 
 const aiSettingsArgs = z.object({
@@ -244,7 +245,7 @@ export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'propose_category_update',
     description:
-      '있는 카테고리의 이름·설명·아이콘·예시 수정을 제안한다. target은 카테고리 목록에 있는 지금 이름 그대로. 같은 이름이 여러 구분에 있으면 targetSubGroup으로 고른다. 바꾸지 않는 항목은 null.',
+      '있는 카테고리의 이름·설명·아이콘·예시·구분 수정을 제안한다. target은 카테고리 목록에 있는 지금 이름 그대로. 같은 이름이 여러 구분에 있으면 targetSubGroup(지금 구분)으로 고른다. newSubGroup은 옮길 구분이고 값의 뜻은 propose_category_add의 subGroup과 같다 — "적금을 저축으로 바꿔줘", "보험을 고정 지출로 옮겨줘", "청약은 지출에서 빼줘"(→saving)처럼 구분을 말하면 newName이 아니라 newSubGroup에 넣는다. 바꾸지 않는 항목은 null.',
     parameters: categoryUpdateArgs,
   }),
   zodResponsesFunction({
@@ -610,6 +611,7 @@ export function toAssistantAction(
           description: args.description,
           icon: args.icon,
           examples: args.examples,
+          subGroup: args.newSubGroup,
         };
       }
       case 'propose_ai_settings': {

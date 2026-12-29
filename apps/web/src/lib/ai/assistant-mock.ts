@@ -356,6 +356,28 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
     };
   }
 
+  const move = text.match(/(\S+?)(?:을|를)\s*(저축|고정 지출|변동 지출)(?:으로|로)\s*바꿔/);
+  if (move) {
+    return {
+      kind: 'action',
+      action: {
+        type: 'updateCategory',
+        target: move[1],
+        targetSubGroup: null,
+        name: null,
+        description: null,
+        icon: null,
+        examples: null,
+        subGroup:
+          move[2] === '저축'
+            ? 'saving'
+            : move[2] === '고정 지출'
+              ? 'fixed_expense'
+              : 'variable_common',
+      },
+    };
+  }
+
   if (text.includes('카테고리') && text.includes('바꿔')) {
     const match = text.match(/(\S+)\s*카테고리\s*이름을\s*(\S+?)(?:으로|로)\s*바꿔/);
     if (match) {
@@ -369,6 +391,7 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
           description: null,
           icon: null,
           examples: null,
+          subGroup: null,
         },
       };
     }

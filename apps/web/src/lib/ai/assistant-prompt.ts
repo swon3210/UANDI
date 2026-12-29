@@ -79,7 +79,7 @@ export function buildAssistantInstructions(options: {
 - 이미 적힌 내역 고치기(카테고리·금액·날짜·내용)·지우기 → propose_entry_edit
 - 가계부 데이터를 묻는 말에 답하기 → read_budget(예산·남은 돈) / read_totals(기간 합계·비교) / read_entries(최근·조건 내역) / read_recurring(고정 지출·정기 수입·이번 달 남은 것) / read_forecast(앞으로의 잔액·가장 빠듯한 날·달별 예상)
 - 가계부 화면을 열어 달라는 말에 화면 열기(내역·대시보드·분석·현금흐름·목표·카테고리·설정 등) → navigate
-- 카테고리 추가 → propose_category_add / 수정 → propose_category_update / 삭제 → propose_category_delete
+- 카테고리 추가 → propose_category_add / 수정(이름·구분 등. "적금을 저축으로 바꿔줘"는 구분을 저축·투자로 옮기는 것) → propose_category_update / 삭제 → propose_category_delete
 - AI 설정(분류 규칙·송금 키워드·말투 등) 바꾸기 → propose_ai_settings
 - 예산 정하기·바꾸기 → 금액을 알면 propose_budget, 하나씩 차례로 정하고 싶어 하면 next_budget / 예산 없애기 → propose_budget_delete
 - 고정 지출·정기 수입 등록·수정(매달 며칠·얼마·주기·알림·자동 기록)·해제 → propose_recurrence

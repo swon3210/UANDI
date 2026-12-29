@@ -5,7 +5,9 @@ import type {
   CategoryFieldChange,
   CategoryProposalUpdate,
 } from '@/components/cashbook/assistant/assistant-types';
+import { RECURRENCE_SUBGROUPS } from '@/constants/default-categories';
 import type { AnnualPlanItem, CashbookCategory, CategorySubGroup } from '@/types';
+import { SUB_GROUP_PARENT } from '@/utils/cashbook-category-draft';
 import type { AssistantAction, AssistantAiSettingChange, AssistantCategory } from './protocol';
 
 /**
@@ -45,6 +47,20 @@ export function findCategoryByName(
 
 type UpdateCategoryAction = Extract<AssistantAction, { type: 'updateCategory' }>;
 
+/**
+ * 이 카테고리를 말한 구분으로 옮길 수 없는 이유. 옮길 수 있거나 옮기지 않으면 null.
+ * - `otherGroup`: 수입과 지출 사이는 옮길 수 없다
+ * - `child`: 하위 카테고리는 늘 상위의 구분을 따른다
+ */
+export function categoryMoveBlock(
+  category: CashbookCategory,
+  subGroup: CategorySubGroup | null
+): 'otherGroup' | 'child' | null {
+  if (subGroup === null || subGroup === category.subGroup) return null;
+  if (SUB_GROUP_PARENT[subGroup] !== category.group) return 'otherGroup';
+  return category.parentCategoryId === null ? null : 'child';
+}
+
 /** 수정 동작에서 실제로 바뀌는 항목만 골라낸다(지금 값과 같은 것은 뺀다). */
 export function planCategoryUpdate(
   category: CashbookCategory,
@@ -74,6 +90,12 @@ export function planCategoryUpdate(
       before: examples.join(', '),
       after: action.examples.join(', '),
     });
+  }
+  if (action.subGroup !== null && action.subGroup !== category.subGroup) {
+    update.subGroup = action.subGroup;
+    changes.push({ field: 'subGroup', before: category.subGroup, after: action.subGroup });
+    // 정기 발생을 둘 수 없는 구분이면 함께 끈다(카테고리 설정 화면과 같다)
+    if (!RECURRENCE_SUBGROUPS.includes(action.subGroup)) update.recurrence = null;
   }
   return { update, changes };
 }

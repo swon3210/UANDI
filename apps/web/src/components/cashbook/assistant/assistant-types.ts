@@ -143,7 +143,13 @@ export type NudgeProposalCardData = {
   status: ProposalStatus;
 };
 
-export type CategoryChangeField = 'name' | 'description' | 'icon' | 'color' | 'examples';
+export type CategoryChangeField =
+  | 'name'
+  | 'description'
+  | 'icon'
+  | 'color'
+  | 'examples'
+  | 'subGroup';
 
 export type CategoryFieldChange = {
   field: CategoryChangeField;
@@ -157,6 +163,9 @@ export type CategoryProposalUpdate = {
   description?: string;
   icon?: string;
   examples?: string[];
+  subGroup?: CategorySubGroup;
+  /** 정기 발생을 둘 수 없는 구분으로 옮길 때 끈다 */
+  recurrence?: null;
 };
 
 export type CategoryProposalCardData = {
@@ -179,8 +188,10 @@ export type CategoryProposalCardData = {
   parentName: string | null;
   /** 수정일 때 바뀌는 항목 */
   changes: CategoryFieldChange[];
-  /** 삭제일 때 함께 지워지는 하위 카테고리 이름 */
+  /** 함께 지워지거나(삭제) 함께 구분이 바뀌는(수정) 하위 카테고리 이름 */
   childNames?: string[];
+  /** 구분을 옮기면서 정해 둔 정기 발생이 꺼지는지 */
+  clearsRecurrence?: boolean;
   /** 삭제일 때 이 카테고리로 적힌 내역 수(내역은 남는다) */
   usedCount?: number;
   status: ProposalStatus;

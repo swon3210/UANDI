@@ -1142,7 +1142,8 @@
         "description": "설명",
         "icon": "아이콘",
         "color": "색",
-        "examples": "예시"
+        "examples": "예시",
+        "subGroup": "구분"
       },
       "empty": "없음",
       "errors": {
@@ -1156,7 +1157,11 @@
       "deleteDone": "카테고리를 지웠어요",
       "confirmDelete": "지우기",
       "deleteChildren": "하위 카테고리 {names}도 함께 지워져요",
-      "deleteUsed": "이 카테고리로 적힌 내역 {count}건은 그대로 남고, 카테고리 이름도 바뀌지 않아요"
+      "deleteUsed": "이 카테고리로 적힌 내역 {count}건은 그대로 남고, 카테고리 이름도 바뀌지 않아요",
+      "moveToSaving": "지난 내역도 지출 합계에서 빠져요",
+      "moveFromSaving": "지난 내역도 지출 합계에 들어가요",
+      "moveChildren": "하위 카테고리 {names}도 함께 바뀌어요",
+      "moveClearsRecurrence": "정해 둔 발생일과 알림, 자동 기록은 꺼져요"
     },
     "aiSettings": {
       "title": "AI 설정을 바꿀까요?",
@@ -1221,6 +1226,8 @@
       "noEntriesInFile": "파일에서 내역을 찾지 못했어요. 내역이 보이는 사진이나 PDF로 다시 올려 주세요.",
       "categoryAdd": "이렇게 만들까요?",
       "categoryUpdate": "이렇게 바꿀까요?",
+      "categoryMoveChild": "‘{name}’은 하위 카테고리라 상위 카테고리의 구분을 따라가요. 상위 카테고리의 구분을 바꿔 주세요.",
+      "categoryMoveOtherGroup": "‘{name}’의 구분은 수입과 지출 사이로 옮길 수 없어요. 옮길 쪽에 카테고리를 새로 만들어 주세요.",
       "categoryNotFound": "‘{name}’ 카테고리를 찾지 못했어요. 이름을 다시 알려 주세요.",
       "alreadySo": "이미 그렇게 되어 있어요.",
       "aiSettings": "AI 설정을 이렇게 바꿀까요?",

@@ -8,6 +8,7 @@ import {
   seedCashbookEntry,
   seedDefaultCategories,
 } from '../helpers/emulator';
+import { AssistantPage } from '../page-objects/AssistantPage';
 import { BudgetAlertPage } from '../page-objects/BudgetAlertPage';
 import { CashbookCategoriesPage } from '../page-objects/CashbookCategoriesPage';
 import { CashbookPage } from '../page-objects/CashbookPage';
@@ -216,6 +217,54 @@ test.describe('저축·투자 — 카테고리 구분', () => {
     await categories.sheet.getByText('저축·투자', { exact: true }).click();
     await categories.saveButton.click();
     await expect(categories.sheet).toBeHidden();
+
+    const dashboard = new DashboardPage(page);
+    await dashboard.goto();
+    await expect(dashboard.meterExpense).toHaveText('2,500,000원');
+    await expect(dashboard.meterSaving).toContainText('250,000원');
+  });
+
+  test('말랑이에게 말해 하위 카테고리와 함께 저축·투자로 옮길 수 있다', async ({
+    authedContext,
+  }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    const parentId = await seedCashbookCategory(coupleId, {
+      group: 'expense',
+      subGroup: 'fixed_expense',
+      name: '모으기',
+      icon: 'piggy_bank',
+      sortOrder: 9,
+    });
+    await seedCashbookCategory(coupleId, {
+      group: 'expense',
+      subGroup: 'fixed_expense',
+      name: '청약',
+      icon: 'house',
+      parentCategoryId: parentId,
+    });
+    await seedEntries(coupleId, uid, [
+      SALARY,
+      FOOD,
+      { type: 'expense', category: '청약', amount: 250_000 },
+    ]);
+
+    const assistant = new AssistantPage(page);
+    await assistant.goto();
+
+    // 하위 카테고리는 상위의 구분을 따르므로 따로 옮길 수 없다
+    await assistant.send('청약을 저축으로 바꿔줘');
+    await expect(assistant.lastAssistantMessage()).toContainText('상위 카테고리의 구분을 따라가요');
+    await expect(page.getByTestId('category-proposal-card')).toHaveCount(0);
+
+    await assistant.send('모으기를 저축으로 바꿔줘');
+    const proposal = assistant.categoryProposal;
+    await expect(proposal.getByTestId('category-change')).toHaveText('구분고정 지출저축·투자');
+    const notes = proposal.getByTestId('category-update-notes');
+    await expect(notes).toContainText('지난 내역도 지출 합계에서 빠져요');
+    await expect(notes).toContainText('하위 카테고리 청약도 함께 바뀌어요');
+    await assistant.confirmIn(proposal).click();
+    await expect(proposal).toHaveAttribute('data-status', 'done');
 
     const dashboard = new DashboardPage(page);
     await dashboard.goto();
