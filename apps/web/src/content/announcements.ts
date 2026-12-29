@@ -64,14 +64,13 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: '2026-12-privacy-feature-usage',
     date: '2026-12-29',
-    kind: 'new',
-    title: '이용 기록 보내기가 생겼어요',
-    body: '어떤 기능을 많이 쓰시는지 알면 거기부터 더 편하게 고칠 수 있어요.\n\n보낼지 말지는 앱에서 한 번 여쭤볼게요.\n보내지 않아도 앱은 똑같이 쓸 수 있어요.\n\n금액이나 메모, 말랑이 대화는 이용 기록에 들어가지 않아요.\n\n개인정보처리방침도 1월 6일부터 바뀌어요.',
+    title: '이용 기록을 보내 주실지 여쭤볼게요',
+    body: '어떤 기능을 많이 쓰시는지 알면 거기부터 더 편하게 고칠 수 있어요.\n\n앱에서 한 번만 여쭤보고, 답은 언제든 바꿀 수 있어요.\n보내지 않아도 앱은 똑같이 쓸 수 있어요.\n\n금액이나 메모, 말랑이 대화는 이용 기록에 들어가지 않아요.\n\n개인정보처리방침도 1월 6일부터 바뀌어요.',
     mallang: 'hello',
     link: { label: '방침 보기', href: '/privacy' },
     en: {
-      title: 'You can now share usage data',
-      body: "Knowing which features you use a lot helps us improve those first.\n\nWe'll ask you once in the app whether to share it.\nEverything works the same if you say no.\n\nAmounts, memos and your chats with Mallang are never part of usage data.\n\nOur Privacy Policy also changes on January 6.",
+      title: "We'll ask if you'd like to share usage data",
+      body: "Knowing which features you use a lot helps us improve those first.\n\nWe'll only ask once in the app, and you can change your answer at any time.\nEverything works the same if you say no.\n\nAmounts, memos and your chats with Mallang are never part of usage data.\n\nOur Privacy Policy also changes on January 6.",
       linkLabel: 'View policy',
     },
   },
