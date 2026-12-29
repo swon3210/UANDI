@@ -35,7 +35,7 @@ test.describe('이용 기록 보내기', () => {
   test.describe('아직 답하지 않은 사용자', () => {
     test.use({ seedAnalyticsConsent: null });
 
-    test('대시보드에서 한 번 묻고, 「보낼게요」를 누른 뒤부터 보낸다', async ({
+    test('대시보드에서 한 번 묻고, 「동의할게요」를 누른 뒤부터 보낸다', async ({
       authedContext,
     }) => {
       const { page, uid } = authedContext;
@@ -52,7 +52,7 @@ test.describe('이용 기록 보내기', () => {
       await expectUsedFeatures(page, ['calendar_view:screen']);
     });
 
-    test('「보내지 않을게요」를 누르면 아무것도 보내지 않고 다시 묻지 않는다', async ({
+    test('「동의하지 않을게요」를 누르면 아무것도 보내지 않고 다시 묻지 않는다', async ({
       authedContext,
     }) => {
       const { page, uid } = authedContext;
