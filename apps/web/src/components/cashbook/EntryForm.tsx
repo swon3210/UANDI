@@ -39,7 +39,6 @@ import { toNewEntry } from '@/utils/cashbook-entry-draft';
 import { useAddCategory } from '@/hooks/useCashbookCategories';
 import { useCoupleMembers } from '@/hooks/useCoupleMembers';
 import { useCurrency } from '@/hooks/useCurrency';
-import { trackFeature } from '@/lib/analytics';
 import { CategoryChips } from './CategoryChips';
 import { CategoryForm } from './CategoryForm';
 import { AuthorAvatar } from './AuthorAvatar';
@@ -277,7 +276,6 @@ export function EntryForm({
                                   description: data.description,
                                   examples: data.examples,
                                 });
-                                trackFeature('category', 'screen');
                                 field.onChange(data.name);
                               }}
                               onClose={() => {

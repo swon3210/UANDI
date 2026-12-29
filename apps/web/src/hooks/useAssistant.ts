@@ -1464,7 +1464,6 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           })
         );
       }
-      trackFeature(card.operation === 'delete' ? 'entry_delete' : 'entry_edit', 'assistant');
       invalidateEntries();
       patchCard(messageId, card.id, (c) =>
         c.kind === 'entryEditProposal' ? { ...c, status: 'done', doneCount: selected.length } : c
@@ -1516,7 +1515,6 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
         const rename = categoryRenameToFollow(categories, current.id, card.update.name);
         if (rename) void followRenameInAiPreferences(qc, coupleId, rename);
       }
-      trackFeature('category', 'assistant');
       await qc.invalidateQueries({ queryKey: [CASHBOOK_CATEGORIES_QUERY_KEY, coupleId] });
       setProposalStatus(messageId, card.id, 'done');
     } catch (error) {
@@ -1569,7 +1567,6 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       // 확인을 누르는 사이 설정이 바뀌었을 수 있어 지금 값에 적용한다
       const prefs = await fetchAiPreferences();
       const saved = await saveAiPreferences(applyAiSettingChanges(prefs, card.changes));
-      trackFeature('ai_settings', 'assistant');
       qc.setQueryData([AI_PREFERENCES_QUERY_KEY, coupleId], saved);
       setProposalStatus(messageId, card.id, 'done');
     } catch (error) {
@@ -1799,7 +1796,6 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
           // 카테고리를 바꿨으면 AI 출처 표시를 지워 사용자가 정한 내역으로 만든다
           { clearCategorySource: data.category !== target.category }
         );
-        trackFeature('entry_edit', 'assistant');
         patchCard(messageId, cardId, (c) =>
           c.kind === 'savedEntries'
             ? {

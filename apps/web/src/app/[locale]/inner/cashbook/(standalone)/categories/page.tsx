@@ -102,12 +102,8 @@ function CashbookCategoriesPageInner() {
                   recurrence,
                 },
               });
-              trackFeature(
-                hasRecurrenceChange(props.editingCategory.recurrence, recurrence)
-                  ? 'recurrence'
-                  : 'category',
-                'screen'
-              );
+              if (hasRecurrenceChange(props.editingCategory.recurrence, recurrence))
+                trackFeature('recurrence', 'screen');
               return;
             }
 
@@ -133,10 +129,7 @@ function CashbookCategoriesPageInner() {
               examples: data.examples,
               ...(recurrence !== undefined ? { recurrence } : {}),
             });
-            trackFeature(
-              hasRecurrenceChange(null, recurrence) ? 'recurrence' : 'category',
-              'screen'
-            );
+            if (hasRecurrenceChange(null, recurrence)) trackFeature('recurrence', 'screen');
           }}
           onClose={() => {
             close();

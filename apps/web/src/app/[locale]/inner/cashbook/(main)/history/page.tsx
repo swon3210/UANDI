@@ -233,7 +233,6 @@ export default function CashbookPage() {
 
   // 달력 보기에서 기간을 월이 아닌 것으로 바꾸면 목록으로 돌아간다.
   const handleFilterApply = (next: CashbookFilterState) => {
-    trackFeature('entry_filter', 'screen');
     setFilter(next);
     if (view === 'calendar' && next.period.mode !== 'month') changeView('list');
   };

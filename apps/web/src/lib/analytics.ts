@@ -21,22 +21,16 @@ import { getClientPlatform } from '@/lib/native';
 
 export type EntriesAddedSource = 'history' | 'bubble' | 'import' | 'assistant';
 
-/** 가계부 기능 이름. 값마다 무엇을 세는지는 docs/09-analytics.md 「feature_used」 표에 적는다. */
+/** 서비스 목적에 직접 답하는 가계부 기능만 둔다(docs/12-metrics.md). 값마다 무엇을 세는지는 docs/09-analytics.md 「feature_used」 표에 적는다. */
 export type FeatureName =
   | 'entry_add'
-  | 'entry_edit'
-  | 'entry_delete'
-  | 'entry_split'
-  | 'entry_filter'
   | 'calendar_view'
   | 'prediction_review'
-  | 'category'
   | 'recurrence'
   | 'budget'
   | 'forecast_plan'
   | 'forecast_balance'
   | 'nudge'
-  | 'ai_settings'
   | 'assistant_chat';
 
 /** 화면에서 직접 했는지, 말랑이 대화에서 했는지 */

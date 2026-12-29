@@ -24,7 +24,7 @@ import type {
 import { buildCategoryHints, type CategoryHint } from '@/utils/category-hints';
 import { duplicateScopeRange } from '@/utils/cashbook-duplicate';
 import { compareEntriesByTime } from '@/utils/cashbook-entry-order';
-import { trackEntriesAdded, trackFeature, type EntriesAddedSource } from '@/lib/analytics';
+import { trackEntriesAdded, type EntriesAddedSource } from '@/lib/analytics';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 /** 필터 시트의 기간 프리셋 버튼 값 (UI 표현). */
@@ -375,10 +375,7 @@ export function useUpdateEntry(coupleId: string | null) {
       /** 사용자가 카테고리를 바꿨는지. true면 AI 출처 표시를 지운다(힌트가 이 카테고리를 배운다). */
       categoryChanged?: boolean;
     }) => updateEntry(coupleId!, entryId, data, { clearCategorySource: categoryChanged }),
-    onSuccess: () => {
-      trackFeature('entry_edit', 'screen');
-      return qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
     onError: () => toast.error(t('updateFailed')),
   });
 }
@@ -391,7 +388,6 @@ export function useSplitEntry(coupleId: string | null) {
     mutationFn: ({ entry, parts }: { entry: CashbookEntry; parts: EntrySplitPart[] }) =>
       splitEntry(coupleId!, entry, parts),
     onSuccess: (ids) => {
-      trackFeature('entry_split', 'screen');
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
       toast.success(t('entrySplit', { count: ids.length }));
     },
@@ -408,10 +404,7 @@ export function useDeleteEntry(coupleId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (entryId: string) => deleteEntry(coupleId!, entryId),
-    onSuccess: () => {
-      trackFeature('entry_delete', 'screen');
-      return qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
     onError: () => toast.error(t('deleteFailed')),
   });
 }

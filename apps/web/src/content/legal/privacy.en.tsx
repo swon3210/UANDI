@@ -91,13 +91,13 @@ function PrivacyPolicyBody() {
           <strong>Service usage records</strong>: screens visited, whether key features were used
           (sign-up, couple connection, the number of budget entries added and how they were added,
           annual goal creation, feedback submissions and their type, and which budget features were
-          used — such as editing, deleting or splitting entries, using filters and the calendar
-          view, changing categories, recurring items, budgets, cash flow or AI settings, sending a
-          nudge, and chatting with Mallang — and whether each was done on a screen or through
-          Mallang), usage environment (web, Android, iOS), the Service&rsquo;s internal member
-          identifier (uid), and analytics cookies and device identifiers — collected through Google
-          Analytics. Budget amounts, memos, category names, the content of your chats with Mallang,
-          photos, email addresses, names, and similar information are not sent for analytics.
+          used — such as the calendar view, setting up recurring items, budgets or cash flow,
+          reviewing expected transactions, sending a nudge, and chatting with Mallang — and whether
+          each was done on a screen or through Mallang), usage environment (web, Android, iOS), the
+          Service&rsquo;s internal member identifier (uid), and analytics cookies and device
+          identifiers — collected through Google Analytics. Budget amounts, memos, category names,
+          the content of your chats with Mallang, photos, email addresses, names, and similar
+          information are not sent for analytics.
         </li>
       </ul>
 

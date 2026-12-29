@@ -9,7 +9,6 @@ import {
   seedDefaultCategories,
   seedPrediction,
 } from '../helpers/emulator';
-import { AiSettingsPage } from '../page-objects/AiSettingsPage';
 import { AnnualPlanItemsPage } from '../page-objects/AnnualPlanItemsPage';
 import { AssistantPage } from '../page-objects/AssistantPage';
 import { CashbookCategoriesPage } from '../page-objects/CashbookCategoriesPage';
@@ -46,7 +45,7 @@ test.describe('기능 사용 분석 — 내역 화면', () => {
     expect(JSON.stringify(events)).not.toMatch(/45000|식비|마트/);
   });
 
-  test('내역을 고치고 지우면 한 번씩 남기고, 삭제를 취소하면 남기지 않는다', async ({
+  test('달력 보기는 남기고, 수정·삭제·필터 같은 관리 동작은 남기지 않는다', async ({
     authedContext,
   }) => {
     const { page, uid, coupleId } = authedContext;
@@ -60,55 +59,26 @@ test.describe('기능 사용 분석 — 내역 화면', () => {
     const cashbook = new CashbookPage(page);
     await cashbook.goto();
 
+    await cashbook.openFilter();
+    await cashbook.typeFilter('expense').click();
+    await cashbook.applyFilter();
+
     await cashbook.entryCard(entryId).click();
     await cashbook.amountInput.fill('60000');
     await cashbook.saveButton.click();
     await expect(cashbook.entryCard(entryId).getByText('-60,000원')).toBeVisible();
-    await expectUsedFeatures(page, ['entry_edit:screen']);
 
     await cashbook.entryCard(entryId).click();
     await cashbook.deleteButton.click();
-    await page.getByTestId('confirm-cancel').click();
-    await expect(page.getByTestId('confirm-cancel')).toHaveCount(0);
-    expect(await usedFeatures(page)).toEqual(['entry_edit:screen']);
-
-    await cashbook.deleteButton.click();
     await page.getByTestId('confirm-accept').click();
     await expect(cashbook.entryCard(entryId)).toHaveCount(0);
-    await expectUsedFeatures(page, ['entry_edit:screen', 'entry_delete:screen']);
-  });
-
-  test('내역 나누기, 달력 보기, 필터 적용을 남긴다', async ({ authedContext }) => {
-    const { page, uid, coupleId } = authedContext;
-    await seedDefaultCategories(coupleId);
-    const entryId = await seedCashbookEntry(coupleId, uid, {
-      type: 'expense',
-      amount: 140000,
-      category: '식비',
-      date: todayNoonISO(),
-    });
-    const cashbook = new CashbookPage(page);
-    await cashbook.goto();
-
-    await cashbook.openSplit(entryId);
-    await cashbook.fillSplitRow(0, '소비', 48000);
-    await cashbook.splitSubmit.click();
-    await expect(cashbook.entryCard(entryId)).toHaveCount(0);
-    await expectUsedFeatures(page, ['entry_split:screen']);
 
     await cashbook.openCalendar();
     // 목록으로 돌아오는 것은 달력을 쓴 것이 아니다
     await cashbook.viewListTab.click();
     await expect(cashbook.calendar).toHaveCount(0);
-
-    await cashbook.openFilter();
-    await cashbook.typeFilter('expense').click();
-    await cashbook.applyFilter();
-    await expectUsedFeatures(page, [
-      'entry_split:screen',
-      'calendar_view:screen',
-      'entry_filter:screen',
-    ]);
+    // 앞의 동작이 남았다면 달력보다 먼저 기록돼 있다
+    await expectUsedFeatures(page, ['calendar_view:screen']);
   });
 
   test('예상 지출을 추가하면 prediction_review 만 남긴다', async ({ authedContext }) => {
@@ -130,7 +100,7 @@ test.describe('기능 사용 분석 — 내역 화면', () => {
 });
 
 test.describe('기능 사용 분석 — 그 밖의 화면', () => {
-  test('카테고리 추가·삭제는 category, 정기 발생을 바꾼 저장은 recurrence 로 남긴다', async ({
+  test('카테고리 저장은 정기 발생이 바뀌었을 때만 recurrence 로 남긴다', async ({
     authedContext,
   }) => {
     const { page, coupleId } = authedContext;
@@ -139,25 +109,18 @@ test.describe('기능 사용 분석 — 그 밖의 화면', () => {
     await categories.goto();
     await categories.selectTab('지출');
 
-    // 정기 발생을 켜지 않은 고정 지출을 저장하는 것은 카테고리 수정이다
+    // 정기 발생을 켜지 않은 고정 지출을 저장하는 것은 정기 발생을 쓴 것이 아니다
     await categories.openEdit('월세');
     await categories.descriptionInput.fill('매달 나가는 집세');
     await categories.saveButton.click();
     await expect(categories.sheet).toHaveCount(0);
-    await expectUsedFeatures(page, ['category:screen']);
 
     await categories.openEdit('월세');
     await categories.recurrenceSwitch.click();
     await categories.recurrenceDayInput.fill('25');
     await categories.saveButton.click();
     await expect(categories.recurrenceBadge('월세')).toBeVisible();
-    await expectUsedFeatures(page, ['category:screen', 'recurrence:screen']);
-
-    await categories.openCategoryMenu('여행');
-    await categories.menuItem('삭제').click();
-    await page.getByTestId('confirm-accept').click();
-    await expect(categories.categoryItem('여행')).toHaveCount(0);
-    await expectUsedFeatures(page, ['category:screen', 'recurrence:screen', 'category:screen']);
+    await expectUsedFeatures(page, ['recurrence:screen']);
   });
 
   test('예산 항목을 고치면 budget 을 남긴다', async ({ authedContext }) => {
@@ -215,16 +178,6 @@ test.describe('기능 사용 분석 — 그 밖의 화면', () => {
     await expect(page.getByText('입력 요청을 보냈어요 🐹')).toBeVisible();
     await expectUsedFeatures(page, ['nudge:screen']);
   });
-
-  test('AI 설정을 저장하면 ai_settings 를 남긴다', async ({ authedContext }) => {
-    const { page, coupleId } = authedContext;
-    await seedDefaultCategories(coupleId);
-    const ai = new AiSettingsPage(page);
-    await ai.goto();
-    await ai.addTransferKeyword('홍길동');
-    await ai.save();
-    await expectUsedFeatures(page, ['ai_settings:screen']);
-  });
 });
 
 test.describe('기능 사용 분석 — 말랑이', () => {
@@ -262,17 +215,11 @@ test.describe('기능 사용 분석 — 말랑이', () => {
     await assistant.confirmIn(assistant.recurrenceProposal).click();
     await expect(assistant.recurrenceProposal).toHaveAttribute('data-status', 'done');
 
-    await assistant.send('반려동물 카테고리 만들어줘');
-    await assistant.confirmIn(assistant.categoryProposal).click();
-    await expect(assistant.categoryProposal).toHaveAttribute('data-status', 'done');
-
     await expectUsedFeatures(page, [
       'assistant_chat:assistant',
       'budget:assistant',
       'assistant_chat:assistant',
       'recurrence:assistant',
-      'assistant_chat:assistant',
-      'category:assistant',
     ]);
   });
 });
