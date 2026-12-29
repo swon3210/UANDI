@@ -162,6 +162,7 @@ sh scripts/setup-env.sh
 - `layout.tsx`에 `<OverlayProvider>` 없으면 overlay-kit 동작 안 함
 - shadcn CSS 변수는 HSL 포맷: `--primary: 4 74% 69%` (`hsl()` 래퍼 없음)
 - Playwright E2E는 Firebase Local Emulator에서 실행 (프로덕션 데이터 사용 금지)
+- Vercel 미리보기는 자동으로 배포되지 않는다. 유저가 프리뷰를 요청할 때만 PR에 `preview` 라벨을 붙인다 (하루 배포 한도 보호, `docs/01-tech-stack.md` 「배포」)
 - 바텀 시트 상단 모서리: `rounded-t-[20px] max-h-[90vh]`
 
 ---
