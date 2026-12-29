@@ -33,6 +33,8 @@ function dayjsObj(d: Date) {
       const dow = DAY_NAMES_SHORT[d.getDay()];
       return fmt
         .replace('YYYY', String(y))
+        .replace('HH', pad(d.getHours()))
+        .replace('mm', pad(d.getMinutes()))
         .replace('MM', pad(m))
         .replace('M', String(m))
         .replace('DD', pad(day))

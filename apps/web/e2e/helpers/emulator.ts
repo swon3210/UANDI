@@ -1969,3 +1969,37 @@ export async function listAnnualPlanItems(
     annualAmount: Number(d.annualAmount),
   }));
 }
+
+const kstDay = (daysAgo: number) =>
+  new Date(Date.now() + 9 * 60 * 60 * 1000 - daysAgo * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+/** daysAgo 일 전(서울)에 저장된 핵심 지표 값(docs/pages/11-admin-metrics.md). 추이에 쓰는 값만 채운다. */
+export async function seedCoreMetricsSnapshot(daysAgo: number, alive: number): Promise<string> {
+  const date = kstDay(daysAgo);
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/coreMetricsSnapshots/${date}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          date: { stringValue: date },
+          alive: { mapValue: { fields: { all: { integerValue: String(alive) } } } },
+        },
+      }),
+    }
+  );
+  if (!res.ok) throw new Error(`seedCoreMetricsSnapshot 실패: ${res.status}`);
+  return date;
+}
+
+/** 저장된 핵심 지표 문서의 원문(JSON). 없으면 null. */
+export async function getCoreMetricsSnapshotRaw(daysAgo = 0): Promise<string | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/coreMetricsSnapshots/${kstDay(daysAgo)}`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  return res.ok ? res.text() : null;
+}
