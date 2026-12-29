@@ -153,7 +153,8 @@ type CategorySubGroup =
   | 'irregular_income'
   | 'fixed_expense'
   | 'variable_common'
-  | 'variable_personal';
+  | 'variable_personal'
+  | 'saving'; // 저축·투자. group은 expense지만 지출 합계에서 뺀다 (pages/inner/cashbook-saving.md)
 
 type CashbookCategory = {
   id: string;
@@ -185,7 +186,7 @@ type CashbookCategory = {
 ### 계층 규칙
 
 - 카테고리 계층은 **부모-자식 2단계까지만** 허용한다. 자식의 자식(레벨 3 이상)은 만들 수 없다.
-- 자식 카테고리는 부모의 `group`/`subGroup`을 상속한다. 자식 생성/수정 시 부모와 다른 그룹은 선택 불가.
+- 자식 카테고리는 부모의 `group`/`subGroup`을 상속한다. 자식 생성/수정 시 부모와 다른 그룹은 선택 불가. 부모의 `subGroup`을 바꾸면 자식도 같은 batch에서 함께 바꾼다.
 - 부모 삭제 시 자식도 함께 삭제한다 (재귀 삭제). 진행 전 사용 중인 거래 건수를 확인하는 다이얼로그를 띄운다.
 - `parentCategoryId`가 null인 카테고리만 또 다른 자식의 부모가 될 수 있다. (자식을 다시 부모로 만들 수 없음 — 모델 무결성 보호)
 
@@ -195,6 +196,7 @@ type CashbookCategory = {
 - 자식 카테고리도 자기 자신의 `name`으로 저장된다.
 - **결정 (2026-12)**: 카테고리 `name`은 같은 `group`(수입/지출) 안에서 **유니크**해야 한다 — 구분(`subGroup`)·부모가 달라도 같은 이름을 쓸 수 없다. 거래가 이름만 저장하므로 같은 이름이 둘이면 어느 쪽 거래인지 구분되지 않는다(예전 기본값의 공통 '식비'·각자 '식비' → "식비 (공통)"으로 적어도 "식비 (각자)"로 보이던 버그). 추가·이름 변경 시 폼과 서비스(`DUPLICATE_NAME`)가 함께 막는다. 수입과 지출 사이에서는 같은 이름을 허용한다.
 - 기본 카테고리의 각자 쪽은 '개인 식비'·'개인 여가'로 둔다. 이미 만들어진 커플의 겹치는 이름은 `scripts/migrate-category-names.ts`(규칙: `planCategoryNameDedup`)로 푼다 — 공통·상위 쪽이 이름을 지키고 기존 거래도 그쪽에 남는다. 이주 전 데이터에 남은 중복 이름 카테고리는 이름을 바꾸지 않는 수정(아이콘·색 등)은 계속 할 수 있다.
+- 내역의 `type`은 `income | expense` 둘뿐이다. 저축·투자는 `expense` 내역 중 카테고리의 `subGroup`이 `saving`인 것으로 판정하며, "지출" 합계에는 넣지 않는다.
 - 통계·예산은 자식 → 부모 롤업으로 합산한다. 자식이 있는 부모를 직접 선택한 거래는 부모 자체 합계로만 계산된다 ("미분류" 처리).
 - 자식 카테고리를 삭제해도 해당 자식 이름을 사용하던 기존 거래는 그대로 유지된다 (orphaned 허용).
 

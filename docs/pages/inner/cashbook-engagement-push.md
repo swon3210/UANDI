@@ -55,6 +55,7 @@ Cloud Functions `engagementPush` — **매일 20:30 (Asia/Seoul)**. 하루를 �
 2. 커플마다 `date`가 이번 주 월요일 00:00 ~ 일요일 24:00(Asia/Seoul)인 내역을 읽어 합산한다.
    - 지출 합계, 지출 건수, 가장 많이 쓴 카테고리(금액 합 기준).
    - 정기 자동 기록도 실제 지출이므로 포함한다.
+   - 저축·투자 카테고리(`subGroup === 'saving'`) 내역은 뺀다 (`cashbook-saving.md`).
 3. **이번 주 지출이 0건이면 보내지 않는다** (지난달 내역만 몰아 적은 경우 등).
 4. `weeklySummary.enabled !== false`이고 FCM 토큰이 있는 멤버에게 발송.
 
@@ -184,7 +185,7 @@ type Couple = {
 - `recordedOnAfterEntry`: 새 날짜면 그 날짜, 이미 오늘이면 `null`, 자동 기록이면 `null`, 서울 자정 경계
 - `reminderLookupDates`: 오늘 기준 3일 전·7일 전 날짜
 - `isSummaryDay` / `summaryWeekRange`: 일요일만 true, 월요일 00:00 ~ 다음 월요일 00:00(서울)
-- `summarizeWeek`: 지출만 합산, 최다 카테고리, 수입만 있으면 0건
+- `summarizeWeek`: 지출만 합산, 최다 카테고리, 수입만 있으면 0건, 저축·투자는 제외
 - `buildReminderBody` / `buildSummaryBody`: ko·en 문구, 0건이면 `null`
 
 ### E2E (`apps/web/e2e/specs/cashbook-weekly-notifications.spec.ts`)

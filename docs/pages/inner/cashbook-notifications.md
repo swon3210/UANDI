@@ -39,7 +39,7 @@
 1. **카테고리별 예산** — `MonthlyBudgetItem`의 각 카테고리별 `budgetAmount` 대비 해당 카테고리 누적 지출
 2. **월 전체 지출 예산** — 전 카테고리 `budgetAmount` 합계 대비 전체 지출 합계 (`MonthlyOverview.expenseBudget` vs `expenseActual`)
 
-수입/투자/유연 항목은 알림 대상이 아니다 (지출만).
+수입과 저축·투자(`saving`)는 알림 대상이 아니다. 월 전체 판정에서도 저축·투자의 예산과 금액을 양쪽 다 뺀다 (`cashbook-saving.md`).
 
 ### 새 임계값 진입(transition)이란?
 

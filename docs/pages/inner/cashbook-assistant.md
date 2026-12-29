@@ -196,6 +196,8 @@
 | `read_recurring` | 켜 둔 고정 지출·정기 수입의 주기·예상 금액·다음 발생일, 이번 달에 남은 발생과 합계, 다음 달 발생일과 합계(`nextMonth`)                                            | 현금흐름             |
 | `read_forecast`  | 앞으로의 돈(오늘~1년): 오늘·3개월 뒤 잔액, 가장 빠듯한 날, 물은 날·달 말의 잔액(`at`), 달별 요약, 다가오는 돈 10건. 결과 형태는 `cashbook-forecast.md` 「말랑이」 | 현금흐름             |
 
+지출 합계에는 저축·투자를 넣지 않고 `savingTotal`로 따로 준다(`read_budget`·`read_totals`·`read_entries`) — `cashbook-saving.md`.
+
 - **이 커플만**: 커플 id는 인증(`verifyAuth` — 토큰 검증 + 그 커플의 `memberUids`에 요청한 사람이 있는지 확인,
   `docs/04-auth-flow.md` 「서버 API의 커플 권한」)에서 정하고 도구 인자에 없다. 모델은 다른 커플을 고를 수 없다.
 - **누가 적었는지** (2026-12-04): 커플은 가계부 하나를 함께 쓰므로 상대가 적은 내역도 권한 안이다. `author` 인자

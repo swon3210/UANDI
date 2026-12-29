@@ -55,7 +55,7 @@
 
 합성 거래로 포함하는 카테고리 조건:
 
-1. `subGroup === 'fixed_expense' || 'regular_income'`
+1. `subGroup`이 `fixed_expense`, `regular_income`, `saving` 중 하나 (저축·투자도 통장에서 나가는 돈이다)
 2. `recurrence.enabled === true`
 3. `recurrence.expectedAmount`가 **양수**(숫자, > 0)
 

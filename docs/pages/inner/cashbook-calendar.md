@@ -89,7 +89,7 @@
 - 그 달 1일 앞과 말일 뒤의 빈 칸은 비워 둔다(이웃 달 날짜를 그리지 않는다).
 - 한 칸에 들어가는 것:
   - 날짜 숫자
-  - 지출 합계(`text-expense`), 수입 합계(`text-income`). 0이면 그 줄을 그리지 않는다.
+  - 지출 합계(`text-expense`), 모은 돈(`text-saving`, 저축·투자 — `cashbook-saving.md`), 수입 합계(`text-income`). 0이면 그 줄을 그리지 않는다.
   - 예정된 수입/지출이 있으면 작은 점 하나(종류와 개수는 구분하지 않는다)
 - 금액은 부호 없이 색으로만 구분하고 `formatCurrencyMan(n, { manDecimals: 1 })`로 줄여 쓴다.
   - ko+KRW: `8,000`, `1.2만`, `320만` / 그 외: `₩12K`, `$1.2K`
@@ -106,7 +106,7 @@
   3. 그 밖에는 (필터된) 내역이 있는 가장 늦은 날
   4. 내역이 하나도 없으면 선택 없음 → 패널에 "날짜를 누르면 그날 내역이 보여요" 안내
 - 월을 옮기면 위 2~4 규칙으로 다시 고른다.
-- 패널 머리글: 날짜(`dateFormat()` 사용)와 그날의 지출·수입 합계(줄이지 않은 금액).
+- 패널 머리글: 날짜(`dateFormat()` 사용)와 그날의 지출·모은 돈·수입 합계(줄이지 않은 금액, 모은 돈은 0이면 생략).
 - 본문은 목록 보기의 하루 묶음과 같다.
   - 예정 프롬프트: 기존 `PredictionPromptList` (확정·거절·수정 동작 동일)
   - 내역: 기존 `EntryCard`. 누르면 기존 상세/수정 시트가 열린다.
@@ -149,7 +149,8 @@ type CalendarDay = {
   key: string; // 'YYYY-MM-DD'
   date: Date;
   income: number;
-  expense: number;
+  expense: number; // 저축·투자 제외
+  saving: number;
   entries: CashbookEntry[];
   promptViews: PredictionPromptView[];
 };

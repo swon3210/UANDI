@@ -219,7 +219,7 @@
 
 - 위치: `MonthlySummary` 카드 직하단(같은 시각적 그룹)
 - 표시 조건: 타입 1개 이상 선택 또는 카테고리 1개 이상 선택 또는 작성자 1개 이상 선택 또는 키워드 입력
-- 내용: `필터 결과 N건` + 수입/지출 합계(0이 아닌 항목만)
+- 내용: `필터 결과 N건` + 수입/지출/모은 돈 합계(0이 아닌 항목만)
 - 기간 전체 합계는 항상 그대로 표시 — "전체 vs 필터" 비교가 가능하도록
 
 #### 상태 관리
@@ -264,10 +264,12 @@ query(
 const totalIncome = entries
   .filter((e) => e.type === 'income')
   .reduce((sum, e) => sum + e.amount, 0);
+// 저축·투자(카테고리 subGroup === 'saving')는 지출에서 빼고 따로 더한다 — cashbook-saving.md
 const totalExpense = entries
-  .filter((e) => e.type === 'expense')
+  .filter((e) => e.type === 'expense' && !isSaving(e))
   .reduce((sum, e) => sum + e.amount, 0);
-const balance = totalIncome - totalExpense;
+const totalSaving = entries.filter(isSaving).reduce((sum, e) => sum + e.amount, 0);
+const balance = totalIncome - totalExpense - totalSaving;
 ```
 
 ### 날짜별 그룹핑
