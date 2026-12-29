@@ -46,6 +46,20 @@ describe('buildCalendarDays', () => {
     );
   });
 
+  it('저축·투자 내역은 지출이 아니라 모은 돈으로 더한다', () => {
+    const saving = entry(new Date(2026, 7, 3, 10), 'expense', 500000);
+    const days = buildCalendarDays(
+      START,
+      END,
+      [entry(new Date(2026, 7, 3, 9), 'expense', 12000), saving],
+      new Map(),
+      (e) => e === saving
+    );
+    assert.equal(days[2].expense, 12000);
+    assert.equal(days[2].saving, 500000);
+    assert.equal(days[2].entries.length, 2);
+  });
+
   it('예정 프롬프트는 날짜에 붙이되 합계에는 넣지 않는다', () => {
     const prompt = { id: 'p1', amount: 500000 } as never;
     const days = buildCalendarDays(START, END, [], new Map([['2026-08-25', [prompt]]]));

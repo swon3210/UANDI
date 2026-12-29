@@ -57,10 +57,10 @@ export function CashbookCalendarDayPanel({
   return (
     <section data-testid="calendar-day-panel" className="space-y-2">
       <div className="flex items-baseline justify-between gap-2 px-1">
-        <h2 data-testid="calendar-day-panel-title" className="text-sm font-semibold">
+        <h2 data-testid="calendar-day-panel-title" className="shrink-0 text-sm font-semibold">
           {dayjs(day.date).format(dateFormat('monthDayWeekdayShort'))}
         </h2>
-        <span className="flex items-center gap-2 text-xs tabular-nums">
+        <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-xs tabular-nums">
           {day.income > 0 && (
             <span className="text-income">
               {t('dayIncome', { amount: formatCurrency(day.income) })}
@@ -69,6 +69,11 @@ export function CashbookCalendarDayPanel({
           {day.expense > 0 && (
             <span className="text-expense">
               {t('dayExpense', { amount: formatCurrency(day.expense) })}
+            </span>
+          )}
+          {day.saving > 0 && (
+            <span className="text-saving">
+              {t('daySaving', { amount: formatCurrency(day.saving) })}
             </span>
           )}
         </span>

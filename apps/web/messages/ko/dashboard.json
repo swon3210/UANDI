@@ -81,6 +81,11 @@
     "overPrefix": "수입보다 ",
     "overSuffix": " 더 썼어요",
     "leftPrefix": "남은 금액 ",
+    "saving": "모은 돈",
+    "savingShare": "수입의 {percent}%",
+    "savingLink": "모은 돈 내역 보기",
+    "outflowOverPrefix": "모은 돈까지 합치면 수입보다 ",
+    "outflowOverSuffix": " 더 나갔어요",
     "upcoming": "예정 {amount}"
   },
   "compare": {

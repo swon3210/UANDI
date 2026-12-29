@@ -71,3 +71,53 @@ export const NoIncomeWithUpcoming: Story = {
 export const GaugeWithUpcoming: Story = {
   args: { income: 2_800_000, expense: 2_100_000, upcomingIncome: 3_000_000 },
 };
+
+const SAVING_HREF = '/inner/cashbook/history?type=expense&category=적금&category=투자';
+
+/** 저축·투자가 있는 달 — 막대는 지출 → 모은 돈 순서, 남은 금액은 둘 다 뺀 값 */
+export const WithSaving: Story = {
+  args: { income: 5_000_000, expense: 2_500_000, saving: 1_500_000, savingHref: SAVING_HREF },
+};
+
+/** 모은 돈까지 합쳐야 수입을 넘는 달 — 경고(🚨) 없이 알린다 */
+export const SavingPushesOver: Story = {
+  args: { income: 5_000_000, expense: 2_500_000, saving: 3_000_000, savingHref: SAVING_HREF },
+};
+
+/** 지출만으로 이미 수입을 넘긴 달 — 기존 경고 그대로, 모은 돈은 막대에 자리가 없다 */
+export const OverIncomeWithSaving: Story = {
+  args: { income: 2_500_000, expense: 3_380_000, saving: 500_000, savingHref: SAVING_HREF },
+};
+
+/** 수입·지출 없이 모은 돈만 있을 때(월급날 전 적금 이체) */
+export const SavingOnly: Story = {
+  args: { income: 0, expense: 0, saving: 500_000, savingHref: SAVING_HREF },
+};
+
+/** 소액 수입만 있어 요약으로 접힌 모습 — 모은 돈 비율도 적지 않는다 */
+export const TinyIncomeWithSaving: Story = {
+  args: {
+    income: 22_000,
+    expense: 480_086,
+    saving: 1_000_000,
+    savingHref: SAVING_HREF,
+    upcomingIncome: 3_200_000,
+  },
+};
+
+/** 좁은 화면 + 큰 금액 — 한 줄에서 넘치지 않는지 */
+export const SavingLargeAmountNarrow: Story = {
+  args: {
+    income: 1_234_567_890,
+    expense: 400_000_000,
+    saving: 345_678_901,
+    savingHref: SAVING_HREF,
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-[262px]">
+        <Story />
+      </div>
+    ),
+  ],
+};

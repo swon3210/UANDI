@@ -62,6 +62,7 @@ export const CATEGORY_MAP = new Map<string, CashbookCategory>(
     makeCategory('식비', 'bowl_food', '#FF7043'),
     makeCategory('교통', 'bus', '#5C6BC0'),
     makeCategory('월세', 'house', '#8D6E63'),
+    makeCategory('적금', 'piggy_bank', '#5C6BC0'),
     makeCategory('정기급여', 'wallet', '#4CAF86', 'income'),
   ].map((c) => [c.name, c])
 );
@@ -93,13 +94,26 @@ export const RENT_PROMPT: PredictionPromptView = {
 export const DEC_PROMPTS = new Map<string, PredictionPromptView[]>([['2026-12-25', [RENT_PROMPT]]]);
 
 export const DEC_DAYS = buildCalendarDays(DEC_2026.start, DEC_2026.end, DEC_ENTRIES, DEC_PROMPTS);
+/** 저축·투자가 섞인 달: 5일은 월급·장보기·적금이 한 칸에, 10일은 적금만 */
+export const DEC_SAVING_DAYS = buildCalendarDays(
+  DEC_2026.start,
+  DEC_2026.end,
+  [
+    ...DEC_ENTRIES,
+    makeEntry(dec(5), { amount: 1500000, category: '적금', description: '정기적금' }),
+    makeEntry(dec(10), { amount: 500000, category: '적금', description: '자유적금' }),
+  ],
+  DEC_PROMPTS,
+  (entry) => entry.category === '적금'
+);
+export const savingDayOf = (key: string) => DEC_SAVING_DAYS.find((d) => d.key === key)!;
 export const dayOf = (key: string) => DEC_DAYS.find((d) => d.key === key)!;
 
 const meta: Meta<typeof CashbookCalendar> = {
   title: 'Cashbook/Calendar/CashbookCalendar',
   component: CashbookCalendar,
   // 아래 목 데이터 export 는 스토리가 아니다
-  excludeStories: /^([A-Z0-9_]+|makeEntry|dayOf)$/,
+  excludeStories: /^([A-Z0-9_]+|makeEntry|dayOf|savingDayOf)$/,
   parameters: { layout: 'padded' },
   args: { todayKey: '2026-12-07', selectedKey: '2026-12-07', onSelect: () => {} },
   decorators: [
@@ -116,6 +130,9 @@ type Story = StoryObj<typeof CashbookCalendar>;
 
 /** 보통 달 — 지출·수입이 섞여 있고 25일에 예정된 고정지출(점) */
 export const Default: Story = { args: { days: DEC_DAYS } };
+
+/** 저축·투자가 있는 달 — 지출과 다른 색으로 따로 보인다 */
+export const WithSaving: Story = { args: { days: DEC_SAVING_DAYS } };
 
 /** 날짜를 눌러 선택을 옮겨 볼 수 있는 버전 */
 export const Interactive: Story = {

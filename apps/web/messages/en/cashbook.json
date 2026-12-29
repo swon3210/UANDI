@@ -70,6 +70,7 @@
       "selectHint": "Tap a date to see that day",
       "dayExpense": "Spent {amount}",
       "dayIncome": "Income {amount}",
+      "daySaving": "Saved {amount}",
       "dayLabel": "{date}, spent {expense}, income {income}",
       "dayLabelUpcoming": "{date}, spent {expense}, income {income}, {count} upcoming"
     }
@@ -785,7 +786,9 @@
   "monthlySummary": {
     "income": "Income",
     "expense": "Spending",
-    "balance": "Income − spending"
+    "saving": "Saved",
+    "balance": "Income − spending",
+    "balanceWithSaving": "Left over"
   },
   "import": {
     "fallbackCategory": "Other",

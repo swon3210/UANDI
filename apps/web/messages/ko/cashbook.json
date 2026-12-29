@@ -70,6 +70,7 @@
       "selectHint": "날짜를 누르면 그날 내역이 보여요",
       "dayExpense": "지출 {amount}",
       "dayIncome": "수입 {amount}",
+      "daySaving": "모은 돈 {amount}",
       "dayLabel": "{date}, 지출 {expense}, 수입 {income}",
       "dayLabelUpcoming": "{date}, 지출 {expense}, 수입 {income}, 예정 {count}건"
     }
@@ -785,7 +786,9 @@
   "monthlySummary": {
     "income": "수입",
     "expense": "지출",
-    "balance": "수입 − 지출"
+    "saving": "모은 돈",
+    "balance": "수입 − 지출",
+    "balanceWithSaving": "남은 금액"
   },
   "import": {
     "fallbackCategory": "기타",
