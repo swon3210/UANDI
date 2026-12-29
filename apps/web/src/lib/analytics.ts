@@ -8,6 +8,7 @@ import {
   type Analytics,
 } from 'firebase/analytics';
 import { isAdminHost } from '@/lib/admin/admin-host';
+import { isFeatureUsageStarted } from '@/lib/feature-usage-start';
 import { firebaseConfig, getFirebaseApp } from '@/lib/firebase/config';
 import { getClientPlatform } from '@/lib/native';
 
@@ -90,6 +91,8 @@ export function trackEvent<K extends keyof AnalyticsEvents>(
   ...params: AnalyticsEvents[K] extends undefined ? [] : [AnalyticsEvents[K]]
 ): void {
   if (process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR === 'true') recordForTest(name, params[0]);
+  // 방침 시행일 전에는 GA로 보내지 않는다. 시행일이 지나면 이 줄과 feature-usage-start 를 지워도 된다.
+  if (name === 'feature_used' && !isFeatureUsageStarted(Date.now())) return;
   void loadAnalytics().then((analytics) => {
     if (analytics) logEvent(analytics, name as string, params[0]);
   });
