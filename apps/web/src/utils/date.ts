@@ -22,6 +22,8 @@ const DATE_FORMATS = {
     dotDate: 'YYYY.M.D',
     year: 'YYYY년',
     shortDate: 'YYYY. M. D.',
+    monthDayNumeric: 'M.D',
+    calendarDay: 'M/D',
   },
   en: {
     full: 'MMM D, YYYY',
@@ -34,6 +36,8 @@ const DATE_FORMATS = {
     dotDate: 'M/D/YYYY',
     year: 'YYYY',
     shortDate: 'M/D/YYYY',
+    monthDayNumeric: 'M/D',
+    calendarDay: 'M/D',
   },
 } satisfies Record<Locale, Record<string, string>>;
 

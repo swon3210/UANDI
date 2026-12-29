@@ -112,7 +112,7 @@
 │ 평일부터 시작해요               │
 │                              │
 │ ┌──────────────────────────┐ │
-│ │ 지금 기간 · 1월            │ │  ← month-start-preview
+│ │ 지금 기간 · 2027년 1월      │ │  ← month-start-preview
 │ │ 12월 24일 (목) ~ 1월 24일 (일)│ │     고르는 대로 바로 바뀐다
 │ └──────────────────────────┘ │
 │ 짝꿍 화면에도 똑같이 적용돼요     │
@@ -158,15 +158,12 @@ type MonthStart = {
 
 ```ts
 type MonthRule = MonthStart & { useKoreanHolidays: boolean }; // 통화가 KRW일 때 true
+type MonthPeriod = { year: number; month: number }; // month 0-based
 
 /** 그 달 기간의 [시작일 00:00, 끝일 23:59:59.999] */
-function monthPeriodRange(
-  year: number,
-  month0: number,
-  rule: MonthRule
-): { start: Date; end: Date };
+function monthPeriodRange(period: MonthPeriod, rule: MonthRule): { start: Date; end: Date };
 /** 날짜가 든 기간. 답은 달력의 달에서 앞뒤 한 달 안에 있다 */
-function monthPeriodOf(date: Date, rule: MonthRule): { year: number; month: number };
+function monthPeriodOf(date: Date, rule: MonthRule): MonthPeriod;
 ```
 
 - 공휴일은 `constants/kr-holidays.ts`에 날짜 표(`YYYY-MM-DD`)로 둔다. 출처는 우주항공청 월력요항을 옮긴
