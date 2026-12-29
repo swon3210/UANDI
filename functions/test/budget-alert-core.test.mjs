@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {
   affectedScopeIds,
   budgetAlertMonthKey,
+  budgetMonthOf,
   buildBudgetAlertBody,
   computeScopeStatuses,
   decideBudgetAlerts,
@@ -228,4 +229,21 @@ test('affectedScopeIds: 자식이면 부모도, 모르는 카테고리면 전체
 test('budgetAlertMonthKey: 한 자리 달은 0으로 채운다', () => {
   assert.equal(budgetAlertMonthKey(2027, 1), '2027-01');
   assert.equal(budgetAlertMonthKey(2026, 12), '2026-12');
+});
+
+// 앱은 내역 날짜를 한국 시간 자정으로 저장한다. Functions 서버는 UTC라 서버 시간대로 달을 읽으면
+// 1일 지출이 전달로 간다.
+test('한국 시간 1일 00:00 지출은 그 달 예산으로 계산한다', () => {
+  const b = budgetMonthOf(new Date('2027-01-01T00:00:00+09:00'));
+  assert.equal(b.year, 2027);
+  assert.equal(b.month, 1);
+  assert.equal(b.start.toISOString(), '2026-12-31T15:00:00.000Z');
+  assert.equal(b.end.toISOString(), '2027-01-31T15:00:00.000Z');
+});
+
+test('한국 시간 말일 지출은 다음 달로 넘어가지 않는다', () => {
+  const b = budgetMonthOf(new Date('2026-12-31T23:59:59+09:00'));
+  assert.equal(b.year, 2026);
+  assert.equal(b.month, 12);
+  assert.equal(b.end.toISOString(), '2026-12-31T15:00:00.000Z');
 });

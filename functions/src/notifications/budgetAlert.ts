@@ -8,6 +8,7 @@ import { markCoupleRecorded } from './engagementPush';
 import {
   affectedScopeIds,
   budgetAlertMonthKey,
+  budgetMonthOf,
   buildBudgetAlertBody,
   computeScopeStatuses,
   decideBudgetAlerts,
@@ -85,9 +86,7 @@ export const onCashbookEntryCreated = onDocumentCreated(
     if (data.type !== 'expense') return;
 
     const createdBy = data.createdBy;
-    const date = data.date.toDate();
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
+    const { year, month, start: monthStart, end: monthEnd } = budgetMonthOf(data.date.toDate());
 
     logger.info('budgetAlert triggered', {
       coupleId,
@@ -97,9 +96,6 @@ export const onCashbookEntryCreated = onDocumentCreated(
       year,
       month,
     });
-
-    const monthStart = new Date(year, month - 1, 1);
-    const monthEnd = new Date(year, month, 1);
 
     const [entriesSnap, categoriesSnap, planSnap] = await Promise.all([
       db

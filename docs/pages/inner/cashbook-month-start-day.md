@@ -199,9 +199,8 @@ function monthPeriodOf(date: Date, rule: MonthRule): { year: number; month: numb
 - 커플 문서를 먼저 읽어 규칙을 정하고, 내역의 기간으로 조회 범위·예산 연월·발송 기록 키(`months['YYYY-MM']`)를 정한다.
 - 알림 문구의 "이번 달"은 그대로 둔다.
 - 설정을 바꾸면 발송 기록의 달과 새 기간이 어긋나, 그 기간에 알림이 한 번 더 가거나 한 번 빠질 수 있다. 감수한다.
-- **함께 고칠 버그(시간대)**: 지금은 `date.getFullYear()`·`getMonth()`를 서버 시간대로 부르는데 시간대 설정이 없다.
-  앱은 내역 날짜를 한국 시간 자정으로 저장하므로 UTC 서버에서는 **1일자 지출이 모두 전달로 계산된다.**
-  `recurrence-core.ts`의 `seoulMidnightToUtc`처럼 Asia/Seoul 달력 날짜로 계산한다.
+- 내역의 달은 서버 시간대가 아니라 한국 시간 달력으로 읽는다. 앱이 내역 날짜를 한국 시간 자정으로 저장해,
+  UTC로 읽으면 1일자 지출이 모두 전달로 간다. 이 버그는 이 기능보다 먼저 고쳤다(`budgetMonthOf`).
 - Functions는 cashbook-core를 가져오지 않으므로 순수 함수와 공휴일 표를 옮겨 둔다. 두 구현이 갈라지지 않도록
   같은 입력·기대값 JSON을 양쪽 단위 테스트가 함께 읽는다.
 - 웹보다 **Functions를 먼저** 배포한다. 필드가 없으면 기본값이라 먼저 나가도 안전하다.

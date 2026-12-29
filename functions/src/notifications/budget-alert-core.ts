@@ -9,6 +9,7 @@
  *  - 지출 한 건이 여러 범위를 건드려도 푸시는 한 건으로 합친다.
  */
 import type { PushLocale } from './push-i18n';
+import { seoulMonthRange, seoulToday } from './recurrence-core';
 
 export type BudgetStage = 'safe' | 'warn80' | 'over100';
 export type AlertStage = Exclude<BudgetStage, 'safe'>;
@@ -133,6 +134,17 @@ export type BudgetAlert = { scopeId: string; stage: AlertStage; ratio: number };
 /** 상태 문서의 월 키 */
 export function budgetAlertMonthKey(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+/**
+ * 지출이 속한 예산 달과 그 달 내역의 조회 구간 [start, end).
+ * 앱이 내역 날짜를 한국 시간 자정으로 저장하므로 서버 시간대(UTC)가 아니라 Asia/Seoul 달력으로 읽는다.
+ */
+export function budgetMonthOf(date: Date): { year: number; month: number; start: Date; end: Date } {
+  const day = seoulToday(date);
+  const year = day.getUTCFullYear();
+  const month = day.getUTCMonth() + 1;
+  return { year, month, ...seoulMonthRange(budgetAlertMonthKey(year, month)) };
 }
 
 /**
