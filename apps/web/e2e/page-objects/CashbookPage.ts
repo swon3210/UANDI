@@ -44,6 +44,11 @@ export class CashbookPage {
     return this.calendarDay(key).getByTestId('calendar-day-income');
   }
 
+  /** 저축·투자 합계 (docs/pages/inner/cashbook-saving.md) */
+  calendarDaySaving(key: string) {
+    return this.calendarDay(key).getByTestId('calendar-day-saving');
+  }
+
   calendarDayUpcoming(key: string) {
     return this.calendarDay(key).getByTestId('calendar-day-upcoming');
   }
