@@ -12,6 +12,7 @@ import {
   type SubGroupFilter,
 } from '@/hooks/useDashboardData';
 import type { CashbookEntry } from '@/types';
+import { getPeriodRange } from '@/utils/date';
 import {
   categoryMedians,
   medianSamples,
@@ -62,14 +63,13 @@ export function useMonthWindowEntries(
   }, [cursor]);
 
   const { months, isLoading } = useQueries({
-    queries: cursors.map((month) => ({
-      ...cashbookEntriesInRangeOptions(
-        coupleId,
-        month.startOf('month').toDate(),
-        month.endOf('month').toDate()
-      ),
-      enabled: !!coupleId && enabled,
-    })),
+    queries: cursors.map((month) => {
+      const { start, end } = getPeriodRange('monthly', month);
+      return {
+        ...cashbookEntriesInRangeOptions(coupleId, start, end),
+        enabled: !!coupleId && enabled,
+      };
+    }),
     combine: combineMonths,
   });
 

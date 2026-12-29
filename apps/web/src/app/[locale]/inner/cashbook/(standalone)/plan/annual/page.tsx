@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { Suspense, useCallback, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
-import dayjs from 'dayjs';
 import { MoreVertical, Pencil, RotateCcw } from 'lucide-react';
 import {
   Button,
@@ -25,6 +24,7 @@ import { HomeButton } from '@/components/shell/HomeButton';
 import { WIZARD_ENTRY_PARAM, parseWizardEntry } from '@/lib/plan-wizard-entry';
 import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
 import { AnnualPlanPromptCard } from '@/components/dashboard/AnnualPlanPromptCard';
+import { monthCursorOf } from '@/lib/month-start';
 
 const WIZARD_INTRO = buildPlanWizardHref();
 
@@ -44,7 +44,8 @@ function AnnualPlanContent() {
 
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
-  const year = dayjs().year();
+  // 예산은 기간 이름의 달을 따른다 — 12월 말의 "1월" 기간에는 다음 해 예산이다
+  const year = monthCursorOf().year();
 
   const { data: plan, isPending: planPending } = useAnnualPlan(coupleId, year);
   const { isPending: catPending } = useCashbookCategories(coupleId);

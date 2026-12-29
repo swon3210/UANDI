@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import dayjs, { type Dayjs } from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@uandi/ui';
-import { dateFormat, type PeriodKind } from '@/utils/date';
+import { currentCursor, dateFormat, type PeriodKind } from '@/utils/date';
 
 type Props = {
   kind: PeriodKind;
@@ -13,7 +13,7 @@ type Props = {
   value: Dayjs;
   /** false면 value를 선택 표시하지 않는다 (다른 비교 대상이 선택된 경우). 기본 true */
   highlightValue?: boolean;
-  /** 미래 기간 비활성화 기준. 스토리 등에서 고정값 주입용 */
+  /** 오늘이 든 기간의 커서. 그 뒤 기간은 고를 수 없다. 스토리 등에서 고정값 주입용 */
   today?: Dayjs;
   onSelect: (cursor: Dayjs) => void;
 };
@@ -24,7 +24,7 @@ export function PeriodPicker({
   kind,
   value,
   highlightValue = true,
-  today = dayjs(),
+  today = currentCursor(kind),
   onSelect,
 }: Props) {
   const props = { value, highlightValue, today, onSelect };

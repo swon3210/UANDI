@@ -46,10 +46,13 @@ import {
 import { formatCurrency } from '@/utils/currency';
 import { MEDIAN_MIN_SAMPLE_MONTHS, MEDIAN_WINDOW_MONTHS } from '@/utils/median-comparison';
 import {
+  currentCursor,
   dateFormat,
+  getMonthRangeLabel,
   getPeriodLabel,
   getPeriodRange,
   isCurrentPeriod,
+  isFuturePeriod,
   normalizeCursor,
   shiftPeriod,
   type PeriodKind,
@@ -197,9 +200,11 @@ export function BudgetDashboard({ coupleId }: Props) {
   // 처음 여는 탭은 지금 보던 기간에서 파생한다(예: 2025년 3월 → 2025년).
   const handlePeriodChange = (next: PeriodKind) => {
     if (next === period) return;
+    // 현재 기간의 이름이 다음 해(12월 말의 "1월")면 파생한 연도가 아직 시작하지 않았을 수 있다
+    const derived = normalizeCursor(next, cursor);
     updateFilters({
       period: next,
-      cursor: filters.altCursor ?? normalizeCursor(next, cursor),
+      cursor: filters.altCursor ?? (isFuturePeriod(next, derived) ? currentCursor(next) : derived),
       altCursor: cursor,
       ...RESET_SELECTION,
       compareSelection: null,
@@ -294,6 +299,8 @@ export function BudgetDashboard({ coupleId }: Props) {
 
   const canGoNext = !isCurrentPeriod(period, cursor);
   const label = getPeriodLabel(period, cursor);
+  const rangeLabel =
+    period === 'monthly' ? getMonthRangeLabel(getPeriodRange(period, cursor)) : undefined;
   // 현재 기간 카테고리는 도넛과 같은 색, 비교 기간에만 있는 카테고리는 카테고리에 지정된 색
   const categoryColors: Record<string, string> = Object.fromEntries(
     byCategory.map((c) => [c.category, c.color])
@@ -491,6 +498,7 @@ export function BudgetDashboard({ coupleId }: Props) {
       <PeriodSelector value={period} onChange={handlePeriodChange} />
       <PeriodNavigator
         label={label}
+        rangeLabel={rangeLabel}
         canGoNext={canGoNext}
         onPrev={handlePrev}
         onNext={handleNext}

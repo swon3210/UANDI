@@ -9,10 +9,12 @@ import { Button, cn, Input, Label, Sheet, SheetContent, SheetHeader, SheetTitle 
 import type { CashbookCategory, CashbookEntryType } from '@/types';
 import {
   createDefaultFilterState,
+  monthSelection,
   type CashbookFilterState,
   type PeriodPreset,
   type PeriodSelection,
 } from '@/hooks/useCashbook';
+import { monthCursorOf } from '@/lib/month-start';
 import { resolvePeriod } from '@/utils/date';
 import { CategoryIcon } from './CategoryIcon';
 import { CategoryFilterSheet } from './CategoryFilterSheet';
@@ -40,9 +42,9 @@ function getActivePreset(period: PeriodSelection): PeriodPreset | null {
   if (period.mode === 'last3Months') return 'last3Months';
   if (period.mode === 'thisYear') return 'thisYear';
   if (period.mode === 'custom') return 'custom';
-  const now = dayjs();
-  if (period.year === now.year() && period.month === now.month()) return 'thisMonth';
-  const last = now.subtract(1, 'month');
+  const current = monthCursorOf();
+  if (period.year === current.year() && period.month === current.month()) return 'thisMonth';
+  const last = current.subtract(1, 'month');
   if (period.year === last.year() && period.month === last.month()) return 'lastMonth';
   return null;
 }
@@ -67,13 +69,11 @@ export function CashbookFilterSheet({
   const categoryByName = new Map(categories.map((c) => [c.name, c]));
 
   const handlePresetClick = (preset: PeriodPreset) => {
-    const now = dayjs();
     let period: PeriodSelection;
     if (preset === 'thisMonth') {
-      period = { mode: 'month', year: now.year(), month: now.month() };
+      period = monthSelection(monthCursorOf());
     } else if (preset === 'lastMonth') {
-      const last = now.subtract(1, 'month');
-      period = { mode: 'month', year: last.year(), month: last.month() };
+      period = monthSelection(monthCursorOf().subtract(1, 'month'));
     } else if (preset === 'last3Months') {
       period = { mode: 'last3Months' };
     } else if (preset === 'thisYear') {

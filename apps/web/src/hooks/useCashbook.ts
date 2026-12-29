@@ -3,9 +3,8 @@ import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import {
-  getMonthlyEntries,
   getEntriesInRange,
   getLatestEntryDate,
   addEntry,
@@ -26,6 +25,7 @@ import { duplicateScopeRange } from '@/utils/cashbook-duplicate';
 import { compareEntriesByTime } from '@/utils/cashbook-entry-order';
 import { trackEvent, type EntriesAddedSource } from '@/lib/analytics';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
+import { monthCursorOf } from '@/lib/month-start';
 
 /** 필터 시트의 기간 프리셋 버튼 값 (UI 표현). */
 export type PeriodPreset = 'thisMonth' | 'lastMonth' | 'last3Months' | 'thisYear' | 'custom';
@@ -59,14 +59,18 @@ export type CashbookFilterState = {
   sort: EntrySort;
 };
 
+/** 월간 커서(기간 이름의 1일) → 월 모드 선택값 */
+export function monthSelection(cursor: Dayjs): PeriodSelection {
+  return { mode: 'month', year: cursor.year(), month: cursor.month() };
+}
+
 /**
  * 기본 필터 상태: 이번 달 + 무필터 + 최신순.
  * 리셋/초기화 시점의 '현재 달'을 반영하도록 상수가 아닌 함수로 제공한다.
  */
 export function createDefaultFilterState(): CashbookFilterState {
-  const now = dayjs();
   return {
-    period: { mode: 'month', year: now.year(), month: now.month() },
+    period: monthSelection(monthCursorOf()),
     selectedTypes: [],
     selectedCategoryNames: [],
     selectedCreatorUids: [],
@@ -78,19 +82,6 @@ export function createDefaultFilterState(): CashbookFilterState {
 /** 내역 쿼리 키의 첫 조각. 훅 밖에서 내역을 쓴 뒤 무효화할 때 쓴다 */
 export const CASHBOOK_ENTRIES_QUERY_KEY = 'cashbookEntries';
 const QUERY_KEY = CASHBOOK_ENTRIES_QUERY_KEY;
-
-export function useCashbookEntries(coupleId: string | null, year: number, month: number) {
-  return useQuery({
-    queryKey: [QUERY_KEY, coupleId, year, month],
-    queryFn: () => getMonthlyEntries(coupleId!, year, month),
-    enabled: !!coupleId,
-  });
-}
-
-export function useMonthlyEntries(coupleId: string | null) {
-  const now = dayjs();
-  return useCashbookEntries(coupleId, now.year(), now.month());
-}
 
 /** 범위 조회 쿼리 옵션. 같은 범위를 여러 곳(대시보드·중위값 비교)에서 쓰면 캐시를 공유한다. */
 export function cashbookEntriesInRangeOptions(coupleId: string | null, start: Date, end: Date) {

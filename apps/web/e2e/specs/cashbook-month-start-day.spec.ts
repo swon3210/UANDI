@@ -8,6 +8,7 @@ import {
   seedDefaultCategories,
   setCoupleMonthStart,
 } from '../helpers/emulator';
+import { openDashboardNotices } from '../helpers/dashboard';
 import { BudgetAlertPage } from '../page-objects/BudgetAlertPage';
 import { CashbookPage } from '../page-objects/CashbookPage';
 import { DashboardPage } from '../page-objects/DashboardPage';
@@ -158,6 +159,8 @@ test.describe('한 달 시작일', () => {
 
     const dashboard = new DashboardPage(page);
     await dashboard.goto();
+    // 이 기기는 로그인 때의 옛 규칙(1일)으로 먼저 그린다. 새 규칙이 도착해 다시 그린 뒤에 누른다
+    await expect(dashboard.periodNavRange).toHaveText('12.24 ~ 1.24');
     await dashboard.periodPrevButton.click();
     await expect(dashboard.periodNavRange).toHaveText('11.25 ~ 12.23');
     await dashboard.groupTabExpense.click();
@@ -237,7 +240,7 @@ test.describe('한 달 시작일', () => {
         subGroup: 'fixed_expense',
         name,
         icon: 'house',
-        recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 28, expectedAmount: 500_000 },
+        recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 30, expectedAmount: 500_000 },
       });
     }
     // 월세는 12월 3일에 이미 냈다. 보고 있는 기간(12.24~)의 밖이다.
@@ -284,5 +287,22 @@ test.describe('한 달 시작일', () => {
     const alert = new BudgetAlertPage(page);
     await alert.gotoMain();
     await expect(alert.banner()).toContainText('넘었어요');
+  });
+
+  test('현재 기간이 내년 1월이면 예산 권유와 위저드가 모두 내년 예산을 연다', async ({
+    authedContext,
+  }) => {
+    const { page, uid, coupleId } = authedContext;
+    await seedDefaultCategories(coupleId);
+    // 올해 예산이 있어도 지금 필요한 건 내년 예산이다
+    await seedAnnualPlan(coupleId, 2026, uid);
+    await setCoupleMonthStart(coupleId, PAYDAY);
+    await freezeToday(page);
+
+    await page.goto('/inner/cashbook');
+    await openDashboardNotices(page);
+    await expect(page.getByTestId('annual-plan-prompt')).toContainText('2027년');
+    await page.getByTestId('annual-plan-prompt-start').click();
+    await expect(page.getByTestId('wizard-intro')).toContainText('2027년 예산');
   });
 });

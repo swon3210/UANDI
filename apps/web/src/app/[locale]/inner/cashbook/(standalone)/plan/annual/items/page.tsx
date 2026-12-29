@@ -6,7 +6,6 @@ import { Suspense, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import { overlay } from 'overlay-kit';
-import dayjs from 'dayjs';
 import { Timestamp } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { ChevronLeft, Plus, MoreVertical, FolderOpen } from 'lucide-react';
@@ -45,6 +44,7 @@ import { AnnualPlanItemForm } from '@/components/cashbook/AnnualPlanItemForm';
 import { formatMoneyShort } from '@/utils/currency';
 import { MascotLoader } from '@/components/MascotLoader';
 import type { AnnualPlanItem, CashbookCategory, CategorySubGroup } from '@/types';
+import { monthCursorOf } from '@/lib/month-start';
 
 const VALID_GROUPS: GoalCategoryKey[] = ['income', 'expense'];
 const ANNUAL_MAIN = CASHBOOK_ROUTES.annualPlan;
@@ -71,7 +71,8 @@ function ItemsPageInner() {
 
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
-  const year = dayjs().year();
+  // 예산은 기간 이름의 달을 따른다 — 12월 말의 "1월" 기간에는 다음 해 예산이다
+  const year = monthCursorOf().year();
 
   const { data: plan, isPending: planPending } = useAnnualPlan(coupleId, year);
   const { data: categories, isPending: catPending } = useCashbookCategories(coupleId);

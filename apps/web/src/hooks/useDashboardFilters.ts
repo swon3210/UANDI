@@ -3,9 +3,16 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useAtomValue } from 'jotai';
 import dayjs, { type Dayjs } from 'dayjs';
 import { supportsSubGroup, type GroupFilter, type SubGroupFilter } from '@/hooks/useDashboardData';
+import { useIsMonthRuleSettled } from '@/hooks/useMonthStart';
 import { rememberDashboardQuery } from '@/lib/cashbook-tab-memory';
 import { userAtom } from '@/stores/auth.store';
-import { isCurrentPeriod, normalizeCursor, type PeriodKind } from '@/utils/date';
+import {
+  currentCursor,
+  isCurrentPeriod,
+  isFuturePeriod,
+  normalizeCursor,
+  type PeriodKind,
+} from '@/utils/date';
 
 /** 기간 비교의 비교 대상을 "평소"(최근 달 중위값)로 고른 상태. 월간 탭 전용 */
 export const MEDIAN_COMPARE = 'median';
@@ -37,11 +44,13 @@ const GROUPS: readonly GroupFilter[] = ['all', 'expense', 'income'];
 const SUB_GROUPS: readonly SubGroupFilter[] = ['all', 'fixed', 'variable'];
 const DATE_FORMAT = 'YYYY-MM-DD';
 
-function parseDate(value: string | null): Dayjs | null {
+/** URL 날짜 → 그 이름의 기간 커서. 아직 시작하지 않은 기간은 버린다 */
+function parseCursor(period: PeriodKind, value: string | null): Dayjs | null {
   if (!value) return null;
   const date = dayjs(value);
-  if (!date.isValid() || date.isAfter(dayjs(), 'day')) return null;
-  return date;
+  if (!date.isValid()) return null;
+  const cursor = normalizeCursor(period, date);
+  return isFuturePeriod(period, cursor) ? null : cursor;
 }
 
 function otherPeriod(period: PeriodKind): PeriodKind {
@@ -51,30 +60,25 @@ function otherPeriod(period: PeriodKind): PeriodKind {
 function parseFilters(params: URLSearchParams): DashboardFilters {
   const periodParam = params.get('period') as PeriodKind | null;
   const period = periodParam && PERIODS.includes(periodParam) ? periodParam : 'monthly';
-  const at = parseDate(params.get('at'));
-  const alt = parseDate(params.get('alt'));
   const groupParam = params.get('group') as GroupFilter | null;
   const group = groupParam && GROUPS.includes(groupParam) ? groupParam : 'all';
   const subParam = params.get('sub') as SubGroupFilter | null;
   const subGroup =
     supportsSubGroup(group) && subParam && SUB_GROUPS.includes(subParam) ? subParam : 'all';
   const cmpParam = params.get('cmp');
-  const cmp = parseDate(cmpParam);
   // 평소 비교는 월간 탭에서만 쓸 수 있다
   const compareSelection: CompareSelection =
     cmpParam === MEDIAN_COMPARE
       ? period === 'monthly'
         ? MEDIAN_COMPARE
         : null
-      : cmp
-        ? normalizeCursor(period, cmp)
-        : null;
+      : parseCursor(period, cmpParam);
 
   return {
     period,
     // 기간 시작일로 맞춰 둬야 이동 후 URL의 at이 기간 시작일로 남는다
-    cursor: normalizeCursor(period, at ?? dayjs()),
-    altCursor: alt ? normalizeCursor(otherPeriod(period), alt) : null,
+    cursor: parseCursor(period, params.get('at')) ?? currentCursor(period),
+    altCursor: parseCursor(otherPeriod(period), params.get('alt')),
     group,
     subGroup,
     compareSelection,
@@ -130,7 +134,10 @@ export function useDashboardFilters(): [
 
   // 외부 시스템(URL)을 필터 상태에 맞춘다
   const query = serializeFilters(filters);
+  // 한 달 시작일이 확정되기 전에 URL을 고치면, 옛 기준으로 버린 기간을 되찾을 수 없다
+  const isRuleSettled = useIsMonthRuleSettled();
   useEffect(() => {
+    if (!isRuleSettled) return;
     if (query !== urlQuery) {
       // router.replace는 서버 왕복이 있는 내비게이션이라 연속 변경 시 서로 경합해
       // 히스토리 항목에 중간 상태가 남는다(뒤로 가기 시 필터 일부 유실). URL만 바꾸는
@@ -139,7 +146,7 @@ export function useDashboardFilters(): [
     }
     // 하단 탭으로 돌아올 때 되살릴 쿼리
     rememberDashboardQuery(uid, query);
-  }, [query, urlQuery, pathname, uid]);
+  }, [isRuleSettled, query, urlQuery, pathname, uid]);
 
   return [filters, update];
 }

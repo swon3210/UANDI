@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import dayjs from 'dayjs';
-import { getPeriodRange } from '@/utils/date';
+import { currentCursor, getPeriodRange } from '@/utils/date';
 import type { UpcomingIncomeItem } from '@/components/dashboard/UpcomingIncomeCard';
 import { useCashbookCategories } from './useCashbookCategories';
 import { useRecurrencePrompts } from './useRecurrencePrompts';
@@ -18,7 +18,7 @@ export function useUpcomingIncome(
   coupleId: string | null,
   enabled: boolean
 ): { items: UpcomingIncomeItem[]; total: number } {
-  const monthKey = dayjs().format('YYYY-MM');
+  const monthKey = currentCursor('monthly').format('YYYY-MM');
   const range = useMemo(() => getPeriodRange('monthly', dayjs(`${monthKey}-01`)), [monthKey]);
   const activeCoupleId = enabled ? coupleId : null;
   const { data: categories } = useCashbookCategories(activeCoupleId);
