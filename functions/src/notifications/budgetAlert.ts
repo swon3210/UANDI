@@ -8,7 +8,6 @@ import { markCoupleRecorded } from './engagementPush';
 import {
   affectedScopeIds,
   budgetAlertMonthKey,
-  budgetMonthOf,
   buildBudgetAlertBody,
   computeScopeStatuses,
   decideBudgetAlerts,
@@ -19,6 +18,7 @@ import {
   type AnnualPlanItem,
   type BudgetAlert,
 } from './budget-alert-core';
+import { monthRuleOf, seoulMonthPeriodOf } from './month-period-core';
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -86,7 +86,20 @@ export const onCashbookEntryCreated = onDocumentCreated(
     if (data.type !== 'expense') return;
 
     const createdBy = data.createdBy;
-    const { year, month, start: monthStart, end: monthEnd } = budgetMonthOf(data.date.toDate());
+
+    // 한 달 시작일 설정(couples/{id}.monthStart)에 따라 이 지출이 든 기간과 예산 달을 정한다
+    // (docs/pages/inner/cashbook-month-start-day.md).
+    const coupleData = (await db.doc(`couples/${coupleId}`).get()).data();
+    if (!coupleData) {
+      logger.warn('budgetAlert couple doc missing', { coupleId });
+      return;
+    }
+    const {
+      year,
+      month,
+      start: monthStart,
+      end: monthEnd,
+    } = seoulMonthPeriodOf(data.date.toDate(), monthRuleOf(coupleData));
 
     logger.info('budgetAlert triggered', {
       coupleId,
@@ -174,13 +187,6 @@ export const onCashbookEntryCreated = onDocumentCreated(
     const labelOf = (scopeId: string) =>
       scopeId === TOTAL_SCOPE ? '' : (categories.find((c) => c.id === scopeId)?.name ?? '');
     const lead = alerts[0];
-
-    const coupleDoc = await db.doc(`couples/${coupleId}`).get();
-    const coupleData = coupleDoc.data();
-    if (!coupleData) {
-      logger.warn('budgetAlert couple doc missing', { coupleId });
-      return;
-    }
 
     const memberUids: string[] = (coupleData.memberUids as string[] | undefined) ?? [];
 

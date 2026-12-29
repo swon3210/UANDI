@@ -1,0 +1,15 @@
+[
+  { "name": "1일 시작은 달력의 달과 같다", "day": 1, "shift": false, "holidays": true, "date": "2026-12-29", "year": 2026, "month": 12, "start": "2026-12-01", "end": "2026-12-31" },
+  { "name": "25일, 보정 없음", "day": 25, "shift": false, "holidays": true, "date": "2026-12-24", "year": 2026, "month": 12, "start": "2026-11-25", "end": "2026-12-24" },
+  { "name": "25일이 일요일이면 금요일부터", "day": 25, "shift": true, "holidays": true, "date": "2026-01-23", "year": 2026, "month": 2, "start": "2026-01-23", "end": "2026-02-24" },
+  { "name": "25일이 대체공휴일이면 연휴 전 금요일부터", "day": 25, "shift": true, "holidays": true, "date": "2026-05-22", "year": 2026, "month": 6, "start": "2026-05-22", "end": "2026-06-24" },
+  { "name": "25일이 추석이면 연휴 전날부터", "day": 25, "shift": true, "holidays": true, "date": "2026-09-23", "year": 2026, "month": 10, "start": "2026-09-23", "end": "2026-10-22" },
+  { "name": "성탄절 전날부터 이듬해 1월", "day": 25, "shift": true, "holidays": true, "date": "2026-12-29", "year": 2027, "month": 1, "start": "2026-12-24", "end": "2027-01-24" },
+  { "name": "성탄절 전전날은 아직 12월", "day": 25, "shift": true, "holidays": true, "date": "2026-12-23", "year": 2026, "month": 12, "start": "2026-11-25", "end": "2026-12-23" },
+  { "name": "KRW가 아니면 성탄절도 평일로 본다", "day": 25, "shift": true, "holidays": false, "date": "2026-12-24", "year": 2026, "month": 12, "start": "2026-11-25", "end": "2026-12-24" },
+  { "name": "15일 시작은 시작한 달 이름", "day": 15, "shift": false, "holidays": true, "date": "2026-03-14", "year": 2026, "month": 2, "start": "2026-02-15", "end": "2026-03-14" },
+  { "name": "16일 시작은 다음 달 이름", "day": 16, "shift": false, "holidays": true, "date": "2026-02-15", "year": 2026, "month": 2, "start": "2026-01-16", "end": "2026-02-15" },
+  { "name": "10일 시작이면 1월 5일은 아직 지난해 12월", "day": 10, "shift": false, "holidays": true, "date": "2027-01-05", "year": 2026, "month": 12, "start": "2026-12-10", "end": "2027-01-09" },
+  { "name": "말일 시작과 2월", "day": "last", "shift": false, "holidays": true, "date": "2026-02-28", "year": 2026, "month": 3, "start": "2026-02-28", "end": "2026-03-30" },
+  { "name": "1일이 새해 첫날이면 전달 말일로 앞당겨도 이름은 그대로", "day": 1, "shift": true, "holidays": true, "date": "2026-12-31", "year": 2027, "month": 1, "start": "2026-12-31", "end": "2027-01-31" }
+]
