@@ -5,7 +5,9 @@ import dayjs, { type Dayjs } from 'dayjs';
 // 화면 훅(useForecast)과 말랑이 서버 읽기가 같은 함수를 쓴다.
 
 /** 예측 기간(개월). 오늘부터 N개월 뒤의 하루 전까지. */
-export const FORECAST_HORIZON_MONTHS = 3;
+export const FORECAST_HORIZON_MONTHS = 12;
+/** 날짜를 고르지 않았을 때 보여 주는 날(오늘 + N개월의 하루 전)까지의 개월 수 */
+export const FORECAST_DEFAULT_MONTHS = 3;
 /** 기준점이 이 일수보다 오래되면 다시 맞추라고 안내한다. */
 export const STALE_ANCHOR_DAYS = 60;
 
@@ -46,6 +48,8 @@ export type ForecastVariableInput = {
   basis: VariableBasis;
   /** 이번 달 1일 ~ 오늘의 변동 카테고리 지출 합 */
   spentThisMonth: number;
+  /** 최근 3개월 월평균. 이번 달 몫을 다 썼을 때 남은 날에 쓴다. 모르면 생략 */
+  monthlyAverage?: number;
 };
 
 export type ForecastInput = {
@@ -92,6 +96,8 @@ export type ForecastMonth = {
   inflow: number;
   outflow: number;
   variable: number;
+  /** 이 달 변동 지출의 근거. 이번 달 몫을 다 썼으면 이번 달만 'average'일 수 있다 */
+  variableBasis: VariableBasis;
   endBalance: number;
 };
 
@@ -106,9 +112,27 @@ export type Forecast = {
   months: ForecastMonth[];
   /** 다가오는 돈 — 날짜 순 */
   items: ForecastItem[];
-  lowest: { date: Date; balance: number };
-  end: { date: Date; balance: number };
   variableBasis: VariableBasis;
+};
+
+/** 고른 날에서 본 예측 — 화면·말랑이가 보여 주는 숫자는 모두 여기서 나온다. */
+export type ForecastView = {
+  /** 고른 날 'YYYY-MM-DD' */
+  key: string;
+  date: Date;
+  balance: number;
+  /** 기본 날짜보다 뒤 — 어림 안내를 붙인다 */
+  isFar: boolean;
+  /** 오늘 ~ 고른 날의 합 */
+  inflow: number;
+  outflow: number;
+  variable: number;
+  /** 보는 기간의 마지막 날: 기본 날짜와 고른 날 중 늦은 날 */
+  until: Date;
+  /** 보는 기간에서 잔액이 가장 낮은 날 */
+  lowest: { date: Date; balance: number };
+  /** 다가오는 돈에 보일 항목 — 정기 발생은 보는 기간까지, 계획·기록은 전부 */
+  items: ForecastItem[];
 };
 
 const DAY_KEY = 'YYYY-MM-DD';
@@ -142,6 +166,27 @@ export function splitEvenly(total: number, days: number): number[] {
   return out;
 }
 
+/** 이번 달 변동 지출 몫에서 남은 금액. 다 썼으면 0 이하. */
+export function remainingVariable(
+  today: Date,
+  variable: Pick<ForecastVariableInput, 'byMonth' | 'spentThisMonth'>
+): number {
+  const monthTotal = Math.max(0, Math.round(variable.byMonth[dayjs(today).format(MONTH_KEY)] ?? 0));
+  return monthTotal - Math.max(0, variable.spentThisMonth);
+}
+
+/**
+ * 이번 달 몫을 이미 다 썼으면 말일까지 최근 월평균 속도로 쓴다고 본다(한 푼도 안 쓴다고 보면
+ * 가까운 날의 잔액이 실제보다 넉넉해진다). 해당하지 않거나 평균을 모르면 null.
+ */
+function overspentEstimate(start: Dayjs, variable: ForecastVariableInput): number | null {
+  if (variable.basis === 'none' || !variable.monthlyAverage) return null;
+  if (remainingVariable(start.toDate(), variable) > 0) return null;
+  const daysInMonth = start.daysInMonth();
+  if (start.date() === daysInMonth) return null; // 말일이면 남은 날이 없다
+  return Math.round((variable.monthlyAverage * (daysInMonth - start.date())) / daysInMonth);
+}
+
 /** 'YYYY-MM-DD' → 그날 변동 지출. */
 function buildVariableByDay(
   start: Dayjs,
@@ -156,11 +201,12 @@ function buildVariableByDay(
     const monthStart = cursor;
     const monthEnd = cursor.endOf('month').startOf('day');
     cursor = cursor.add(1, 'month');
-    if (monthTotal <= 0) continue;
 
     if (monthStart.isSame(start, 'month')) {
       // 이번 달: 남은 예산을 내일 ~ 말일에 나눈다(오늘 쓴 돈은 실제 내역으로 들어간다).
-      const remaining = Math.max(0, monthTotal - Math.max(0, variable.spentThisMonth));
+      const remaining =
+        overspentEstimate(start, variable) ??
+        Math.max(0, remainingVariable(start.toDate(), variable));
       const from = start.add(1, 'day');
       const to = monthEnd.isAfter(last) ? last : monthEnd;
       const n = to.diff(from, 'day') + 1;
@@ -170,6 +216,7 @@ function buildVariableByDay(
       });
       continue;
     }
+    if (monthTotal <= 0) continue;
 
     // 다음 달부터: 그 달 예산을 그 달 날짜 수로 나눠 매일 뺀다. 기간 끝 달은 기간 안의 날만큼만.
     const daysInMonth = monthStart.daysInMonth();
@@ -295,12 +342,9 @@ export function buildForecast(input: ForecastInput): Forecast {
     });
   }
 
-  // ── 최저점 · 끝 ──
-  let lowestDay = days[0];
-  for (const day of days) if (day.balance < lowestDay.balance) lowestDay = day;
-  const endDay = days[days.length - 1];
-
   // ── 월별 ──
+  const currentMonthBasis: VariableBasis =
+    overspentEstimate(start, input.variable) !== null ? 'average' : input.variable.basis;
   const months: ForecastMonth[] = [];
   for (const day of days) {
     const key = dayjs(day.date).format(MONTH_KEY);
@@ -314,6 +358,7 @@ export function buildForecast(input: ForecastInput): Forecast {
         inflow: 0,
         outflow: 0,
         variable: 0,
+        variableBasis: months.length === 0 ? currentMonthBasis : input.variable.basis,
         endBalance: day.balance,
       };
       months.push(m);
@@ -342,10 +387,101 @@ export function buildForecast(input: ForecastInput): Forecast {
     days,
     months,
     items,
-    lowest: { date: lowestDay.date, balance: lowestDay.balance },
-    end: { date: endDay.date, balance: endDay.balance },
     variableBasis: input.variable.basis,
   };
+}
+
+/** 날짜를 고르지 않았을 때의 날 'YYYY-MM-DD' — 오늘 + 3개월의 하루 전 */
+export function defaultForecastKey(today: Date): string {
+  return forecastRange(today, FORECAST_DEFAULT_MONTHS).last.format(DAY_KEY);
+}
+
+/**
+ * 고른 날에서 예측을 본다. selected가 없거나 기간 밖이면 기본 날짜로 본다.
+ * 최저점과 정기 발생 목록은 기본 날짜보다 가까운 날을 골라도 기본 날짜까지 본다 —
+ * "그 뒤에 더 빠듯한 날이 있다"를 숨기지 않기 위해서다.
+ */
+export function viewForecast(forecast: Forecast, selected?: string | null): ForecastView {
+  const { days } = forecast;
+  const indexOf = (key: string) => days.findIndex((d) => d.key === key);
+  const foundDefault = indexOf(defaultForecastKey(days[0].date));
+  const defaultIndex = foundDefault >= 0 ? foundDefault : days.length - 1;
+  const picked = selected ? indexOf(selected) : -1;
+  const index = picked >= 0 ? picked : defaultIndex;
+  const untilIndex = Math.max(index, defaultIndex);
+
+  let inflow = 0;
+  let outflow = 0;
+  let variable = 0;
+  for (const day of days.slice(0, index + 1)) {
+    inflow += day.inflow;
+    outflow += day.outflow;
+    variable += day.variable;
+  }
+
+  let lowest = days[0];
+  for (const day of days.slice(0, untilIndex + 1)) {
+    if (day.balance < lowest.balance) lowest = day;
+  }
+
+  const day = days[index];
+  const until = days[untilIndex].date;
+  return {
+    key: day.key,
+    date: day.date,
+    balance: day.balance,
+    isFar: index > defaultIndex,
+    inflow,
+    outflow,
+    variable,
+    until,
+    lowest: { date: lowest.date, balance: lowest.balance },
+    items: forecast.items.filter(
+      (it) => it.source !== 'recurrence' || !dayjs(it.date).isAfter(until, 'day')
+    ),
+  };
+}
+
+export type ForecastShortcut = {
+  kind: 'monthEnd' | 'payday' | 'default';
+  /** 'YYYY-MM-DD' */
+  key: string;
+  /** payday: 정기 수입 카테고리 이름 */
+  name?: string;
+};
+
+/**
+ * 날짜 시트의 바로가기: 이번 달 말 · 다음 정기 수입 전날 · 3개월 뒤.
+ * 정기 수입은 기본 기간에서 금액이 가장 큰 카테고리를 고른다(이자 같은 작은 수입에 끌려가지 않게).
+ */
+export function forecastShortcuts(forecast: Forecast): ForecastShortcut[] {
+  const today = dayjs(forecast.days[0].date);
+  const defaultKey = defaultForecastKey(today.toDate());
+  const out: ForecastShortcut[] = [];
+
+  const monthEnd = today.endOf('month').startOf('day');
+  if (monthEnd.isAfter(today, 'day')) {
+    out.push({ kind: 'monthEnd', key: monthEnd.format(DAY_KEY) });
+  }
+
+  // 전날이 오늘보다 뒤인 발생만 — 전날이 오늘이면 고를 까닭이 없다
+  let payday: ForecastItem | null = null;
+  for (const it of forecast.items) {
+    if (it.source !== 'recurrence' || it.type !== 'income') continue;
+    const dayBefore = dayjs(it.date).subtract(1, 'day');
+    if (!dayBefore.isAfter(today, 'day') || dayBefore.format(DAY_KEY) > defaultKey) continue;
+    if (!payday || it.amount > payday.amount) payday = it; // 날짜 순이라 같은 금액이면 이른 발생이 남는다
+  }
+  if (payday) {
+    out.push({
+      kind: 'payday',
+      key: dayjs(payday.date).subtract(1, 'day').format(DAY_KEY),
+      name: payday.category,
+    });
+  }
+
+  out.push({ kind: 'default', key: defaultKey });
+  return out;
 }
 
 /** 설정 문서의 기준점 필드(Timestamp 대신 Date로 받는다 — 호출 측이 toDate()). */
