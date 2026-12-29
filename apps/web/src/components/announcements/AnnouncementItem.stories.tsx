@@ -72,6 +72,11 @@ export const NoBadge: Story = {
   },
 };
 
+/** 제목 옆 말랑이 이모티콘 + 바로 가기 */
+export const WithMallang: Story = {
+  args: { announcement: ANNOUNCEMENTS.find((a) => a.id === '2026-12-privacy-feature-usage')! },
+};
+
 /** 긴 제목·여러 줄 본문 */
 export const LongText: Story = {
   args: {

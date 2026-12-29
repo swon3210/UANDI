@@ -45,6 +45,10 @@ test.describe('공지사항', () => {
       await expect(sheet.getByTestId('announcement-item')).toHaveCount(
         Math.min(ANNOUNCEMENTS.length, 3)
       );
+      // 말랑이 이모티콘은 지정한 공지에만 하나씩 붙는다
+      await expect(sheet.getByTestId('mallang-avatar')).toHaveCount(
+        ANNOUNCEMENTS.slice(0, 3).filter((a) => a.mallang).length
+      );
 
       await page.getByTestId('announcement-confirm').click();
       await expect(sheet).toBeHidden();

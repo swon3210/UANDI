@@ -6,6 +6,7 @@ import {
   type Announcement,
   type AnnouncementKind,
 } from '@/content/announcements';
+import { MallangAvatar } from '@/components/cashbook/assistant/MallangAvatar';
 
 const KIND_BADGE_VARIANT: Record<AnnouncementKind, BadgeProps['variant']> = {
   new: 'default',
@@ -29,26 +30,34 @@ type AnnouncementItemProps = {
 export function AnnouncementItem({ announcement, onLinkClick }: AnnouncementItemProps) {
   const t = useTranslations('announcements.kinds');
   const locale = useLocale();
-  const { kind, date, title, body, link, image } = localizeAnnouncement(announcement, locale);
+  const { kind, date, title, body, link, image, mallang } = localizeAnnouncement(
+    announcement,
+    locale
+  );
 
   return (
     <article className="space-y-2" data-testid="announcement-item">
-      <div className="flex items-center gap-2">
-        {kind ? (
-          <Badge variant={KIND_BADGE_VARIANT[kind]} data-testid="announcement-badge">
-            {t(kind)}
-          </Badge>
-        ) : null}
-        <time dateTime={date} className="text-xs text-muted-foreground">
-          {formatAnnouncementDate(date)}
-        </time>
+      <div className="flex items-end gap-3">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center gap-2">
+            {kind ? (
+              <Badge variant={KIND_BADGE_VARIANT[kind]} data-testid="announcement-badge">
+                {t(kind)}
+              </Badge>
+            ) : null}
+            <time dateTime={date} className="text-xs text-muted-foreground">
+              {formatAnnouncementDate(date)}
+            </time>
+          </div>
+          <h3
+            className="break-keep text-base font-semibold leading-snug"
+            data-testid="announcement-title"
+          >
+            {title}
+          </h3>
+        </div>
+        {mallang ? <MallangAvatar mood={mallang} size={64} decorative /> : null}
       </div>
-      <h3
-        className="break-keep text-base font-semibold leading-snug"
-        data-testid="announcement-title"
-      >
-        {title}
-      </h3>
       <p className="whitespace-pre-line break-keep text-sm text-muted-foreground">{body}</p>
       {image ? (
         <Image

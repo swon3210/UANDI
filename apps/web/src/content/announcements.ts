@@ -5,6 +5,8 @@
 // - E2E가 이 파일을 직접 가져오므로 '@/' 경로 import를 쓰지 않는다.
 // - 영어 화면용 문구는 en 에 적는다(docs/10-i18n.md 「공지」). 비워 두면 영어 화면에도 한국어가 보인다.
 
+import type { MallangMood } from '../components/cashbook/assistant/assistant-types';
+
 export type AnnouncementKind = 'new' | 'changed' | 'fixed' | 'ended';
 
 export type Announcement = {
@@ -24,6 +26,8 @@ export type Announcement = {
    * 캡처는 e2e/screenshots/announcement-*.screenshots.spec.ts 로 만든다(에뮬레이터 데모 데이터, 실제 사용자 데이터 아님).
    */
   image?: { src: string; alt: string; width: number; height: number };
+  /** 선택: 제목 옆에 붙이는 말랑이 이모티콘 하나(글자 없는 그림이라 언어와 무관) */
+  mallang?: MallangMood;
   /** 선택: 영어 화면용 문구. 없는 필드는 한국어로 보인다 */
   en?: AnnouncementTranslation;
 };
@@ -61,12 +65,13 @@ export const ANNOUNCEMENTS: Announcement[] = [
     id: '2026-12-privacy-feature-usage',
     date: '2026-12-29',
     kind: 'changed',
-    title: '이용 기록은 동의한 분만 보내요',
-    body: '이용 기록에 금액과 메모, 말랑이와 나눈 대화는 들어가지 않아요.\n1월 6일부터 어떤 기능을 자주 쓰는지 Google Analytics로 모아 앱을 고치는 데 써요. 보낼지는 직접 고르고, 설정에서 언제든 바꿀 수 있어요.',
+    title: '이용 기록, 보낼지 직접 골라 주세요',
+    body: '이용 기록에 금액과 메모, 말랑이와 나눈 대화는 들어가지 않아요.\n1월 6일부터는 어떤 기능을 쓰는지도 Google Analytics로 모아서, 자주 쓰는 기능부터 더 편하게 고칠게요.\n동의한 분의 기록만 보내고, 설정에서 언제든 바꿀 수 있어요.',
+    mallang: 'hello',
     link: { label: '방침 보기', href: '/privacy' },
     en: {
-      title: 'Usage data is sent only if you agree',
-      body: "Usage data never includes amounts, memos or your chats with Mallang.\nFrom January 6, we'll use Google Analytics to learn which features are used most and improve the app. It's your choice whether to share, and you can change it in Settings at any time.",
+      title: 'Sharing usage data is up to you',
+      body: "Usage data never includes amounts, memos or your chats with Mallang.\nFrom January 6, we'll also use Google Analytics to see which features are used, so we can improve the most-used ones first.\nWe only collect it if you agree, and you can change your choice in Settings at any time.",
       linkLabel: 'View policy',
     },
   },

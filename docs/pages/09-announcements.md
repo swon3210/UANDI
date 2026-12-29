@@ -52,6 +52,8 @@ export type Announcement = {
   link?: { label: string; href: string };
   /** 선택: 설명 스크린샷. 본문 아래·바로 가기 위에 전체 폭으로 보인다 */
   image?: { src: string; alt: string; width: number; height: number };
+  /** 선택: 제목 옆에 붙이는 말랑이 이모티콘 하나 */
+  mallang?: MallangMood;
 };
 
 /** 최신순(배열 앞이 최신). 새 공지는 맨 앞에 추가한다 */
@@ -113,6 +115,7 @@ type User = {
 - 안 읽은 공지를 최신순으로 **최대 3개**. 각 항목:
   - 배지(`kind` 있을 때) + 날짜(`YYYY.MM.DD`, Caption)
   - 제목(Subtitle), 본문(`text-sm`, `whitespace-pre-line`)
+  - `mallang`이 있으면 제목 오른쪽에 말랑이 이모티콘 하나(`MallangAvatar`, 64px, 글자 없는 그림). 말투를 부드럽게 할 공지에만 쓴다
   - `image`가 있으면 본문 아래에 스크린샷(`next/image`, 전체 폭, `rounded-xl border`). 글만으로 위치를 찾기 어려운
     설정형 기능(토글·메뉴 깊숙한 곳)에 넣는다. 파일은 `apps/web/public/announcements/`에 두고,
     `e2e/screenshots/announcement-*.screenshots.spec.ts`로 에뮬레이터 데모 데이터에서 캡처한다(실제 사용자 화면 금지).
