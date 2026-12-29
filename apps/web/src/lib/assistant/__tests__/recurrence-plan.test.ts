@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   disableRecurrence,
+  hasRecurrenceChange,
   isSameRecurrence,
   planRecurrence,
   recurrencePlacement,
@@ -175,5 +176,22 @@ describe('isSameRecurrence · disableRecurrence', () => {
   it('끄면 발생일은 두고 enabled만 끈다', () => {
     const current: RecurringSchedule = { enabled: true, kind: 'dayOfMonth', dayOfMonth: 5 };
     assert.deepEqual(disableRecurrence(current), { ...current, enabled: false });
+  });
+});
+
+describe('hasRecurrenceChange', () => {
+  const on: RecurringSchedule = { enabled: true, kind: 'dayOfMonth', dayOfMonth: 5 };
+  const off: RecurringSchedule = { ...on, enabled: false };
+
+  it('켜거나 끄거나 내용이 달라지면 바뀐 것이다', () => {
+    assert.ok(hasRecurrenceChange(null, on));
+    assert.ok(hasRecurrenceChange(on, off));
+    assert.ok(hasRecurrenceChange(on, null));
+    assert.ok(hasRecurrenceChange(on, { ...on, dayOfMonth: 6 }));
+  });
+  it('그대로 저장했거나 전후 모두 꺼져 있으면 바뀐 것이 아니다', () => {
+    assert.ok(!hasRecurrenceChange(on, { ...on, leadDays: 0 }));
+    assert.ok(!hasRecurrenceChange(undefined, null));
+    assert.ok(!hasRecurrenceChange(null, off));
   });
 });

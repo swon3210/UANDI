@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { trackFeature } from '@/lib/analytics';
 import { getLatestNudgeForPartner, sendNudge } from '@/services/nudge';
 
 /** 파트너에게 마지막으로 보낸 넛지 쿼리 키. 말랑이로 보낸 뒤에도 무효화한다 */
@@ -37,6 +38,7 @@ export function useSendNudge(
     mutationFn: (message: string) =>
       sendNudge({ coupleId: coupleId!, fromUid: fromUid!, toUid: toUid!, message }),
     onSuccess: () => {
+      trackFeature('nudge', 'screen');
       qc.invalidateQueries({ queryKey: [LATEST_KEY, coupleId, fromUid, toUid] });
       toast.success(t('sent'));
     },

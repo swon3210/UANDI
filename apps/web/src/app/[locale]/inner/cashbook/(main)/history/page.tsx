@@ -46,6 +46,7 @@ import {
   parseHistoryLinkParams,
   type HistoryLinkParams,
 } from '@/lib/cashbook-routes';
+import { trackFeature } from '@/lib/analytics';
 import { getHistoryStateToRestore, rememberHistoryState } from '@/lib/cashbook-tab-memory';
 import { CashbookFilterBar } from '@/components/cashbook/CashbookFilterBar';
 import { CashbookFilterSheet } from '@/components/cashbook/CashbookFilterSheet';
@@ -238,6 +239,7 @@ export default function CashbookPage() {
 
   // 월 모드가 아닌 기간에서 달력으로 바꾸면 그 범위의 마지막 달(오늘을 넘지 않는 달)로 전환한다.
   const handleViewChange = (next: HistoryView) => {
+    if (next === 'calendar') trackFeature('calendar_view', 'screen');
     if (next === 'calendar' && filter.period.mode !== 'month') {
       const rangeEnd = dayjs(range.end);
       const month = rangeEnd.isAfter(now) ? now : rangeEnd;

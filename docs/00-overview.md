@@ -90,7 +90,7 @@
 /settings/account            → 계정 관리 (로그인 수단·로그아웃·회원탈퇴)
 /settings/feedback           → 의견 보내기 (피드백·버그 제보)
 /announcements               → 공지사항 (골라 올린 변경 소식, 프로필 메뉴에서 진입)
-/admin                       → 운영자 어드민 (사용자 현황·피드백)
+/admin                       → 운영자 어드민 (지표·사용자·피드백·공지 푸시)
 ```
 
 > **커뮤니티**는 우리집·재테크와 달리 커플 단위로 격리되지 않는 **전역 공유 공간**이다. 데이터는 최상위 `communityPosts/*`에 저장되고 모든 로그인 유저에게 공개된다. 정의·경계는 `08-spaces.md`, 페이지 명세는 `pages/community/community-feed.md` 참고.
@@ -114,6 +114,7 @@
 | `pages/08-get-app.md`      | `/get-app`      | 앱 설치 안내 + 앱 전용 게이트     |
 | `pages/09-announcements.md` | `/announcements` | 공지사항 (대시보드 시트 + 목록) |
 | `pages/10-announcement-push.md` | `/admin` 「공지 푸시」 | 어드민 공지 푸시 (대상 선택·발송·기록) |
+| `pages/11-admin-metrics.md` | `/admin` 「지표」 | 핵심 지표와 GA 값 (매일 자동 측정) |
 
 **🏠 우리집 (`pages/inner/*`)**
 

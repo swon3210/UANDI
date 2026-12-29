@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Timestamp } from 'firebase/firestore';
+import { trackFeature } from '@/lib/analytics';
 import {
   getPredictionsInRange,
   getActivePredictions,
@@ -70,6 +71,7 @@ export function useConfirmPrediction(coupleId: string | null) {
       override?: ConfirmOverride;
     }) => confirmPrediction(coupleId!, prediction, override),
     onSuccess: () => {
+      trackFeature('prediction_review', 'screen');
       // ✓ 확정은 예측 doc과 실거래를 동시에 바꾸므로 양쪽 캐시를 모두 무효화한다.
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
       qc.invalidateQueries({ queryKey: [CASHBOOK_ENTRIES_KEY, coupleId] });
@@ -83,7 +85,10 @@ export function useRejectPrediction(coupleId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (predictionId: string) => rejectPrediction(coupleId!, predictionId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
+    onSuccess: () => {
+      trackFeature('prediction_review', 'screen');
+      return qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
+    },
     onError: () => toast.error(t('rejectFailed')),
   });
 }
@@ -94,7 +99,10 @@ export function useDismissPrompt(coupleId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (predictionId: string) => dismissPrompt(coupleId!, predictionId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] }),
+    onSuccess: () => {
+      trackFeature('prediction_review', 'screen');
+      return qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
+    },
     onError: () => toast.error(t('failed')),
   });
 }
@@ -135,6 +143,7 @@ export function usePlanMutations(coupleId: string | null) {
         date: Timestamp.fromDate(plan.date),
       }),
     onSuccess: () => {
+      trackFeature('forecast_plan', 'screen');
       invalidate();
       toast.success(t('saved'));
     },
@@ -144,6 +153,7 @@ export function usePlanMutations(coupleId: string | null) {
   const remove = useMutation({
     mutationFn: (id: string) => deletePrediction(coupleId!, id),
     onSuccess: () => {
+      trackFeature('forecast_plan', 'screen');
       invalidate();
       toast.success(t('deleted'));
     },
