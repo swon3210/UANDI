@@ -124,7 +124,7 @@
 | `pages/inner/cashbook-categories.md`    | `/inner/cashbook/categories`                   |
 | `pages/inner/cashbook-annual-plan.md`   | `/inner/cashbook/plan/annual`                  |
 | `pages/inner/cashbook-calendar.md`      | 내역 달력 보기 (`/inner/cashbook/history`)     |
-| `pages/inner/cashbook-month-start-day.md` | 한 달 시작일 — 월급일 기준으로 끊어 보기    |
+| `pages/inner/cashbook-month-start-day.md` | 한 달 시작일 — 원하는 날부터 끊어 보기      |
 | `pages/inner/cashbook-forecast.md`      | 현금흐름 — 앞으로의 돈 (`/inner/cashbook/cashflow`) |
 | `pages/inner/cashbook-split.md`         | 내역 나누기 (`/inner/cashbook/history`)        |
 | `pages/inner/cashbook-notifications.md` | 가계부 알림                                    |

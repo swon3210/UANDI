@@ -439,7 +439,7 @@
     "currencyFailed": "Couldn't change the currency. Please try again in a moment.",
     "monthStart": {
       "title": "Month starts on",
-      "description": "Match your payday to group everything from one payday to the day before the next.",
+      "description": "Start each month on the day that suits you, like payday or a card due date.",
       "day": "Start day",
       "dayOption": "Day {day}",
       "lastDay": "Last day",

@@ -439,7 +439,7 @@
     "currencyFailed": "통화를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.",
     "monthStart": {
       "title": "한 달 시작일",
-      "description": "월급날에 맞추면 월급부터 다음 월급 전날까지 한 달로 묶어요",
+      "description": "월급날이나 카드 결제일처럼 원하는 날부터 한 달을 시작해요",
       "day": "시작일",
       "dayOption": "{day}일",
       "lastDay": "말일",

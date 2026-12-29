@@ -325,7 +325,7 @@ formatCurrency(amount: number): string
 - 카테고리 체계 및 관리: `04a-cashbook-categories.md`
 - 연간 예산 계획: `04b-cashbook-annual-plan.md`
 - 내역 달력 보기(목록 | 달력 전환): `cashbook-calendar.md`
-- 한 달 시작일(월급일 기준 기간): `cashbook-month-start-day.md`
+- 한 달 시작일(월급일·카드 결제일 등 원하는 날부터 한 달): `cashbook-month-start-day.md`
 - 내역 나누기: `cashbook-split.md`
 
 ## 제거된 기능: 점검(월 결산) — 2026-11-07
