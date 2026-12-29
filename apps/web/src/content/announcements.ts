@@ -58,6 +58,19 @@ export function localizeAnnouncement(announcement: Announcement, locale: string)
 /** 최신순(배열 앞이 최신) */
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: '2026-12-privacy-feature-usage',
+    date: '2026-12-29',
+    kind: 'changed',
+    title: '개인정보처리방침에 기능 이용 기록을 추가했어요',
+    body: '12월 29일부터 달력·예산·현금흐름·말랑이 대화처럼 어떤 가계부 기능을 썼는지 Google Analytics로 수집하고, 서비스를 개선하는 데 써요.\n금액·메모·카테고리 이름, 말랑이와 나눈 대화 내용은 보내지 않아요.',
+    link: { label: '방침 보기', href: '/privacy' },
+    en: {
+      title: "We've added feature usage to our Privacy Policy",
+      body: 'Since December 29, we collect which budget features you use, such as the calendar, budgets, cash flow and chatting with Mallang, through Google Analytics to improve the service.\nAmounts, memos, category names and what you say to Mallang are not sent.',
+      linkLabel: 'View policy',
+    },
+  },
+  {
     id: '2026-12-entry-split',
     date: '2026-12-17',
     kind: 'new',
