@@ -87,7 +87,7 @@ type TourFixtureOptions = {
   seedTourSeen: boolean;
   /** 올해 목표 자동 진입 플래그를 미리 심을지 여부 (기본 true → 자동 진입 비활성) */
   seedAnnualPlanPrompted: boolean;
-  /** authedContext 계정의 이용 기록 보내기 답 (기본 false → 보내지 않음, null → 아직 묻지 않음) */
+  /** authedContext·twoUserAuthedContext 로그인 계정의 이용 기록 보내기 답 (기본 false → 보내지 않음, null → 아직 묻지 않음) */
   seedAnalyticsConsent: boolean | null;
 };
 
@@ -181,7 +181,10 @@ export const test = base.extend<Fixtures & TourFixtureOptions>({
     await use({ page, uid: uid1, coupleId });
   },
 
-  twoUserAuthedContext: async ({ page, context, seedTourSeen, seedAnnualPlanPrompted }, use) => {
+  twoUserAuthedContext: async (
+    { page, context, seedTourSeen, seedAnnualPlanPrompted, seedAnalyticsConsent },
+    use
+  ) => {
     await clearEmulatorData();
     await context.clearCookies();
 
@@ -191,6 +194,7 @@ export const test = base.extend<Fixtures & TourFixtureOptions>({
     await seedUserDocument(uid1, EMAIL_1, coupleId, {
       displayName: 'User 1',
       photoURL: 'https://example.com/user1.jpg',
+      analyticsConsent: seedAnalyticsConsent,
     });
     await seedUserDocument(uid2, EMAIL_2, coupleId, {
       displayName: 'User 2',
