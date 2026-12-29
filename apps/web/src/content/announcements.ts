@@ -17,7 +17,7 @@ export type Announcement = {
   kind?: AnnouncementKind;
   /** 한 문장 */
   title: string;
-  /** 줄바꿈(\n) 허용. 마크다운 아님 */
+  /** 줄바꿈(\n)은 문장 단위로, 문단은 빈 줄(\n\n)로 나눈다. 문장 중간에서 끊지 않는다. 마크다운 아님 */
   body: string;
   /** 선택: "바로 가기" 버튼 */
   link?: { label: string; href: string };
@@ -26,7 +26,7 @@ export type Announcement = {
    * 캡처는 e2e/screenshots/announcement-*.screenshots.spec.ts 로 만든다(에뮬레이터 데모 데이터, 실제 사용자 데이터 아님).
    */
   image?: { src: string; alt: string; width: number; height: number };
-  /** 선택: 제목 옆에 붙이는 말랑이 이모티콘 하나(글자 없는 그림이라 언어와 무관) */
+  /** 선택: 공지 시트 맨 위에 보이는 말랑이 이모티콘 하나(글자 없는 그림이라 언어와 무관) */
   mallang?: MallangMood;
   /** 선택: 영어 화면용 문구. 없는 필드는 한국어로 보인다 */
   en?: AnnouncementTranslation;
@@ -64,14 +64,14 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: '2026-12-privacy-feature-usage',
     date: '2026-12-29',
-    kind: 'changed',
-    title: '어떤 기능을 자주 쓰시는지 궁금해요',
-    body: '많이 쓰는 기능부터 손보고 싶은데,\n지금은 뭘 자주 쓰시는지 알기 어려워요.\n\n그래서 1월 6일부터 동의해 주신 분들만\n어떤 기능을 쓰는지 모아 보려고 해요.\n모을 때는 Google Analytics를 써요.\n\n금액이나 메모, 말랑이와 나눈 대화는\n담기지 않아요.\n마음이 바뀌면 설정에서 언제든 끌 수 있어요.\n\n개인정보처리방침도 1월 6일부터 바뀌어요.',
+    kind: 'new',
+    title: '이용 기록 보내기가 생겼어요',
+    body: '어떤 기능을 많이 쓰시는지 알면 거기부터 더 편하게 고칠 수 있어요.\n\n보낼지 말지는 앱에서 한 번 여쭤볼게요.\n보내지 않아도 앱은 똑같이 쓸 수 있어요.\n\n금액이나 메모, 말랑이 대화는 이용 기록에 들어가지 않아요.\n\n개인정보처리방침도 1월 6일부터 바뀌어요.',
     mallang: 'hello',
     link: { label: '방침 보기', href: '/privacy' },
     en: {
-      title: "We'd love to know which features you use most",
-      body: "We'd like to start with the features you use most, but right now it's hard for us to tell which ones those are.\n\nSo from January 6, if you agree, we'll use Google Analytics to see which features get used.\n\nAmounts, memos and your chats with Mallang aren't included.\nIf you change your mind, you can turn it off in Settings at any time.\n\nOur Privacy Policy also changes on January 6.",
+      title: 'You can now share usage data',
+      body: "Knowing which features you use a lot helps us improve those first.\n\nWe'll ask you once in the app whether to share it.\nEverything works the same if you say no.\n\nAmounts, memos and your chats with Mallang are never part of usage data.\n\nOur Privacy Policy also changes on January 6.",
       linkLabel: 'View policy',
     },
   },
