@@ -196,7 +196,10 @@ function PrivacyPolicyBody() {
             </tr>
             <tr>
               <td className="px-3 py-2 border-b border-border">Vercel Inc.</td>
-              <td className="px-3 py-2 border-b border-border">Web hosting and content delivery</td>
+              <td className="px-3 py-2 border-b border-border">
+                Web hosting and content delivery, and running the servers that handle requests such
+                as AI features
+              </td>
               <td className="px-3 py-2 border-b border-border">United States</td>
             </tr>
             <tr>
@@ -279,11 +282,12 @@ function PrivacyPolicyBody() {
               </td>
               <td className="px-3 py-2 align-top border-b border-border">United States</td>
               <td className="px-3 py-2 align-top border-b border-border">
-                Access logs, IP address, browser/device information, and data exchanged to display
-                screens
+                Access logs, IP address, browser/device information, sign-in status, and the budget
+                text, chats with Mallang, and attached images that pass through the server when you
+                use AI features
               </td>
               <td className="px-3 py-2 align-top border-b border-border">
-                Web hosting and content delivery
+                Web hosting and content delivery, and handling requests such as AI features
               </td>
               <td className="px-3 py-2 align-top border-b border-border">Same as Section 3</td>
             </tr>

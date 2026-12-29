@@ -163,7 +163,9 @@ function PrivacyPolicyBody() {
             </tr>
             <tr>
               <td className="px-3 py-2 border-b border-border">Vercel Inc.</td>
-              <td className="px-3 py-2 border-b border-border">웹 호스팅 및 콘텐츠 전송</td>
+              <td className="px-3 py-2 border-b border-border">
+                웹 호스팅 및 콘텐츠 전송, AI 기능 등의 요청을 처리하는 서버 운영
+              </td>
               <td className="px-3 py-2 border-b border-border">미국</td>
             </tr>
             <tr>
@@ -243,10 +245,11 @@ function PrivacyPolicyBody() {
               </td>
               <td className="px-3 py-2 align-top border-b border-border">미국</td>
               <td className="px-3 py-2 align-top border-b border-border">
-                접속 로그, IP 주소, 브라우저/기기 정보, 화면을 표시하기 위해 주고받는 정보
+                접속 로그, IP 주소, 브라우저/기기 정보, 로그인 상태 정보, AI 기능을 이용할 때 서버를
+                거쳐 전달되는 가계부 텍스트·말랑이와 나눈 대화·첨부 이미지
               </td>
               <td className="px-3 py-2 align-top border-b border-border">
-                웹 호스팅 및 콘텐츠 전송
+                웹 호스팅 및 콘텐츠 전송, AI 기능 등의 요청 처리
               </td>
               <td className="px-3 py-2 align-top border-b border-border">3조와 동일</td>
             </tr>
