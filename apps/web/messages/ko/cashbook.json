@@ -176,8 +176,8 @@
   "recurrenceFields": {
     "incomeDay": "들어오는 날",
     "expenseDay": "나가는 날",
-    "title": "정기 발생 알림",
-    "description": "설정한 주기의 {day}에 맞춰 기록 알림을 받아요.",
+    "title": "{day}이 정해져 있어요",
+    "description": "그날에 맞춰 알림을 보내고 현금흐름에도 미리 보여줘요",
     "frequency": "반복 간격",
     "freq": {
       "1": "매월",
@@ -191,10 +191,9 @@
     "kind": "날짜 기준",
     "kindDayOfMonth": "매월 며칠",
     "kindNthWeekday": "매월 몇째 주",
-    "dayLabel": "매월 며칠",
-    "everyMonth": "매월",
+    "dayLabel": "날짜",
     "daySuffix": "일",
-    "dayHint": "해당 월에 그 날이 없으면 말일에 알림을 보내요.",
+    "dayHint": "그 날이 없는 달은 말일로 계산해요",
     "weekLabel": "몇째 주",
     "weekdayLabel": "요일",
     "weekdayShort": {
@@ -211,10 +210,20 @@
     "expected": "예상 금액 (선택)",
     "expectedPlaceholder": "예: 800000",
     "autoRecord": "발생일에 자동으로 기록",
-    "autoRecordHint": "매달 금액이 같은 항목에만 켜 주세요. 발생일 아침에 내역이 생기고 알림으로 알려드려요.",
+    "autoRecordHint": "매번 금액이 같은 항목에만 켜 주세요. 발생일 아침에 내역이 생기고 알림으로 알려드려요.",
     "autoRecordDisabledHint": "예상 금액을 입력하면 켤 수 있어요.",
     "payer": "기록자",
-    "autoRecordNote": "발생일이 이미 지났으면 다음 발생일부터 기록돼요. 미리 알림 대신 기록 완료 알림을 받아요."
+    "autoRecordNote": "발생일이 이미 지났으면 다음 발생일부터 기록돼요. 미리 알림 대신 기록 완료 알림을 받아요.",
+    "dayPrefix": {
+      "1": "매월",
+      "2": "격월",
+      "3": "분기",
+      "6": "반기",
+      "12": "매년"
+    },
+    "more": "다른 주기·알림",
+    "leadSameDay": "당일 알림",
+    "leadBefore": "{days}일 전 알림"
   },
   "aiParse": {
     "wrongPassword": "비밀번호가 맞지 않아요. 다시 입력해주세요.",
@@ -336,14 +345,10 @@
     "add": "카테고리 추가",
     "emptyTitle": "{group} 카테고리가 없습니다",
     "emptyDescription": "아래 버튼으로 카테고리를 추가해보세요",
-    "addChild": "하위 추가",
-    "more": "더보기",
-    "edit": "편집",
     "delete": "삭제",
     "deleteTitle": "카테고리 삭제",
     "deleteChildren": "하위 카테고리 {count}개도 함께 삭제됩니다.",
     "deleteUsed": "이 카테고리를 사용 중인 항목이 {count}건 있습니다. 삭제해도 기존 항목의 카테고리 이름은 그대로 유지됩니다.",
-    "deleteConfirm": "삭제하시겠습니까?",
     "deleteConfirmNamed": "‘{name}’ 카테고리를 삭제할까요?",
     "cancel": "취소",
     "payerMe": "나",
@@ -363,10 +368,13 @@
     "editTitle": "카테고리 편집",
     "addChildTitle": "하위 카테고리 추가",
     "addTitle": "카테고리 추가",
-    "parent": "부모 카테고리",
+    "parent": "상위 카테고리",
     "name": "이름",
     "namePlaceholderChild": "예: 외식",
-    "namePlaceholder": "예: 정기급여",
+    "namePlaceholder": {
+      "income": "예: 정기급여",
+      "expense": "예: 반려동물"
+    },
     "description": "설명 (선택)",
     "descriptionPlaceholder": "이 카테고리에 어떤 항목이 들어가나요?",
     "examples": "예시 항목 (선택)",
@@ -377,7 +385,25 @@
     "save": "저장",
     "makeTitle": "{subGroup} 카테고리 만들기",
     "autoRecordAmount": "자동 기록을 켜려면 예상 금액을 입력해주세요",
-    "payerRequired": "기록자를 선택해주세요"
+    "payerRequired": "기록자를 선택해주세요",
+    "changeLook": "아이콘과 색상 바꾸기",
+    "recurrence": "정기 발생",
+    "recurrenceNone": "없음",
+    "details": "설명·예시",
+    "detailsNone": "없음",
+    "detailsHint": "적어 두면 카테고리를 찾을 때와 내역을 자동으로 분류할 때 써요",
+    "delete": "삭제",
+    "subGroupHints": {
+      "regular_income": "월급처럼 정해진 때에 들어오는 돈이에요",
+      "irregular_income": "가끔 들어오는 돈이에요",
+      "fixed_expense": "월세·보험료처럼 매달 나가는 돈이에요",
+      "variable_common": "둘이 함께 쓰는 돈이에요",
+      "variable_personal": "각자 쓰는 돈이에요",
+      "saving": "적금·주식처럼 모으는 돈이에요. 지출 합계에서 빠져요"
+    },
+    "renameNotice": "지난 내역은 ‘{name}’에 남아 미분류가 돼요",
+    "renameSavingNotice": "지난 내역은 ‘{name}’에 남아 미분류가 되고 지출로 잡혀요",
+    "renameHow": "미분류 내역 정리에서 새 이름으로 옮길 수 있어요"
   },
   "orphans": {
     "title": "미분류 내역 정리",

@@ -2,8 +2,8 @@
 
 import { useCategoryLabels } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
-import { FolderOpen, Plus } from 'lucide-react';
-import { EmptyState, Skeleton, Button } from '@uandi/ui';
+import { FolderOpen } from 'lucide-react';
+import { EmptyState, Skeleton } from '@uandi/ui';
 import type { CashbookCategory, CategoryGroup, CategorySubGroup } from '@/types';
 import { SUB_GROUPS_BY_GROUP } from '@/constants/default-categories';
 import { CategoryItem } from './CategoryItem';
@@ -14,8 +14,6 @@ type CategoryListProps = {
   group: CategoryGroup;
   isLoading?: boolean;
   onEdit: (category: CashbookCategory) => void;
-  onDelete: (category: CashbookCategory) => void;
-  onAddChild: (parent: CashbookCategory) => void;
 };
 
 function CategoryListSkeleton() {
@@ -38,14 +36,7 @@ function CategoryListSkeleton() {
   );
 }
 
-export function CategoryList({
-  categories,
-  group,
-  isLoading,
-  onEdit,
-  onDelete,
-  onAddChild,
-}: CategoryListProps) {
+export function CategoryList({ categories, group, isLoading, onEdit }: CategoryListProps) {
   const t = useTranslations('cashbook.categories');
   const labels = useCategoryLabels();
   const subGroups = SUB_GROUPS_BY_GROUP[group];
@@ -88,43 +79,20 @@ export function CategoryList({
             >
               {labels.subGroup(subGroup as CategorySubGroup)}
             </div>
-            <div className="rounded-xl bg-card border border-border divide-y divide-border">
+            <div className="overflow-hidden rounded-xl bg-card border border-border divide-y divide-border">
               {parentItems.map((parent) => {
                 const children = (childrenByParent.get(parent.id) ?? []).sort(
                   (a, b) => a.sortOrder - b.sortOrder
                 );
                 return (
-                  <CategoryItem
-                    key={parent.id}
-                    category={parent}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onAddChild={onAddChild}
-                  >
-                    {/* 하위가 없는 카테고리까지 줄마다 "하위 추가"를 두면 목록이 두 배로 길어진다 —
-                        하위가 있을 때만 이어서 추가하는 버튼을 두고, 없으면 ⋮ 메뉴로 추가한다 */}
-                    {children.length > 0 ? (
-                      <div className="ml-12 flex flex-wrap items-center gap-1.5">
+                  <CategoryItem key={parent.id} category={parent} onEdit={onEdit}>
+                    {children.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pb-3 pl-14 pr-3">
                         {children.map((child) => (
-                          <CategoryChildChip
-                            key={child.id}
-                            category={child}
-                            onEdit={onEdit}
-                            onDelete={onDelete}
-                          />
+                          <CategoryChildChip key={child.id} category={child} onEdit={onEdit} />
                         ))}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 gap-1 rounded-full border border-dashed border-border bg-background px-2.5 text-xs text-muted-foreground"
-                          onClick={() => onAddChild(parent)}
-                        >
-                          <Plus size={12} />
-                          {t('addChild')}
-                        </Button>
                       </div>
-                    ) : null}
+                    )}
                   </CategoryItem>
                 );
               })}

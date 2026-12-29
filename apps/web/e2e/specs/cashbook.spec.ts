@@ -187,6 +187,7 @@ test.describe('가계부', () => {
       await categorySheet.waitFor({ state: 'visible' });
 
       await categorySheet.getByLabel('이름').fill('커피');
+      await categorySheet.getByTestId('category-look-trigger').click();
       await categorySheet.getByTestId('icon-option-coffee').click();
       await categorySheet.getByRole('button', { name: '저장' }).click();
 

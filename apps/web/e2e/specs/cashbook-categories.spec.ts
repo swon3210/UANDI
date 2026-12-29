@@ -81,7 +81,29 @@ test.describe('카테고리 설정', () => {
     });
   });
 
-  test.describe('탭과 하위 추가 버튼', () => {
+  test.describe('카테고리 추가 기본값', () => {
+    test('이름만 적고 저장하면 변동 지출 (공통)에 들어간다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.selectTab('지출');
+      await expect(categoriesPage.categoryItem('식비')).toBeVisible();
+
+      await categoriesPage.addButton.click();
+      await expect(categoriesPage.subGroupOption('변동 지출 (공통)')).toBeChecked();
+      await expect(categoriesPage.nameInput).toHaveAttribute('placeholder', '예: 반려동물');
+      await categoriesPage.nameInput.fill('반려동물');
+      await categoriesPage.saveButton.click();
+      await expect(categoriesPage.sheet).toHaveCount(0);
+
+      await categoriesPage.openEdit('반려동물');
+      await expect(categoriesPage.subGroupOption('변동 지출 (공통)')).toBeChecked();
+    });
+  });
+
+  test.describe('탭과 목록 줄', () => {
     test('지출 탭이 먼저 열리고, 미분류 화면에 다녀와도 보던 탭이 유지된다', async ({
       authedContext,
     }) => {
@@ -103,24 +125,29 @@ test.describe('카테고리 설정', () => {
       await expect(categoriesPage.categoryItem('상여')).toBeVisible();
     });
 
-    test('줄마다 있던 "하위 추가" 버튼은 이미 하위가 있는 카테고리에만 보인다', async ({
-      authedContext,
-    }) => {
+    test('줄에는 이름만 있고, 하위 추가와 삭제는 편집 화면에 있다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
 
       const categoriesPage = new CashbookCategoriesPage(page);
       await categoriesPage.goto();
       await categoriesPage.selectTab('지출');
-      await expect(categoriesPage.categoryItem('식비')).toBeVisible();
+      await expect(categoriesPage.categoryItem('식비')).toHaveText('식비');
+      await expect(categoriesPage.categoryItem('식비').getByRole('button')).toHaveCount(1);
 
-      // 하위가 없는 카테고리는 ⋮ 메뉴로만 추가한다
-      await expect(categoriesPage.addChildButton('식비')).toHaveCount(0);
-      await categoriesPage.addChildCategory('식비', '외식', {});
+      await categoriesPage.openEdit('식비');
+      await expect(categoriesPage.addChildAction).toBeVisible();
+      await expect(categoriesPage.deleteAction).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(categoriesPage.sheet).toHaveCount(0);
 
-      // 하위가 생기면 그 줄에 이어서 추가하는 버튼이 보인다
-      await expect(categoriesPage.addChildButton('식비')).toBeVisible();
-      await expect(categoriesPage.addChildButton('교통')).toHaveCount(0);
+      // 하위 카테고리는 2단계까지라 하위 추가가 없다
+      await categoriesPage.addChildCategory('식비', '외식');
+      await expect(categoriesPage.childChip('외식')).toBeVisible();
+      await expect(categoriesPage.sheet).toHaveCount(0);
+      await categoriesPage.openEditChild('외식');
+      await expect(categoriesPage.deleteAction).toBeVisible();
+      await expect(categoriesPage.addChildAction).toHaveCount(0);
     });
   });
 
@@ -156,6 +183,135 @@ test.describe('카테고리 설정', () => {
     });
   });
 
+  test.describe('저장하면 달라지는 것 안내', () => {
+    test('이름을 바꾸면 지난 내역이 옛 이름에 남는다고 알려 주고, 되돌리면 사라진다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.openEdit('상여');
+      await expect(categoriesPage.renameNotice).toHaveCount(0);
+
+      await categoriesPage.nameInput.fill('성과급');
+      await expect(categoriesPage.renameNotice).toContainText('‘상여’에 남아 미분류가 돼요');
+      await expect(categoriesPage.renameNotice).not.toContainText('지출로 잡혀요');
+
+      await categoriesPage.nameInput.fill('상여');
+      await expect(categoriesPage.renameNotice).toHaveCount(0);
+    });
+
+    test('구분을 바꾸면 하위 카테고리와 정기 발생이 어떻게 되는지 알려 준다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      const parentId = await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'fixed_expense',
+        name: '모으기',
+        icon: 'piggy_bank',
+        recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 25 },
+      });
+      await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'fixed_expense',
+        name: '청약',
+        icon: 'house',
+        parentCategoryId: parentId,
+      });
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.selectTab('지출');
+      await categoriesPage.openEdit('모으기');
+      await expect(categoriesPage.moveNotice).toHaveCount(0);
+
+      await categoriesPage.pickSubGroup('저축·투자');
+      await expect(categoriesPage.moveNotice).toContainText('지난 내역도 지출 합계에서 빠져요');
+      await expect(categoriesPage.moveNotice).toContainText('하위 카테고리 청약도 함께 바뀌어요');
+      await expect(categoriesPage.moveNotice).not.toContainText('꺼져요');
+
+      await categoriesPage.pickSubGroup('변동 지출 (공통)');
+      await expect(categoriesPage.moveNotice).not.toContainText('지출 합계');
+      await expect(categoriesPage.moveNotice).toContainText(
+        '정해 둔 발생일과 알림, 자동 기록은 꺼져요'
+      );
+
+      await categoriesPage.pickSubGroup('고정 지출');
+      await expect(categoriesPage.moveNotice).toHaveCount(0);
+    });
+
+    test('저축·투자 카테고리의 이름을 바꾸면 지난 내역이 지출로 잡힌다고 알려 준다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedCashbookCategory(coupleId, {
+        group: 'expense',
+        subGroup: 'saving',
+        name: '적금',
+        icon: 'piggy_bank',
+      });
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.selectTab('지출');
+      await categoriesPage.openEdit('적금');
+      await categoriesPage.nameInput.fill('청년 적금');
+      await expect(categoriesPage.renameNotice).toContainText('지출로 잡혀요');
+
+      // 구분까지 바꿔도 지난 내역은 옛 이름에 남으므로 합계 안내는 겹쳐 적지 않는다
+      await categoriesPage.pickSubGroup('고정 지출');
+      await expect(categoriesPage.moveNotice).toHaveCount(0);
+    });
+  });
+
+  test.describe('편집 화면 아래쪽', () => {
+    test('설정을 펼쳐 길어져도 저장 버튼은 화면에 남는다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+      await page.setViewportSize({ width: 390, height: 664 });
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.selectTab('지출');
+      await categoriesPage.openEdit('월세');
+      await page.getByTestId('category-look-trigger').click();
+
+      await expect(categoriesPage.sheet.getByText('색상')).toBeAttached();
+      await expect(categoriesPage.saveButton).toBeInViewport({ ratio: 1 });
+      await expect(categoriesPage.deleteAction).not.toBeInViewport();
+    });
+
+    test('고치던 내용이 있으면 하위를 추가하고 돌아와도 그대로 남아 있다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.selectTab('지출');
+      await categoriesPage.openEdit('식비');
+      await categoriesPage.nameInput.fill('먹는 것');
+      await categoriesPage.addChildAction.click();
+
+      const childSheet = page
+        .getByTestId('category-form-sheet')
+        .filter({ has: page.getByTestId('locked-parent') });
+      await childSheet.getByLabel('이름').fill('외식');
+      await childSheet.getByRole('button', { name: '저장' }).click();
+      await expect(childSheet).toHaveCount(0);
+
+      await expect(categoriesPage.nameInput).toHaveValue('먹는 것');
+      await categoriesPage.saveButton.click();
+      await expect(
+        categoriesPage.categoryItem('먹는 것').getByTestId('category-child-외식')
+      ).toBeVisible();
+    });
+  });
+
   test.describe('카테고리 삭제', () => {
     test('카테고리를 삭제하면 목록에서 사라진다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
@@ -173,6 +329,7 @@ test.describe('카테고리 설정', () => {
       await page.getByTestId('confirm-accept').click();
 
       await expect(categoriesPage.categoryItem('인센티브')).not.toBeVisible();
+      await expect(categoriesPage.sheet).toHaveCount(0);
     });
 
     test('삭제 확인에서 취소하면 카테고리가 남는다', async ({ authedContext }) => {
@@ -186,7 +343,11 @@ test.describe('카테고리 설정', () => {
       await categoriesPage.deleteCategory('인센티브');
       await page.getByTestId('confirm-cancel').click();
 
+      // 편집하던 화면으로 돌아온다
       await expect(page.getByTestId('confirm-dialog')).not.toBeVisible();
+      await expect(categoriesPage.nameInput).toHaveValue('인센티브');
+      await page.keyboard.press('Escape');
+      await expect(categoriesPage.sheet).toHaveCount(0);
       await expect(categoriesPage.categoryItem('인센티브')).toBeVisible();
     });
 
@@ -264,9 +425,7 @@ test.describe('카테고리 설정', () => {
       await expect(categoriesPage.childChip('외식').getByText('공통')).toHaveCount(0);
     });
 
-    test('부모 카테고리에 description을 입력하면 부모 카드에 표시된다', async ({
-      authedContext,
-    }) => {
+    test('설명을 저장하면 접힌 줄에 보이고 다시 편집할 때 복원된다', async ({ authedContext }) => {
       const { page, coupleId } = authedContext;
       await seedDefaultCategories(coupleId);
 
@@ -274,13 +433,16 @@ test.describe('카테고리 설정', () => {
       await categoriesPage.goto();
       await categoriesPage.selectTab('지출');
 
-      // 식비 편집해서 description 추가
-      await categoriesPage.openCategoryMenu('식비');
-      await categoriesPage.menuItem('편집').click();
-      await categoriesPage.descriptionInput.fill('장보기·외식·배달');
+      await categoriesPage.openEdit('식비');
+      await categoriesPage.detailsRow.click();
+      await categoriesPage.descriptionInput.fill('둘이 먹는 것');
       await categoriesPage.saveButton.click();
+      await expect(categoriesPage.sheet).toHaveCount(0);
 
-      await expect(categoriesPage.categoryDescription('식비')).toContainText('장보기·외식·배달');
+      await categoriesPage.openEdit('식비');
+      await expect(categoriesPage.detailsRow).toContainText('둘이 먹는 것');
+      await categoriesPage.detailsRow.click();
+      await expect(categoriesPage.descriptionInput).toHaveValue('둘이 먹는 것');
     });
 
     test('examples를 입력 후 다시 편집 시 그대로 복원된다', async ({ authedContext }) => {
@@ -291,17 +453,18 @@ test.describe('카테고리 설정', () => {
       await categoriesPage.goto();
       await categoriesPage.selectTab('지출');
 
-      await categoriesPage.openCategoryMenu('식비');
-      await categoriesPage.menuItem('편집').click();
+      await categoriesPage.openEdit('식비');
+      await categoriesPage.detailsRow.click();
       for (const ex of ['장보기', '외식', '배달']) {
         await categoriesPage.examplesInput.fill(ex);
         await categoriesPage.examplesInput.press('Enter');
       }
       await categoriesPage.saveButton.click();
+      await expect(categoriesPage.sheet).toHaveCount(0);
 
       // 재오픈
-      await categoriesPage.openCategoryMenu('식비');
-      await categoriesPage.menuItem('편집').click();
+      await categoriesPage.openEdit('식비');
+      await categoriesPage.detailsRow.click();
       for (const ex of ['장보기', '외식', '배달']) {
         await expect(categoriesPage.sheet.getByText(ex, { exact: true })).toBeVisible();
       }
@@ -410,8 +573,7 @@ test.describe('카테고리 설정', () => {
       await categoriesPage.goto();
       await categoriesPage.selectTab('지출');
 
-      await categoriesPage.openCategoryMenu('식비');
-      await categoriesPage.menuItem('하위 추가').click();
+      await categoriesPage.openAddChild('식비');
 
       await expect(categoriesPage.lockedParentLabel).toContainText('식비');
       await expect(categoriesPage.lockedParentLabel).toContainText('공통');

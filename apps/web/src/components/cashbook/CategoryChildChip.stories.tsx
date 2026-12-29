@@ -35,7 +35,6 @@ export const Common: Story = {
       color: '#D8635A',
     },
     onEdit: () => {},
-    onDelete: () => {},
   },
 };
 
@@ -49,7 +48,6 @@ export const Personal: Story = {
       color: '#D8635A',
     },
     onEdit: () => {},
-    onDelete: () => {},
   },
 };
 
@@ -63,7 +61,6 @@ export const Fixed: Story = {
       color: '#D8635A',
     },
     onEdit: () => {},
-    onDelete: () => {},
   },
 };
 
@@ -79,6 +76,5 @@ export const FixedWithRecurrence: Story = {
       recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 5 },
     },
     onEdit: () => {},
-    onDelete: () => {},
   },
 };

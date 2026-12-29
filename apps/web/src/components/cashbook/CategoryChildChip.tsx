@@ -1,14 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@uandi/ui';
-import { MoreVertical } from 'lucide-react';
+import { Button } from '@uandi/ui';
 import type { CashbookCategory } from '@/types';
 import { CategoryIcon } from './CategoryIcon';
 import { RecurringBadge } from './RecurringBadge';
@@ -16,43 +8,24 @@ import { RecurringBadge } from './RecurringBadge';
 type CategoryChildChipProps = {
   category: CashbookCategory;
   onEdit: (category: CashbookCategory) => void;
-  onDelete: (category: CashbookCategory) => void;
 };
 
-export function CategoryChildChip({ category, onEdit, onDelete }: CategoryChildChipProps) {
-  const t = useTranslations('cashbook.categories');
+/** 하위 카테고리 칩. 누르면 편집을 연다. */
+export function CategoryChildChip({ category, onEdit }: CategoryChildChipProps) {
   return (
-    <div
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
       data-testid={`category-child-${category.name}`}
-      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background py-1 pl-2 pr-1 text-sm"
+      className="h-8 gap-1.5 rounded-full px-2.5 font-normal"
+      onClick={() => onEdit(category)}
     >
-      <span
-        className="flex h-5 w-5 items-center justify-center rounded-full"
-        style={{ backgroundColor: category.color + '20', color: category.color }}
-      >
-        <CategoryIcon name={category.icon} size={12} />
+      <span style={{ color: category.color }}>
+        <CategoryIcon name={category.icon} size={14} />
       </span>
-      <span>{category.name}</span>
-      {category.recurrence?.enabled && <RecurringBadge schedule={category.recurrence} />}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-5 w-5"
-            aria-label={t('more')}
-            data-testid={`category-child-${category.name}-menu`}
-          >
-            <MoreVertical className="h-3 w-3" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => onEdit(category)}>{t('edit')}</DropdownMenuItem>
-          <DropdownMenuItem className="text-destructive" onClick={() => onDelete(category)}>
-            {t('delete')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+      {category.name}
+      <RecurringBadge schedule={category.recurrence} />
+    </Button>
   );
 }

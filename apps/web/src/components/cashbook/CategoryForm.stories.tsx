@@ -87,6 +87,65 @@ export const EditCategory: Story = {
   },
 };
 
+/** 고정 지출이던 적금 편집 — 정기 발생은 한 줄 요약으로 접혀 있고, 아래에 하위 추가·삭제가 있다 */
+export const EditFixedExpense: Story = {
+  args: {
+    group: 'expense',
+    editingCategory: {
+      ...sikbiParent,
+      id: 'saving',
+      subGroup: 'fixed_expense',
+      name: '적금',
+      icon: 'piggy_bank',
+      color: '#5C9CE6',
+      description: '',
+      examples: [],
+      recurrence: {
+        enabled: true,
+        kind: 'dayOfMonth',
+        dayOfMonth: 25,
+        leadDays: 0,
+        expectedAmount: 500_000,
+      },
+    },
+    onSubmit: noop,
+    onClose: () => {},
+    onAddChild: () => {},
+    onDelete: noop,
+  },
+};
+
+/** 하위가 있는 정기 카테고리 — 이름·구분을 바꾸면 저장했을 때 달라지는 것을 그 자리에 적는다 */
+export const EditWithChildren: Story = {
+  args: {
+    ...EditFixedExpense.args,
+    childCategories: [
+      { ...sikbiParent, id: 'c1', name: '청약', parentCategoryId: 'saving' },
+      { ...sikbiParent, id: 'c2', name: '비상금', parentCategoryId: 'saving' },
+    ],
+  },
+};
+
+/** 하위 카테고리 편집 — 구분은 상위를 따르고 하위 추가는 없다 */
+export const EditChild: Story = {
+  args: {
+    group: 'expense',
+    parentCategory: sikbiParent,
+    editingCategory: {
+      ...sikbiParent,
+      id: 'c-eatout',
+      name: '외식',
+      icon: 'fork_knife',
+      parentCategoryId: sikbiParent.id,
+      description: '',
+      examples: ['파스타', '삼겹살'],
+    },
+    onSubmit: noop,
+    onClose: () => {},
+    onDelete: noop,
+  },
+};
+
 // 정기 발생 제안('move')에서 열리는 모드: 구분이 고정 지출로 잠기고 감지값(발생일·금액)이 prefill된다.
 // 같은 group의 기존 이름은 저장 시 거부된다('구독' 입력 후 저장 → 에러).
 export const AddFixedFromSuggestion: Story = {

@@ -24,8 +24,8 @@ test.describe('고정 지출·수입 자동 기록', () => {
       await categoriesPage.selectTab('지출');
       await categoriesPage.openEdit('월세');
 
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
-      await categoriesPage.recurrenceKind('dayOfMonth').click();
       await categoriesPage.recurrenceDayInput.fill('25');
 
       // 금액 없음 → 비활성
@@ -50,9 +50,11 @@ test.describe('고정 지출·수입 자동 기록', () => {
       await categoriesPage.selectTab('지출');
       await categoriesPage.openEdit('월세');
 
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
       await categoriesPage.recurrenceDayInput.fill('25');
       await categoriesPage.recurrenceAmountInput.fill('800000');
+      await categoriesPage.recurrenceMoreRow.click();
       await expect(categoriesPage.recurrenceLeadInput).toBeVisible();
 
       await categoriesPage.autoRecordSwitch.click();
@@ -77,6 +79,7 @@ test.describe('고정 지출·수입 자동 기록', () => {
       await categoriesPage.selectTab('지출');
       await categoriesPage.openEdit('월세');
 
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
       await categoriesPage.recurrenceDayInput.fill('25');
       await categoriesPage.recurrenceAmountInput.fill('800000');
@@ -89,7 +92,9 @@ test.describe('고정 지출·수입 자동 기록', () => {
       await expect(categoriesPage.autoRecordMark('월세')).toBeVisible();
 
       // 재편집 시 복원
+      await expect(categoriesPage.sheet).toHaveCount(0);
       await categoriesPage.openEdit('월세');
+      await categoriesPage.recurrenceRow.click();
       await expect(categoriesPage.autoRecordSwitch).toBeChecked();
       await expect(categoriesPage.payerChip(partnerUid)).toHaveAttribute('data-selected', 'true');
       await expect(categoriesPage.payerChip(uid)).toHaveAttribute('data-selected', 'false');
@@ -106,6 +111,7 @@ test.describe('고정 지출·수입 자동 기록', () => {
       await categoriesPage.selectTab('지출');
       await categoriesPage.openEdit('월세');
 
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
       await categoriesPage.recurrenceDayInput.fill('25');
       await categoriesPage.recurrenceAmountInput.fill('800000');
@@ -117,6 +123,7 @@ test.describe('고정 지출·수입 자동 기록', () => {
       await expect(categoriesPage.autoRecordSwitch).not.toBeChecked();
       await expect(categoriesPage.autoRecordSwitch).toBeDisabled();
       // 미리 알림 입력이 다시 보인다
+      await categoriesPage.recurrenceMoreRow.click();
       await expect(categoriesPage.recurrenceLeadInput).toBeVisible();
     });
 

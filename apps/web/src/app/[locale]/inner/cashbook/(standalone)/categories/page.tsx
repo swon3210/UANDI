@@ -68,76 +68,101 @@ function CashbookCategoriesPageInner() {
     router.replace(`${CASHBOOK_ROUTES.categories}?group=${group}`, { scroll: false });
   };
 
+  const childrenOf = (category?: CashbookCategory) =>
+    category ? (categories ?? []).filter((c) => c.parentCategoryId === category.id) : [];
+
   const openForm = (props: {
     group: CategoryGroup;
     parentCategory?: CashbookCategory;
     editingCategory?: CashbookCategory;
   }) => {
-    overlay.open(({ isOpen, close, unmount }) => (
-      <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
-        <CategoryForm
-          group={props.group}
-          parentCategory={props.parentCategory}
-          editingCategory={props.editingCategory}
-          takenNames={(categories ?? []).filter((c) => c.group === props.group).map((c) => c.name)}
-          payerOptions={payerOptions}
-          defaultPayerUid={user?.uid}
-          onSubmit={async (data) => {
-            if (props.editingCategory) {
-              const editSubGroup = data.subGroup as CashbookCategory['subGroup'];
-              // 정기 발생은 고정 지출/정기 수입 전용. 변동/비정기로 구분을 바꾸면 함께 해제해
-              // 폼에서 보이지도 않는 recurrence가 남아 캘린더·알림에 계속 잡히는 일을 막는다.
-              const recurrence = RECURRENCE_SUBGROUPS.includes(editSubGroup)
-                ? buildRecurrencePayload(data.recurrence)
-                : null;
-              await updateMutation.mutateAsync({
-                categoryId: props.editingCategory.id,
-                data: {
-                  name: data.name,
-                  icon: data.icon,
-                  color: data.color,
-                  subGroup: editSubGroup,
-                  description: data.description,
-                  examples: data.examples,
-                  recurrence,
-                },
-              });
-              if (hasRecurrenceChange(props.editingCategory.recurrence, recurrence))
-                trackFeature('recurrence', 'screen');
-              return;
+    overlay.open(({ isOpen, close, unmount }) => {
+      const dismiss = () => {
+        close();
+        setTimeout(unmount, 300);
+      };
+      return (
+        <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
+          <CategoryForm
+            group={props.group}
+            parentCategory={props.parentCategory}
+            editingCategory={props.editingCategory}
+            takenNames={(categories ?? [])
+              .filter((c) => c.group === props.group)
+              .map((c) => c.name)}
+            payerOptions={payerOptions}
+            defaultPayerUid={user?.uid}
+            childCategories={childrenOf(props.editingCategory)}
+            onAddChild={
+              props.editingCategory && !props.parentCategory
+                ? (hasUnsavedChanges) => {
+                    // 고치던 내용이 있으면 편집 시트를 남겨 두고 그 위에 연다
+                    if (!hasUnsavedChanges) dismiss();
+                    openForm({ group: props.group, parentCategory: props.editingCategory });
+                  }
+                : undefined
             }
+            onDelete={
+              props.editingCategory
+                ? async () => {
+                    if (await confirmAndDelete(props.editingCategory!)) dismiss();
+                  }
+                : undefined
+            }
+            onSubmit={async (data) => {
+              if (props.editingCategory) {
+                const editSubGroup = data.subGroup as CashbookCategory['subGroup'];
+                // 정기 발생은 고정 지출/정기 수입 전용. 변동/비정기로 구분을 바꾸면 함께 해제해
+                // 폼에서 보이지도 않는 recurrence가 남아 캘린더·알림에 계속 잡히는 일을 막는다.
+                const recurrence = RECURRENCE_SUBGROUPS.includes(editSubGroup)
+                  ? buildRecurrencePayload(data.recurrence)
+                  : null;
+                await updateMutation.mutateAsync({
+                  categoryId: props.editingCategory.id,
+                  data: {
+                    name: data.name,
+                    icon: data.icon,
+                    color: data.color,
+                    subGroup: editSubGroup,
+                    description: data.description,
+                    examples: data.examples,
+                    recurrence,
+                  },
+                });
+                if (hasRecurrenceChange(props.editingCategory.recurrence, recurrence))
+                  trackFeature('recurrence', 'screen');
+                return;
+              }
 
-            // 자리(구분·부모·정렬 순서)는 말랑이와 같은 규칙으로 정한다 — 자식은 부모의 구분을 따른다
-            const placed = placeNewCategory(categories ?? [], {
-              subGroup: data.subGroup as CashbookCategory['subGroup'],
-              parentCategoryId: props.parentCategory?.id ?? null,
-            });
-            if (!placed.ok) throw new Error(placed.error);
-            const { placement } = placed;
+              // 자리(구분·부모·정렬 순서)는 말랑이와 같은 규칙으로 정한다 — 자식은 부모의 구분을 따른다
+              const placed = placeNewCategory(categories ?? [], {
+                subGroup: data.subGroup as CashbookCategory['subGroup'],
+                parentCategoryId: props.parentCategory?.id ?? null,
+              });
+              if (!placed.ok) throw new Error(placed.error);
+              const { placement } = placed;
 
-            const recurrence = RECURRENCE_SUBGROUPS.includes(placement.subGroup)
-              ? buildRecurrencePayload(data.recurrence)
-              : undefined;
+              const recurrence = RECURRENCE_SUBGROUPS.includes(placement.subGroup)
+                ? buildRecurrencePayload(data.recurrence)
+                : undefined;
 
-            await addMutation.mutateAsync({
-              ...placement,
-              name: data.name,
-              icon: data.icon,
-              color: data.color,
-              isDefault: false,
-              description: data.description,
-              examples: data.examples,
-              ...(recurrence !== undefined ? { recurrence } : {}),
-            });
-            if (hasRecurrenceChange(null, recurrence)) trackFeature('recurrence', 'screen');
-          }}
-          onClose={() => {
-            close();
-            setTimeout(unmount, 300);
-          }}
-        />
-      </Sheet>
-    ));
+              await addMutation.mutateAsync({
+                ...placement,
+                name: data.name,
+                icon: data.icon,
+                color: data.color,
+                isDefault: false,
+                description: data.description,
+                examples: data.examples,
+                ...(recurrence !== undefined ? { recurrence } : {}),
+              });
+              if (hasRecurrenceChange(null, recurrence)) trackFeature('recurrence', 'screen');
+            }}
+            onClose={dismiss}
+          />
+        </Sheet>
+      );
+    });
   };
 
   const handleAdd = () => openForm({ group: activeTab });
@@ -148,19 +173,17 @@ function CashbookCategoriesPageInner() {
       : undefined;
     openForm({ group: category.group, parentCategory, editingCategory: category });
   };
-  const handleAddChild = (parent: CashbookCategory) =>
-    openForm({ group: parent.group, parentCategory: parent });
 
-  const handleDelete = async (category: CashbookCategory) => {
-    const allCategories = categories ?? [];
-    const childCount = allCategories.filter((c) => c.parentCategoryId === category.id).length;
+  /** 확인을 받고 지운다. 취소하면 false — 편집 시트를 그대로 둔다. */
+  const confirmAndDelete = async (category: CashbookCategory): Promise<boolean> => {
+    const childCount = childrenOf(category).length;
 
     let usedCount = 0;
     if (coupleId) {
       usedCount = await countEntriesByCategory(coupleId, category.name);
     }
 
-    // 쓰는 곳이 없어도 항상 한 번 묻는다 — 메뉴에서 잘못 눌러 바로 사라지는 일을 막는다.
+    // 쓰는 곳이 없어도 항상 한 번 묻는다 — 잘못 눌러 바로 사라지는 일을 막는다.
     const messageLines: string[] = [];
     if (childCount > 0) {
       messageLines.push(t('deleteChildren', { count: childCount }));
@@ -176,9 +199,10 @@ function CashbookCategoriesPageInner() {
       cancelLabel: t('cancel'),
       confirmLabel: t('delete'),
     });
-    if (!confirmed) return;
+    if (!confirmed) return false;
 
     deleteMutation.mutate(category.id);
+    return true;
   };
 
   return (
@@ -218,8 +242,6 @@ function CashbookCategoriesPageInner() {
                 group={group}
                 isLoading={isLoading}
                 onEdit={handleEdit}
-                onDelete={handleDelete}
-                onAddChild={handleAddChild}
               />
             </TabsContent>
           ))}
