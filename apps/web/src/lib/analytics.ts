@@ -2,6 +2,7 @@ import {
   initializeAnalytics,
   isSupported,
   logEvent,
+  setAnalyticsCollectionEnabled,
   setDefaultEventParameters,
   setUserId,
   setUserProperties,
@@ -15,6 +16,7 @@ import { getClientPlatform } from '@/lib/native';
 /**
  * 사용 분석(Firebase Analytics / GA4). 명세: docs/09-analytics.md
  *
+ * - 이용 기록 보내기에 동의한 로그인 사용자만 보낸다. 동의 전에는 GA 를 불러오지도 않는다.
  * - measurementId 가 없거나 에뮬레이터 모드면 아무것도 보내지 않는다(로컬·E2E·Preview 오염 방지).
  * - 금액·메모·카테고리 이름 같은 가계부 내용과 개인 식별 정보는 보내지 않는다.
  *   파라미터는 아래 타입에 정의한 enum·개수만 허용한다.
@@ -49,6 +51,7 @@ type AnalyticsEvents = {
 
 let analyticsPromise: Promise<Analytics | null> | null = null;
 let initialPageViewSkipped = false;
+let consentGranted = false;
 
 function isAnalyticsEnabled(): boolean {
   return (
@@ -86,15 +89,41 @@ function loadAnalytics(): Promise<Analytics | null> {
   return analyticsPromise;
 }
 
+/** GA 가 심은 쿠키(_ga, _ga_<측정 ID>)를 지운다. 어느 상위 도메인에 심었는지 모르므로 차례로 지운다. */
+function clearAnalyticsCookies(): void {
+  const names = document.cookie
+    .split(';')
+    .map((cookie) => cookie.split('=')[0].trim())
+    .filter((name) => name === '_ga' || name.startsWith('_ga_'));
+  const labels = window.location.hostname.split('.');
+  const domains = ['', ...labels.map((_, i) => `; domain=.${labels.slice(i).join('.')}`)];
+  for (const name of names) {
+    for (const domain of domains) document.cookie = `${name}=; path=/; max-age=0${domain}`;
+  }
+}
+
+/** 이용 기록 보내기 동의를 반영한다. 끄면 그 자리에서 전송을 멈추고 분석용 쿠키를 지운다. */
+export function setAnalyticsConsent(granted: boolean): void {
+  consentGranted = granted;
+  if (!granted) clearAnalyticsCookies();
+  // 이미 GA 를 불러왔으면 gtag 가 스스로 보내는 것까지 켜고 끈다. 그사이 답이 또 바뀔 수 있어 최신 값을 쓴다.
+  void analyticsPromise?.then((analytics) => {
+    if (!analytics) return;
+    setAnalyticsCollectionEnabled(analytics, consentGranted);
+    if (!consentGranted) clearAnalyticsCookies();
+  });
+}
+
 export function trackEvent<K extends keyof AnalyticsEvents>(
   name: K,
   ...params: AnalyticsEvents[K] extends undefined ? [] : [AnalyticsEvents[K]]
 ): void {
+  if (!consentGranted) return;
   if (process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATOR === 'true') recordForTest(name, params[0]);
   // 방침 시행일 전에는 GA로 보내지 않는다. 시행일이 지나면 이 줄과 feature-usage-start 를 지워도 된다.
   if (name === 'feature_used' && !isFeatureUsageStarted(Date.now())) return;
   void loadAnalytics().then((analytics) => {
-    if (analytics) logEvent(analytics, name as string, params[0]);
+    if (analytics && consentGranted) logEvent(analytics, name as string, params[0]);
   });
 }
 
@@ -117,8 +146,9 @@ export function trackEntriesAdded(source: EntriesAddedSource, count: number): vo
 }
 
 export function trackPageView(pathname: string): void {
+  if (!consentGranted) return;
   void loadAnalytics().then((analytics) => {
-    if (!analytics) return;
+    if (!analytics || !consentGranted) return;
     const location = setSanitizedLocation(pathname);
     // 첫 로드의 page_view 는 gtag 가 이미 자동으로 보냈다 — 또 보내면 화면당 2회로 집계된다(2026-11-11 프로덕션 확인).
     if (!initialPageViewSkipped) {
@@ -129,18 +159,19 @@ export function trackPageView(pathname: string): void {
   });
 }
 
-/** 로그인 사용자를 식별한다(user_id = Firebase uid). 로그아웃이면 null. */
-export function identifyUser(user: { uid: string; hasCouple: boolean } | null): void {
+/** 동의한 로그인 사용자를 식별한다(user_id = Firebase uid). */
+export function identifyUser(user: { uid: string; hasCouple: boolean }): void {
+  if (!consentGranted) return;
   void loadAnalytics().then((analytics) => {
-    if (!analytics) return;
+    if (!analytics || !consentGranted) return;
     // global: gtag 'set' 으로 보낸다. 기본값('config' update)은 현재 gtag.js 에서 이후 이벤트에
     // uid·up.* 가 붙지 않는 것을 프로덕션에서 확인했다(2026-11-11).
-    setUserId(analytics, user?.uid ?? null, { global: true });
+    setUserId(analytics, user.uid, { global: true });
     setUserProperties(
       analytics,
       {
         client_platform: getClientPlatform(),
-        has_couple: user ? String(user.hasCouple) : null,
+        has_couple: String(user.hasCouple),
       },
       { global: true }
     );

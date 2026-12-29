@@ -9,6 +9,7 @@ Firebase 프로젝트에 연결된 GA4 속성 하나로 웹·앱(WebView) 데이
 
 - **가계부 내용은 보내지 않는다.** 금액, 메모, 카테고리 이름, 이메일·이름 등은 이벤트 파라미터에 넣지 않는다.
   파라미터는 정해진 값(enum)과 개수만 허용한다.
+- **동의한 사용자만 보낸다.** 답하기 전, 거절, 로그아웃 상태에서는 GA를 불러오지도 않는다(아래 「동의」).
 - **URL도 정리해서 보낸다.** 쿼리스트링은 버리고 아래 경로 세그먼트는 가린 `page_location`을 초기화 전에 지정한다.
   - `/invite/{code}` → `/invite/:code`
 - **page_view는 첫 로드만 gtag 자동 전송, 이후 화면 이동은 직접 보낸다.** gtag는 `send_page_view: false`를 무시하고
@@ -16,11 +17,27 @@ Firebase 프로젝트에 연결된 GA4 속성 하나로 웹·앱(WebView) 데이
   GA4 향상된 측정은 꺼 둔다 — 켜면 화면 이동(브라우저 기록 변경) 때 page_view가 중복된다.
 - **user_id·사용자 속성은 `{ global: true }`로 보낸다.** Firebase 기본 방식(gtag `config` update)은 현재 gtag.js에서
   이후 이벤트에 `uid`·`up.*`가 붙지 않는다. `global`은 gtag `set`을 써서 모든 이벤트에 붙는다.
-- **켜는 스위치는 `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` 하나다.** 값이 없거나 에뮬레이터 모드
+- **환경별로 켜는 스위치는 `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` 하나다.** 값이 없거나 에뮬레이터 모드
   (`NEXT_PUBLIC_FIREBASE_USE_EMULATOR=true`)면 아무것도 보내지 않는다. 로컬·E2E·Preview 데이터가 섞이지 않도록
   Vercel에는 **Production 환경에만** 넣는다.
 - 웹 SDK(`firebase/analytics`)만 쓴다. 모바일 앱은 WebView라 같은 코드로 수집되고, 앱/웹 구분은 사용자 속성으로 한다.
   (네이티브 SDK로 이벤트를 넘기는 방식은 앱 버전·설치 경로가 필요해질 때 검토)
+
+## 동의 — 「이용 기록 보내기」
+
+`users/{uid}.analyticsConsent`에 `{ granted, updatedAt }`으로 사람마다 따로 남긴다. 값이 없으면 아직 묻지 않은 것이고, 보내지 않는다.
+
+- **한 번 묻는다.** 답한 적 없는 사용자가 대시보드에 들어오면 동의 시트를 띄운다(`useAnalyticsConsentPrompt`).
+  온보딩 투어나 안 읽은 공지가 뜨는 방문에는 묻지 않고 다음 방문으로 미룬다.
+  - 「보낼게요」 → `granted: true`. 「보내지 않을게요」와 답 없이 닫기 → `granted: false`. 다시 묻지 않는다.
+  - 「개인정보처리방침 보기」는 답으로 치지 않는다. 다음 방문에 다시 묻는다.
+  - 시트에는 보내는 것·보내지 않는 것·목적·받는 곳·보관 기간을 적는다. 방침(`content/legal/privacy.{ko,en}.tsx`)과 내용이 같아야 한다.
+- **설정(`/settings`)의 「이용 기록 보내기」 스위치**로 언제든 바꾼다. 기본은 꺼짐이다.
+- 끄면 새로고침 없이 전송을 멈추고 분석용 쿠키(`_ga`, `_ga_*`)를 지운다. 이미 보낸 기록은 GA에 남는다.
+- 저장에 실패하면 이전 답으로 되돌리고 알려 준다.
+
+동의한 사람만 세므로 **GA의 사람 수는 실제보다 적다.** 비율과 순서만 참고한다. 특히 가입·커플 연결(`sign_up`, `couple_created`,
+`couple_joined`)은 동의를 묻기 전에 일어나 거의 잡히지 않는다. 핵심 지표는 Firestore로 재므로 영향이 없다(`docs/12-metrics.md`).
 
 ## 사용자 식별
 
@@ -111,12 +128,16 @@ AI 분석 리포트 열람 같은 화면 단위 지표는 별도 이벤트 없�
 ## 구현 위치
 
 - `apps/web/src/lib/analytics.ts` — 초기화, `trackEvent`·`trackFeature`·`trackEntriesAdded`, 경로 정리, 사용자 식별
-- `apps/web/src/components/AnalyticsTracker.tsx` — 경로 변경 시 page_view, 로그인 사용자 식별 (Providers에 마운트)
+- `apps/web/src/components/AnalyticsTracker.tsx` — 동의 반영, 경로 변경 시 page_view, 로그인 사용자 식별 (Providers에 마운트)
+- `apps/web/src/hooks/useAnalyticsConsent.ts`·`useAnalyticsConsentPrompt.ts`, `src/components/analytics/AnalyticsConsentSheet.tsx`,
+  `src/components/settings/AnalyticsSettingRow.tsx` — 동의 저장·묻기·설정 행
 
 ## 테스트
 
 에뮬레이터 모드에서는 GA로 보내지 않는 대신 `trackEvent`가 이벤트를 `window.__analyticsEvents`에 쌓는다.
 E2E(`e2e/specs/analytics-feature-usage.spec.ts`)가 이 배열로 이벤트 이름·파라미터·횟수를 확인한다. 새로고침하면 비워진다.
+동의하지 않은 사용자의 이벤트는 여기에도 쌓이지 않는다. `authedContext`의 기본 답은 「보내지 않음」이고 `seedAnalyticsConsent`로 바꾼다.
+동의 흐름은 `e2e/specs/analytics-consent.spec.ts`가 확인한다.
 
 ## 운영 설정 (콘솔에서 수동)
 
@@ -128,4 +149,5 @@ E2E(`e2e/specs/analytics-feature-usage.spec.ts`)가 이 배열로 이벤트 이�
 4. GA4 관리 → 맞춤 정의 → 사용자 범위 `client_platform`, `has_couple` / 이벤트 범위 `source`, `method`, `feature`, `via` 등록
    (등록하기 전에 쌓인 값은 보고서에 나오지 않으므로 이벤트를 배포하기 전에 등록한다)
 5. Vercel `uandi-web` Production 환경변수에 `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` 추가 후 재배포
-6. 개인정보처리방침(`/privacy`), Play 데이터 보안 양식, App Store 개인정보 라벨 갱신
+6. GA4 관리 → 데이터 보관 → 사용자·이벤트 데이터가 **14개월 이하**인지 확인(방침과 동의 시트에 적은 기간)
+7. 개인정보처리방침(`/privacy`), Play 데이터 보안 양식, App Store 개인정보 라벨 갱신

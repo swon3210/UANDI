@@ -50,6 +50,11 @@ export const Single: Story = {
   args: { announcements: [ANNOUNCEMENTS[1]] },
 };
 
+/** 맨 위에 말랑이 이모티콘이 있는 공지 하나 — 글도 가운데 정렬 */
+export const WithMallang: Story = {
+  args: { announcements: [ANNOUNCEMENTS.find((a) => a.id === '2026-12-privacy-feature-usage')!] },
+};
+
 /** 정확히 3개 — 「모두 보기」 없음 */
 export const Three: Story = {
   args: { announcements: [...ANNOUNCEMENTS, extra[0]] },

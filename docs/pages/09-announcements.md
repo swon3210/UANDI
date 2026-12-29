@@ -47,11 +47,13 @@ export type Announcement = {
   date: string;
   kind?: AnnouncementKind;
   title: string; // 한 문장
-  body: string; // 줄바꿈(\n) 허용. 마크다운 아님
+  body: string; // 줄바꿈(\n)은 문장 단위, 문단은 빈 줄(\n\n). 마크다운 아님
   /** 선택: 시트·목록에 "바로 가기" 버튼 */
   link?: { label: string; href: string };
   /** 선택: 설명 스크린샷. 본문 아래·바로 가기 위에 전체 폭으로 보인다 */
   image?: { src: string; alt: string; width: number; height: number };
+  /** 선택: 시트 맨 위에 보이는 말랑이 이모티콘 하나 */
+  mallang?: MallangMood;
 };
 
 /** 최신순(배열 앞이 최신). 새 공지는 맨 앞에 추가한다 */
@@ -109,6 +111,8 @@ type User = {
 
 ### 시트 구성 (overlay-kit + `Sheet side="bottom"`, `rounded-t-[20px] max-h-[90vh]`)
 
+- 보여 줄 공지에 `mallang`이 있으면 맨 위 가운데에 말랑이 이모티콘 하나(`MallangAvatar`, 96px, 글자 없는 그림). 말투를 부드럽게 할 공지에만 쓰고, 공지사항 목록에는 보이지 않는다.
+  이때 보여 줄 공지가 하나뿐이면 글도 가운데 정렬한다(여러 개면 왼쪽 정렬)
 - 제목: 「새 소식」
 - 안 읽은 공지를 최신순으로 **최대 3개**. 각 항목:
   - 배지(`kind` 있을 때) + 날짜(`YYYY.MM.DD`, Caption)

@@ -73,13 +73,13 @@ function PrivacyPolicyBody() {
           버전)
         </li>
         <li>
-          <strong>서비스 이용 기록</strong>: 방문한 화면, 주요 기능 사용 여부(가입, 커플 연결,
-          가계부 내역 추가 건수와 추가 경로, 연간 목표 생성, 의견 보내기 제출과 그 유형, 달력 보기,
-          정기 발생·예산·현금흐름 설정, 예상 내역 확인, 콕 찌르기 전송, 말랑이 대화 이용 등 가계부
-          기능별 사용 여부와 화면·말랑이 중 사용 경로), 이용 환경(웹·Android·iOS), 서비스 내부 회원
-          식별자(uid), 분석용 쿠키·기기 식별자 — Google Analytics를 통해 수집합니다. 가계부
-          금액·메모·카테고리 이름, 말랑이와 나눈 대화 내용, 사진, 이메일·이름 등은 분석 목적으로
-          전송하지 않습니다.
+          <strong>서비스 이용 기록(선택)</strong>: 이용자가 「이용 기록 보내기」에 동의한 경우에만
+          수집합니다. 방문한 화면, 주요 기능 사용 여부(가입, 커플 연결, 가계부 내역 추가 건수와 추가
+          경로, 연간 목표 생성, 의견 보내기 제출과 그 유형, 달력 보기, 정기 발생·예산·현금흐름 설정,
+          예상 내역 확인, 콕 찌르기 전송, 말랑이 대화 이용 등 가계부 기능별 사용 여부와 화면·말랑이
+          중 사용 경로), 이용 환경(웹·Android·iOS), 서비스 내부 회원 식별자(uid), 분석용 쿠키·기기
+          식별자 — Google Analytics를 통해 수집합니다. 가계부 금액·메모·카테고리 이름, 말랑이와 나눈
+          대화 내용, 사진, 이메일·이름 등은 분석 목적으로 전송하지 않습니다.
         </li>
       </ul>
 
@@ -94,7 +94,9 @@ function PrivacyPolicyBody() {
         </li>
         <li>푸시 알림 발송 (이용자가 동의한 경우에 한함)</li>
         <li>서비스 운영 및 오류 대응, 보안 위협 대응</li>
-        <li>서비스 이용 통계 분석 및 기능 개선</li>
+        <li>
+          서비스 이용 통계 분석 및 기능 개선 (이용자가 「이용 기록 보내기」에 동의한 경우에 한함)
+        </li>
         <li>이용자 문의 응대, 의견 보내기로 접수된 오류 확인 및 서비스 개선</li>
       </ul>
 
@@ -107,6 +109,10 @@ function PrivacyPolicyBody() {
           자동으로 삭제되며, 이용자가 직접 삭제하거나 회원 탈퇴 시에도 함께 파기됩니다.
           인식(OCR)으로 추출된 가계부 내역(텍스트)은 이용자가 저장을 확정한 경우에 한해 일반 가계부
           정보로 보관됩니다.
+        </li>
+        <li>
+          <strong>서비스 이용 기록</strong>은 Google Analytics에서 마지막 이용일부터 최대 14개월간
+          보관한 뒤 삭제됩니다. 「이용 기록 보내기」를 끄면 그때부터 새로 수집하지 않습니다.
         </li>
         <li>
           <strong>의견 보내기 기록</strong>(내용·답장 이메일·스크린샷·기기 정보)은 문의 처리와 오류
@@ -151,13 +157,15 @@ function PrivacyPolicyBody() {
               <td className="px-3 py-2 border-b border-border">Google LLC (Firebase)</td>
               <td className="px-3 py-2 border-b border-border">
                 인증(Authentication), 데이터베이스(Firestore), 파일 저장소(Storage), 푸시 알림(FCM),
-                서비스 이용 통계 분석(Google Analytics)
+                서비스 이용 통계 분석(Google Analytics, 동의한 경우)
               </td>
               <td className="px-3 py-2 border-b border-border">미국·아시아 등 Google Cloud 리전</td>
             </tr>
             <tr>
               <td className="px-3 py-2 border-b border-border">Vercel Inc.</td>
-              <td className="px-3 py-2 border-b border-border">웹 호스팅 및 콘텐츠 전송</td>
+              <td className="px-3 py-2 border-b border-border">
+                웹 호스팅 및 콘텐츠 전송, AI 기능 등의 요청을 처리하는 서버 운영
+              </td>
               <td className="px-3 py-2 border-b border-border">미국</td>
             </tr>
             <tr>
@@ -182,24 +190,110 @@ function PrivacyPolicyBody() {
 
       <h2 className="mt-8 text-lg font-semibold">5. 국외 이전에 관한 사항</h2>
       <p>
-        서비스는 Google Cloud, Vercel, OpenAI 등 해외 사업자가 운영하는 인프라를 이용하여 개인정보를
-        처리합니다. 이용자는 서비스를 이용함으로써 이러한 국외 이전에 동의한 것으로 간주됩니다.
+        서비스는 해외 사업자가 운영하는 인프라를 이용하므로 아래와 같이 개인정보가 국외로
+        이전됩니다. Google Analytics로의 이전은 이용자가 동의한 경우에만 이루어지며, 그 밖의 이전은
+        서비스 제공 계약을 이행하는 데 필요한 처리위탁·보관입니다.
       </p>
-      <ul className="list-disc pl-5 space-y-1">
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[40rem] text-sm border border-border">
+          <thead className="bg-muted">
+            <tr>
+              <th className="px-3 py-2 text-left border-b border-border">이전받는 자(연락처)</th>
+              <th className="px-3 py-2 text-left border-b border-border">국가</th>
+              <th className="px-3 py-2 text-left border-b border-border">이전 항목</th>
+              <th className="px-3 py-2 text-left border-b border-border">이용 목적</th>
+              <th className="px-3 py-2 text-left border-b border-border">보유 및 이용기간</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Google LLC — Firebase (googlekrsupport@google.com)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                미국·아시아 등 Google Cloud 리전
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                계정 정보, 커플 연결 정보, 가계부 정보, 첨부 이미지, 의견 보내기 내용, 푸시 알림
+                토큰
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                인증, 데이터 저장, 푸시 알림 발송
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">3조와 동일</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Google LLC — Google Analytics (googlekrsupport@google.com)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                미국 등 Google 데이터센터 소재 국가
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                1조 다항의 서비스 이용 기록
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                이용 통계 분석 및 기능 개선 (동의한 경우)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                마지막 이용일부터 최대 14개월
+              </td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Vercel Inc. (privacy@vercel.com)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">미국</td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                접속 로그, IP 주소, 브라우저/기기 정보, 로그인 상태 정보, AI 기능을 이용할 때 서버를
+                거쳐 전달되는 가계부 텍스트·말랑이와 나눈 대화·첨부 이미지
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                웹 호스팅 및 콘텐츠 전송, AI 기능 등의 요청 처리
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">3조와 동일</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 align-top border-b border-border">
+                OpenAI, L.L.C. (
+                <a
+                  href="https://openai.com/policies/kr-privacy-policy/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  대한민국 개인정보 처리방침
+                </a>
+                에 적힌 연락처)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">미국</td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                가계부 텍스트, 말랑이와 나눈 대화, AI 기능에 첨부한 이미지
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                AI 기능 제공 (6조 참고)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                OpenAI 정책에 따라 일정 기간 후 파기
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul className="mt-3 list-disc pl-5 space-y-1">
         <li>
-          <strong>이전 국가</strong>: 미국, 아시아 일부 리전 등
+          <strong>이전 시기 및 방법</strong>: 서비스를 이용하는 때에 HTTPS(TLS) 암호화 통신으로 전송
         </li>
         <li>
-          <strong>이전 목적</strong>: 클라우드 인프라 운영, AI 처리, 웹 호스팅
+          <strong>Google Analytics 이전을 거부하는 방법</strong>:{' '}
+          <strong>설정 &gt; 이용 기록 보내기</strong>를 끄거나 처음부터 동의하지 않으면 됩니다.
+          거부해도 서비스의 모든 기능을 똑같이 이용할 수 있습니다.
         </li>
         <li>
-          <strong>이전 항목</strong>: 1조에 명시된 개인정보
-        </li>
-        <li>
-          <strong>이전 방법</strong>: HTTPS(TLS) 암호화 통신을 통한 네트워크 전송
-        </li>
-        <li>
-          <strong>보유 및 이용기간</strong>: 3조와 동일
+          <strong>그 밖의 이전을 거부하는 방법</strong>: OpenAI로의 이전은 말랑이 대화 등 AI 기능을
+          이용하지 않으면 이루어지지 않습니다. Firebase와 Vercel로의 이전은 서비스 제공에 꼭
+          필요하므로, 거부하려면 회원 탈퇴를 하거나 14조의 이메일로 요청할 수 있으며 이 경우
+          서비스를 이용할 수 없습니다.
         </li>
       </ul>
 
@@ -273,6 +367,10 @@ function PrivacyPolicyBody() {
           접수 후 합리적인 기간 내에 회신합니다.
         </li>
         <li>푸시 알림 수신은 기기 설정에서 언제든 해제할 수 있습니다.</li>
+        <li>
+          이용 기록 수집 동의는 <strong>설정 &gt; 이용 기록 보내기</strong>에서 언제든 철회할 수
+          있습니다. 이미 수집된 기록의 삭제는 이메일로 요청할 수 있습니다.
+        </li>
       </ul>
 
       <h2 className="mt-8 text-lg font-semibold">9. 개인정보의 파기 절차 및 방법</h2>
@@ -321,19 +419,11 @@ function PrivacyPolicyBody() {
         기능이 제한될 수 있습니다.
       </p>
       <p className="mt-2">
-        또한 서비스 이용 통계를 분석하기 위해 Google Analytics(Google Analytics for Firebase)를
-        사용하며, 이를 위해 분석용 쿠키와 기기 내 저장소(로컬 스토리지)에 무작위 식별자를
-        저장합니다. 수집된 정보는 개별 이용자를 직접 식별하지 않는 통계 형태로 이용하며, 광고
-        목적으로 이용하지 않습니다. 이용자는 브라우저 설정에서 쿠키를 차단하거나{' '}
-        <a
-          href="https://tools.google.com/dlpage/gaoptout"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          Google Analytics 차단 부가기능
-        </a>
-        을 설치해 수집을 거부할 수 있습니다.
+        서비스 이용 통계를 분석하기 위한 Google Analytics(Google Analytics for Firebase)는 이용자가
+        「이용 기록 보내기」에 동의한 경우에만 작동합니다. 이때 분석용 쿠키와 기기 내 저장소에
+        무작위 식별자를 저장하며, 수집된 정보는 통계 형태로 이용하고 광고 목적으로 이용하지
+        않습니다. 동의는 <strong>설정 &gt; 이용 기록 보내기</strong>에서 언제든 철회할 수 있으며,
+        철회하면 전송을 멈추고 분석용 쿠키를 삭제합니다.
       </p>
 
       <h3 className="mt-3 font-semibold">나. 앱 권한</h3>

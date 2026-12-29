@@ -17,6 +17,9 @@ import { ForecastPage } from '../page-objects/ForecastPage';
 
 // 기능 사용 분석(feature_used). 명세: docs/09-analytics.md 「feature_used」
 
+// 이용 기록 보내기에 동의한 사용자만 이벤트를 보낸다(analytics-consent.spec.ts)
+test.use({ seedAnalyticsConsent: true });
+
 // 오늘 정오 — 현재 달 조건을 만족하면서 타임존 경계를 피한다
 function todayNoonISO(): string {
   const n = new Date();

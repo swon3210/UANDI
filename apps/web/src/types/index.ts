@@ -37,6 +37,8 @@ export type User = {
   locale?: Locale;
   /** 마지막으로 본 공지 id(docs/pages/09-announcements.md). 없으면 아직 본 적 없음 */
   lastSeenAnnouncementId?: string;
+  /** 이용 기록(GA) 보내기에 대한 답(docs/09-analytics.md 「동의」). 없으면 아직 묻지 않음 = 보내지 않음 */
+  analyticsConsent?: { granted: boolean; updatedAt: Timestamp };
 };
 
 export type Couple = {

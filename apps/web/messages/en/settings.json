@@ -9,6 +9,40 @@
     "description": "Choose the language the app is shown in",
     "selectAriaLabel": "Select language"
   },
+  "analytics": {
+    "label": "Share usage data",
+    "description": "Helps us improve the app. Amounts and memos are never sent.",
+    "saveError": "Couldn't save your usage data setting. Please try again.",
+    "sheet": {
+      "title": "Would you like to share usage data?",
+      "description": "Knowing which features you use helps us improve the app. Everything works the same if you say no, and you can change your answer in Settings at any time.",
+      "details": {
+        "sent": {
+          "label": "What's sent",
+          "value": "Screens you visit, features you use, the number of entries you add, device type, member ID, analytics cookies and device identifiers"
+        },
+        "notSent": {
+          "label": "What's not sent",
+          "value": "Amounts, memos, category names, chats with Mallang, photos, your name and email"
+        },
+        "purpose": {
+          "label": "What it is for",
+          "value": "Usage statistics and improving features only. Never for advertising."
+        },
+        "recipient": {
+          "label": "Who receives it",
+          "value": "Google LLC (United States and other countries), through Google Analytics"
+        },
+        "retention": {
+          "label": "How long it is kept",
+          "value": "Up to 14 months after you last use the app"
+        }
+      },
+      "viewPolicy": "View Privacy Policy",
+      "decline": "Don't share",
+      "accept": "Share"
+    }
+  },
   "profile": {
     "title": "Edit profile",
     "nameLabel": "Name",

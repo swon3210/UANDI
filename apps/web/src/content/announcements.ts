@@ -5,6 +5,8 @@
 // - E2E가 이 파일을 직접 가져오므로 '@/' 경로 import를 쓰지 않는다.
 // - 영어 화면용 문구는 en 에 적는다(docs/10-i18n.md 「공지」). 비워 두면 영어 화면에도 한국어가 보인다.
 
+import type { MallangMood } from '../components/cashbook/assistant/assistant-types';
+
 export type AnnouncementKind = 'new' | 'changed' | 'fixed' | 'ended';
 
 export type Announcement = {
@@ -15,7 +17,7 @@ export type Announcement = {
   kind?: AnnouncementKind;
   /** 한 문장 */
   title: string;
-  /** 줄바꿈(\n) 허용. 마크다운 아님 */
+  /** 줄바꿈(\n)은 문장 단위로, 문단은 빈 줄(\n\n)로 나눈다. 문장 중간에서 끊지 않는다. 마크다운 아님 */
   body: string;
   /** 선택: "바로 가기" 버튼 */
   link?: { label: string; href: string };
@@ -24,6 +26,8 @@ export type Announcement = {
    * 캡처는 e2e/screenshots/announcement-*.screenshots.spec.ts 로 만든다(에뮬레이터 데모 데이터, 실제 사용자 데이터 아님).
    */
   image?: { src: string; alt: string; width: number; height: number };
+  /** 선택: 공지 시트 맨 위에 보이는 말랑이 이모티콘 하나(글자 없는 그림이라 언어와 무관) */
+  mallang?: MallangMood;
   /** 선택: 영어 화면용 문구. 없는 필드는 한국어로 보인다 */
   en?: AnnouncementTranslation;
 };
@@ -60,13 +64,13 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: '2026-12-privacy-feature-usage',
     date: '2026-12-29',
-    kind: 'changed',
-    title: '자주 쓰는 기능부터 더 좋게 고치려고 해요',
-    body: '얼마를 어디에 썼는지, 메모, 말랑이와 나눈 대화는 분석용으로 보내지 않아요.\n1월 6일부터 달력·예산·말랑이 대화 같은 기능을 썼는지 Google Analytics로 확인해요. 바뀐 개인정보처리방침에서 자세히 볼 수 있어요.',
+    title: '이용 기록을 부탁드려도 될까요?',
+    body: '말랑 가계부를 만들고 있는 부부예요.\n\n뭐부터 고치면 좋을지 알고 싶은데, 많이 쓰시는 기능을 저희가 잘 몰라요.\n\n그래서 조만간 앱에서 이용 기록을 보내 주실 수 있는지 여쭤보려고 해요.\n내키지 않으면 안 보내셔도 괜찮아요.\n\n금액이나 메모, 말랑이 대화 같은 민감한 내용은 절대 담지 않아요.\n\n개인정보처리방침도 1월 6일에 바뀌어요.\n\n말랑 부부 드림',
+    mallang: 'hello',
     link: { label: '방침 보기', href: '/privacy' },
     en: {
-      title: 'We want to improve the features you use most',
-      body: "What you spend and where, your memos, and your chats with Mallang are not sent for analytics.\nFrom January 6, we'll use Google Analytics to see whether features like the calendar, budgets and Mallang chat are used. See the updated Privacy Policy for details.",
+      title: 'Could you share your usage data with us?',
+      body: "We're the couple who make Malang Budget.\n\nWe'd like to know what to fix first, but we can't really tell which features you use most.\n\nSo we'll be asking in the app soon if you'd share your usage data.\nIf you'd rather not, that's completely fine.\n\nWe never include sensitive details like amounts, memos or your chats with Mallang.\n\nOur Privacy Policy also changes on January 6.\n\nThank you, the Malang couple",
       linkLabel: 'View policy',
     },
   },
