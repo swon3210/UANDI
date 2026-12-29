@@ -24,7 +24,7 @@ import type {
 import { buildCategoryHints, type CategoryHint } from '@/utils/category-hints';
 import { duplicateScopeRange } from '@/utils/cashbook-duplicate';
 import { compareEntriesByTime } from '@/utils/cashbook-entry-order';
-import { trackEvent, type EntriesAddedSource } from '@/lib/analytics';
+import { trackEntriesAdded, type EntriesAddedSource } from '@/lib/analytics';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 /** 필터 시트의 기간 프리셋 버튼 값 (UI 표현). */
@@ -336,7 +336,7 @@ export function useAddEntry(coupleId: string | null, source: EntriesAddedSource)
   return useMutation({
     mutationFn: (data: NewCashbookEntry) => addEntry(coupleId!, data),
     onSuccess: () => {
-      trackEvent('entries_added', { source, count: 1 });
+      trackEntriesAdded(source, 1);
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
       toastEntriesAdded(t('entryAdded'), t('viewHistory'), () => router.push(HISTORY_PATH));
     },
@@ -351,7 +351,7 @@ export function useAddEntries(coupleId: string | null, source: EntriesAddedSourc
   return useMutation({
     mutationFn: (entries: NewCashbookEntry[]) => addEntries(coupleId!, entries),
     onSuccess: (count) => {
-      trackEvent('entries_added', { source, count });
+      trackEntriesAdded(source, count);
       qc.invalidateQueries({ queryKey: [QUERY_KEY, coupleId] });
       toastEntriesAdded(t('entriesAdded', { count }), t('viewHistory'), () =>
         router.push(HISTORY_PATH)

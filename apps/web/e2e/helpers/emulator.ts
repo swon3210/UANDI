@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import type { CoreMetricsSnapshot } from '../../src/services/admin-metrics';
 import { AUTH_EMULATOR, FIRESTORE_EMULATOR, PROJECT_ID } from './emulator-hosts';
 
 export async function clearEmulatorData() {
@@ -1968,4 +1969,60 @@ export async function listAnnualPlanItems(
     categoryId: String(d.categoryId),
     annualAmount: Number(d.annualAmount),
   }));
+}
+
+const kstDay = (daysAgo: number) =>
+  new Date(Date.now() + 9 * 60 * 60 * 1000 - daysAgo * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+const toFirestoreValue = (value: unknown): object => {
+  if (typeof value === 'number') return { integerValue: String(value) };
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(toFirestoreValue) } };
+  if (typeof value === 'object' && value !== null)
+    return { mapValue: { fields: toFirestoreFields(value) } };
+  return { stringValue: String(value) };
+};
+const toFirestoreFields = (obj: object) =>
+  Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, toFirestoreValue(v)]));
+
+/** daysAgo 일 전(서울)에 저장된 핵심 지표 문서(docs/pages/11-admin-metrics.md). 살아 있는 가계부 말고는 0이다. */
+export async function seedCoreMetricsSnapshot(daysAgo: number, alive: number): Promise<string> {
+  const date = kstDay(daysAgo);
+  const none = { count: 0, of: 0 };
+  const noRhythm = [0, 0, 0, 0, 0];
+  const snapshot: CoreMetricsSnapshot = {
+    date,
+    measuredAt: `${date}T14:00:00.000Z`,
+    userCount: 0,
+    bookCount: { all: alive, couple: alive, solo: 0 },
+    alive: { from: kstDay(daysAgo + 6), to: date, all: alive, couple: alive, solo: 0 },
+    activation: { all: none, couple: none, solo: none },
+    retention: { all: none, couple: none, solo: none },
+    connection: none,
+    coViewing: none,
+    rhythm: { all: noRhythm, couple: noRhythm, solo: noRhythm },
+    info: { reads: 0, excludedUsers: 0, unknownExcluded: 0 },
+  };
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/coreMetricsSnapshots/${date}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: toFirestoreFields(snapshot),
+      }),
+    }
+  );
+  if (!res.ok) throw new Error(`seedCoreMetricsSnapshot 실패: ${res.status}`);
+  return date;
+}
+
+/** 저장된 핵심 지표 문서의 원문(JSON). 없으면 null. */
+export async function getCoreMetricsSnapshotRaw(daysAgo = 0): Promise<string | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/coreMetricsSnapshots/${kstDay(daysAgo)}`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  return res.ok ? res.text() : null;
 }
