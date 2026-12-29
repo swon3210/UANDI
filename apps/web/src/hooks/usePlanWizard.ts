@@ -82,9 +82,13 @@ export function usePlanWizard(
 ): UsePlanWizardResult {
   return useMemo(() => {
     const mode: WizardMode = params.mode ?? 'full';
-    const safeItems = items ?? [];
     const safeCategories = categories ?? [];
     const categoriesById = new Map(safeCategories.map((c) => [c.id, c]));
+    // 항목에 복사된 구분은 카테고리 구분을 바꾸면 옛 값이 된다 — 묶음은 카테고리의 현재 구분으로 정한다
+    const safeItems = (items ?? []).map((it) => {
+      const subGroup = categoriesById.get(it.categoryId)?.subGroup;
+      return subGroup && subGroup !== it.subGroup ? { ...it, subGroup } : it;
+    });
 
     const itemsByGroup: Record<WizardGroup, AnnualPlanItem[]> = {
       income: [],

@@ -19,6 +19,7 @@ export const SUB_GROUP_LABELS: Record<CategorySubGroup, string> = {
   fixed_expense: '고정 지출',
   variable_common: '변동 지출 (공통)',
   variable_personal: '변동 지출 (개인)',
+  saving: '저축·투자',
 };
 
 /**
@@ -31,6 +32,7 @@ export const SUB_GROUP_SHORT_LABELS: Record<CategorySubGroup, string> = {
   fixed_expense: '고정',
   variable_common: '공통',
   variable_personal: '개인',
+  saving: '저축',
 };
 
 export const GROUP_LABELS: Record<CategoryGroup, string> = {
@@ -40,11 +42,15 @@ export const GROUP_LABELS: Record<CategoryGroup, string> = {
 
 export const SUB_GROUPS_BY_GROUP: Record<CategoryGroup, CategorySubGroup[]> = {
   income: ['regular_income', 'irregular_income'],
-  expense: ['fixed_expense', 'variable_common', 'variable_personal'],
+  expense: ['fixed_expense', 'variable_common', 'variable_personal', 'saving'],
 };
 
-/** 정기 발생(recurrence)을 선언할 수 있는 subGroup — 고정 지출 / 정기 수입. */
-export const RECURRENCE_SUBGROUPS: CategorySubGroup[] = ['fixed_expense', 'regular_income'];
+/** 정기 발생(recurrence)을 선언할 수 있는 subGroup — 고정 지출 / 정기 수입 / 저축·투자. */
+export const RECURRENCE_SUBGROUPS: CategorySubGroup[] = [
+  'fixed_expense',
+  'regular_income',
+  'saving',
+];
 
 /** group별 정기 발생 선언이 가능한 subGroup(수입 → 정기 수입, 지출 → 고정 지출). */
 export function recurrenceSubGroupFor(group: CategoryGroup): CategorySubGroup {
@@ -84,6 +90,9 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { group: 'expense', subGroup: 'variable_personal', name: '자기계발', icon: 'book_open', color: '#4CAF86', sortOrder: 6, description: '도서·인강·자격증', examples: ['책', '인강', '자격증'] },
   { group: 'expense', subGroup: 'variable_personal', name: '소비', icon: 'shopping_bag', color: '#E8837A', sortOrder: 7, description: '개인 자유 소비', examples: ['쇼핑', '취미용품'] },
   { group: 'expense', subGroup: 'variable_personal', name: '개인 여가', icon: 'game_controller', color: '#F0A05E', sortOrder: 8, description: '개인 취미·게임·구독', examples: ['게임', '취미', '구독'] },
+  // ── 지출: 저축·투자 (지출 합계에서 빼고 "모은 돈"으로 보여 준다) ──
+  { group: 'expense', subGroup: 'saving', name: '적금', icon: 'piggy_bank', color: '#6A6FD8', sortOrder: 0, description: '적금·예금·청약 납입', examples: ['정기적금', '자유적금', '예금', '청약'] },
+  { group: 'expense', subGroup: 'saving', name: '투자', icon: 'chart_line_up', color: '#2E9C8F', sortOrder: 1, description: '주식·ETF·연금저축 등 매수·납입한 금액', examples: ['주식', 'ETF', '연금저축'] },
 ];
 
 /**

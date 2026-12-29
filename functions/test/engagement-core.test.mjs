@@ -83,6 +83,20 @@ test('summarizeWeek: 금액이 숫자가 아니거나 카테고리가 비어도 
   assert.deepEqual(summary, { expenseTotal: 5000, expenseCount: 2, topCategory: null });
 });
 
+test('summarizeWeek: 저축·투자는 빼고, 저축·투자만 있던 주는 0건이라 보내지 않는다', () => {
+  const saving = new Set(['적금']);
+  const entries = [
+    { type: 'expense', amount: 500000, category: '적금' },
+    { type: 'expense', amount: 12000, category: '식비' },
+  ];
+  assert.deepEqual(summarizeWeek(entries, saving), {
+    expenseTotal: 12000,
+    expenseCount: 1,
+    topCategory: '식비',
+  });
+  assert.equal(buildSummaryBody(summarizeWeek(entries.slice(0, 1), saving), 'KRW', 'ko'), null);
+});
+
 test('buildReminderBody: 단계·언어별 문구', () => {
   assert.equal(
     buildReminderBody(3, 'ko'),

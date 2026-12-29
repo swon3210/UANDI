@@ -70,12 +70,13 @@ test.describe('저축·투자 — 대시보드', () => {
     await expect(dashboard.meterExpense).toHaveText('2,500,000원');
     await expect(dashboard.meterSaving).toContainText('모은 돈');
     await expect(dashboard.meterSaving).toContainText('1,500,000원');
-    await expect(dashboard.meterSaving).toContainText('30%');
     await expect(dashboard.meterStatus).toContainText('남은 금액');
     await expect(dashboard.meterStatus).toContainText('1,000,000원');
   });
 
-  test('모은 돈까지 합쳐야 수입을 넘으면 경고 없이 안내한다', async ({ authedContext }) => {
+  test('모은 돈까지 합쳐야 수입을 넘으면 경고 없이 마이너스로 보여준다', async ({
+    authedContext,
+  }) => {
     const { page, uid, coupleId } = authedContext;
     await seedCategoriesWithSaving(coupleId);
     await seedEntries(coupleId, uid, [SALARY, FOOD, { ...SAVING, amount: 3_000_000 }]);
@@ -84,8 +85,7 @@ test.describe('저축·투자 — 대시보드', () => {
     await dashboard.goto();
 
     await expect(dashboard.meterPercent).toHaveText('50%');
-    await expect(dashboard.meterStatus).toContainText('모은 돈까지 합치면');
-    await expect(dashboard.meterStatus).toContainText('500,000원');
+    await expect(dashboard.meterStatus).toContainText('남은 금액 -500,000원');
     await expect(dashboard.meterStatus).not.toContainText('🚨');
   });
 
@@ -100,8 +100,6 @@ test.describe('저축·투자 — 대시보드', () => {
     await expect(page.getByTestId('meter-expense-only')).toBeVisible();
     await expect(dashboard.meterExpense).toHaveText('0원');
     await expect(dashboard.meterSaving).toContainText('1,500,000원');
-    // 수입이 없으면 비율은 적지 않는다
-    await expect(dashboard.meterSaving).not.toContainText('%');
   });
 
   test('모은 돈을 누르면 저축·투자 내역만 열린다', async ({ authedContext }) => {
@@ -257,6 +255,11 @@ test.describe('저축·투자 — 내역', () => {
     await expect(page.getByTestId('summary-saving')).toContainText('-1,500,000원');
     await expect(cashbook.monthlySummary).toContainText('남은 금액');
     await expect(cashbook.monthlySummary).toContainText('1,000,000원');
+
+    const savingCard = page.locator('[data-testid^="entry-card-"]', {
+      hasText: '이번달 적금 납입',
+    });
+    await expect(savingCard.getByText('-1,500,000원')).toHaveClass(/text-saving/);
 
     await cashbook.openFilter();
     await cashbook.typeFilter('expense').click();

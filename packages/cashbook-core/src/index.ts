@@ -93,6 +93,7 @@ export {
   type MoneyLocale,
   type MoneyFormatOptions,
 } from './utils/money';
+export { savingCategoryNames, isSavingEntry, sumEntryFlows, type EntryFlows } from './utils/saving';
 export {
   hasInvalidRecurrence,
   planInvalidRecurrenceCleanup,

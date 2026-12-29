@@ -8,6 +8,7 @@ import { overlay } from 'overlay-kit';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import { BookOpen } from 'lucide-react';
+import { isSavingEntry, savingCategoryNames } from '@uandi/cashbook-core';
 import { Button, Sheet, EmptyState, Skeleton } from '@uandi/ui';
 import { userAtom } from '@/stores/auth.store';
 import {
@@ -50,6 +51,7 @@ import { trackFeature } from '@/lib/analytics';
 import { getHistoryStateToRestore, rememberHistoryState } from '@/lib/cashbook-tab-memory';
 import { CashbookFilterBar } from '@/components/cashbook/CashbookFilterBar';
 import { CashbookFilterSheet } from '@/components/cashbook/CashbookFilterSheet';
+import { FilterResultSummary } from '@/components/cashbook/FilterResultSummary';
 import { MonthlySummary } from '@/components/cashbook/MonthlySummary';
 import { EntryList } from '@/components/cashbook/EntryList';
 import { EntryCard } from '@/components/cashbook/EntryCard';
@@ -62,7 +64,7 @@ import { CashbookCalendar } from '@/components/cashbook/CashbookCalendar';
 import { CashbookCalendarDayPanel } from '@/components/cashbook/CashbookCalendarDayPanel';
 import { openQuickAddSheet } from '@/components/cashbook/QuickAddSheet';
 import { HistoryViewToggle, type HistoryView } from '@/components/cashbook/HistoryViewToggle';
-import { formatAmount } from '@/utils/currency';
+import { buildEntryCategoryMap, entryCategoryOf } from '@/utils/entry-category';
 import {
   buildCalendarDays,
   calendarDayKey,
@@ -186,7 +188,8 @@ export default function CashbookPage() {
   const { data: categories, isLoading: categoriesLoading } = useCashbookCategories(coupleId);
   const memberMap = useCoupleMemberMap(coupleId);
   const isLoading = entriesLoading || categoriesLoading;
-  const summary = useMonthlySummary(entries);
+  const savingNames = useMemo(() => savingCategoryNames(categories), [categories]);
+  const summary = useMonthlySummary(entries, savingNames);
   // 대분류를 고르면 하위 소분류 내역도 함께 보이도록 이름을 펼쳐서 넘긴다.
   const effectiveCategoryNames = useMemo(
     () => expandCategoryNames(filter.selectedCategoryNames, categories),
@@ -202,7 +205,7 @@ export default function CashbookPage() {
     [filter.selectedTypes, effectiveCategoryNames, filter.selectedCreatorUids, filter.keyword]
   );
   const filteredEntries = useFilteredEntries(entries, filterCriteria);
-  const filterSummary = useMonthlySummary(filteredEntries);
+  const filterSummary = useMonthlySummary(filteredEntries, savingNames);
   const groups = useGroupedEntries(filteredEntries, filter.sort);
 
   // 예산 알림 토스트는 항상 현재 달 기준(신규 내역 기본 날짜=오늘).
@@ -292,10 +295,7 @@ export default function CashbookPage() {
     return m;
   }, [promptsByDate]);
 
-  const categoryMap = useMemo(
-    () => new Map((categories ?? []).map((c) => [c.name, c])),
-    [categories]
-  );
+  const categoryMap = useMemo(() => buildEntryCategoryMap(categories), [categories]);
 
   // 예상 수입/지출 프롬프트(doc 기반 + 정기 발생 파생)를 날짜별로 묶는다. 내역과 같은 필터를 적용한다.
   const promptViewsByDate = useMemo(() => {
@@ -343,9 +343,11 @@ export default function CashbookPage() {
   const calendarDays = useMemo(
     () =>
       view === 'calendar'
-        ? buildCalendarDays(range.start, range.end, filteredEntries, promptViewsByDate)
+        ? buildCalendarDays(range.start, range.end, filteredEntries, promptViewsByDate, (e) =>
+            isSavingEntry(e, savingNames)
+          )
         : [],
-    [view, range, filteredEntries, promptViewsByDate]
+    [view, range, filteredEntries, promptViewsByDate, savingNames]
   );
   const todayKey = calendarDayKey(now.toDate());
   // 선택한 날이 보고 있는 달 밖이면(월 이동 등) 기본 규칙으로 다시 고른다.
@@ -643,29 +645,16 @@ export default function CashbookPage() {
             <MonthlySummary
               income={summary.income}
               expense={summary.expense}
+              saving={summary.saving}
               balance={summary.balance}
             />
             {isFilterActive && (
-              <div
-                data-testid="filter-result-summary"
-                className="mt-1.5 flex items-center justify-between rounded-md bg-muted/60 px-3 py-1.5 text-xs"
-              >
-                <span className="text-muted-foreground">
-                  {t('history.filterResult', { count: filteredEntries.length })}
-                </span>
-                <span className="flex items-center gap-2 tabular-nums">
-                  {filterSummary.income > 0 && (
-                    <span className="text-income">
-                      {formatAmount(filterSummary.income, 'income')}
-                    </span>
-                  )}
-                  {filterSummary.expense > 0 && (
-                    <span className="text-expense">
-                      {formatAmount(filterSummary.expense, 'expense')}
-                    </span>
-                  )}
-                </span>
-              </div>
+              <FilterResultSummary
+                count={filteredEntries.length}
+                income={filterSummary.income}
+                expense={filterSummary.expense}
+                saving={filterSummary.saving}
+              />
             )}
           </div>
 
@@ -717,7 +706,7 @@ export default function CashbookPage() {
                             <EntryCard
                               key={entry.id}
                               entry={entry}
-                              category={categoryMap.get(entry.category)}
+                              category={entryCategoryOf(categoryMap, entry)}
                               onClick={handleEntryClick}
                               author={memberMap.get(entry.createdBy)}
                             />

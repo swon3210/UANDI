@@ -1,7 +1,15 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { type Dayjs } from 'dayjs';
-import { buildCategoryColorMap, distinctColors, getCategoryColor } from '@uandi/cashbook-core';
+import {
+  buildCategoryColorMap,
+  distinctColors,
+  getCategoryColor,
+  isSavingEntry,
+  savingCategoryNames,
+  sumEntryFlows,
+  type EntryFlows,
+} from '@uandi/cashbook-core';
 import { useCashbookEntriesInRange } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { getPeriodRange, type PeriodKind } from '@/utils/date';
@@ -20,6 +28,7 @@ export function supportsSubGroup(group: GroupFilter): group is 'expense' | 'inco
 }
 
 // 고정 지출(fixed_expense)·정기 수입(regular_income)을 "고정"으로, 나머지를 "변동"으로 본다.
+// 저축·투자(saving)는 고정도 변동도 아니다 — 지출 자체에서 뺀다(docs/pages/inner/cashbook-saving.md).
 const FIXED_SUB_GROUPS: ReadonlySet<CategorySubGroup> = new Set([
   'fixed_expense',
   'regular_income',
@@ -51,8 +60,8 @@ export type DashboardData = {
   byCategory: CategorySlice[];
   /** 도넛용: 하위 카테고리 금액을 상위로 합친 슬라이스 (금액 내림차순) */
   byParent: CategoryTreeSlice[];
-  /** 전체 탭용: 지출·수입 유형별 기간 총량 (그룹 필터와 무관) */
-  typeTotals: Record<CategoryGroup, number>;
+  /** 전체 탭용: 수입·지출·모은 돈 기간 총량 (그룹 필터와 무관) */
+  typeTotals: EntryFlows;
   /** 지출·수입의 세부 필터 '전체'용: 고정/변동 총량 (금액 0인 쪽은 제외) */
   byFixedVariable: CategorySlice[];
   total: number;
@@ -157,27 +166,20 @@ function buildByParent(
   return withDistinctColors(slices.sort((a, b) => b.amount - a.amount));
 }
 
-function buildTypeTotals(entries: CashbookEntry[]): Record<CategoryGroup, number> {
-  const totals: Record<CategoryGroup, number> = { expense: 0, income: 0 };
-  for (const e of entries) totals[e.type] += e.amount;
-  return totals;
-}
-
 // 고정/변동은 카테고리가 아닌 묶음이라 카테고리 색과 겹치지 않는 고정 색을 쓴다.
 const FIXED_VARIABLE_COLOR: [string, string] = ['#D8635A', '#3B82F6'];
 
 function buildByFixedVariable(
   entries: CashbookEntry[],
   group: GroupFilter,
-  fixedLookup: Set<string>,
+  lookup: SubGroupLookup,
   labels: DashboardLabels
 ): CategorySlice[] {
   if (!supportsSubGroup(group)) return [];
   let fixed = 0;
   let variable = 0;
-  for (const e of entries) {
-    if (e.type !== group) continue;
-    if (fixedLookup.has(`${e.type}:${e.category}`)) fixed += e.amount;
+  for (const e of filterEntries(entries, group, 'all', lookup)) {
+    if (lookup.fixed.has(`${e.type}:${e.category}`)) fixed += e.amount;
     else variable += e.amount;
   }
   const fixedLabel = labels.fixedVariable('fixed', group);
@@ -192,27 +194,35 @@ function computeTotal(entries: CashbookEntry[]): number {
   return entries.reduce((sum, e) => sum + e.amount, 0);
 }
 
-/** 엔트리 타입+카테고리 이름 → 고정 여부. 같은 이름이 여러 세부 그룹에 있으면 하나라도 고정이면 고정. */
-export function buildFixedLookup(categories: CashbookCategory[] | undefined): Set<string> {
+/** 내역이 고정인지, 저축·투자인지 카테고리 이름으로 찾는 표 */
+export type SubGroupLookup = {
+  /** `타입:카테고리 이름`. 같은 이름이 여러 세부 그룹에 있으면 하나라도 고정이면 고정. */
+  fixed: ReadonlySet<string>;
+  /** 저축·투자 카테고리 이름 */
+  saving: ReadonlySet<string>;
+};
+
+export function buildSubGroupLookup(categories: CashbookCategory[] | undefined): SubGroupLookup {
   const fixed = new Set<string>();
   for (const c of categories ?? []) {
     if (FIXED_SUB_GROUPS.has(c.subGroup)) fixed.add(`${c.group}:${c.name}`);
   }
-  return fixed;
+  return { fixed, saving: savingCategoryNames(categories) };
 }
 
+/** 그룹·세부 필터에 드는 내역만 남긴다. 지출에서는 저축·투자를 뺀다. */
 export function filterEntries(
   entries: CashbookEntry[],
   group: GroupFilter,
   subGroup: SubGroupFilter,
-  fixedLookup: Set<string>
+  lookup: SubGroupLookup
 ): CashbookEntry[] {
   if (group === 'all') return entries;
-  const byGroup = entries.filter((e) => e.type === group);
+  const byGroup = entries.filter((e) => e.type === group && !isSavingEntry(e, lookup.saving));
   if (!supportsSubGroup(group) || subGroup === 'all') return byGroup;
   // 카테고리 메타에 없는(삭제·이름 변경된) 카테고리는 변동으로 취급한다.
   return byGroup.filter(
-    (e) => fixedLookup.has(`${e.type}:${e.category}`) === (subGroup === 'fixed')
+    (e) => lookup.fixed.has(`${e.type}:${e.category}`) === (subGroup === 'fixed')
   );
 }
 
@@ -267,17 +277,17 @@ export function useDashboardData(args: {
   );
 
   return useMemo(() => {
-    const fixedLookup = buildFixedLookup(categoriesQuery.data);
+    const lookup = buildSubGroupLookup(categoriesQuery.data);
     const colorMap = buildCategoryColorMap(categoriesQuery.data);
-    const filtered = filterEntries(entriesQuery.data ?? [], group, subGroup, fixedLookup);
-    const compareFiltered = filterEntries(compareQuery.data ?? [], group, subGroup, fixedLookup);
+    const filtered = filterEntries(entriesQuery.data ?? [], group, subGroup, lookup);
+    const compareFiltered = filterEntries(compareQuery.data ?? [], group, subGroup, lookup);
     const total = computeTotal(filtered);
 
     return {
       byCategory: buildByCategory(filtered, colorMap),
       byParent: buildByParent(filtered, categoriesQuery.data, colorMap, labels),
-      typeTotals: buildTypeTotals(entriesQuery.data ?? []),
-      byFixedVariable: buildByFixedVariable(entriesQuery.data ?? [], group, fixedLookup, labels),
+      typeTotals: sumEntryFlows(entriesQuery.data ?? [], lookup.saving),
+      byFixedVariable: buildByFixedVariable(entriesQuery.data ?? [], group, lookup, labels),
       total,
       hasEntries: filtered.length > 0,
       // 전체 탭 최근 내역 카드용. 그룹 필터와 무관하게 기간 안 내역을 날짜 내림차순으로.

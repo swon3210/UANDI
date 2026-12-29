@@ -19,7 +19,7 @@ import {
   Skeleton,
 } from '@uandi/ui';
 import {
-  buildFixedLookup,
+  buildSubGroupLookup,
   supportsSubGroup,
   useDashboardData,
   type GroupFilter,
@@ -458,10 +458,13 @@ export function BudgetDashboard({ coupleId }: Props) {
   // 합계 카드의 [내역 보기]는 합계에 든 내역만 연다: 고정/변동을 골랐거나 도넛에서 카테고리를 골랐으면
   // 그 카테고리들로 거른다. 고정/변동은 보고 있는 기간에 내역이 없는 카테고리도 넣어, 내역 화면에서
   // 달을 옮겨도 같은 묶음이 유지되게 한다. 분류에 없는(삭제·이름 변경) 카테고리는 변동으로 센다(filterEntries).
-  const fixedLookup = buildFixedLookup(categories);
+  // 기간에 저축·투자 내역이 있으면 전체 지출도 저축·투자를 뺀 카테고리로 거른다.
+  const lookup = buildSubGroupLookup(categories);
   const totalCategories: string[] | undefined = isDonutFiltered
     ? donutSlices.map((c) => c.category)
-    : group !== 'all' && supportsSubGroup(group) && subGroup !== 'all'
+    : group !== 'all' &&
+        supportsSubGroup(group) &&
+        (subGroup !== 'all' || (group === 'expense' && typeTotals.saving > 0))
       ? [
           ...new Set([
             ...byCategory.map((c) => c.category),
@@ -469,7 +472,9 @@ export function BudgetDashboard({ coupleId }: Props) {
               .filter(
                 (c) =>
                   c.group === group &&
-                  fixedLookup.has(`${c.group}:${c.name}`) === (subGroup === 'fixed')
+                  !(group === 'expense' && lookup.saving.has(c.name)) &&
+                  (subGroup === 'all' ||
+                    lookup.fixed.has(`${c.group}:${c.name}`) === (subGroup === 'fixed'))
               )
               .map((c) => c.name),
           ]),
@@ -559,6 +564,8 @@ export function BudgetDashboard({ coupleId }: Props) {
             <IncomeExpenseMeter
               income={typeTotals.income}
               expense={typeTotals.expense}
+              saving={typeTotals.saving}
+              savingHref={historyHrefFor(period, cursor, 'expense', [...lookup.saving])}
               upcomingIncome={upcomingIncome.total}
             />
           </div>

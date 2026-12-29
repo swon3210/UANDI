@@ -63,18 +63,7 @@ export function IncomeExpenseMeter({
   const upcomingLabel =
     upcomingIncome > 0 ? t('upcoming', { amount: formatAmount(upcomingIncome, 'income') }) : null;
 
-  const savingLine =
-    saving > 0 ? (
-      <SavingLine
-        amount={saving}
-        percent={
-          hasIncome && !isRatioMeaningless && savingRatio <= MAX_METER_RATIO
-            ? Math.round(savingRatio * 100)
-            : null
-        }
-        href={savingHref}
-      />
-    ) : null;
+  const savingLine = saving > 0 ? <SavingLine amount={saving} href={savingHref} /> : null;
 
   if (isRatioMeaningless) {
     return (
@@ -172,7 +161,7 @@ export function IncomeExpenseMeter({
 
       <div
         data-testid="meter-status"
-        className="flex min-h-10 items-center justify-between gap-2 rounded-lg break-keep bg-muted/50 px-3 py-2 text-sm font-semibold"
+        className="flex min-h-10 items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold"
       >
         {!hasIncome ? (
           <span className="text-muted-foreground">{t('empty')}</span>
@@ -184,17 +173,14 @@ export function IncomeExpenseMeter({
             </span>
             <span className="text-muted-foreground">{t('overSuffix')}</span>
           </span>
-        ) : left < 0 ? (
-          // 많이 모은 달이므로 경고(🚨·지출 색)로 말하지 않는다
-          <span>
-            <span className="text-muted-foreground">{t('outflowOverPrefix')}</span>
-            <span className="font-extrabold tabular-nums">{formatCurrency(-left)}</span>
-            <span className="text-muted-foreground">{t('outflowOverSuffix')}</span>
-          </span>
         ) : (
+          // 모은 돈까지 빼서 마이너스면 많이 모은 달이다 — 경고도 칭찬도 하지 않고 금액만 적는다
           <span>
-            😎 <span className="text-muted-foreground">{t('leftPrefix')}</span>
-            <span className="font-extrabold tabular-nums text-income">{formatCurrency(left)}</span>
+            {left >= 0 && '😎 '}
+            <span className="text-muted-foreground">{t('leftPrefix')}</span>
+            <span className={cn('font-extrabold tabular-nums', left >= 0 && 'text-income')}>
+              {formatCurrency(left)}
+            </span>
           </span>
         )}
       </div>
@@ -204,28 +190,18 @@ export function IncomeExpenseMeter({
 
 type SavingLineProps = {
   amount: number;
-  /** 수입 대비 비율(%). 수입이 없거나 비율이 의미 없으면 null */
-  percent: number | null;
   href?: string;
 };
 
-/** "모은 돈 1,500,000원 · 수입의 30%" 한 줄. href 가 있으면 누를 수 있다. */
-function SavingLine({ amount, percent, href }: SavingLineProps) {
+/** "모은 돈 1,500,000원" 한 줄. href 가 있으면 누를 수 있다. */
+function SavingLine({ amount, href }: SavingLineProps) {
   const t = useTranslations('dashboard.meter');
   const className = 'flex min-h-10 items-center gap-1.5 rounded-lg bg-saving/10 px-3 py-2 text-xs';
   const content = (
     <>
       <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-saving" />
       <span className="shrink-0 text-muted-foreground">{t('saving')}</span>
-      {/* 좁으면 금액을 자르지 않고 비율을 다음 줄로 내린다 */}
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-        <span className="text-sm font-semibold tabular-nums">{formatCurrency(amount)}</span>
-        {percent !== null && (
-          <span className="tabular-nums text-muted-foreground">
-            · {t('savingShare', { percent })}
-          </span>
-        )}
-      </span>
+      <span className="text-sm font-semibold tabular-nums">{formatCurrency(amount)}</span>
     </>
   );
 

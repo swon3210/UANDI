@@ -123,12 +123,21 @@ async function runSummaryPass(today: Date): Promise<Set<string>> {
       const memberUids = (coupleDoc.get('memberUids') as string[] | undefined) ?? [];
       if (memberUids.length === 0) continue;
 
-      const entriesSnap = await db
-        .collection(`couples/${coupleId}/cashbookEntries`)
-        .where('date', '>=', admin.firestore.Timestamp.fromDate(start))
-        .where('date', '<', admin.firestore.Timestamp.fromDate(end))
-        .get();
-      const summary = summarizeWeek(entriesSnap.docs.map((d) => d.data() as WeekEntry));
+      const [entriesSnap, savingSnap] = await Promise.all([
+        db
+          .collection(`couples/${coupleId}/cashbookEntries`)
+          .where('date', '>=', admin.firestore.Timestamp.fromDate(start))
+          .where('date', '<', admin.firestore.Timestamp.fromDate(end))
+          .get(),
+        db
+          .collection(`couples/${coupleId}/cashbookCategories`)
+          .where('subGroup', '==', 'saving')
+          .get(),
+      ]);
+      const summary = summarizeWeek(
+        entriesSnap.docs.map((d) => d.data() as WeekEntry),
+        new Set(savingSnap.docs.map((d) => d.get('name') as string))
+      );
       if (summary.expenseCount === 0) continue;
 
       const recipients = await loadRecipients(memberUids, 'weeklySummary');

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Badge } from '@uandi/ui';
+import { Badge, cn } from '@uandi/ui';
 import type { CashbookEntry, CashbookCategory } from '@/types';
 import { formatAmount } from '@/utils/currency';
 import { formatDay } from '@/utils/date';
@@ -64,9 +64,14 @@ export function EntryCard({ entry, category, onClick, showDate = false, author }
       </div>
       <AuthorAvatar author={author} />
       <span
-        className={`text-sm font-semibold tabular-nums shrink-0 ${
-          entry.type === 'income' ? 'text-income' : 'text-expense'
-        }`}
+        className={cn(
+          'shrink-0 text-sm font-semibold tabular-nums',
+          entry.type === 'income'
+            ? 'text-income'
+            : category?.subGroup === 'saving'
+              ? 'text-saving'
+              : 'text-expense'
+        )}
       >
         {formatAmount(entry.amount, entry.type)}
       </span>

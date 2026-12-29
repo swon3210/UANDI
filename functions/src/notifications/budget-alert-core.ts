@@ -6,6 +6,7 @@
  *  - 단계는 80%(warn80)·100%(over100) 둘뿐이다.
  *  - 범위(카테고리 id, 'total')마다 한 달에 단계별로 한 번만 알린다. 이미 알린 단계는
  *    couples/{coupleId}/meta/budgetAlerts 에 남기고, 그보다 높은 단계에 처음 닿을 때만 다시 알린다.
+ *  - 저축·투자(subGroup 'saving') 카테고리는 알리지 않고 전체 합계에서도 뺀다.
  *  - 지출 한 건이 여러 범위를 건드려도 푸시는 한 건으로 합친다.
  */
 import type { PushLocale } from './push-i18n';
@@ -38,7 +39,20 @@ export type AlertEntry = {
   category: string;
 };
 
-export type AlertCategory = { id: string; name: string; parentCategoryId?: string | null };
+export type AlertCategory = {
+  id: string;
+  name: string;
+  group?: string;
+  /** 카테고리의 현재 구분. 예산 항목에 복사된 구분은 옛 값일 수 있어 보지 않는다 */
+  subGroup?: string;
+  parentCategoryId?: string | null;
+};
+
+const isSaving = (category: AlertCategory | undefined) => category?.subGroup === 'saving';
+
+/** 지출 내역의 카테고리. 이름은 수입/지출 안에서만 하나라 같은 이름의 수입 카테고리는 건너뛴다. */
+const findExpenseCategory = (name: string, categories: AlertCategory[]) =>
+  categories.find((c) => c.name === name && c.group !== 'income');
 
 export type AnnualPlanItem = {
   categoryId: string;
@@ -88,8 +102,9 @@ export function computeScopeStatuses(
   let totalActual = 0;
   for (const e of entries) {
     if (e.type !== 'expense') continue;
+    const cat = findExpenseCategory(e.category, categories);
+    if (isSaving(cat)) continue;
     totalActual += e.amount;
-    const cat = categories.find((c) => c.name === e.category);
     if (!cat) continue;
     actualByCat.set(cat.id, (actualByCat.get(cat.id) ?? 0) + e.amount);
     if (cat.parentCategoryId) {
@@ -102,6 +117,7 @@ export function computeScopeStatuses(
 
   let totalBudget = 0;
   for (const item of expenseItems) {
+    if (isSaving(categories.find((c) => c.id === item.categoryId))) continue;
     const budget = monthlyBudgetForItem(item, month);
     totalBudget += budget;
     result.set(item.categoryId, status(budget, actualByCat.get(item.categoryId) ?? 0));
@@ -112,11 +128,13 @@ export function computeScopeStatuses(
 
 /**
  * 새 지출이 건드리는 범위: 본인 카테고리 + (자식이면) 부모 카테고리 + 전체.
+ * 저축·투자 내역은 건드리는 범위가 없다.
  * 이 지출과 무관한 카테고리는 이미 한도를 넘었더라도 이번 알림에 끼우지 않는다.
  */
 export function affectedScopeIds(entryCategory: string, categories: AlertCategory[]): string[] {
   const ids: string[] = [];
-  const cat = categories.find((c) => c.name === entryCategory);
+  const cat = findExpenseCategory(entryCategory, categories);
+  if (isSaving(cat)) return ids;
   if (cat) {
     ids.push(cat.id);
     if (cat.parentCategoryId) ids.push(cat.parentCategoryId);

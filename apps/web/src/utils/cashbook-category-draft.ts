@@ -14,6 +14,7 @@ export const SUB_GROUP_PARENT: Record<CategorySubGroup, CategoryGroup> = {
   fixed_expense: 'expense',
   variable_common: 'expense',
   variable_personal: 'expense',
+  saving: 'expense',
 };
 
 /**
@@ -28,6 +29,7 @@ export const categoryDraftSchema = z.object({
     'fixed_expense',
     'variable_common',
     'variable_personal',
+    'saving',
   ]),
   /** 부모 카테고리 id. 값이 있으면 하위 카테고리로 만들고 구분은 부모 것을 따른다 */
   parentCategoryId: z.string().min(1).nullable(),

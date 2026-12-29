@@ -79,7 +79,7 @@ export const WithSaving: Story = {
   args: { income: 5_000_000, expense: 2_500_000, saving: 1_500_000, savingHref: SAVING_HREF },
 };
 
-/** 모은 돈까지 합쳐야 수입을 넘는 달 — 경고(🚨) 없이 알린다 */
+/** 모은 돈까지 합쳐야 수입을 넘는 달 — 경고(🚨) 없이 마이너스로 적는다 */
 export const SavingPushesOver: Story = {
   args: { income: 5_000_000, expense: 2_500_000, saving: 3_000_000, savingHref: SAVING_HREF },
 };
@@ -94,7 +94,7 @@ export const SavingOnly: Story = {
   args: { income: 0, expense: 0, saving: 500_000, savingHref: SAVING_HREF },
 };
 
-/** 소액 수입만 있어 요약으로 접힌 모습 — 모은 돈 비율도 적지 않는다 */
+/** 소액 수입만 있어 요약으로 접힌 모습 */
 export const TinyIncomeWithSaving: Story = {
   args: {
     income: 22_000,

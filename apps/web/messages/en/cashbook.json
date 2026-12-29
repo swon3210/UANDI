@@ -9,14 +9,16 @@
       "irregular_income": "Irregular income",
       "fixed_expense": "Fixed spending",
       "variable_common": "Variable spending (shared)",
-      "variable_personal": "Variable spending (personal)"
+      "variable_personal": "Variable spending (personal)",
+      "saving": "Savings & investments"
     },
     "subGroupShort": {
       "regular_income": "Regular",
       "irregular_income": "Irregular",
       "fixed_expense": "Fixed",
       "variable_common": "Shared",
-      "variable_personal": "Personal"
+      "variable_personal": "Personal",
+      "saving": "Savings"
     }
   },
   "recurrence": {
@@ -448,7 +450,7 @@
       "modes": {
         "quick": {
           "title": "Just the essentials",
-          "description": "Salary, fixed spending and shared variable spending as monthly averages. About 5 min"
+          "description": "Salary, fixed spending, savings and shared variable spending as monthly averages. About 5 min"
         },
         "full": {
           "title": "Every item in detail",
@@ -461,8 +463,8 @@
       "flowIncomeHintQuick": "Regular income as a monthly average",
       "flowIncomeHintFull": "Regular income: monthly average, then a 12-month grid",
       "flowExpense": "Enter {count} spending categories",
-      "flowExpenseHintQuick": "Fixed and shared variable spending as monthly averages",
-      "flowExpenseHintFull": "Fixed spending by average; variable and holidays directly in the grid",
+      "flowExpenseHintQuick": "Fixed spending, savings and shared variable spending as monthly averages",
+      "flowExpenseHintFull": "Fixed spending and savings by average; variable and holidays directly in the grid",
       "flowValidate": "Check",
       "flowValidateHint": "Make sure income ≥ spending",
       "flowDone": "Done",

@@ -8,7 +8,7 @@ export type RecurrenceCleanupCategory = {
 };
 
 /**
- * 정기 발생(recurrence)은 고정 지출/정기 수입(RECURRENCE_SUBGROUPS)에만 붙을 수 있다.
+ * 정기 발생(recurrence)은 고정 지출/정기 수입/저축·투자(RECURRENCE_SUBGROUPS)에만 붙을 수 있다.
  * 변동 지출·비정기 수입 카테고리에 recurrence가 남아 있으면 잘못된 데이터다
  * (현금흐름 정기 발생 제안이 변동 카테고리에도 "정기 지출 등록"을 허용했던 버그의 산출물).
  */

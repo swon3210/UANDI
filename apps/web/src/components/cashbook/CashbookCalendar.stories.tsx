@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { Timestamp } from 'firebase/firestore';
 import type { CashbookCategory, CashbookEntry } from '@/types';
 import { buildCalendarDays } from '@/utils/cashbook-calendar';
+import { buildEntryCategoryMap } from '@/utils/entry-category';
 import { CashbookCalendar } from './CashbookCalendar';
 import type { PredictionPromptView } from './PredictionPromptBox';
 
@@ -57,15 +58,13 @@ function makeCategory(
   };
 }
 
-export const CATEGORY_MAP = new Map<string, CashbookCategory>(
-  [
-    makeCategory('식비', 'bowl_food', '#FF7043'),
-    makeCategory('교통', 'bus', '#5C6BC0'),
-    makeCategory('월세', 'house', '#8D6E63'),
-    makeCategory('적금', 'piggy_bank', '#5C6BC0'),
-    makeCategory('정기급여', 'wallet', '#4CAF86', 'income'),
-  ].map((c) => [c.name, c])
-);
+export const CATEGORY_MAP = buildEntryCategoryMap([
+  makeCategory('식비', 'bowl_food', '#FF7043'),
+  makeCategory('교통', 'bus', '#5C6BC0'),
+  makeCategory('월세', 'house', '#8D6E63'),
+  { ...makeCategory('적금', 'piggy_bank', '#5C6BC0'), subGroup: 'saving' },
+  makeCategory('정기급여', 'wallet', '#4CAF86', 'income'),
+]);
 
 const dec = (day: number) => new Date(2026, 11, day, 12);
 

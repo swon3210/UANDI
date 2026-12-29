@@ -627,3 +627,85 @@ describe('summarizeForecast', () => {
     assert.equal(out.lowest.belowZero, false);
   });
 });
+
+describe('저축·투자는 지출 합계에 넣지 않는다', () => {
+  const deposit: ReadCategory = { ...food, id: 'deposit', name: '적금', subGroup: 'saving' };
+  const data = {
+    categories: [...CATEGORIES, deposit],
+    entries: [
+      entry('2026-12-02', '월급', 5_000_000),
+      entry('2026-12-02', '식비', 100_000),
+      entry('2026-12-03', '적금', 1_500_000),
+    ],
+    truncated: false,
+  };
+  const totalsArgs = {
+    month: '2026-12',
+    startDate: null,
+    endDate: null,
+    entryType: null,
+    category: null,
+    author: null,
+    groupBy: 'category' as const,
+  };
+
+  it('read_totals: 건수·묶음에서 빼고 savingTotal로 준다', () => {
+    const totals = summarizeTotals({ ...totalsArgs, entryType: 'expense' }, data, FORMAT)
+      .output as TotalsOutput;
+    assert.equal(totals.count, 1);
+    assert.equal(totals.expenseTotal, '100,000원');
+    assert.equal(totals.savingTotal, '1,500,000원');
+    assert.deepEqual(
+      totals.groups.map((g) => g.key),
+      ['식비']
+    );
+  });
+
+  it('read_totals: 저축·투자 카테고리를 콕 집어 물으면 그 내역으로 센다', () => {
+    const totals = summarizeTotals({ ...totalsArgs, category: '적금' }, data, FORMAT)
+      .output as TotalsOutput;
+    assert.equal(totals.count, 1);
+    assert.equal(totals.expenseTotal, null);
+    assert.equal(totals.savingTotal, '1,500,000원');
+  });
+
+  it('read_budget: 예산과 쓴 돈 양쪽에서 빼고, 예산보다 많이 모아도 초과가 아니다', () => {
+    const budget = summarizeBudget(
+      { month: '2026-12', category: null },
+      {
+        ...data,
+        items: [
+          { categoryId: 'food', monthlyAmounts: Array(12).fill(500_000) },
+          { categoryId: 'deposit', monthlyAmounts: Array(12).fill(1_000_000) },
+        ],
+      },
+      FORMAT
+    ).output as BudgetOutput;
+    assert.equal(budget.totalExpenseBudget, '500,000원');
+    assert.equal(budget.totalExpenseSpent, '100,000원');
+    assert.equal(budget.savingBudgetTotal, '1,000,000원');
+    assert.equal(budget.savingTotal, '1,500,000원');
+    assert.equal(budget.rows.find((r) => r.category === '적금')?.overBudget, false);
+  });
+
+  it('read_entries: 목록에는 남기고 합계만 나눈다', () => {
+    const entries = summarizeEntries(
+      {
+        month: '2026-12',
+        startDate: null,
+        endDate: null,
+        entryType: 'expense',
+        category: null,
+        keyword: null,
+        amount: null,
+        author: null,
+        limit: null,
+      },
+      data,
+      FORMAT
+    ).output as EntriesOutput;
+    assert.equal(entries.matchedCount, 2);
+    assert.equal(entries.expenseTotal, '100,000원');
+    assert.equal(entries.savingTotal, '1,500,000원');
+  });
+});

@@ -9,14 +9,16 @@
       "irregular_income": "비정기 수입",
       "fixed_expense": "고정 지출",
       "variable_common": "변동 지출 (공통)",
-      "variable_personal": "변동 지출 (개인)"
+      "variable_personal": "변동 지출 (개인)",
+      "saving": "저축·투자"
     },
     "subGroupShort": {
       "regular_income": "정기",
       "irregular_income": "비정기",
       "fixed_expense": "고정",
       "variable_common": "공통",
-      "variable_personal": "개인"
+      "variable_personal": "개인",
+      "saving": "저축"
     }
   },
   "recurrence": {
@@ -448,7 +450,7 @@
       "modes": {
         "quick": {
           "title": "핵심만 빠르게",
-          "description": "월급·고정 지출·함께 쓰는 변동 지출만 월 평균으로. 약 5분"
+          "description": "월급·고정 지출·저축·함께 쓰는 변동 지출만 월 평균으로. 약 5분"
         },
         "full": {
           "title": "전체 항목 꼼꼼히",
@@ -461,8 +463,8 @@
       "flowIncomeHintQuick": "정기 수입을 월 평균으로",
       "flowIncomeHintFull": "정기수입은 월 평균 → 12개월 그리드 순서",
       "flowExpense": "지출 카테고리 {count}개 입력",
-      "flowExpenseHintQuick": "고정 지출·함께 쓰는 변동 지출을 월 평균으로",
-      "flowExpenseHintFull": "고정 지출은 평균 입력, 변동/명절은 그리드 직접",
+      "flowExpenseHintQuick": "고정 지출·저축·함께 쓰는 변동 지출을 월 평균으로",
+      "flowExpenseHintFull": "고정 지출·저축은 평균 입력, 변동/명절은 그리드 직접",
       "flowValidate": "점검",
       "flowValidateHint": "수입 ≥ 지출 인지 확인",
       "flowDone": "완료",

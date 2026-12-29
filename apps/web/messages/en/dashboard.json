@@ -82,10 +82,7 @@
     "overSuffix": " more than income",
     "leftPrefix": "Left over ",
     "saving": "Saved",
-    "savingShare": "{percent}% of income",
     "savingLink": "See savings entries",
-    "outflowOverPrefix": "With savings, ",
-    "outflowOverSuffix": " more than income went out",
     "upcoming": "{amount} expected"
   },
   "compare": {

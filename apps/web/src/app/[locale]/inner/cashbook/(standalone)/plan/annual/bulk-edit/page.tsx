@@ -20,6 +20,7 @@ import {
 } from '@/hooks/useAnnualPlan';
 import { totalsFromItems, ensurePlanItems } from '@/services/annual-plan';
 import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
+import { SUB_GROUPS_BY_GROUP } from '@/constants/default-categories';
 import { BulkEditGrid, type BulkEditRow } from '@/components/cashbook/plan-bulk-edit/BulkEditGrid';
 import { BulkEditSummaryBar } from '@/components/cashbook/plan-bulk-edit/BulkEditSummaryBar';
 import type { AnnualPlanItem, CashbookCategory } from '@/types';
@@ -151,7 +152,10 @@ function BulkEditPageInner({
       const ca = categoryById.get(a.categoryId);
       const cb = categoryById.get(b.categoryId);
       if (!ca || !cb) return 0;
-      if (ca.subGroup !== cb.subGroup) return ca.subGroup.localeCompare(cb.subGroup);
+      if (ca.group === cb.group && ca.subGroup !== cb.subGroup) {
+        const order = SUB_GROUPS_BY_GROUP[ca.group];
+        return order.indexOf(ca.subGroup) - order.indexOf(cb.subGroup);
+      }
       return ca.sortOrder - cb.sortOrder;
     });
     return sortedItems

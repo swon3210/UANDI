@@ -458,7 +458,10 @@ export function mockReadAnswer(tool: ReadToolName, output: Record<string, unknow
       const totals = output as TotalsOutput;
       const label = `${totals.category ? `${totals.category} ` : ''}${totals.entryType === 'income' ? '수입' : '지출'}`;
       if (totals.count === 0) return `${label} 기록이 없어요.`;
-      const total = totals.entryType === 'income' ? totals.incomeTotal : totals.expenseTotal;
+      const total =
+        totals.entryType === 'income'
+          ? totals.incomeTotal
+          : (totals.expenseTotal ?? totals.savingTotal);
       return `${label}은 ${totals.count}건, 합계 ${total}이에요.`;
     }
     case 'read_entries': {

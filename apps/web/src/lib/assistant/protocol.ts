@@ -30,6 +30,7 @@ export const CATEGORY_SUB_GROUPS = [
   'fixed_expense',
   'variable_common',
   'variable_personal',
+  'saving',
 ] as const;
 
 // ── 요청 ──

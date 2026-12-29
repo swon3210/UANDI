@@ -229,3 +229,22 @@ test('budgetAlertMonthKey: 한 자리 달은 0으로 채운다', () => {
   assert.equal(budgetAlertMonthKey(2027, 1), '2027-01');
   assert.equal(budgetAlertMonthKey(2026, 12), '2026-12');
 });
+
+test('저축·투자는 예산을 넘어도 알리지 않고 전체 합계에도 넣지 않는다', () => {
+  const withSaving = [
+    { id: 'dividend', name: '적금', group: 'income', subGroup: 'irregular_income' },
+    ...categories,
+    { id: 'deposit', name: '적금', group: 'expense', subGroup: 'saving' },
+  ];
+  // 항목에 복사된 구분은 옛 값이어도 카테고리의 현재 구분을 따른다
+  const planItems = [...items, { ...budget('deposit', 500_000), subGroup: 'fixed_expense' }];
+  const statuses = computeScopeStatuses(
+    [expense('적금', 1_500_000), expense('생활', 50_000)],
+    planItems,
+    withSaving,
+    12
+  );
+  assert.equal(statuses.has('deposit'), false);
+  assert.equal(statuses.get('total').ratio, 50_000 / 250_000);
+  assert.deepEqual(affectedScopeIds('적금', withSaving), []);
+});

@@ -6,6 +6,7 @@ import { useSubjectParticle } from '@/i18n/cashbook-labels';
 import { useTranslations } from 'next-intl';
 import { useAtomValue } from 'jotai';
 import { Timestamp } from 'firebase/firestore';
+import { isSavingEntry, savingCategoryNames } from '@uandi/cashbook-core';
 import { userAtom } from '@/stores/auth.store';
 import { useCashbookEntries } from './useCashbook';
 import { useMonthlyBudget, getBudgetThreshold, type BudgetThreshold } from './useMonthlyBudget';
@@ -23,15 +24,21 @@ function makeKey(scopeId: string, threshold: Threshold): string {
 
 type AlertT = ReturnType<typeof useTranslations<'cashbook.budgetAlert'>>;
 
+/** 저축·투자는 많이 할수록 좋은 돈이라 예산 경고에서 뺀다(카테고리의 현재 구분 기준). */
 function computeAlerts(
-  entries: CashbookEntry[],
+  allEntries: CashbookEntry[],
   budgetItems: MonthlyBudgetItem[],
   categories: CashbookCategory[],
   allLabel: string
 ): BudgetAlert[] {
   const alerts: BudgetAlert[] = [];
 
-  const expenseBudgets = budgetItems.filter((b) => b.group === 'expense');
+  const savingNames = savingCategoryNames(categories);
+  const savingIds = new Set(categories.filter((c) => c.subGroup === 'saving').map((c) => c.id));
+  const entries = allEntries.filter((e) => !isSavingEntry(e, savingNames));
+  const expenseBudgets = budgetItems.filter(
+    (b) => b.group === 'expense' && !savingIds.has(b.categoryId)
+  );
   const actualByCategoryId = new Map<string, number>();
   for (const entry of entries) {
     if (entry.type !== 'expense') continue;
