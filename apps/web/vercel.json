@@ -1,4 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/cron/core-metrics", "schedule": "0 14 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron/core-metrics",
+      "schedule": "0 14 * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "**": false
+    }
+  }
 }
