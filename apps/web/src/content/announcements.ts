@@ -64,13 +64,13 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: '2026-12-privacy-feature-usage',
     date: '2026-12-29',
-    title: '이용 기록을 보내 주실지 여쭤볼게요',
-    body: '어떤 기능을 많이 쓰시는지 알면 거기부터 더 편하게 고칠 수 있어요.\n\n앱에서 한 번만 여쭤보고, 답은 언제든 바꿀 수 있어요.\n보내지 않아도 앱은 똑같이 쓸 수 있어요.\n\n금액이나 메모, 말랑이 대화는 이용 기록에 들어가지 않아요.\n\n개인정보처리방침도 1월 6일부터 바뀌어요.',
+    title: '이용 기록을 부탁드려도 될까요?',
+    body: '말랑 가계부를 만들고 있는 부부예요.\n\n뭐부터 고치면 좋을지 알고 싶은데, 많이 쓰시는 기능을 저희가 잘 몰라요.\n\n그래서 조만간 앱에서 이용 기록을 보내 주실 수 있는지 여쭤보려고 해요.\n내키지 않으면 안 보내셔도 괜찮아요.\n\n금액이나 메모, 말랑이 대화는 빼고 받을게요.\n개인정보처리방침도 1월 6일에 바뀌어요.\n\n말랑 부부 드림',
     mallang: 'hello',
     link: { label: '방침 보기', href: '/privacy' },
     en: {
-      title: "We'll ask if you'd like to share usage data",
-      body: "Knowing which features you use a lot helps us improve those first.\n\nWe'll only ask once in the app, and you can change your answer at any time.\nEverything works the same if you say no.\n\nAmounts, memos and your chats with Mallang are never part of usage data.\n\nOur Privacy Policy also changes on January 6.",
+      title: 'Could you share your usage data with us?',
+      body: "We're the couple who make Malang Budget.\n\nWe'd like to know what to fix first, but we can't really tell which features you use most.\n\nSo we'll be asking in the app soon if you'd share your usage data.\nIf you'd rather not, that's completely fine.\n\nWe leave out amounts, memos and your chats with Mallang.\nOur Privacy Policy also changes on January 6.\n\nThank you, the Malang couple",
       linkLabel: 'View policy',
     },
   },
