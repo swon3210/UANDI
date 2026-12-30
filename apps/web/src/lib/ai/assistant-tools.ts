@@ -80,6 +80,7 @@ const categoryUpdateArgs = z.object({
   description: z.string().nullable(),
   icon: iconEnum.nullable(),
   examples: z.array(z.string()).nullable(),
+  newSubGroup: subGroupEnum.nullable(),
 });
 
 const aiSettingsArgs = z.object({
@@ -189,19 +190,19 @@ export const ASSISTANT_READ_TOOLS = [
   zodResponsesFunction({
     name: 'read_budget',
     description:
-      '이 커플의 예산을 읽는다: 그 달(month, YYYY-MM — 말하지 않았으면 null=이번 달)의 카테고리별 예산·쓴 돈·남은 돈. category(목록의 이름 그대로)를 주면 그 카테고리만, null이면 예산을 정한 카테고리 전부와 지출 예산·지출 합계. "식비 예산 얼마야?", "이번 달 예산 얼마 남았어?"',
+      '이 커플의 예산을 읽는다: 그 달(month, YYYY-MM — 말하지 않았으면 null=이번 달)의 카테고리별 예산·쓴 돈·남은 돈. category(목록의 이름 그대로)를 주면 그 카테고리만, null이면 예산을 정한 카테고리 전부와 지출 예산·지출 합계(저축·투자는 빼고 savingBudgetTotal·savingTotal로 따로). "식비 예산 얼마야?", "이번 달 예산 얼마 남았어?"',
     parameters: readBudgetArgs,
   }),
   zodResponsesFunction({
     name: 'read_totals',
     description:
-      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. author: 누가 적은 것만 셀지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. 기간이 1일~말일로 끝난 달 2개 이상이면 월평균(expenseMonthlyAverage, 카테고리별 monthlyAverage)도 준다. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
+      '이 커플의 기간 합계를 읽는다: 건수와 지출·수입 합계. 저축·투자는 지출에서 빼고 모은 돈(savingTotal)으로 따로 준다. 기간은 month(YYYY-MM) 또는 startDate+endDate(YYYY-MM-DD, 함께, 최대 1년), 둘 다 null이면 이번 달. entryType(expense|income), category(목록의 이름 그대로)는 말했을 때만. author: 누가 적은 것만 셀지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. groupBy: category=카테고리별, month=달별 묶음(비교·추이를 물을 때), 아니면 null. 기간이 1일~말일로 끝난 달 2개 이상이면 월평균(expenseMonthlyAverage, 카테고리별 monthlyAverage)도 준다. "이번 달 식비 얼마 썼어?", "올해 달마다 지출 얼마야?"',
     parameters: readTotalsArgs,
   }),
   zodResponsesFunction({
     name: 'read_entries',
     description:
-      '이 커플의 내역을 최신순으로 읽는다. 기간은 month 또는 startDate+endDate, 둘 다 null이면 최근 90일. entryType, category(목록의 이름 그대로), keyword(내용에 든 가맹점·메모 글자), amount(통화 기본 단위 숫자)는 말했을 때만. author: 누가 적은 것만 볼지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. 내역마다 author가 붙어 온다. limit은 보여 줄 건수(기본 10, 최대 20). 결과에는 조건에 맞은 내역 전부의 합계(expenseTotal·incomeTotal)도 온다. "최근에 얼마 기록됐어?", "지난주 택시 내역 알려줘", "상대방이 최근에 올린 내역 알려줘"',
+      '이 커플의 내역을 최신순으로 읽는다. 기간은 month 또는 startDate+endDate, 둘 다 null이면 최근 90일. entryType, category(목록의 이름 그대로), keyword(내용에 든 가맹점·메모 글자), amount(통화 기본 단위 숫자)는 말했을 때만. author: 누가 적은 것만 볼지 — me=말하는 사람, partner=같은 커플의 상대(짝꿍·상대방·남편·아내 등), 말하지 않았으면 null. 내역마다 author가 붙어 온다. limit은 보여 줄 건수(기본 10, 최대 20). 결과에는 조건에 맞은 내역 전부의 합계(expenseTotal·incomeTotal, 저축·투자는 savingTotal)도 온다. "최근에 얼마 기록됐어?", "지난주 택시 내역 알려줘", "상대방이 최근에 올린 내역 알려줘"',
     parameters: readEntriesArgs,
   }),
   zodResponsesFunction({
@@ -238,13 +239,13 @@ export const ASSISTANT_TOOLS = [
   zodResponsesFunction({
     name: 'propose_category_add',
     description:
-      '새 카테고리 추가를 제안한다(사용자가 확인 카드에서 눌러야 추가된다). 사용자가 카테고리를 만들거나 추가해 달라고 분명히 말했을 때만 쓴다 — 쓴 돈·번 돈을 말한 것이면 맞는 카테고리가 없어 보여도 record_entries다. subGroup: regular_income=정기 수입, irregular_income=비정기 수입, fixed_expense=고정 지출, variable_common=변동 지출(공통), variable_personal=변동 지출(개인). 사용자가 구분을 말하지 않았으면 지출은 variable_common, 수입은 irregular_income. 하위 카테고리면 parentName에 부모 이름. icon은 어울리는 것을 고르고 없으면 null.',
+      '새 카테고리 추가를 제안한다(사용자가 확인 카드에서 눌러야 추가된다). 사용자가 카테고리를 만들거나 추가해 달라고 분명히 말했을 때만 쓴다 — 쓴 돈·번 돈을 말한 것이면 맞는 카테고리가 없어 보여도 record_entries다. subGroup: regular_income=정기 수입, irregular_income=비정기 수입, fixed_expense=고정 지출, variable_common=변동 지출(공통), variable_personal=변동 지출(개인), saving=저축·투자(적금·예금·주식처럼 내 자산으로 남는 돈). 사용자가 구분을 말하지 않았으면 지출은 variable_common, 수입은 irregular_income. 하위 카테고리면 parentName에 부모 이름. icon은 어울리는 것을 고르고 없으면 null.',
     parameters: categoryAddArgs,
   }),
   zodResponsesFunction({
     name: 'propose_category_update',
     description:
-      '있는 카테고리의 이름·설명·아이콘·예시 수정을 제안한다. target은 카테고리 목록에 있는 지금 이름 그대로. 같은 이름이 여러 구분에 있으면 targetSubGroup으로 고른다. 바꾸지 않는 항목은 null.',
+      '있는 카테고리의 이름·설명·아이콘·예시·구분 수정을 제안한다. target은 카테고리 목록에 있는 지금 이름 그대로. 같은 이름이 여러 구분에 있으면 targetSubGroup(지금 구분)으로 고른다. newSubGroup은 옮길 구분이고 값의 뜻은 propose_category_add의 subGroup과 같다 — "적금을 저축으로 바꿔줘", "보험을 고정 지출로 옮겨줘", "청약은 지출에서 빼줘"(→saving)처럼 구분을 말하면 newName이 아니라 newSubGroup에 넣는다. 바꾸지 않는 항목은 null.',
     parameters: categoryUpdateArgs,
   }),
   zodResponsesFunction({
@@ -610,6 +611,7 @@ export function toAssistantAction(
           description: args.description,
           icon: args.icon,
           examples: args.examples,
+          subGroup: args.newSubGroup,
         };
       }
       case 'propose_ai_settings': {

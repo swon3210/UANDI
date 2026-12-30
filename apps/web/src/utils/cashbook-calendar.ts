@@ -8,7 +8,10 @@ export type CalendarDay = {
   key: string;
   date: Date;
   income: number;
+  /** 저축·투자를 뺀 지출 */
   expense: number;
+  /** 모은 돈(저축·투자) — docs/pages/inner/cashbook-saving.md */
+  saving: number;
   entries: CashbookEntry[];
   /** 예정된 수입/지출(미확정 예측 + 정기 발생). 합계에는 넣지 않는다. */
   promptViews: PredictionPromptView[];
@@ -23,13 +26,15 @@ export function calendarDayKey(date: Date): string {
 /**
  * start~end(양 끝 포함)의 모든 날짜를 칸으로 만들고, 내역과 예정 프롬프트를 날짜별로 묶는다.
  * 합산은 useMonthlySummary 와 같은 방식(entry.amount)이다.
+ * isSaving 이 true 인 내역은 지출이 아니라 모은 돈으로 더한다.
  * 달의 1일~말일뿐 아니라 임의의 구간(예: 월급일 기준 25일~다음 달 24일)도 받을 수 있다.
  */
 export function buildCalendarDays(
   start: Date,
   end: Date,
   entries: CashbookEntry[],
-  promptsByDate: ReadonlyMap<string, PredictionPromptView[]>
+  promptsByDate: ReadonlyMap<string, PredictionPromptView[]>,
+  isSaving: (entry: CashbookEntry) => boolean = () => false
 ): CalendarDay[] {
   const byKey = new Map<string, CalendarDay>();
   const days: CalendarDay[] = [];
@@ -41,6 +46,7 @@ export function buildCalendarDays(
       date: d.toDate(),
       income: 0,
       expense: 0,
+      saving: 0,
       entries: [],
       promptViews: promptsByDate.get(key) ?? [],
     };
@@ -53,6 +59,7 @@ export function buildCalendarDays(
     if (!day) continue;
     day.entries.push(entry);
     if (entry.type === 'income') day.income += entry.amount;
+    else if (isSaving(entry)) day.saving += entry.amount;
     else day.expense += entry.amount;
   }
   return days;

@@ -131,6 +131,7 @@ shadcn은 컴포넌트 소스를 직접 소유하므로, 브랜드에 맞게 자
 | `--destructive`        | red-600          | red-600          | `text-destructive`            | 삭제, 에러            |
 | `--income`             | sage-400         | sage-400         | `text-income`                 | 수입 금액             |
 | `--expense`            | coral-500        | coral-500        | `text-expense`                | 지출 금액             |
+| `--saving`             | indigo-400       | indigo-400       | `text-saving`                 | 모은 돈(저축·투자)    |
 
 ### 공간별 톤 전환
 
@@ -222,6 +223,7 @@ AppShell이 현재 공간에 따라 root 요소에 `data-space="inner" | "outer"
   --color-ring: var(--ring);
   --color-income: var(--income);
   --color-expense: var(--expense);
+  --color-saving: var(--saving);
 
   --font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, sans-serif;
 
@@ -261,6 +263,7 @@ AppShell이 현재 공간에 따라 root 요소에 `data-space="inner" | "outer"
 
   --income: 155 43% 49%; /* sage-400  = #4CAF86 */
   --expense: 4 65% 58%; /* coral-500 = #D8635A */
+  --saving: 231 48% 56%; /* indigo-400 */
 
   /* 레이아웃 상수 */
   --header-h: 3.5rem; /* 56px */

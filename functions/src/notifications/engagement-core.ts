@@ -58,13 +58,20 @@ export type WeekSummary = {
   topCategory: string | null;
 };
 
-export function summarizeWeek(entries: WeekEntry[]): WeekSummary {
+/**
+ * 이번 주 지출 요약. savingCategories(구분이 저축·투자인 카테고리 이름)의 내역은 쓴 돈이 아니라 모은 돈이라 뺀다
+ * (docs/pages/inner/cashbook-saving.md — 웹은 packages/cashbook-core 의 utils/saving.ts 가 같은 규칙).
+ */
+export function summarizeWeek(
+  entries: WeekEntry[],
+  savingCategories: ReadonlySet<string> = new Set()
+): WeekSummary {
   let expenseTotal = 0;
   let expenseCount = 0;
   const byCategory = new Map<string, number>();
 
   for (const e of entries) {
-    if (e.type !== 'expense') continue;
+    if (e.type !== 'expense' || savingCategories.has(e.category ?? '')) continue;
     const amount = typeof e.amount === 'number' && Number.isFinite(e.amount) ? e.amount : 0;
     expenseCount += 1;
     expenseTotal += amount;

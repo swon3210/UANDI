@@ -8,6 +8,7 @@ import {
   findCategoryByName,
   nextBudgetCategory,
   planAiSettingChanges,
+  categoryMoveBlock,
   planCategoryUpdate,
   toAssistantCategories,
 } from '@/lib/assistant/plan';
@@ -82,6 +83,7 @@ describe('planCategoryUpdate', () => {
     description: null,
     icon: null,
     examples: null,
+    subGroup: null,
   };
 
   it('지금 값과 다른 항목만 변경으로 잡는다', () => {
@@ -101,6 +103,36 @@ describe('planCategoryUpdate', () => {
 
   it('바뀌는 것이 없으면 빈 목록', () => {
     assert.deepEqual(planCategoryUpdate(CATEGORIES[2], { ...base, name: '식비' }).changes, []);
+  });
+
+  it('구분을 옮기고, 정기 발생을 둘 수 없는 구분이면 함께 끈다', () => {
+    const rent: CashbookCategory = { ...CATEGORIES[2], subGroup: 'fixed_expense' };
+    const saving = planCategoryUpdate(rent, { ...base, subGroup: 'saving' });
+    assert.deepEqual(saving.update, { subGroup: 'saving' });
+    assert.deepEqual(saving.changes, [
+      { field: 'subGroup', before: 'fixed_expense', after: 'saving' },
+    ]);
+    assert.deepEqual(planCategoryUpdate(rent, { ...base, subGroup: 'variable_personal' }).update, {
+      subGroup: 'variable_personal',
+      recurrence: null,
+    });
+    assert.deepEqual(planCategoryUpdate(rent, { ...base, subGroup: 'fixed_expense' }).changes, []);
+  });
+});
+
+describe('categoryMoveBlock', () => {
+  const parent = CATEGORIES.find((c) => c.name === '식비')!;
+  const child = CATEGORIES.find((c) => c.name === '카페')!;
+
+  it('같은 수입/지출 안의 상위 카테고리만 옮길 수 있다', () => {
+    assert.equal(categoryMoveBlock(parent, 'saving'), null);
+    assert.equal(categoryMoveBlock(parent, 'regular_income'), 'otherGroup');
+    assert.equal(categoryMoveBlock(child, 'saving'), 'child');
+  });
+
+  it('구분을 말하지 않았거나 이미 그 구분이면 막지 않는다', () => {
+    assert.equal(categoryMoveBlock(child, null), null);
+    assert.equal(categoryMoveBlock(child, child.subGroup), null);
   });
 });
 

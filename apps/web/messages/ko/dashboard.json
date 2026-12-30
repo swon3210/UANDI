@@ -81,6 +81,8 @@
     "overPrefix": "수입보다 ",
     "overSuffix": " 더 썼어요",
     "leftPrefix": "남은 금액 ",
+    "saving": "모은 돈",
+    "savingLink": "모은 돈 내역 보기",
     "upcoming": "예정 {amount}"
   },
   "compare": {

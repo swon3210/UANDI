@@ -40,6 +40,7 @@ import { planItemId, spreadAnnualEvenly } from '@/services/annual-plan';
 import { trackFeature } from '@/lib/analytics';
 import { CASHBOOK_ROUTES, buildPlanWizardHref } from '@/lib/cashbook-routes';
 import { GOAL_CATEGORY_BY_KEY, type GoalCategoryKey } from '@/constants/goal-categories';
+import { SUB_GROUPS_BY_GROUP } from '@/constants/default-categories';
 import { CategoryIcon } from '@/components/cashbook/CategoryIcon';
 import { AnnualPlanItemForm } from '@/components/cashbook/AnnualPlanItemForm';
 import { formatMoneyShort } from '@/utils/currency';
@@ -114,7 +115,8 @@ function ItemsPageInner() {
       .filter((r): r is { item: AnnualPlanItem; category: CashbookCategory } => !!r.category)
       .sort((a, b) => {
         if (a.category.subGroup !== b.category.subGroup) {
-          return a.category.subGroup.localeCompare(b.category.subGroup);
+          const order = SUB_GROUPS_BY_GROUP[a.category.group];
+          return order.indexOf(a.category.subGroup) - order.indexOf(b.category.subGroup);
         }
         return a.category.sortOrder - b.category.sortOrder;
       });

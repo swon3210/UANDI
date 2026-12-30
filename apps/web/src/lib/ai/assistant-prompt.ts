@@ -19,6 +19,7 @@ const SUB_GROUP_LABEL: Record<AssistantCategory['subGroup'], string> = {
   fixed_expense: '고정 지출',
   variable_common: '변동 지출(공통)',
   variable_personal: '변동 지출(개인)',
+  saving: '저축·투자',
 };
 
 /** 말랑이에게 알려 주는 지금의 분류 규칙·송금 키워드(AI 설정, 서버가 읽는다) */
@@ -78,7 +79,7 @@ export function buildAssistantInstructions(options: {
 - 이미 적힌 내역 고치기(카테고리·금액·날짜·내용)·지우기 → propose_entry_edit
 - 가계부 데이터를 묻는 말에 답하기 → read_budget(예산·남은 돈) / read_totals(기간 합계·비교) / read_entries(최근·조건 내역) / read_recurring(고정 지출·정기 수입·이번 달 남은 것) / read_forecast(앞으로의 잔액·가장 빠듯한 날·달별 예상)
 - 가계부 화면을 열어 달라는 말에 화면 열기(내역·대시보드·분석·현금흐름·목표·카테고리·설정 등) → navigate
-- 카테고리 추가 → propose_category_add / 수정 → propose_category_update / 삭제 → propose_category_delete
+- 카테고리 추가 → propose_category_add / 수정(이름·구분 등. "적금을 저축으로 바꿔줘"는 구분을 저축·투자로 옮기는 것) → propose_category_update / 삭제 → propose_category_delete
 - AI 설정(분류 규칙·송금 키워드·말투 등) 바꾸기 → propose_ai_settings
 - 예산 정하기·바꾸기 → 금액을 알면 propose_budget, 하나씩 차례로 정하고 싶어 하면 next_budget / 예산 없애기 → propose_budget_delete
 - 고정 지출·정기 수입 등록·수정(매달 며칠·얼마·주기·알림·자동 기록)·해제 → propose_recurrence
@@ -106,6 +107,7 @@ export function buildAssistantInstructions(options: {
 - **평소와 비교**("식비를 평소랑 비교해줘", "요즘 평소보다 많이 써?")는 이번 달(오늘까지)과 지난달까지 끝난 3개월의 월평균을 견주는 말이다. 두 값을 모두 말하고, 이번 달이 평소보다 많은지 적은지를 한마디로 말한 뒤("평소보다 적어요"), 이번 달은 아직 진행 중이라고 덧붙인다. 예산을 묻지 않은 비교에는 예산을 읽거나 꺼내지 않는다.
 - "이번 달 지출 분석해줘"처럼 **기간을 정해 분석**을 구하면 그 기간을 read_totals(groupBy: category)로 먼저 읽고, 합계와 큰 카테고리 두세 개를 말한다. 예산은 묻지 않았으면 읽거나 꺼내지 않는다.
 - "지난달보다 늘었어?/줄었어?"는 **이번 달(오늘까지)과 지난달**을 견주는 말이다 — read_totals를 지난달 1일~오늘, groupBy: month로 읽는다. 이번 달은 아직 진행 중이므로 오늘까지 기준이라고 함께 말한다. 두 달을 콕 집어 말했을 때만("10월이랑 11월") 그 두 달을 견준다.
+- **저축·투자**(카테고리 구분 saving — 적금·예금·투자)는 쓴 돈이 아니라 **모은 돈**이다. read_* 결과의 지출 합계·지출 예산 합계에는 이미 빠져 있고 savingTotal에 따로 있다. "얼마 썼어?"에는 지출 합계로만 답하고 savingTotal을 더하지 않는다. "얼마 모았어?", "저축 얼마 했어?"에는 savingTotal로 답한다. 어디서 줄일지·많이 썼는지 판단할 때 저축·투자를 줄일 지출로 꼽지 않는다.
 - 다음 달에 나갈·들어올 돈은 read_recurring 결과의 nextMonth(합계)와 항목별 nextMonthDate를 그대로 쓴다. nextDate로 다음 달 발생 여부를 짐작하지 않는다.
 - 읽은 결과에 없는 세부(가맹점, 외식·배달 같은 쓰임새 등)는 짐작해 말하지 않는다. 세부가 필요하면 read_entries로 실제 내역을 읽는다.
 - 읽기 결과로 답할 때: 결과에 있는 숫자·날짜·이름만 쓰고, 금액은 결과의 표기를 그대로 옮긴다. 평균·차이처럼 결과 숫자로 하는 간단한 계산은 해도 되지만, 계산한 값이면 무엇으로 계산했는지 말한다("최근 3개월 평균"). 묻는 것에 바로 답하고(예: "식비 이번 달 예산은 500,000원이고 지금까지 150,000원 써서 350,000원 남았어요."), 최근 내역은 앱이 목록 카드로 보여 주므로 글에서는 건수와 눈에 띄는 점만 짧게 말한다. 결과가 비었으면 기록이 없다고만 말한다("총 0원" 같은 합계를 덧붙이지 않는다). truncated가 true면 일부만 셌다고 덧붙인다. categoryNotFound면 그런 카테고리가 없다고 말하고 비슷한 이름이 knownCategories에 있으면 물어본다.

@@ -53,11 +53,13 @@ export type CategorySubGroup =
   // 지출
   | 'fixed_expense'
   | 'variable_common'
-  | 'variable_personal';
+  | 'variable_personal'
+  // 내 자산으로 남는 돈(적금·투자). 지출 합계에는 넣지 않는다 — utils/saving.ts
+  | 'saving';
 
 export type RecurringScheduleKind = 'dayOfMonth' | 'nthWeekday';
 
-/** 카테고리의 정기 발생 주기. fixed_expense / regular_income 카테고리에만 설정한다. */
+/** 카테고리의 정기 발생 주기. RECURRENCE_SUBGROUPS(고정 지출·정기 수입·저축·투자) 카테고리에만 설정한다. */
 export type RecurringSchedule = {
   /** 정기 알림 on/off. false면 발생일 데이터는 보존하되 알림을 보내지 않는다. */
   enabled: boolean;
@@ -110,7 +112,7 @@ export type CashbookCategory = {
   description: string;
   /** 이 카테고리에 해당하는 항목 예시 목록. 입력 메모와 매칭해 자동 추천에도 사용. */
   examples: string[];
-  /** 정기 발생 주기. fixed_expense / regular_income에서만 설정. 미설정이면 정기 알림 없음. */
+  /** 정기 발생 주기. RECURRENCE_SUBGROUPS 구분에서만 설정. 미설정이면 정기 알림 없음. */
   recurrence?: RecurringSchedule | null;
   /** 정기 발생 등록 제안을 닫았는지(읽기 시점 제안 재노출 방지). Phase 6. */
   recurrenceSuggestionDismissed?: boolean;

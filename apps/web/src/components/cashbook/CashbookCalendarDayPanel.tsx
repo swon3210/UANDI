@@ -4,10 +4,11 @@ import { useTranslations } from 'next-intl';
 import dayjs from 'dayjs';
 import { Plus } from 'lucide-react';
 import { Button } from '@uandi/ui';
-import type { CashbookCategory, CashbookEntry } from '@/types';
+import type { CashbookEntry } from '@/types';
 import { formatCurrency } from '@/utils/currency';
 import { dateFormat } from '@/utils/date';
 import type { CalendarDay } from '@/utils/cashbook-calendar';
+import { entryCategoryOf, type EntryCategoryMap } from '@/utils/entry-category';
 import type { EntryAuthor } from './AuthorAvatar';
 import { EntryCard } from './EntryCard';
 import { PredictionPromptList } from './PredictionPromptList';
@@ -16,8 +17,8 @@ import type { PredictionPromptView } from './PredictionPromptBox';
 type CashbookCalendarDayPanelProps = {
   /** 선택한 날. 없으면 안내 문구만 보여 준다. */
   day: CalendarDay | null;
-  /** 카테고리 이름 → 카테고리 (아이콘·색) */
-  categories: ReadonlyMap<string, CashbookCategory>;
+  /** 내역의 카테고리(아이콘·색) 찾기용 — buildEntryCategoryMap() */
+  categories: EntryCategoryMap;
   /** 작성자 uid → 아바타 정보 */
   members?: ReadonlyMap<string, EntryAuthor>;
   onEntryClick: (entry: CashbookEntry) => void;
@@ -57,10 +58,10 @@ export function CashbookCalendarDayPanel({
   return (
     <section data-testid="calendar-day-panel" className="space-y-2">
       <div className="flex items-baseline justify-between gap-2 px-1">
-        <h2 data-testid="calendar-day-panel-title" className="text-sm font-semibold">
+        <h2 data-testid="calendar-day-panel-title" className="shrink-0 text-sm font-semibold">
           {dayjs(day.date).format(dateFormat('monthDayWeekdayShort'))}
         </h2>
-        <span className="flex items-center gap-2 text-xs tabular-nums">
+        <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-xs tabular-nums">
           {day.income > 0 && (
             <span className="text-income">
               {t('dayIncome', { amount: formatCurrency(day.income) })}
@@ -69,6 +70,11 @@ export function CashbookCalendarDayPanel({
           {day.expense > 0 && (
             <span className="text-expense">
               {t('dayExpense', { amount: formatCurrency(day.expense) })}
+            </span>
+          )}
+          {day.saving > 0 && (
+            <span className="text-saving">
+              {t('daySaving', { amount: formatCurrency(day.saving) })}
             </span>
           )}
         </span>
@@ -87,7 +93,7 @@ export function CashbookCalendarDayPanel({
             <EntryCard
               key={entry.id}
               entry={entry}
-              category={categories.get(entry.category)}
+              category={entryCategoryOf(categories, entry)}
               onClick={onEntryClick}
               author={members?.get(entry.createdBy)}
             />

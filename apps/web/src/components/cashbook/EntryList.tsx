@@ -3,6 +3,7 @@
 import { formatDay } from '@/utils/date';
 import type { CashbookEntry, CashbookCategory, User } from '@/types';
 import type { GroupedEntries } from '@/hooks/useCashbook';
+import { buildEntryCategoryMap, entryCategoryOf } from '@/utils/entry-category';
 import { EntryCard } from './EntryCard';
 
 type EntryListProps = {
@@ -22,7 +23,7 @@ export function EntryList({
   showDateHeaders = true,
   members,
 }: EntryListProps) {
-  const categoryMap = new Map(categories.map((c) => [c.name, c]));
+  const categoryMap = buildEntryCategoryMap(categories);
 
   return (
     <div className="space-y-5">
@@ -38,7 +39,7 @@ export function EntryList({
               <EntryCard
                 key={entry.id}
                 entry={entry}
-                category={categoryMap.get(entry.category)}
+                category={entryCategoryOf(categoryMap, entry)}
                 onClick={onEntryClick}
                 showDate={!showDateHeaders}
                 author={members?.get(entry.createdBy)}

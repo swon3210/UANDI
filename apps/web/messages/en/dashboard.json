@@ -81,6 +81,8 @@
     "overPrefix": "Spent ",
     "overSuffix": " more than income",
     "leftPrefix": "Left over ",
+    "saving": "Saved",
+    "savingLink": "See savings entries",
     "upcoming": "{amount} expected"
   },
   "compare": {

@@ -130,6 +130,7 @@
 | `pages/inner/cashbook-notifications.md` | 가계부 알림                                    |
 | `pages/inner/cashbook-assistant.md`     | 말랑이 대화 (가계부 어시스턴트)                |
 | `pages/inner/cashbook-engagement-push.md` | 미입력 리마인더 · 주간 요약 푸시             |
+| `pages/inner/cashbook-saving.md`          | 저축·투자를 지출 합계와 나누기               |
 
 **💼 재테크 (`pages/outer/*`)**
 

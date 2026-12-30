@@ -14,7 +14,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import type { CashbookCategory } from '../types';
-import { getDefaultCategories } from '../constants/default-categories';
+import { getDefaultCategories, RECURRENCE_SUBGROUPS } from '../constants/default-categories';
 
 export type CashbookCategoryErrorCode =
   | 'CATEGORY_NOT_FOUND'
@@ -130,6 +130,10 @@ export async function addCategory(
   return docRef.id;
 }
 
+/**
+ * 카테고리를 고친다. 구분(subGroup)을 바꾸면 하위 카테고리도 같은 구분으로 함께 바꾼다 —
+ * 하위는 부모의 구분을 물려받는다. 새 구분에 정기 발생을 둘 수 없으면 하위의 정기 발생도 지운다.
+ */
 export async function updateCategory(
   db: Firestore,
   coupleId: string,
@@ -164,7 +168,25 @@ export async function updateCategory(
   }
 
   const ref = doc(db, `couples/${coupleId}/cashbookCategories/${categoryId}`);
-  await updateDoc(ref, data);
+  const { subGroup } = data;
+  const staleChildren =
+    subGroup === undefined
+      ? []
+      : (await getChildCategories(db, coupleId, categoryId)).filter((c) => c.subGroup !== subGroup);
+  if (subGroup === undefined || staleChildren.length === 0) {
+    await updateDoc(ref, data);
+    return;
+  }
+
+  const batch = writeBatch(db);
+  batch.update(ref, data);
+  for (const child of staleChildren) {
+    batch.update(doc(db, `couples/${coupleId}/cashbookCategories/${child.id}`), {
+      subGroup,
+      ...(child.recurrence && !RECURRENCE_SUBGROUPS.includes(subGroup) ? { recurrence: null } : {}),
+    });
+  }
+  await batch.commit();
 }
 
 export async function deleteCategory(

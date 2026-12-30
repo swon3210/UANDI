@@ -225,7 +225,7 @@ Request:
 - 기본(false)은 "category는 반드시 제공된 목록에서 선택". true면 **목록에 분명히 맞는 게 없을 때만** 간결한 새
   카테고리 이름(2~6자)을 category에 쓰고, 응답 최상위 `suggestedCategories[]`에 그 카테고리의 메타를 한 번씩 넣는다.
 - 제안 메타: `{ name, group: 'income'|'expense', subGroup, icon }`. `subGroup`은 수입이면
-  `regular_income|irregular_income`, 지출이면 `fixed_expense|variable_common|variable_personal`.
+  `regular_income|irregular_income`, 지출이면 `fixed_expense|variable_common|variable_personal|saving`.
   `icon`은 서버가 넘긴 아이콘 키 목록(`CATEGORY_ICON_KEYS`, 40개) 중 하나. 모르는 키는 서버가 `tag`로 바꾼다.
 - 상한 10개. 목록에 이미 있는 이름(대소문자·공백 무시)과 같은 제안은 서버가 버린다.
 - 이미지 여러 장을 병렬로 파싱하므로 제안은 호출별로 모아 **이름 기준으로 합친다**.

@@ -68,6 +68,7 @@ export class DashboardPage {
   readonly meterPercent: Locator;
   readonly meterIncome: Locator;
   readonly meterExpense: Locator;
+  readonly meterSaving: Locator;
   readonly meterStatus: Locator;
   readonly recentEntries: Locator;
   readonly recentEntriesAll: Locator;
@@ -168,6 +169,7 @@ export class DashboardPage {
     this.meterPercent = page.getByTestId('meter-percent');
     this.meterIncome = page.getByTestId('meter-income');
     this.meterExpense = page.getByTestId('meter-expense');
+    this.meterSaving = page.getByTestId('meter-saving');
     this.meterStatus = page.getByTestId('meter-status');
     this.recentEntries = page.getByTestId('recent-entries');
     this.recentEntriesAll = page.getByTestId('recent-entries-all');

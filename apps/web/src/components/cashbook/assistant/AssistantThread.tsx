@@ -157,6 +157,7 @@ export function AssistantThread({
             parentName={card.parentName}
             changes={card.changes}
             childNames={card.childNames}
+            clearsRecurrence={card.clearsRecurrence}
             usedCount={card.usedCount}
             status={card.status}
             errorCode={card.errorCode}

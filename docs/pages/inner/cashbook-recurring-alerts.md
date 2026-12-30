@@ -24,8 +24,9 @@
 | ----------- | ---------------- | --------------------------------------------- |
 | 고정 지출   | `fixed_expense`  | 월세·금융비용·보험·공과금·구독 등 (이미 존재) |
 | 고정 수입   | `regular_income` | 정기 급여 등 (이미 존재)                      |
+| 저축·투자   | `saving`         | 적금 자동이체 등 (`cashbook-saving.md`)       |
 
-`recurrence` 필드 자체는 모든 카테고리에 둘 수 있지만, **편집 UI는 위 두 subGroup에서만 노출**한다.
+`recurrence` 필드 자체는 모든 카테고리에 둘 수 있지만, **편집 UI는 위 세 subGroup에서만 노출**한다.
 (변동 지출/유연 지출에 정기 알림을 거는 것은 의미가 약하므로.)
 
 ---
@@ -79,7 +80,7 @@ export type RecurringSchedule = {
 ```ts
 export type CashbookCategory = {
   // ...기존 필드...
-  /** 정기 발생 주기. fixed_expense / regular_income에서만 설정. 미설정이면 정기 알림 없음. */
+  /** 정기 발생 주기. fixed_expense / regular_income / saving에서만 설정. 미설정이면 정기 알림 없음. */
   recurrence?: RecurringSchedule | null;
 };
 ```
@@ -218,7 +219,7 @@ export { recurringTransactionReminder } from './notifications/recurringReminder'
 
 ### 1. 카테고리 편집 폼 (`CategoryForm.tsx`)에 "정기 발생" 섹션 추가
 
-- **노출 조건**: `subGroup === 'fixed_expense' || subGroup === 'regular_income'`
+- **노출 조건**: `RECURRENCE_SUBGROUPS`(`fixed_expense`, `regular_income`, `saving`)
 - zod 스키마에 `recurrence` 객체 추가 (조건부 검증: enabled일 때만 발생일 필수)
 - 폼 구성 (모두 shadcn `<Form>` + `@uandi/ui` 컴포넌트 사용, 직접 `<input>` 금지):
 

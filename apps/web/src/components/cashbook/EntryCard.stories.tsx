@@ -124,6 +124,22 @@ export const AutoRecorded: Story = {
   },
 };
 
+/** 저축·투자 내역: 지출이 아니라 모은 돈 색 (docs/pages/inner/cashbook-saving.md). */
+export const Saving: Story = {
+  args: {
+    entry: makeEntry({ amount: 1500000, category: '적금', description: '정기적금' }),
+    category: {
+      ...foodCategory,
+      id: 'cat-deposit',
+      name: '적금',
+      icon: 'piggy_bank',
+      color: '#6A6FD8',
+      subGroup: 'saving',
+    },
+    author: { displayName: '지수', photoURL: null },
+  },
+};
+
 /** 내역 나누기로 생긴 내역: 카테고리 옆 "나눔" 배지 (docs/pages/inner/cashbook-split.md). */
 export const SplitPart: Story = {
   args: {

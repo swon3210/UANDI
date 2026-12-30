@@ -4,7 +4,7 @@ import { type Dayjs } from 'dayjs';
 import { cashbookEntriesInRangeOptions } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import {
-  buildFixedLookup,
+  buildSubGroupLookup,
   filterEntries,
   type CategoryComparisonRow,
   type GroupFilter,
@@ -118,14 +118,14 @@ export function useMonthlyMedianComparison(args: {
     if (!enabled || isLoading) return empty;
     const [current, ...previous] = months;
     if (!current || previous.some((entries) => entries === undefined)) return empty;
-    const fixedLookup = buildFixedLookup(categoriesQuery.data);
+    const lookup = buildSubGroupLookup(categoriesQuery.data);
     const samples = medianSamples(
-      previous.map((entries) => filterEntries(entries ?? [], group, subGroup, fixedLookup))
+      previous.map((entries) => filterEntries(entries ?? [], group, subGroup, lookup))
     );
     if (!samples) return empty;
     return {
       comparison: {
-        rows: buildMedianRows(filterEntries(current, group, subGroup, fixedLookup), samples),
+        rows: buildMedianRows(filterEntries(current, group, subGroup, lookup), samples),
       },
       medianOf: (categories: readonly string[] | null) => selectionMedian(samples, categories),
       isLoading,

@@ -58,6 +58,7 @@ import {
   findCategoryByName,
   nextBudgetCategory,
   planAiSettingChanges,
+  categoryMoveBlock,
   planCategoryUpdate,
   toAssistantCategories,
 } from '@/lib/assistant/plan';
@@ -443,12 +444,26 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       });
       return;
     }
+    const block = categoryMoveBlock(category, action.subGroup);
+    if (block) {
+      finishReply(replyId, {
+        text: t(block === 'child' ? 'categoryMoveChild' : 'categoryMoveOtherGroup', {
+          name: category.name,
+        }),
+        mood: 'curious',
+      });
+      return;
+    }
     const { update, changes } = planCategoryUpdate(category, action);
     if (changes.length === 0) {
       finishReply(replyId, { text: t('alreadySo'), mood: 'ok' });
       return;
     }
     const parent = categories.find((c) => c.id === category.parentCategoryId);
+    // 구분을 옮기면 하위 카테고리도 따라간다(`updateCategory`)
+    const moved = update.subGroup
+      ? categories.filter((c) => c.parentCategoryId === category.id)
+      : [];
     const card: CategoryProposalCardData = {
       kind: 'categoryProposal',
       id: newAssistantId('card'),
@@ -462,6 +477,9 @@ export function useAssistant({ uid, coupleId }: { uid: string | null; coupleId: 
       subGroup: category.subGroup,
       parentName: parent?.name ?? null,
       changes,
+      childNames: moved.map((c) => c.name),
+      clearsRecurrence:
+        update.recurrence === null && [category, ...moved].some((c) => c.recurrence?.enabled),
       status: 'pending',
     };
     finishReply(replyId, { text: t('categoryUpdate'), mood: 'curious', cards: [card] });

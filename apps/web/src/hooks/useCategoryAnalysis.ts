@@ -8,7 +8,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import { cashbookEntriesInRangeOptions } from '@/hooks/useCashbook';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
-import { buildFixedLookup, filterEntries } from '@/hooks/useDashboardData';
+import { buildSubGroupLookup, filterEntries } from '@/hooks/useDashboardData';
 import { useMonthWindowEntries } from '@/hooks/useMonthlyMedianComparison';
 import { streamCategoryAnalysis, type CategoryAnalysisParams } from '@/services/ai';
 import type { CashbookEntry } from '@/types';
@@ -118,9 +118,9 @@ export function useCategoryAnalysisData(
   const data = useMemo<CategoryAnalysisData | null>(() => {
     if (!params || isLoading) return null;
     if (months.some((entries) => entries === undefined)) return null;
-    const fixedLookup = buildFixedLookup(categoriesQuery.data);
+    const lookup = buildSubGroupLookup(categoriesQuery.data);
     const scoped = (entries: CashbookEntry[]) =>
-      filterEntries(entries, params.group, params.subGroup, fixedLookup);
+      filterEntries(entries, params.group, params.subGroup, lookup);
     const selected = params.categories.length > 0 ? new Set(params.categories) : null;
     const inSelection = (entries: CashbookEntry[]) =>
       selected ? entries.filter((e) => selected.has(e.category)) : entries;

@@ -55,6 +55,7 @@ const CATEGORIES: AssistantCategory[] = [
   { name: '카페', group: 'expense', subGroup: 'variable_common', parentName: null },
   { name: '교통', group: 'expense', subGroup: 'variable_common', parentName: null },
   { name: '생활용품', group: 'expense', subGroup: 'variable_common', parentName: null },
+  { name: '적금', group: 'expense', subGroup: 'fixed_expense', parentName: null },
   { name: '용돈', group: 'expense', subGroup: 'variable_personal', parentName: null },
 ];
 
@@ -821,6 +822,17 @@ const CASES: Case[] = [
     id: 'category-rename',
     message: '카페 카테고리 이름을 커피로 바꿔줘',
     accept: [act('updateCategory', (a) => a.target === '카페' && a.name === '커피')],
+  },
+  {
+    id: 'category-move-saving',
+    message: '적금을 저축으로 바꿔줘',
+    accept: [
+      act(
+        'updateCategory',
+        (a) => a.target === '적금' && a.subGroup === 'saving' && a.name === null,
+        '적금 → 저축·투자'
+      ),
+    ],
   },
   { id: 'category-vague', message: '카테고리 좀 바꿔줘', accept: [text(), nav(['categories'])] },
   {

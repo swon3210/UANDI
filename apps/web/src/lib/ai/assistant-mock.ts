@@ -356,6 +356,28 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
     };
   }
 
+  const move = text.match(/(\S+?)(?:을|를)\s*(저축|고정 지출|변동 지출)(?:으로|로)\s*바꿔/);
+  if (move) {
+    return {
+      kind: 'action',
+      action: {
+        type: 'updateCategory',
+        target: move[1],
+        targetSubGroup: null,
+        name: null,
+        description: null,
+        icon: null,
+        examples: null,
+        subGroup:
+          move[2] === '저축'
+            ? 'saving'
+            : move[2] === '고정 지출'
+              ? 'fixed_expense'
+              : 'variable_common',
+      },
+    };
+  }
+
   if (text.includes('카테고리') && text.includes('바꿔')) {
     const match = text.match(/(\S+)\s*카테고리\s*이름을\s*(\S+?)(?:으로|로)\s*바꿔/);
     if (match) {
@@ -369,6 +391,7 @@ export function decideMockTurn(input: AssistantRequestData, today: string): Mock
           description: null,
           icon: null,
           examples: null,
+          subGroup: null,
         },
       };
     }
@@ -458,7 +481,10 @@ export function mockReadAnswer(tool: ReadToolName, output: Record<string, unknow
       const totals = output as TotalsOutput;
       const label = `${totals.category ? `${totals.category} ` : ''}${totals.entryType === 'income' ? '수입' : '지출'}`;
       if (totals.count === 0) return `${label} 기록이 없어요.`;
-      const total = totals.entryType === 'income' ? totals.incomeTotal : totals.expenseTotal;
+      const total =
+        totals.entryType === 'income'
+          ? totals.incomeTotal
+          : (totals.expenseTotal ?? totals.savingTotal);
       return `${label}은 ${totals.count}건, 합계 ${total}이에요.`;
     }
     case 'read_entries': {

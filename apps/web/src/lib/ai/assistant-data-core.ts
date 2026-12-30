@@ -3,8 +3,11 @@ import { z } from 'zod';
 import {
   formatMoney,
   formatRecurrence,
+  isSavingEntry,
   KO_RECURRENCE_LABELS,
   occurrenceDateInMonth,
+  savingCategoryNames,
+  sumEntryFlows,
   toMinorUnits,
   type CashbookEntryType,
   type CategoryGroup,
@@ -255,8 +258,12 @@ export type BudgetOutput = {
   month: string;
   hasBudget: boolean;
   rows: BudgetRow[];
+  /** 저축·투자를 뺀 지출 예산·쓴 돈 */
   totalExpenseBudget: string;
   totalExpenseSpent: string;
+  /** 저축·투자 예산과 모은 돈 */
+  savingBudgetTotal: string;
+  savingTotal: string;
 };
 
 /**
@@ -297,7 +304,12 @@ export function summarizeBudget(
       budget: budget === null ? null : money(budget),
       spent: money(spent),
       remaining: budget === null ? null : money(budget - spent),
-      overBudget: budget !== null && category.group === 'expense' && spent > budget,
+      // 저축·투자는 예산보다 많이 모아도 초과가 아니다
+      overBudget:
+        budget !== null &&
+        category.group === 'expense' &&
+        category.subGroup !== 'saving' &&
+        spent > budget,
     };
   };
 
@@ -308,15 +320,18 @@ export function summarizeBudget(
         .sort((a, b) => (a.group === b.group ? 0 : a.group === 'expense' ? -1 : 1))
         .slice(0, READ_BUDGET_ROWS_MAX)
         .map(rowOf);
-  const expenseBudget = budgeted
-    .filter((c) => c.group === 'expense')
-    .reduce((sum, c) => sum + (budgetOf(c.id) ?? 0), 0);
+  const budgetSum = (list: ReadCategory[]) =>
+    list.reduce((sum, c) => sum + (budgetOf(c.id) ?? 0), 0);
+  const expenseBudgeted = budgeted.filter((c) => c.group === 'expense');
+  const flows = sumEntryFlows(entries, savingCategoryNames(categories));
   const output: BudgetOutput = {
     month,
     hasBudget: target ? budgetOf(target.id) !== null : budgeted.length > 0,
     rows,
-    totalExpenseBudget: money(expenseBudget),
-    totalExpenseSpent: money(sumOf(entries.filter((e) => e.type === 'expense'))),
+    totalExpenseBudget: money(budgetSum(expenseBudgeted.filter((c) => c.subGroup !== 'saving'))),
+    totalExpenseSpent: money(flows.expense),
+    savingBudgetTotal: money(budgetSum(expenseBudgeted.filter((c) => c.subGroup === 'saving'))),
+    savingTotal: money(flows.saving),
   };
   return {
     output,
@@ -329,9 +344,12 @@ export type TotalsOutput = {
   entryType: CashbookEntryType | null;
   category: string | null;
   author: 'me' | 'partner' | null;
+  /** 저축·투자를 뺀 건수. 저축·투자 카테고리를 콕 집어 물었으면 그 건수 */
   count: number;
   expenseTotal: string | null;
   incomeTotal: string | null;
+  /** 모은 돈(저축·투자). expenseTotal 에 들어 있지 않다 */
+  savingTotal: string | null;
   /** 카테고리별 묶음이고 완결된 달이 2개 이상이면 monthlyAverage(합계 ÷ 달 수)를 함께 싣는다 */
   groups: { key: string; total: string; count: number; monthlyAverage?: string }[];
   /**
@@ -341,6 +359,7 @@ export type TotalsOutput = {
   fullMonths: number | null;
   expenseMonthlyAverage: string | null;
   incomeMonthlyAverage: string | null;
+  savingMonthlyAverage: string | null;
   /** 기간이 길어 앞쪽 내역을 다 읽지 못했다 */
   truncated: boolean;
 };
@@ -384,14 +403,18 @@ export function summarizeTotals(
   }
 
   const names = target ? categoryNames(categories, target) : null;
-  const matched = data.entries.filter(
+  const found = data.entries.filter(
     (e) =>
       (!args.entryType || e.type === args.entryType) &&
       (!names || names.has(e.category)) &&
       (!args.author || e.author === args.author)
   );
-  const expenses = matched.filter((e) => e.type === 'expense');
-  const incomes = matched.filter((e) => e.type === 'income');
+  const savingNames = savingCategoryNames(categories);
+  const flows = sumEntryFlows(found, savingNames);
+  // 저축·투자는 쓴 돈이 아니라 건수·묶음에서 뺀다. 그 카테고리를 콕 집어 물었을 때만 그 내역으로 센다
+  const isSavingTarget = target?.group === 'expense' && target.subGroup === 'saving';
+  const matched = isSavingTarget ? found : found.filter((e) => !isSavingEntry(e, savingNames));
+  const hasExpense = args.entryType !== 'income' && !isSavingTarget;
 
   const fullMonths = completedMonthCount(period, context.today);
   const average = (sum: number) => (fullMonths ? money(Math.round(sum / fullMonths)) : null);
@@ -423,12 +446,14 @@ export function summarizeTotals(
     category: target?.name ?? null,
     author: args.author,
     count: matched.length,
-    expenseTotal: args.entryType === 'income' ? null : money(sumOf(expenses)),
-    incomeTotal: args.entryType === 'expense' ? null : money(sumOf(incomes)),
+    expenseTotal: hasExpense ? money(flows.expense) : null,
+    incomeTotal: args.entryType === 'expense' ? null : money(flows.income),
+    savingTotal: args.entryType === 'income' ? null : money(flows.saving),
     groups,
     fullMonths,
-    expenseMonthlyAverage: args.entryType === 'income' ? null : average(sumOf(expenses)),
-    incomeMonthlyAverage: args.entryType === 'expense' ? null : average(sumOf(incomes)),
+    expenseMonthlyAverage: hasExpense ? average(flows.expense) : null,
+    incomeMonthlyAverage: args.entryType === 'expense' ? null : average(flows.income),
+    savingMonthlyAverage: args.entryType === 'income' ? null : average(flows.saving),
     truncated: data.truncated,
   };
   return { output, destination };
@@ -440,6 +465,8 @@ export type EntriesOutput = {
   /** 조건에 맞은 내역 전부(목록에 담긴 것만이 아니라)의 합계 — "얼마 썼어?"에 모델이 직접 더하지 않게 한다 */
   expenseTotal: string;
   incomeTotal: string;
+  /** 모은 돈(저축·투자). expenseTotal 에 들어 있지 않다 */
+  savingTotal: string;
   entries: {
     date: string;
     type: CashbookEntryType;
@@ -491,11 +518,13 @@ export function summarizeEntries(
     )
     .sort((a, b) => b.date.localeCompare(a.date));
 
+  const flows = sumEntryFlows(matched, savingCategoryNames(categories));
   const output: EntriesOutput = {
     period: { start: period.start, end: period.end },
     matchedCount: matched.length,
-    expenseTotal: money(sumOf(matched.filter((e) => e.type === 'expense'))),
-    incomeTotal: money(sumOf(matched.filter((e) => e.type === 'income'))),
+    expenseTotal: money(flows.expense),
+    incomeTotal: money(flows.income),
+    savingTotal: money(flows.saving),
     entries: matched.slice(0, limit).map((e) => ({
       date: e.date,
       type: e.type,

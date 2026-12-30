@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/r
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import dayjs, { type Dayjs } from 'dayjs';
+import { sumEntryFlows, type EntryFlows } from '@uandi/cashbook-core';
 import {
   getEntriesInRange,
   getLatestEntryDate,
@@ -172,30 +173,20 @@ export function useResolveCategoryHints(coupleId: string | null) {
   };
 }
 
-export type MonthlySummary = {
-  income: number;
-  expense: number;
+export type MonthlySummary = EntryFlows & {
+  /** 수입 − 지출 − 모은 돈 */
   balance: number;
 };
 
-export function useMonthlySummary(entries: CashbookEntry[] | undefined): MonthlySummary {
+/** 내역 합계. savingNames 는 저축·투자 카테고리 이름(savingCategoryNames) */
+export function useMonthlySummary(
+  entries: CashbookEntry[] | undefined,
+  savingNames: ReadonlySet<string>
+): MonthlySummary {
   return useMemo(() => {
-    if (!entries || entries.length === 0) {
-      return { income: 0, expense: 0, balance: 0 };
-    }
-
-    let income = 0;
-    let expense = 0;
-    for (const entry of entries) {
-      if (entry.type === 'income') {
-        income += entry.amount;
-      } else {
-        expense += entry.amount;
-      }
-    }
-
-    return { income, expense, balance: income - expense };
-  }, [entries]);
+    const flows = sumEntryFlows(entries ?? [], savingNames);
+    return { ...flows, balance: flows.income - flows.expense - flows.saving };
+  }, [entries, savingNames]);
 }
 
 export type GroupedEntries = {

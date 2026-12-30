@@ -62,7 +62,7 @@
   "functions/src/notifications/push-i18n.ts": 2,
   "functions/src/notifications/recurringReminder.ts": 9,
   "functions/src/notifications/sendTestPush.ts": 3,
-  "packages/cashbook-core/src/constants/default-categories.ts": 38,
+  "packages/cashbook-core/src/constants/default-categories.ts": 42,
   "packages/cashbook-core/src/services/cashbook-categories.ts": 6,
   "packages/cashbook-core/src/utils/category-name-dedup.ts": 1,
   "packages/cashbook-core/src/utils/money.ts": 3,

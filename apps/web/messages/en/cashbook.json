@@ -9,14 +9,16 @@
       "irregular_income": "Irregular income",
       "fixed_expense": "Fixed spending",
       "variable_common": "Variable spending (shared)",
-      "variable_personal": "Variable spending (personal)"
+      "variable_personal": "Variable spending (personal)",
+      "saving": "Savings & investments"
     },
     "subGroupShort": {
       "regular_income": "Regular",
       "irregular_income": "Irregular",
       "fixed_expense": "Fixed",
       "variable_common": "Shared",
-      "variable_personal": "Personal"
+      "variable_personal": "Personal",
+      "saving": "Savings"
     }
   },
   "recurrence": {
@@ -70,6 +72,7 @@
       "selectHint": "Tap a date to see that day",
       "dayExpense": "Spent {amount}",
       "dayIncome": "Income {amount}",
+      "daySaving": "Saved {amount}",
       "dayLabel": "{date}, spent {expense}, income {income}",
       "dayLabelUpcoming": "{date}, spent {expense}, income {income}, {count} upcoming"
     }
@@ -466,7 +469,7 @@
       "modes": {
         "quick": {
           "title": "Just the essentials",
-          "description": "Salary, fixed spending and shared variable spending as monthly averages. About 5 min"
+          "description": "Salary, fixed spending, savings and shared variable spending as monthly averages. About 5 min"
         },
         "full": {
           "title": "Every item in detail",
@@ -479,8 +482,8 @@
       "flowIncomeHintQuick": "Regular income as a monthly average",
       "flowIncomeHintFull": "Regular income: monthly average, then a 12-month grid",
       "flowExpense": "Enter {count} spending categories",
-      "flowExpenseHintQuick": "Fixed and shared variable spending as monthly averages",
-      "flowExpenseHintFull": "Fixed spending by average; variable and holidays directly in the grid",
+      "flowExpenseHintQuick": "Fixed spending, savings and shared variable spending as monthly averages",
+      "flowExpenseHintFull": "Fixed spending and savings by average; variable and holidays directly in the grid",
       "flowValidate": "Check",
       "flowValidateHint": "Make sure income ≥ spending",
       "flowDone": "Done",
@@ -804,7 +807,9 @@
   "monthlySummary": {
     "income": "Income",
     "expense": "Spending",
-    "balance": "Income − spending"
+    "saving": "Saved",
+    "balance": "Income − spending",
+    "balanceWithSaving": "Left over"
   },
   "import": {
     "fallbackCategory": "Other",
@@ -1156,7 +1161,8 @@
         "description": "Description",
         "icon": "Icon",
         "color": "Color",
-        "examples": "Examples"
+        "examples": "Examples",
+        "subGroup": "Type"
       },
       "empty": "None",
       "errors": {
@@ -1170,7 +1176,11 @@
       "deleteDone": "Category deleted",
       "confirmDelete": "Delete",
       "deleteChildren": "Subcategories {names} will be deleted too",
-      "deleteUsed": "{count, plural, one {# entry} other {# entries}} in this category will stay as they are, with the category name unchanged"
+      "deleteUsed": "{count, plural, one {# entry} other {# entries}} in this category will stay as they are, with the category name unchanged",
+      "moveToSaving": "Past entries will leave your spending total too",
+      "moveFromSaving": "Past entries will count toward your spending total too",
+      "moveChildren": "Subcategories {names} will move too",
+      "moveClearsRecurrence": "Its schedule, reminders and auto-record will be turned off"
     },
     "aiSettings": {
       "title": "Change AI settings?",
@@ -1235,6 +1245,8 @@
       "noEntriesInFile": "I couldn't find any transactions in the file. Try a photo or PDF that shows them.",
       "categoryAdd": "Create it like this?",
       "categoryUpdate": "Change it like this?",
+      "categoryMoveChild": "“{name}” is a subcategory, so it follows its parent's type. Change the parent category's type instead.",
+      "categoryMoveOtherGroup": "“{name}” can't move between income and expenses. Please create a new category on the other side.",
       "categoryNotFound": "I couldn't find the category “{name}”. Tell me the name again.",
       "alreadySo": "It's already set that way.",
       "aiSettings": "Change the AI settings like this?",

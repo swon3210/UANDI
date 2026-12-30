@@ -152,4 +152,16 @@ export const DEFAULT_CATEGORY_TEXT_EN: Record<CategorySubGroup, DefaultCategoryT
       examples: ['games', 'hobbies', 'subscriptions'],
     },
   ],
+  saving: [
+    {
+      name: 'Savings',
+      description: 'Money put into savings accounts and deposits',
+      examples: ['savings account', 'deposit', 'emergency fund'],
+    },
+    {
+      name: 'Investments',
+      description: 'Stocks, ETFs and pension contributions you buy',
+      examples: ['stocks', 'ETF', 'pension'],
+    },
+  ],
 };

@@ -129,10 +129,14 @@ describe('toAssistantAction', () => {
       description: null,
       icon: null,
       examples: null,
+      newSubGroup: null,
     };
     assert.equal(call('propose_category_update', empty).kind, 'invalid');
     const renamed = call('propose_category_update', { ...empty, newName: '먹는 것' });
     assert.equal(renamed.kind, 'action');
+    const moved = call('propose_category_update', { ...empty, newSubGroup: 'saving' });
+    assert.ok(moved.kind === 'action' && moved.action.type === 'updateCategory');
+    assert.equal(moved.action.subGroup, 'saving');
   });
 
   it('propose_ai_settings: 종류에 필요한 값이 빠졌거나 허용하지 않는 옵션 값이면 버린다', () => {

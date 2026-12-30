@@ -22,7 +22,7 @@ function formatCellAmount(amount: number): string {
   return formatCurrencyMan(amount, { manDecimals: amount >= 10_000_000 ? 0 : 1 });
 }
 
-/** 달력 격자의 날짜 칸 하나 — 날짜, 지출·수입 합계(줄인 금액), 예정 점. */
+/** 달력 격자의 날짜 칸 하나 — 날짜, 지출·모은 돈·수입 합계(줄인 금액), 예정 점. */
 export function CashbookCalendarDay({
   day,
   isToday,
@@ -38,6 +38,15 @@ export function CashbookCalendarDay({
     income: formatCurrency(day.income),
   };
 
+  const dateLabel =
+    upcoming > 0
+      ? t('dayLabelUpcoming', { ...labelValues, count: upcoming })
+      : t('dayLabel', labelValues);
+  const ariaLabel =
+    day.saving > 0
+      ? `${dateLabel}, ${t('daySaving', { amount: formatCurrency(day.saving) })}`
+      : dateLabel;
+
   return (
     <Button
       type="button"
@@ -45,11 +54,7 @@ export function CashbookCalendarDay({
       data-testid={`calendar-day-${day.key}`}
       aria-pressed={isSelected}
       aria-current={isToday ? 'date' : undefined}
-      aria-label={
-        upcoming > 0
-          ? t('dayLabelUpcoming', { ...labelValues, count: upcoming })
-          : t('dayLabel', labelValues)
-      }
+      aria-label={ariaLabel}
       onClick={() => onSelect(day.key)}
       className={cn(
         'relative flex h-auto min-h-14 w-full flex-col items-center justify-start gap-0.5 rounded-lg border border-transparent px-0.5 py-1 font-normal',
@@ -73,6 +78,14 @@ export function CashbookCalendarDay({
           className="max-w-full truncate text-[10px] leading-tight tabular-nums text-expense"
         >
           {formatCellAmount(day.expense)}
+        </span>
+      )}
+      {day.saving > 0 && (
+        <span
+          data-testid="calendar-day-saving"
+          className="max-w-full truncate text-[10px] leading-tight tabular-nums text-saving"
+        >
+          {formatCellAmount(day.saving)}
         </span>
       )}
       {day.income > 0 && (

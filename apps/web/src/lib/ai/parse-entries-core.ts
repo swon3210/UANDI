@@ -401,7 +401,12 @@ export const FALLBACK_CATEGORY_ICON = 'tag';
 export const MAX_SUGGESTED_CATEGORIES = 10;
 
 const INCOME_SUB_GROUPS = ['regular_income', 'irregular_income'] as const;
-const EXPENSE_SUB_GROUPS = ['fixed_expense', 'variable_common', 'variable_personal'] as const;
+const EXPENSE_SUB_GROUPS = [
+  'fixed_expense',
+  'variable_common',
+  'variable_personal',
+  'saving',
+] as const;
 
 export const suggestedCategorySchema = z.object({
   name: z.string(),
@@ -655,7 +660,7 @@ export function buildSystemPrompt(options: {
   const categoryHintsSection = buildCategoryHintsSection(categoryHints);
   const categoryRule = allowNewCategories
     ? `- category는 제공된 목록에서 선택하는 것이 원칙. **목록에 분명히 맞는 게 없을 때만** ${locale === 'en' ? '1~3 단어의 간결한 영어' : '2~6자의 간결한'} 새 카테고리 이름을 category에 쓰고, 그 카테고리를 "suggestedCategories"에 한 번만 넣어라 (같은 새 카테고리를 여러 entry가 공유하면 이름을 정확히 같게)
-- suggestedCategories 각 항목: name(새 이름), group(수입이면 "income", 지출이면 "expense"), subGroup(수입: "regular_income"|"irregular_income" / 지출: "fixed_expense"=매달 고정, "variable_common"=부부 공동 변동, "variable_personal"=개인 변동), icon(아래 아이콘 키 중 하나)
+- suggestedCategories 각 항목: name(새 이름), group(수입이면 "income", 지출이면 "expense"), subGroup(수입: "regular_income"|"irregular_income" / 지출: "fixed_expense"=매달 고정, "variable_common"=부부 공동 변동, "variable_personal"=개인 변동, "saving"=적금·예금·투자처럼 내 자산으로 남는 돈), icon(아래 아이콘 키 중 하나)
 - 사용 가능한 아이콘 키: ${CATEGORY_ICON_KEYS.join(', ')}
 - 새 카테고리는 최대 ${MAX_SUGGESTED_CATEGORIES}개. 제안이 없으면 suggestedCategories는 null`
     : '- category는 반드시 제공된 목록에서 선택. 매칭되는 것이 없으면 가장 유사한 것 선택\n- suggestedCategories는 항상 null';
