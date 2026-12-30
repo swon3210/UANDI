@@ -22,6 +22,7 @@ import {
   useDeleteEntry,
   useSplitEntry,
   createDefaultFilterState,
+  monthSelection,
   isDateSort,
   type CashbookFilterState,
 } from '@/hooks/useCashbook';
@@ -29,6 +30,7 @@ import { useReadReceipt } from '@/hooks/useReadReceipt';
 import { useCashbookCategories } from '@/hooks/useCashbookCategories';
 import { useCoupleMemberMap, useCoupleMembers } from '@/hooks/useCoupleMembers';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
+import { useIsMonthRuleSettled } from '@/hooks/useMonthStart';
 import { useCurrency } from '@/hooks/useCurrency';
 import { useDayPredictions, toPromptView } from '@/hooks/useDayPredictions';
 import {
@@ -38,7 +40,8 @@ import {
 } from '@/hooks/usePredictions';
 import { useRecurrencePrompts } from '@/hooks/useRecurrencePrompts';
 import { useSsrSafeLocalStorage } from '@/hooks/useSsrSafeLocalStorage';
-import { resolvePeriod, formatDay } from '@/utils/date';
+import { resolvePeriod, formatDay, isCurrentPeriod } from '@/utils/date';
+import { monthCursorOf } from '@/lib/month-start';
 import { getEntry } from '@/services/cashbook';
 import {
   CASHBOOK_ROUTES,
@@ -118,10 +121,9 @@ function filterFromLink(link: HistoryLinkParams): CashbookFilterState {
   if (link.type) base.selectedTypes = [link.type];
   if (link.keyword) base.keyword = link.keyword;
   if (link.creator) base.selectedCreatorUids = [link.creator];
-  // 달력 딥링크(date)는 그 날이 든 달을 월 모드로 연다 — month·range 보다 우선
+  // 달력 딥링크(date)는 그 날이 든 기간을 월 모드로 연다 — month·range 보다 우선
   if (link.date) {
-    const d = dayjs(link.date);
-    base.period = { mode: 'month', year: d.year(), month: d.month() };
+    base.period = monthSelection(monthCursorOf(dayjs(link.date).toDate()));
   }
   return base;
 }
@@ -205,25 +207,25 @@ export default function CashbookPage() {
   const filterSummary = useMonthlySummary(filteredEntries);
   const groups = useGroupedEntries(filteredEntries, filter.sort);
 
-  // 예산 알림 토스트는 항상 현재 달 기준(신규 내역 기본 날짜=오늘).
+  // 예산 알림 토스트는 항상 현재 기간 기준(신규 내역 기본 날짜=오늘).
   const now = useMemo(() => dayjs(), []);
-  const { notifyTransition } = useBudgetAlerts(coupleId, now.year(), now.month() + 1);
+  const { notifyTransition } = useBudgetAlerts(coupleId);
 
   // 인라인 월 이동 스테퍼는 month 모드일 때만 노출되며, 이번 달 이후로는 이동 불가.
   const canGoNext =
     filter.period.mode === 'month' &&
-    !(filter.period.year === now.year() && filter.period.month === now.month());
+    !isCurrentPeriod('monthly', dayjs(new Date(filter.period.year, filter.period.month, 1)));
 
   const handlePrevMonth = () => {
     if (filter.period.mode !== 'month') return;
     const prev = dayjs(new Date(filter.period.year, filter.period.month, 1)).subtract(1, 'month');
-    setFilter((f) => ({ ...f, period: { mode: 'month', year: prev.year(), month: prev.month() } }));
+    setFilter((f) => ({ ...f, period: monthSelection(prev) }));
   };
 
   const handleNextMonth = () => {
     if (filter.period.mode !== 'month' || !canGoNext) return;
     const next = dayjs(new Date(filter.period.year, filter.period.month, 1)).add(1, 'month');
-    setFilter((f) => ({ ...f, period: { mode: 'month', year: next.year(), month: next.month() } }));
+    setFilter((f) => ({ ...f, period: monthSelection(next) }));
   };
 
   const changeView = (next: HistoryView) => {
@@ -242,11 +244,8 @@ export default function CashbookPage() {
     if (next === 'calendar') trackFeature('calendar_view', 'screen');
     if (next === 'calendar' && filter.period.mode !== 'month') {
       const rangeEnd = dayjs(range.end);
-      const month = rangeEnd.isAfter(now) ? now : rangeEnd;
-      setFilter((f) => ({
-        ...f,
-        period: { mode: 'month', year: month.year(), month: month.month() },
-      }));
+      const lastDay = rangeEnd.isAfter(now) ? now : rangeEnd;
+      setFilter((f) => ({ ...f, period: monthSelection(monthCursorOf(lastDay.toDate())) }));
     }
     changeView(next);
   };
@@ -380,13 +379,16 @@ export default function CashbookPage() {
 
   // 딥링크 파라미터는 초기 필터로 반영한 뒤 URL에서 제거한다.
   // (새로고침/뒤로가기 시 사용자가 바꾼 필터가 옛 파라미터로 되돌아가지 않도록)
+  // 한 달 시작일이 확정되기 전에 지우면, 규칙이 바뀌어 화면을 다시 그릴 때 딥링크를 잃는다.
+  const isRuleSettled = useIsMonthRuleSettled();
   useEffect(() => {
+    if (!isRuleSettled) return;
     if (HISTORY_LINK_KEYS.some((key) => searchParams.get(key))) {
       window.history.replaceState(null, '', CASHBOOK_ROUTES.history);
     }
     // 최초 1회만 정리하면 충분(초기 상태는 이미 반영됨)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isRuleSettled]);
 
   // 푸시 알림 딥링크(quickAdd=1)로 진입하면 prefill된 추가 시트를 1회 자동으로 연다.
   // 카테고리 로드 후 열어야 prefill 카테고리가 선택되므로 categories를 기다린다.
@@ -612,6 +614,7 @@ export default function CashbookPage() {
         <CashbookFilterBar
           period={filter.period}
           periodLabel={range.label}
+          rangeLabel={range.rangeLabel}
           activeCount={activeFilterCount}
           canGoNext={canGoNext}
           hideSort={view === 'calendar'}

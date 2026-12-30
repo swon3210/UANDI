@@ -1487,6 +1487,31 @@ export async function setCoupleCurrency(coupleId: string, currency: string): Pro
   );
 }
 
+/** couples/{coupleId}.monthStart(한 달 시작일)를 owner 권한으로 심는다. */
+export async function setCoupleMonthStart(
+  coupleId: string,
+  monthStart: { day: number | 'last'; shiftToBusinessDay: boolean }
+): Promise<void> {
+  const day =
+    monthStart.day === 'last' ? { stringValue: 'last' } : { integerValue: String(monthStart.day) };
+  await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/couples/${coupleId}?updateMask.fieldPaths=monthStart`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          monthStart: {
+            mapValue: {
+              fields: { day, shiftToBusinessDay: { booleanValue: monthStart.shiftToBusinessDay } },
+            },
+          },
+        },
+      }),
+    }
+  );
+}
+
 /** couples/{coupleId}.currency 를 owner 권한으로 읽는다. 문서나 필드가 없으면 null. */
 export async function getCoupleCurrency(coupleId: string): Promise<string | null> {
   const res = await fetch(

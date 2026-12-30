@@ -39,7 +39,7 @@
 
 ### 3.2 web
 
-- **현재 통화**: `hooks/useCurrency.ts` 가 커플 문서의 `currency` 를 읽는다(TanStack Query, staleTime ∞).
+- **현재 통화**: `hooks/useCurrency.ts` 가 커플 문서의 `currency` 를 읽는다(`useCoupleSettings` — 한 달 시작일과 함께 한 번, TanStack Query, staleTime ∞).
   `components/CurrencyScope`(providers)가 렌더 전에 `lib/currency.ts` 의 `setActiveCurrency` 로 맞추고, 통화가 바뀌면 하위 트리를 다시 그린다.
   `@/utils/currency` 의 `formatCurrency`·`formatAmount`·`formatCurrencyMan` 은 `getActiveLocale()` 과 `getActiveCurrency()` 를 함께 읽어 호출부는 그대로다.
 - **단위까지 붙인 축약 금액**: `formatMoneyShort()` — ko+KRW "1,235만원", 그 외 "$1.2K". `{amount}원` 메시지로 감싸지 않는다.

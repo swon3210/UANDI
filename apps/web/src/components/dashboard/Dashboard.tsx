@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { NudgeButton } from '@/components/cashbook/NudgeButton';
 import { useMemo, useState } from 'react';
-import dayjs from 'dayjs';
 import { useAuth } from '@/hooks/useAuth';
 import { useCoupleMembers } from '@/hooks/useCoupleMembers';
 import { useAnalyticsConsentPrompt } from '@/hooks/useAnalyticsConsentPrompt';
@@ -15,6 +14,7 @@ import { useAnnualPlan, useAnnualPlanItems, useAnnualPlanRevisions } from '@/hoo
 import { useSsrSafeLocalStorage } from '@/hooks/useSsrSafeLocalStorage';
 import { WIZARD_ENTRY_ONBOARDING, withWizardEntry } from '@/lib/plan-wizard-entry';
 import { buildPlanWizardHref } from '@/lib/cashbook-routes';
+import { monthCursorOf } from '@/lib/month-start';
 import { BudgetDashboard } from './BudgetDashboard';
 import { CoupleStatusSection } from './CoupleStatusSection';
 import { DashboardNotices } from './DashboardNotices';
@@ -29,7 +29,7 @@ export function Dashboard() {
   const { data: members } = useCoupleMembers(coupleId ?? null);
   const partnerName = members?.find((m) => m.uid !== user?.uid)?.displayName?.trim() || null;
   const { data: hasEntries } = useHasAnyEntries(coupleId ?? null);
-  const year = dayjs().year();
+  const year = monthCursorOf().year();
   const { data: plan, isPending: planPending } = useAnnualPlan(coupleId ?? null, year);
   const { data: planItems } = useAnnualPlanItems(coupleId ?? null, plan?.id ?? null);
   const { data: revisions } = useAnnualPlanRevisions(coupleId ?? null, plan?.id ?? null);
@@ -52,7 +52,8 @@ export function Dashboard() {
 
   if (!coupleId) return null;
 
-  // 올해 예산이 없으면 "세우기", 위저드를 끝내지 않았으면(리비전 0개) "이어서 세우기" 카드.
+  // 예산은 기간 이름의 달을 따르므로 권유도 현재 기간의 연도로 한다.
+  // 그 해 예산이 없으면 "세우기", 위저드를 끝내지 않았으면(리비전 0개) "이어서 세우기" 카드.
   // 닫으면 30일 뒤 다시. 위저드로 자동 이동하지 않는다.
   // 닫은 시각은 "다시 보일 시각"으로 저장해 두어 렌더 중엔 비교만 한다(렌더 중 Date.now() 호출 회피).
   const promptSnoozed = promptDismissedAt !== null && promptDismissedAt > renderedAtMs;

@@ -189,7 +189,7 @@ query(
 ### 필터 유지 (URL 쿼리, `useDashboardFilters`)
 
 - 기간 단위·기준 기간·그룹·세부 필터·비교 기간·선택 카테고리를 `/inner/cashbook` 쿼리에 저장해 다른 페이지에 다녀와도 유지
-  - `period`(monthly 기본 생략, 예전 `weekly` 값은 monthly로 처리), `at`(기준 기간 시작일 `YYYY-MM-DD`, 현재 기간이면 생략), `group`, `sub`, `cmp`(직접 고른 비교 기간 `YYYY-MM-DD` 또는 평소 `median` — 월간 탭에서만 유효), `cat`(비교 대상 카테고리, 반복 키, 빈 값=모두 해제), `donut`(전체 도넛 표시 카테고리, 반복 키), `alt`(반대쪽 탭(월간↔연간)에서 마지막으로 보던 기간 시작일, 탭 전환 시 복원)
+  - `period`(monthly 기본 생략, 예전 `weekly` 값은 monthly로 처리), `at`(기준 기간 이름의 첫날 `YYYY-MM-DD` — 한 달 시작일이 25일이어도 1일, 현재 기간이면 생략), `group`, `sub`, `cmp`(직접 고른 비교 기간 `YYYY-MM-DD` 또는 평소 `median` — 월간 탭에서만 유효), `cat`(비교 대상 카테고리, 반복 키, 빈 값=모두 해제), `donut`(전체 도넛 표시 카테고리, 반복 키), `alt`(반대쪽 탭(월간↔연간)에서 마지막으로 보던 기간 시작일, 탭 전환 시 복원)
   - 잘못된 값·미래 날짜는 무시하고 기본값
 - 쿼리 없이 진입하면 기본 필터로 시작한다. 하단 탭으로 돌아오면 보던 필터를 되살린다(`docs/pages/inner/cashbook-bottom-nav.md`)
 - 필터는 React 상태로 즉시 반영하고 URL은 `window.history.replaceState`로 뒤따라 맞춘다 (연속 클릭 유실 방지). `router.replace`는 필터마다 서버 왕복 내비게이션이 경합해 히스토리에 중간 상태가 남으므로 쓰지 않는다

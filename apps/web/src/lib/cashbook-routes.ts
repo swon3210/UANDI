@@ -1,5 +1,7 @@
 import dayjs from 'dayjs';
 import { z } from 'zod';
+import { isCalendarMonthStart } from '@uandi/cashbook-core';
+import { getActiveMonthRule, monthCursorOf } from '@/lib/month-start';
 import type { CashbookEntryType } from '@/types';
 
 /**
@@ -66,7 +68,7 @@ export type HistoryLinkParams = {
   creator?: string;
   /** 처음 보기(목록 | 달력). 생략하면 마지막으로 쓴 보기 (docs/pages/inner/cashbook-calendar.md) */
   view?: HistoryLinkView;
-  /** 달력 보기로 열어 이 날(YYYY-MM-DD)을 선택한다. view·month·range 보다 우선. 미래 달이면 버린다 */
+  /** 달력 보기로 열어 이 날(YYYY-MM-DD)을 선택한다. view·month·range 보다 우선. 현재 기간 뒤면 버린다 */
   date?: string;
 };
 
@@ -148,7 +150,8 @@ export function parseHistoryLinkParams(query: {
     result.view = view as HistoryLinkView;
   }
   const date = query.get('date');
-  if (isValidDate(date) && !dayjs(date).isAfter(dayjs(), 'month')) result.date = date;
+  if (isValidDate(date) && !monthCursorOf(dayjs(date).toDate()).isAfter(monthCursorOf(), 'month'))
+    result.date = date;
   return result;
 }
 
@@ -161,7 +164,7 @@ export function buildEntryHref(entryId: string): string {
 
 export type DashboardLinkParams = {
   period?: 'monthly' | 'yearly';
-  /** 기준 기간 안의 아무 날짜 (YYYY-MM-DD). 생략하면 이번 달·올해 */
+  /** 기준 기간 이름의 달·해에 든 날짜 (YYYY-MM-DD, 앱은 1일을 쓴다). 생략하면 이번 달·올해 */
   at?: string;
   group?: 'all' | 'expense' | 'income';
   /** 고정/변동 세부 필터. group이 expense·income일 때만 의미가 있다 */
@@ -309,14 +312,21 @@ export function hrefForDestination(
     }
     case 'history': {
       const monthStart = destination.month ? dayjs(`${destination.month}-01`) : null;
+      // 말랑이는 아직 1일~말일로 답한다. 시작일을 바꾼 커플은 답과 열린 화면이 같도록 날짜 범위로 연다
+      const opensAsRange = !isCalendarMonthStart(getActiveMonthRule());
       return buildHistoryHref({
         category: destination.category,
         type: destination.type,
-        month: monthStart ? { year: monthStart.year(), month: monthStart.month() } : undefined,
+        month:
+          monthStart && !opensAsRange
+            ? { year: monthStart.year(), month: monthStart.month() }
+            : undefined,
         range:
           destination.startDate && destination.endDate
             ? { start: destination.startDate, end: destination.endDate }
-            : undefined,
+            : monthStart && opensAsRange
+              ? { start: toLinkDate(monthStart), end: toLinkDate(monthStart.endOf('month')) }
+              : undefined,
         keyword: destination.keyword,
         creator: destination.author ? options.creatorUid : undefined,
       });

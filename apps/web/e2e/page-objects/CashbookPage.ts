@@ -78,6 +78,11 @@ export class CashbookPage {
     return this.page.getByTestId('cashbook-year-label');
   }
 
+  /** 한 달 시작일이 1일이 아닐 때만 보이는 날짜 범위(12.24 ~ 1.24) */
+  get periodRange() {
+    return this.page.getByTestId('cashbook-period-range');
+  }
+
   get sortSelect() {
     return this.page.getByTestId('cashbook-sort-select');
   }

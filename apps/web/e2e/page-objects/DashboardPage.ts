@@ -11,6 +11,8 @@ export class DashboardPage {
 
   readonly periodNavigator: Locator;
   readonly periodNavLabel: Locator;
+  /** 한 달 시작일이 1일이 아닐 때만 보이는 날짜 범위(12.24 ~ 1.24) */
+  readonly periodNavRange: Locator;
   readonly periodPrevButton: Locator;
   readonly periodNextButton: Locator;
   readonly periodPickerSheet: Locator;
@@ -127,6 +129,7 @@ export class DashboardPage {
 
     this.periodNavigator = page.getByTestId('period-navigator');
     this.periodNavLabel = page.getByTestId('period-nav-label');
+    this.periodNavRange = page.getByTestId('period-nav-range');
     this.periodPrevButton = page.getByTestId('period-prev');
     this.periodNextButton = page.getByTestId('period-next');
     this.periodPickerSheet = page.getByTestId('period-picker-sheet');

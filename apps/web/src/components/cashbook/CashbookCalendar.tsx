@@ -19,6 +19,9 @@ const WEEKDAY_DATES = [1, 2, 3, 4, 5, 6, 7].map((day) => new Date(2023, 0, day))
 /** 내역 달력 보기의 날짜 격자(일요일 시작 7열). 명세: docs/pages/inner/cashbook-calendar.md */
 export function CashbookCalendar({ days, selectedKey, todayKey, onSelect }: CashbookCalendarProps) {
   const weeks = useMemo(() => toCalendarWeeks(days), [days]);
+  // 두 달에 걸친 기간이면 첫 칸과 매월 1일에 달을 함께 적어 달이 바뀌는 곳을 알 수 있게 한다
+  const spansMonths =
+    days.length > 0 && days[0].date.getMonth() !== days[days.length - 1].date.getMonth();
 
   return (
     <div
@@ -46,6 +49,7 @@ export function CashbookCalendar({ days, selectedKey, todayKey, onSelect }: Cash
                   day={day}
                   isToday={day.key === todayKey}
                   isSelected={day.key === selectedKey}
+                  showMonth={spansMonths && (day === days[0] || day.date.getDate() === 1)}
                   onSelect={onSelect}
                 />
               )}

@@ -1,6 +1,5 @@
 'use client';
 
-import dayjs from 'dayjs';
 import { useAtomValue } from 'jotai';
 import { userAtom } from '@/stores/auth.store';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
@@ -9,8 +8,7 @@ import { BudgetAlertBanner } from './BudgetAlertBanner';
 export function BudgetAlertBannerHost() {
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
-  const today = dayjs();
-  const { alerts, dismissAlerts } = useBudgetAlerts(coupleId, today.year(), today.month() + 1);
+  const { alerts, dismissAlerts } = useBudgetAlerts(coupleId);
 
   // 상시 배너는 실제 초과(over100/over120)만 노출한다.
   const overKeys = alerts

@@ -54,6 +54,14 @@ async function maybeSeedAnnualPlanPrompted(context: BrowserContext, seed: boolea
   });
 }
 
+/** twoUserAuthedContext·authedContext 의 짝꿍(user2)으로 다른 브라우저 컨텍스트에서 로그인한다. */
+export async function signInAsPartner(page: Page) {
+  await maybeSeedTourSeen(page.context(), true);
+  await page.goto('/');
+  await signInOnPage(page, EMAIL_2, PASSWORD);
+  await page.waitForSelector('[data-testid="dashboard-header"]', { timeout: 15000 });
+}
+
 type AuthContext = {
   page: Page;
   uid: string;

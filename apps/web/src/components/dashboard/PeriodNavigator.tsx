@@ -4,6 +4,8 @@ import { Button } from '@uandi/ui';
 
 type Props = {
   label: string;
+  /** 한 달 시작일이 1일이 아닐 때 이름 아래에 함께 보여 주는 날짜 범위("12.24 ~ 1.24") */
+  rangeLabel?: string;
   canGoNext: boolean;
   onPrev: () => void;
   onNext: () => void;
@@ -11,7 +13,14 @@ type Props = {
   onLabelClick?: () => void;
 };
 
-export function PeriodNavigator({ label, canGoNext, onPrev, onNext, onLabelClick }: Props) {
+export function PeriodNavigator({
+  label,
+  rangeLabel,
+  canGoNext,
+  onPrev,
+  onNext,
+  onLabelClick,
+}: Props) {
   const t = useTranslations('dashboard.period');
   return (
     <div
@@ -31,11 +40,18 @@ export function PeriodNavigator({ label, canGoNext, onPrev, onNext, onLabelClick
         variant="ghost"
         onClick={onLabelClick}
         disabled={!onLabelClick}
-        data-testid="period-nav-label"
-        aria-label={t('pickLabel', { label })}
-        className="flex-1 text-sm font-medium disabled:opacity-100"
+        aria-label={t('pickLabel', { label: rangeLabel ? `${label} (${rangeLabel})` : label })}
+        className="h-auto min-h-10 flex-1 flex-col gap-0 py-1 text-sm font-medium disabled:opacity-100"
       >
-        {label}
+        <span data-testid="period-nav-label">{label}</span>
+        {rangeLabel ? (
+          <span
+            data-testid="period-nav-range"
+            className="text-xs font-normal tabular-nums text-muted-foreground"
+          >
+            {rangeLabel}
+          </span>
+        ) : null}
       </Button>
       <Button
         variant="ghost"

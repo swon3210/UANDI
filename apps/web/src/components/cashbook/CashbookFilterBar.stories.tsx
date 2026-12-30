@@ -64,6 +64,28 @@ export const RangeMode: Story = {
   },
 };
 
+// 한 달 시작일 25일 + 쉬는 날 보정: 연도 옆에 실제 날짜 범위
+export const MonthModeWithRange: Story = {
+  args: {
+    period: { mode: 'month', year: 2027, month: 0 },
+    periodLabel: '2027년 1월',
+    rangeLabel: '12.24 ~ 1.24',
+    activeCount: 2,
+    canGoNext: false,
+  },
+};
+
+// 최근 3개월 + 한 달 시작일 25일
+export const RangeModeWithRange: Story = {
+  args: {
+    period: { mode: 'last3Months' },
+    periodLabel: '2026년 11월 ~ 2027년 1월',
+    rangeLabel: '10.23 ~ 1.24',
+    activeCount: 1,
+    canGoNext: false,
+  },
+};
+
 // 금액순 정렬 선택 상태
 export const AmountSort: Story = {
   args: {

@@ -2,6 +2,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import type { SubGroupFilter } from '@/hooks/useDashboardData';
 import type { CategoryGroup } from '@/types';
 import { formatCurrencyMan } from '@/utils/currency';
+import { currentCursor, isCurrentPeriod, isFuturePeriod } from '@/utils/date';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
 export const CATEGORY_ANALYSIS_PATH = CASHBOOK_ROUTES.analysis;
@@ -27,7 +28,8 @@ const DATE_FORMAT = 'YYYY-MM-DD';
 function parseMonth(value: string | null): Dayjs | null {
   if (!value) return null;
   const parsed = dayjs(value);
-  return parsed.isValid() && !parsed.isAfter(dayjs(), 'month') ? parsed.startOf('month') : null;
+  if (!parsed.isValid() || isFuturePeriod('monthly', parsed)) return null;
+  return parsed.startOf('month');
 }
 
 /** 대시보드 상태 → 분석 페이지 링크. 이번 달·세부 필터 '전체'·전월 비교·카테고리 전체는 생략한다. */
@@ -36,7 +38,7 @@ export function buildCategoryAnalysisHref(params: CategoryAnalysisParams): strin
   query.set('group', params.group);
   if (params.subGroup !== 'all') query.set('sub', params.subGroup);
   const month = params.cursor.startOf('month');
-  if (!month.isSame(dayjs(), 'month')) query.set('at', month.format(DATE_FORMAT));
+  if (!isCurrentPeriod('monthly', month)) query.set('at', month.format(DATE_FORMAT));
   for (const name of params.categories) query.append('cat', name);
   if (params.compare === 'median') query.set('cmp', 'median');
   else if (!params.compare.isSame(month.subtract(1, 'month'), 'month'))
@@ -51,7 +53,7 @@ export function parseCategoryAnalysisParams(
   const group = query.get('group') as CategoryGroup | null;
   if (!group || !GROUPS.includes(group)) return null;
   const sub = query.get('sub') as SubGroupFilter | null;
-  const cursor = parseMonth(query.get('at')) ?? dayjs().startOf('month');
+  const cursor = parseMonth(query.get('at')) ?? currentCursor('monthly');
   const cmp = query.get('cmp');
   const categories = [
     ...new Set(

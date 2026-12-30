@@ -16,6 +16,8 @@ import type { EntrySort, PeriodSelection } from '@/hooks/useCashbook';
 type CashbookFilterBarProps = {
   period: PeriodSelection;
   periodLabel: string;
+  /** 한 달 시작일이 1일이 아닐 때 함께 보여 주는 날짜 범위("12.24 ~ 1.24") */
+  rangeLabel?: string;
   activeCount: number;
   canGoNext: boolean;
   /** 달력 보기처럼 정렬이 뜻이 없는 화면에서 정렬 선택을 숨긴다 */
@@ -30,6 +32,7 @@ type CashbookFilterBarProps = {
 export function CashbookFilterBar({
   period,
   periodLabel,
+  rangeLabel,
   activeCount,
   canGoNext,
   hideSort = false,
@@ -49,10 +52,27 @@ export function CashbookFilterBar({
 
   return (
     <div data-testid="cashbook-filter-bar" className="flex flex-col gap-1.5">
-      {yearLabel && (
-        <span data-testid="cashbook-year-label" className="text-base font-semibold">
-          {yearLabel}
-        </span>
+      {(yearLabel || rangeLabel) && (
+        <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+          {yearLabel && (
+            <span data-testid="cashbook-year-label" className="text-base font-semibold">
+              {yearLabel}
+            </span>
+          )}
+          {yearLabel && rangeLabel && (
+            <span aria-hidden className="text-sm text-muted-foreground">
+              ·
+            </span>
+          )}
+          {rangeLabel && (
+            <span
+              data-testid="cashbook-period-range"
+              className="text-sm tabular-nums text-muted-foreground"
+            >
+              {rangeLabel}
+            </span>
+          )}
+        </div>
       )}
 
       <div className="flex items-center justify-between gap-2">
