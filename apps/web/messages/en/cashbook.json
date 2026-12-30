@@ -176,8 +176,8 @@
   "recurrenceFields": {
     "incomeDay": "the day it comes in",
     "expenseDay": "the day it goes out",
-    "title": "Recurring reminder",
-    "description": "Get a reminder to log it on {day}, at the frequency you set.",
+    "title": "I know {day}",
+    "description": "We'll remind you that day and show it ahead of time in Cash flow",
     "frequency": "Frequency",
     "freq": {
       "1": "Monthly",
@@ -191,10 +191,9 @@
     "kind": "Schedule",
     "kindDayOfMonth": "Day of month",
     "kindNthWeekday": "Nth weekday",
-    "dayLabel": "Day of month",
-    "everyMonth": "Day",
-    "daySuffix": "of each month",
-    "dayHint": "If a month doesn't have that day, we'll remind you on the last day.",
+    "dayLabel": "Date",
+    "daySuffix": "of the month",
+    "dayHint": "In months without that day, we use the last day.",
     "weekLabel": "Week",
     "weekdayLabel": "Weekday",
     "weekdayShort": {
@@ -211,10 +210,20 @@
     "expected": "Expected amount (optional)",
     "expectedPlaceholder": "e.g. 800000",
     "autoRecord": "Record automatically on the date",
-    "autoRecordHint": "Only turn this on for items with the same amount every month. The entry is created on the morning of the date and you'll get a notification.",
+    "autoRecordHint": "Only turn this on for items with the same amount every time. The entry is created on the morning of the date and you'll get a notification.",
     "autoRecordDisabledHint": "Enter an expected amount to turn this on.",
     "payer": "Recorded for",
-    "autoRecordNote": "If the date has already passed, recording starts from the next one. You'll get a recorded notification instead of a reminder."
+    "autoRecordNote": "If the date has already passed, recording starts from the next one. You'll get a recorded notification instead of a reminder.",
+    "dayPrefix": {
+      "1": "Day",
+      "2": "Day",
+      "3": "Day",
+      "6": "Day",
+      "12": "Day"
+    },
+    "more": "Other schedules & reminders",
+    "leadSameDay": "Same-day reminder",
+    "leadBefore": "Reminder {days}d before"
   },
   "aiParse": {
     "wrongPassword": "That password didn't work. Please try again.",
@@ -336,14 +345,10 @@
     "add": "Add category",
     "emptyTitle": "No {group} categories",
     "emptyDescription": "Use the button below to add one",
-    "addChild": "Add subcategory",
-    "more": "More",
-    "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete category",
     "deleteChildren": "{count} subcategories will be deleted too.",
     "deleteUsed": "{count} entries use this category. Their category name will stay as it is after deletion.",
-    "deleteConfirm": "Delete it?",
     "deleteConfirmNamed": "Delete the “{name}” category?",
     "cancel": "Cancel",
     "payerMe": "Me",
@@ -366,7 +371,10 @@
     "parent": "Parent category",
     "name": "Name",
     "namePlaceholderChild": "e.g. Dining out",
-    "namePlaceholder": "e.g. Salary",
+    "namePlaceholder": {
+      "income": "e.g. Salary",
+      "expense": "e.g. Pets"
+    },
     "description": "Description (optional)",
     "descriptionPlaceholder": "What goes in this category?",
     "examples": "Examples (optional)",
@@ -377,7 +385,25 @@
     "save": "Save",
     "makeTitle": "Create {subGroup} category",
     "autoRecordAmount": "Enter an expected amount to turn on auto-record",
-    "payerRequired": "Choose who it is recorded for"
+    "payerRequired": "Choose who it is recorded for",
+    "changeLook": "Change icon and color",
+    "recurrence": "Schedule",
+    "recurrenceNone": "None",
+    "details": "Description & examples",
+    "detailsNone": "None",
+    "detailsHint": "Used when you search for a category and when entries are sorted automatically",
+    "delete": "Delete",
+    "subGroupHints": {
+      "regular_income": "Money that comes in on a schedule, like a salary",
+      "irregular_income": "Money that comes in now and then",
+      "fixed_expense": "Money that goes out every month, like rent or insurance",
+      "variable_common": "Money you spend together",
+      "variable_personal": "Money each of you spends on your own",
+      "saving": "Money you put aside, like savings or stocks. Not counted in your spending total"
+    },
+    "renameNotice": "Past entries stay under ''{name}'' and become uncategorized",
+    "renameSavingNotice": "Past entries stay under ''{name}'', become uncategorized and count as spending",
+    "renameHow": "You can move them to the new name from Uncategorized entries"
   },
   "orphans": {
     "title": "Uncategorized entries",

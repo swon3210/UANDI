@@ -31,24 +31,22 @@ export const Default: Story = {
   args: {
     category: mockCategory,
     onEdit: () => {},
-    onDelete: () => {},
   },
 };
 
-export const WithDescription: Story = {
+/** 정기 발생이 있으면 오른쪽에 주기를 보여 준다 */
+export const WithRecurrence: Story = {
   args: {
     category: {
       ...mockCategory,
       group: 'expense',
-      subGroup: 'variable_common',
-      name: '식비',
-      icon: 'bowl_food',
+      subGroup: 'fixed_expense',
+      name: '월세',
+      icon: 'house',
       color: '#D8635A',
-      description: '부부가 함께한 장보기·외식·배달',
+      recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 25, autoRecord: true },
     },
     onEdit: () => {},
-    onDelete: () => {},
-    onAddChild: () => {},
   },
 };
 
@@ -63,7 +61,6 @@ export const ExpenseCategory: Story = {
       color: '#D8635A',
     },
     onEdit: () => {},
-    onDelete: () => {},
   },
 };
 
@@ -71,10 +68,9 @@ export const LongName: Story = {
   args: {
     category: {
       ...mockCategory,
-      name: '아주 긴 카테고리 이름 테스트',
-      description: '아주 긴 설명이 들어가서 한 줄로 잘리는지 확인하기 위한 테스트',
+      name: '아주 긴 카테고리 이름이라 배지 앞에서 잘려야 해요',
+      recurrence: { enabled: true, kind: 'dayOfMonth', dayOfMonth: 25 },
     },
     onEdit: () => {},
-    onDelete: () => {},
   },
 };

@@ -280,8 +280,8 @@ test.describe('저축·투자 — 카테고리 구분', () => {
     await categories.goto();
     await categories.selectTab('지출');
     await categories.openEdit('적금');
+    await categories.recurrenceRow.click();
     await categories.recurrenceSwitch.click();
-    await categories.recurrenceKind('dayOfMonth').click();
     await categories.recurrenceDayInput.fill('25');
     await categories.recurrenceAmountInput.fill('500000');
     await categories.saveButton.click();

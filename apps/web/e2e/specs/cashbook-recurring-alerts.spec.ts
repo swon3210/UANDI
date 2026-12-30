@@ -16,7 +16,10 @@ test.describe('고정 지출·수입 정기 알림', () => {
 
       await categoriesPage.openEdit('월세');
 
-      await expect(categoriesPage.recurrenceSection).toBeVisible();
+      // 접힌 한 줄로 보이고, 누르면 펼쳐진다
+      await expect(categoriesPage.recurrenceRow).toContainText('없음');
+      await expect(categoriesPage.recurrenceSection).toHaveCount(0);
+      await categoriesPage.recurrenceRow.click();
       await expect(categoriesPage.recurrenceSwitch).toBeVisible();
     });
 
@@ -31,7 +34,7 @@ test.describe('고정 지출·수입 정기 알림', () => {
       await categoriesPage.openEdit('식비');
 
       await expect(categoriesPage.sheet).toBeVisible();
-      await expect(categoriesPage.recurrenceSection).toHaveCount(0);
+      await expect(categoriesPage.recurrenceRow).toHaveCount(0);
     });
 
     test('매월 며칠 + 예상 금액을 저장하면 재편집 시 복원된다', async ({ authedContext }) => {
@@ -44,14 +47,17 @@ test.describe('고정 지출·수입 정기 알림', () => {
 
       // 월세에 매월 25일 · 예상 800,000원 설정
       await categoriesPage.openEdit('월세');
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
-      await categoriesPage.recurrenceKind('dayOfMonth').click();
       await categoriesPage.recurrenceDayInput.fill('25');
       await categoriesPage.recurrenceAmountInput.fill('800000');
       await categoriesPage.saveButton.click();
 
-      // 재오픈 시 값 복원
+      // 재오픈 시 값 복원 — 접힌 줄에 요약이 보인다
+      await expect(categoriesPage.sheet).toHaveCount(0);
       await categoriesPage.openEdit('월세');
+      await expect(categoriesPage.recurrenceRow).toContainText('매월 25일 · 800,000원');
+      await categoriesPage.recurrenceRow.click();
       await expect(categoriesPage.recurrenceSwitch).toBeChecked();
       await expect(categoriesPage.recurrenceDayInput).toHaveValue('25');
       await expect(categoriesPage.recurrenceAmountInput).toHaveValue('800,000');
@@ -67,20 +73,68 @@ test.describe('고정 지출·수입 정기 알림', () => {
 
       // 보험에 둘째 주 수요일 설정
       await categoriesPage.openEdit('보험');
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
+      await categoriesPage.recurrenceMoreRow.click();
       await categoriesPage.recurrenceKind('nthWeekday').click();
+      await expect(categoriesPage.recurrenceDayInput).toHaveCount(0);
       await categoriesPage.recurrenceWeekButton(2).click();
       await categoriesPage.recurrenceWeekdayButton(3).click(); // 수요일
       await categoriesPage.saveButton.click();
 
       // 재오픈 시 선택 복원
+      await expect(categoriesPage.sheet).toHaveCount(0);
       await categoriesPage.openEdit('보험');
+      await categoriesPage.recurrenceRow.click();
       await expect(categoriesPage.recurrenceSwitch).toBeChecked();
       await expect(categoriesPage.recurrenceWeekButton(2)).toHaveAttribute('data-selected', 'true');
       await expect(categoriesPage.recurrenceWeekdayButton(3)).toHaveAttribute(
         'data-selected',
         'true'
       );
+    });
+
+    test('주기와 미리 알림은 접혀 있고, 접힌 채로 지금 값을 보여 준다', async ({
+      authedContext,
+    }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.selectTab('지출');
+      await categoriesPage.openEdit('월세');
+      await categoriesPage.recurrenceRow.click();
+      await categoriesPage.recurrenceSwitch.click();
+      await categoriesPage.recurrenceDayInput.fill('25');
+
+      await expect(categoriesPage.recurrenceMoreRow).toContainText('매월 · 당일 알림');
+      await expect(categoriesPage.recurrenceLeadInput).toHaveCount(0);
+
+      await categoriesPage.recurrenceMoreRow.click();
+      await page.getByTestId('recurrence-interval-2').click();
+      await categoriesPage.recurrenceLeadInput.fill('3');
+      await categoriesPage.recurrenceMoreRow.click();
+      await expect(categoriesPage.recurrenceMoreRow).toContainText('격월 · 3일 전 알림');
+      await categoriesPage.saveButton.click();
+      await expect(categoriesPage.recurrenceBadge('월세')).toContainText('격월 25일');
+    });
+
+    test('발생일을 빠뜨리고 저장하면 무엇이 빠졌는지 알려 준다', async ({ authedContext }) => {
+      const { page, coupleId } = authedContext;
+      await seedDefaultCategories(coupleId);
+
+      const categoriesPage = new CashbookCategoriesPage(page);
+      await categoriesPage.goto();
+      await categoriesPage.selectTab('지출');
+      await categoriesPage.openEdit('월세');
+      await categoriesPage.recurrenceRow.click();
+      await categoriesPage.recurrenceSwitch.click();
+      await categoriesPage.recurrenceRow.click(); // 접어 둔 채로 저장
+      await categoriesPage.saveButton.click();
+
+      await expect(categoriesPage.recurrenceDayInput).toBeVisible();
+      await expect(categoriesPage.sheet).toContainText('며칠에 발생하는지 입력해주세요');
     });
 
     test('고정 수입(정기급여)도 정기 발생을 설정할 수 있다', async ({ authedContext }) => {
@@ -92,13 +146,15 @@ test.describe('고정 지출·수입 정기 알림', () => {
       // 수입 탭이 기본
 
       await categoriesPage.openEdit('정기급여');
-      await expect(categoriesPage.recurrenceSection).toBeVisible();
+      await expect(categoriesPage.recurrenceRow).toBeVisible();
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
-      await categoriesPage.recurrenceKind('dayOfMonth').click();
       await categoriesPage.recurrenceDayInput.fill('10');
       await categoriesPage.saveButton.click();
 
+      await expect(categoriesPage.sheet).toHaveCount(0);
       await categoriesPage.openEdit('정기급여');
+      await categoriesPage.recurrenceRow.click();
       await expect(categoriesPage.recurrenceDayInput).toHaveValue('10');
     });
 
@@ -111,8 +167,8 @@ test.describe('고정 지출·수입 정기 알림', () => {
       await categoriesPage.selectTab('지출');
 
       await categoriesPage.openEdit('월세');
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
-      await categoriesPage.recurrenceKind('dayOfMonth').click();
       await categoriesPage.recurrenceDayInput.fill('25');
       await categoriesPage.saveButton.click();
 
@@ -130,8 +186,8 @@ test.describe('고정 지출·수입 정기 알림', () => {
       await categoriesPage.selectTab('지출');
 
       await categoriesPage.openEdit('월세');
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
-      await categoriesPage.recurrenceKind('dayOfMonth').click();
       await categoriesPage.recurrenceDayInput.fill('25');
       await categoriesPage.saveButton.click();
       await expect(categoriesPage.recurrenceBadge('월세')).toContainText('매월 25일');
@@ -139,7 +195,7 @@ test.describe('고정 지출·수입 정기 알림', () => {
       // 구분을 변동 지출로 변경 → 정기 발생 섹션이 사라지고, 저장하면 recurrence도 제거된다.
       await categoriesPage.openEdit('월세');
       await categoriesPage.sheet.getByText('변동 지출 (공통)', { exact: true }).click();
-      await expect(categoriesPage.recurrenceSection).toHaveCount(0);
+      await expect(categoriesPage.recurrenceRow).toHaveCount(0);
       await categoriesPage.saveButton.click();
       await expect(categoriesPage.sheet).toBeHidden();
 
@@ -161,12 +217,9 @@ test.describe('고정 지출·수입 정기 알림', () => {
       await categoriesPage.addChildCategory('월세', '주차비');
 
       // 자식 편집 시트에 정기 발생 섹션이 노출된다(부모 구분 상속)
-      await categoriesPage.childMenuButton('주차비').click();
-      await categoriesPage.menuItem('편집').click();
-      await expect(categoriesPage.recurrenceSection).toBeVisible();
-
+      await categoriesPage.openEditChild('주차비');
+      await categoriesPage.recurrenceRow.click();
       await categoriesPage.recurrenceSwitch.click();
-      await categoriesPage.recurrenceKind('dayOfMonth').click();
       await categoriesPage.recurrenceDayInput.fill('5');
       await categoriesPage.saveButton.click();
 

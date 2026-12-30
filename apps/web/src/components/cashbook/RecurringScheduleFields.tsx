@@ -3,9 +3,17 @@
 import { dateFormat } from '@/utils/date';
 import { formatCurrencyUnit } from '@/utils/currency';
 import { useCurrency } from '@/hooks/useCurrency';
+import { useFormatRecurrence } from '@/i18n/cashbook-labels';
+import type { RecurringSchedule } from '@/types';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import dayjs from 'dayjs';
 import {
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  cn,
   Switch,
   Input,
   Label,
@@ -18,6 +26,7 @@ import {
   SelectItem,
   MoneyInput,
 } from '@uandi/ui';
+import { ChevronDown } from 'lucide-react';
 
 export type RecurringScheduleValue = {
   enabled: boolean;
@@ -119,6 +128,32 @@ export function RecurringScheduleFields({
   const autoRecordAllowed = canAutoRecord(value);
   const autoRecordOn = value.autoRecord === true;
 
+  const formatRecurrence = useFormatRecurrence();
+  const isNthWeekday = value.kind === 'nthWeekday';
+  // 몇째 주 기준은 날짜가 접힌 곳 안에 있으므로 펼친 채로 시작한다
+  const [moreOpen, setMoreOpen] = useState(isNthWeekday);
+  // 몇째 주인지는 접힌 곳에서 고르므로, 아직 다 고르지 않았으면 접지 않는다
+  const nthIncomplete = isNthWeekday && (value.week == null || value.weekday == null);
+  const showMore = moreOpen || nthIncomplete;
+  const moreSummary = [
+    isNthWeekday && !nthIncomplete
+      ? formatRecurrence({
+          enabled: true,
+          kind: 'nthWeekday',
+          week: value.week as RecurringSchedule['week'],
+          weekday: value.weekday,
+          intervalMonths,
+        })
+      : FREQUENCY_OPTIONS.find((o) => o.value === intervalMonths)?.label,
+    autoRecordOn
+      ? null
+      : value.leadDays
+        ? t('leadBefore', { days: value.leadDays })
+        : t('leadSameDay'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   /** 예상 금액 변경: 양수가 아니게 되면 자동 기록도 함께 끈다(D2 — 이벤트 핸들러에서 처리). */
   const handleAmountChange = (minor: number | undefined) => {
     const expectedAmount = minor ?? null;
@@ -151,14 +186,15 @@ export function RecurringScheduleFields({
 
   return (
     <section data-testid="recurrence-section" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <Label className="text-sm font-semibold">{t('title')}</Label>
-          <p className="text-xs text-muted-foreground">
-            {t('description', { day: occurrenceHint })}
-          </p>
+          <Label htmlFor="recurrence-enabled-switch" className="text-sm">
+            {t('title', { day: occurrenceHint })}
+          </Label>
+          <p className="break-keep text-xs text-muted-foreground">{t('description')}</p>
         </div>
         <Switch
+          id="recurrence-enabled-switch"
           checked={value.enabled}
           onCheckedChange={(checked) => patch({ enabled: checked })}
           data-testid="recurrence-enabled-switch"
@@ -166,106 +202,22 @@ export function RecurringScheduleFields({
       </div>
 
       {value.enabled && (
-        <div className="flex flex-col gap-4 pl-0.5">
-          {/* 발생 빈도 (매월/격월/분기/반기/매년) */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-sm">{t('frequency')}</Label>
-            <div className="flex flex-wrap gap-2">
-              {FREQUENCY_OPTIONS.map((opt) => {
-                const selected = intervalMonths === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    data-testid={`recurrence-interval-${opt.value}`}
-                    data-selected={selected}
-                    className={chipClassName(selected)}
-                    onClick={() => handleIntervalChange(opt.value)}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 시작 월 — 격월 이상일 때만(주기 위상 기준) */}
-          {intervalMonths > 1 && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="recurrence-anchor-month" className="text-sm">
-                {t('anchorMonth')}
-              </Label>
-              <Select
-                value={value.anchorMonth ?? monthOptions[0]?.value}
-                onValueChange={(v) => patch({ anchorMonth: v })}
-              >
-                <SelectTrigger
-                  id="recurrence-anchor-month"
-                  data-testid="recurrence-anchor-month"
-                  className="w-40"
-                >
-                  <SelectValue placeholder={t('anchorMonth')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {monthOptions.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                {t('anchorHint', {
-                  freq: FREQUENCY_OPTIONS.find((o) => o.value === intervalMonths)?.label ?? '',
-                })}
-              </p>
-            </div>
-          )}
-
-          {/* 발생 주기 방식 */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-sm">{t('kind')}</Label>
-            <RadioGroup
-              value={value.kind}
-              onValueChange={(kind) => patch({ kind: kind as RecurringScheduleValue['kind'] })}
-              className="flex flex-wrap gap-2"
-            >
-              {(
-                [
-                  { value: 'dayOfMonth', label: t('kindDayOfMonth') },
-                  { value: 'nthWeekday', label: t('kindNthWeekday') },
-                ] as const
-              ).map((opt) => (
-                <div key={opt.value} className="flex items-center">
-                  <RadioGroupItem
-                    value={opt.value}
-                    id={`recurrence-kind-${opt.value}`}
-                    className="sr-only"
-                  />
-                  <Label
-                    htmlFor={`recurrence-kind-${opt.value}`}
-                    data-testid={`recurrence-kind-${opt.value}`}
-                    className={chipClassName(value.kind === opt.value) + ' flex items-center'}
-                  >
-                    {opt.label}
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
-          </div>
-
-          {/* 매월 며칠 */}
-          {value.kind === 'dayOfMonth' && (
+        <>
+          {/* 날짜 — 몇째 주 기준이면 아래 "다른 주기·알림" 안에서 고른다 */}
+          {!isNthWeekday && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="recurrence-day-input" className="text-sm">
                 {t('dayLabel')}
               </Label>
               <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">{t('everyMonth')}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t(`dayPrefix.${FREQUENCY_VALUES.find((n) => n === intervalMonths) ?? 1}`)}
+                </span>
                 <Input
                   id="recurrence-day-input"
                   data-testid="recurrence-day-input"
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={31}
                   className="w-20"
@@ -274,76 +226,9 @@ export function RecurringScheduleFields({
                 />
                 <span className="text-sm text-muted-foreground">{t('daySuffix')}</span>
               </div>
-              <p className="text-xs text-muted-foreground">{t('dayHint')}</p>
-            </div>
-          )}
-
-          {/* 매월 몇째 주 + 요일 */}
-          {value.kind === 'nthWeekday' && (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-sm">{t('weekLabel')}</Label>
-                <div className="flex flex-wrap gap-2">
-                  {WEEK_OPTIONS.map((opt) => {
-                    const selected = value.week === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        data-testid={`recurrence-week-${opt.value}`}
-                        data-selected={selected}
-                        className={chipClassName(selected)}
-                        onClick={() => patch({ week: opt.value })}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-sm">{t('weekdayLabel')}</Label>
-                <div className="flex flex-wrap gap-2">
-                  {WEEKDAY_OPTIONS.map((opt) => {
-                    const selected = value.weekday === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        data-testid={`recurrence-weekday-${opt.value}`}
-                        data-selected={selected}
-                        className={chipClassName(selected) + ' w-9 px-0'}
-                        onClick={() => patch({ weekday: opt.value })}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 며칠 전 알림 — 자동 기록이 켜지면 기록 완료 알림으로 대체되므로 숨긴다(D8, 값은 보존) */}
-          {!autoRecordOn && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="recurrence-lead-input" className="text-sm">
-                {t('lead')}
-              </Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="recurrence-lead-input"
-                  data-testid="recurrence-lead-input"
-                  type="number"
-                  min={0}
-                  max={7}
-                  className="w-20"
-                  value={value.leadDays ?? 0}
-                  onChange={(e) => patch({ leadDays: parseIntOrUndefined(e.target.value) ?? 0 })}
-                />
-                <span className="text-sm text-muted-foreground">{t('leadSuffix')}</span>
-              </div>
+              {(value.dayOfMonth ?? 0) > 28 && (
+                <p className="text-xs text-muted-foreground">{t('dayHint')}</p>
+              )}
             </div>
           )}
 
@@ -368,16 +253,13 @@ export function RecurringScheduleFields({
           </div>
 
           {/* 발생일 자동 기록 (docs/pages/inner/cashbook-recurring-auto-record.md) */}
-          <div
-            data-testid="recurrence-auto-record-section"
-            className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/40 p-3"
-          >
+          <div data-testid="recurrence-auto-record-section" className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <Label htmlFor="recurrence-auto-record-switch" className="text-sm font-semibold">
+                <Label htmlFor="recurrence-auto-record-switch" className="text-sm">
                   {t('autoRecord')}
                 </Label>
-                <p className="text-xs text-muted-foreground">
+                <p className="break-keep text-xs text-muted-foreground">
                   {autoRecordAllowed ? t('autoRecordHint') : t('autoRecordDisabledHint')}
                 </p>
               </div>
@@ -418,7 +300,192 @@ export function RecurringScheduleFields({
               </div>
             )}
           </div>
-        </div>
+
+          {/* 자주 바꾸지 않는 것: 주기·날짜 기준·미리 알림 */}
+          <Collapsible
+            open={showMore}
+            onOpenChange={setMoreOpen}
+            className="border-t border-border pt-1"
+          >
+            <CollapsibleTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                data-testid="recurrence-more-row"
+                className="h-11 w-full justify-between gap-3 px-0 font-normal hover:bg-transparent"
+              >
+                <span className="shrink-0">{t('more')}</span>
+                <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                  {!showMore && <span className="truncate">{moreSummary}</span>}
+                  <ChevronDown
+                    size={16}
+                    aria-hidden
+                    className={cn('shrink-0 transition-transform', showMore && 'rotate-180')}
+                  />
+                </span>
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="flex flex-col gap-4 pt-2">
+              {/* 발생 빈도 (매월/격월/분기/반기/매년) */}
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-sm">{t('frequency')}</Label>
+                <div className="flex flex-wrap gap-2">
+                  {FREQUENCY_OPTIONS.map((opt) => {
+                    const selected = intervalMonths === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        data-testid={`recurrence-interval-${opt.value}`}
+                        data-selected={selected}
+                        className={chipClassName(selected)}
+                        onClick={() => handleIntervalChange(opt.value)}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 시작 월 — 격월 이상일 때만(주기 위상 기준) */}
+              {intervalMonths > 1 && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="recurrence-anchor-month" className="text-sm">
+                    {t('anchorMonth')}
+                  </Label>
+                  <Select
+                    value={value.anchorMonth ?? monthOptions[0]?.value}
+                    onValueChange={(v) => patch({ anchorMonth: v })}
+                  >
+                    <SelectTrigger
+                      id="recurrence-anchor-month"
+                      data-testid="recurrence-anchor-month"
+                      className="w-40"
+                    >
+                      <SelectValue placeholder={t('anchorMonth')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {monthOptions.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {t('anchorHint', {
+                      freq: FREQUENCY_OPTIONS.find((o) => o.value === intervalMonths)?.label ?? '',
+                    })}
+                  </p>
+                </div>
+              )}
+
+              {/* 발생 주기 방식 */}
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-sm">{t('kind')}</Label>
+                <RadioGroup
+                  value={value.kind}
+                  onValueChange={(kind) => patch({ kind: kind as RecurringScheduleValue['kind'] })}
+                  className="flex flex-wrap gap-2"
+                >
+                  {(
+                    [
+                      { value: 'dayOfMonth', label: t('kindDayOfMonth') },
+                      { value: 'nthWeekday', label: t('kindNthWeekday') },
+                    ] as const
+                  ).map((opt) => (
+                    <div key={opt.value} className="flex items-center">
+                      <RadioGroupItem
+                        value={opt.value}
+                        id={`recurrence-kind-${opt.value}`}
+                        className="sr-only"
+                      />
+                      <Label
+                        htmlFor={`recurrence-kind-${opt.value}`}
+                        data-testid={`recurrence-kind-${opt.value}`}
+                        className={chipClassName(value.kind === opt.value) + ' flex items-center'}
+                      >
+                        {opt.label}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+
+              {/* 매월 몇째 주 + 요일 */}
+              {value.kind === 'nthWeekday' && (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label className="text-sm">{t('weekLabel')}</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {WEEK_OPTIONS.map((opt) => {
+                        const selected = value.week === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            data-testid={`recurrence-week-${opt.value}`}
+                            data-selected={selected}
+                            className={chipClassName(selected)}
+                            onClick={() => patch({ week: opt.value })}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label className="text-sm">{t('weekdayLabel')}</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {WEEKDAY_OPTIONS.map((opt) => {
+                        const selected = value.weekday === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            data-testid={`recurrence-weekday-${opt.value}`}
+                            data-selected={selected}
+                            className={chipClassName(selected) + ' w-9 px-0'}
+                            onClick={() => patch({ weekday: opt.value })}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 며칠 전 알림 — 자동 기록이 켜지면 기록 완료 알림으로 대체되므로 숨긴다(D8, 값은 보존) */}
+              {!autoRecordOn && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="recurrence-lead-input" className="text-sm">
+                    {t('lead')}
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="recurrence-lead-input"
+                      data-testid="recurrence-lead-input"
+                      type="number"
+                      min={0}
+                      max={7}
+                      className="w-20"
+                      value={value.leadDays ?? 0}
+                      onChange={(e) =>
+                        patch({ leadDays: parseIntOrUndefined(e.target.value) ?? 0 })
+                      }
+                    />
+                    <span className="text-sm text-muted-foreground">{t('leadSuffix')}</span>
+                  </div>
+                </div>
+              )}
+            </CollapsibleContent>
+          </Collapsible>
+        </>
       )}
     </section>
   );

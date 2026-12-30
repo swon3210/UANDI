@@ -114,11 +114,13 @@ test.describe('기능 사용 분석 — 그 밖의 화면', () => {
 
     // 정기 발생을 켜지 않은 고정 지출을 저장하는 것은 정기 발생을 쓴 것이 아니다
     await categories.openEdit('월세');
+    await categories.detailsRow.click();
     await categories.descriptionInput.fill('매달 나가는 집세');
     await categories.saveButton.click();
     await expect(categories.sheet).toHaveCount(0);
 
     await categories.openEdit('월세');
+    await categories.recurrenceRow.click();
     await categories.recurrenceSwitch.click();
     await categories.recurrenceDayInput.fill('25');
     await categories.saveButton.click();

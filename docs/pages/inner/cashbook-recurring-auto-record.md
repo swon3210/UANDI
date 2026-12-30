@@ -226,7 +226,7 @@ export function isLaterMonth(a: string, b: string): boolean;
 
 ### 1. `RecurringScheduleFields` — 자동 기록 섹션 추가
 
-`enabled`일 때 「예상 금액」 아래에 노출:
+`enabled`일 때 「예상 금액」 아래에 노출(「미리 알림」은 「다른 주기·알림」을 펼치면 보인다):
 
 ```
 ┌ 발생일에 자동으로 기록 ──────────────── [토글] ┐

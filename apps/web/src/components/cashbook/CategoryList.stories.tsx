@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { Timestamp } from 'firebase/firestore';
+import { getDefaultCategories } from '@uandi/cashbook-core';
 import { CategoryList } from './CategoryList';
 import type { CashbookCategory } from '@/types';
 
@@ -110,8 +111,6 @@ export const IncomeTab: Story = {
     categories: incomeCategories,
     group: 'income',
     onEdit: noop,
-    onDelete: noop,
-    onAddChild: noop,
   },
 };
 
@@ -120,8 +119,6 @@ export const ExpenseTab: Story = {
     categories: expenseCategories,
     group: 'expense',
     onEdit: noop,
-    onDelete: noop,
-    onAddChild: noop,
   },
 };
 
@@ -130,8 +127,6 @@ export const ExpenseWithChildren: Story = {
     categories: expenseWithChildren,
     group: 'expense',
     onEdit: noop,
-    onDelete: noop,
-    onAddChild: noop,
   },
 };
 
@@ -140,7 +135,43 @@ export const Empty: Story = {
     categories: [],
     group: 'income',
     onEdit: noop,
-    onDelete: noop,
-    onAddChild: noop,
+  },
+};
+
+/** 기본 카테고리 전부(지출) + 정기 발생·하위 카테고리 — 실제로 가장 흔한 화면 */
+export const AllDefaults: Story = {
+  args: {
+    categories: [
+      ...getDefaultCategories('ko')
+        .filter((c) => c.group === 'expense')
+        .map((c) =>
+          cat(`d-${c.name}`, {
+            ...c,
+            ...(c.name === '월세'
+              ? {
+                  recurrence: {
+                    enabled: true,
+                    kind: 'dayOfMonth' as const,
+                    dayOfMonth: 25,
+                    leadDays: 0,
+                    expectedAmount: 800_000,
+                  },
+                }
+              : {}),
+          })
+        ),
+      ...['외식', '장보기', '배달'].map((name, i) =>
+        cat(`d-${name}`, {
+          group: 'expense',
+          subGroup: 'variable_common',
+          name,
+          icon: ['fork_knife', 'shopping_bag', 'bowl_food'][i],
+          parentCategoryId: 'd-식비',
+          sortOrder: i,
+        })
+      ),
+    ],
+    group: 'expense',
+    onEdit: noop,
   },
 };

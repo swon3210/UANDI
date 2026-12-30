@@ -95,8 +95,8 @@ test('공지 스크린샷: 고정 지출 자동 기록 설정', async ({ page, c
   await page.goto('/inner/cashbook/categories');
   await page.addStyleTag({ content: HIDE_DEV_CHROME });
   await page.getByRole('tab', { name: '지출' }).click();
-  await page.getByTestId('category-item-월세-menu').click();
-  await page.getByRole('menuitem', { name: '편집' }).click();
+  await page.getByTestId('category-item-월세').getByRole('button').click();
+  await page.getByTestId('category-recurrence-row').click();
 
   const section = page.getByTestId('recurrence-section');
   await section.waitFor();

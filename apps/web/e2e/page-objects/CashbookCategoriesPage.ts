@@ -36,37 +36,9 @@ export class CashbookCategoriesPage {
     return this.page.getByTestId(`category-item-${name}`);
   }
 
-  // 부모 카드 안의 description 텍스트
-  categoryDescription(name: string) {
-    return this.categoryItem(name).getByTestId('category-description');
-  }
-
-  categoryMenuButton(name: string) {
-    return this.page.getByTestId(`category-item-${name}-menu`);
-  }
-
-  async openCategoryMenu(name: string) {
-    await this.categoryMenuButton(name).click();
-  }
-
-  menuItem(name: string) {
-    return this.page.getByRole('menuitem', { name });
-  }
-
   // 자식 카테고리 chip
   childChip(name: string) {
     return this.page.getByTestId(`category-child-${name}`);
-  }
-
-  childMenuButton(name: string) {
-    return this.page.getByTestId(`category-child-${name}-menu`);
-  }
-
-  // 부모 카드 내부 "+ 하위 추가" 인라인 버튼
-  addChildButton(parentName: string) {
-    return this.categoryItem(parentName).getByRole('button', {
-      name: '하위 추가',
-    });
   }
 
   // Bottom Sheet form
@@ -90,6 +62,46 @@ export class CashbookCategoriesPage {
     return this.page.getByRole('button', { name: '저장' });
   }
 
+  // 편집 시트 본문 맨 아래의 하위 추가·삭제
+  get addChildAction() {
+    return this.sheet.getByTestId('category-add-child');
+  }
+
+  get deleteAction() {
+    return this.sheet.getByTestId('category-delete');
+  }
+
+  // 저장하면 달라지는 것 안내
+  get renameNotice() {
+    return this.page.getByTestId('category-rename-notice');
+  }
+
+  get moveNotice() {
+    return this.page.getByTestId('category-move-notice');
+  }
+
+  subGroupOption(label: string) {
+    return this.sheet.getByRole('radio', { name: label, exact: true });
+  }
+
+  async pickSubGroup(label: string) {
+    await this.sheet.getByText(label, { exact: true }).click();
+  }
+
+  // ── 접힌 설정 ──
+  get recurrenceRow() {
+    return this.page.getByTestId('category-recurrence-row');
+  }
+
+  get detailsRow() {
+    return this.page.getByTestId('category-details-row');
+  }
+
+  async pickIcon(icon: string) {
+    await this.page.getByTestId('category-look-trigger').click();
+    await this.page.getByTestId(`icon-option-${icon}`).click();
+  }
+
   // 자식 추가 시트 안의 잠긴 부모 표시
   get lockedParentLabel() {
     return this.page.getByTestId('locked-parent');
@@ -102,6 +114,11 @@ export class CashbookCategoriesPage {
 
   get recurrenceSwitch() {
     return this.page.getByTestId('recurrence-enabled-switch');
+  }
+
+  // 주기·날짜 기준·미리 알림은 한 번 더 접혀 있다
+  get recurrenceMoreRow() {
+    return this.page.getByTestId('recurrence-more-row');
   }
 
   recurrenceKind(kind: 'dayOfMonth' | 'nthWeekday') {
@@ -153,8 +170,26 @@ export class CashbookCategoriesPage {
   }
 
   async openEdit(name: string) {
-    await this.openCategoryMenu(name);
-    await this.menuItem('편집').click();
+    await this.categoryItem(name).getByRole('button').first().click();
+  }
+
+  async openEditChild(name: string) {
+    await this.childChip(name).click();
+  }
+
+  private async fillForm(
+    name: string,
+    options?: { icon?: string; description?: string; examples?: string[] }
+  ) {
+    await this.nameInput.fill(name);
+    if (options?.icon) await this.pickIcon(options.icon);
+    if (options?.description || options?.examples) await this.detailsRow.click();
+    if (options?.description) await this.descriptionInput.fill(options.description);
+    for (const ex of options?.examples ?? []) {
+      await this.examplesInput.fill(ex);
+      await this.examplesInput.press('Enter');
+    }
+    await this.saveButton.click();
   }
 
   async addCategory(
@@ -162,20 +197,13 @@ export class CashbookCategoriesPage {
     options?: { icon?: string; description?: string; examples?: string[] }
   ) {
     await this.addButton.click();
-    await this.nameInput.fill(name);
-    if (options?.icon) {
-      await this.page.getByTestId(`icon-option-${options.icon}`).click();
-    }
-    if (options?.description) {
-      await this.descriptionInput.fill(options.description);
-    }
-    if (options?.examples) {
-      for (const ex of options.examples) {
-        await this.examplesInput.fill(ex);
-        await this.examplesInput.press('Enter');
-      }
-    }
-    await this.saveButton.click();
+    await this.fillForm(name, options);
+  }
+
+  async openAddChild(parentName: string) {
+    await this.openEdit(parentName);
+    await this.addChildAction.click();
+    await this.lockedParentLabel.waitFor();
   }
 
   async addChildCategory(
@@ -183,47 +211,27 @@ export class CashbookCategoriesPage {
     childName: string,
     options?: { icon?: string; description?: string; examples?: string[] }
   ) {
-    await this.openCategoryMenu(parentName);
-    await this.menuItem('하위 추가').click();
-    await this.nameInput.fill(childName);
-    if (options?.icon) {
-      await this.page.getByTestId(`icon-option-${options.icon}`).click();
-    }
-    if (options?.description) {
-      await this.descriptionInput.fill(options.description);
-    }
-    if (options?.examples) {
-      for (const ex of options.examples) {
-        await this.examplesInput.fill(ex);
-        await this.examplesInput.press('Enter');
-      }
-    }
-    await this.saveButton.click();
+    await this.openAddChild(parentName);
+    await this.fillForm(childName, options);
   }
 
   async editCategory(oldName: string, newName: string) {
-    await this.openCategoryMenu(oldName);
-    await this.menuItem('편집').click();
-    await this.nameInput.clear();
-    await this.nameInput.fill(newName);
-    await this.saveButton.click();
+    await this.openEdit(oldName);
+    await this.fillForm(newName);
   }
 
   async editChildCategory(oldName: string, newName: string) {
-    await this.childMenuButton(oldName).click();
-    await this.menuItem('편집').click();
-    await this.nameInput.clear();
-    await this.nameInput.fill(newName);
-    await this.saveButton.click();
+    await this.openEditChild(oldName);
+    await this.fillForm(newName);
   }
 
   async deleteCategory(name: string) {
-    await this.openCategoryMenu(name);
-    await this.menuItem('삭제').click();
+    await this.openEdit(name);
+    await this.deleteAction.click();
   }
 
   async deleteChildCategory(name: string) {
-    await this.childMenuButton(name).click();
-    await this.menuItem('삭제').click();
+    await this.openEditChild(name);
+    await this.deleteAction.click();
   }
 }
