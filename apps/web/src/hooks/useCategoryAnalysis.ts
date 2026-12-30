@@ -13,7 +13,7 @@ import { useMonthWindowEntries } from '@/hooks/useMonthlyMedianComparison';
 import { streamCategoryAnalysis, type CategoryAnalysisParams } from '@/services/ai';
 import type { CashbookEntry } from '@/types';
 import type { CategoryAnalysisParams as PageParams } from '@/utils/category-analysis';
-import { getPeriodLabel } from '@/utils/date';
+import { currentCursor, getPeriodLabel, getPeriodRange } from '@/utils/date';
 import {
   categoryMedians,
   medianSamples,
@@ -96,19 +96,16 @@ export function useCategoryAnalysisData(
   coupleId: string | null,
   params: PageParams | null
 ): { data: CategoryAnalysisData | null; isLoading: boolean } {
-  const cursor = params?.cursor ?? dayjs().startOf('month');
+  const cursor = params?.cursor ?? currentCursor('monthly');
   const {
     months,
     cursors,
     isLoading: isMonthsLoading,
   } = useMonthWindowEntries(coupleId, cursor, params !== null);
   const compareMonth = params && params.compare !== 'median' ? params.compare : null;
+  const compareRange = getPeriodRange('monthly', compareMonth ?? cursor);
   const compareQuery = useQuery({
-    ...cashbookEntriesInRangeOptions(
-      coupleId,
-      (compareMonth ?? cursor).startOf('month').toDate(),
-      (compareMonth ?? cursor).endOf('month').toDate()
-    ),
+    ...cashbookEntriesInRangeOptions(coupleId, compareRange.start, compareRange.end),
     enabled: !!coupleId && compareMonth !== null,
   });
   const categoriesQuery = useCashbookCategories(coupleId);

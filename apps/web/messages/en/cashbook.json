@@ -465,7 +465,26 @@
     "currency": "Currency",
     "currencyLocked": "You can't change the currency after adding entries",
     "currencyChanged": "Currency changed to {currency}",
-    "currencyFailed": "Couldn't change the currency. Please try again in a moment."
+    "currencyFailed": "Couldn't change the currency. Please try again in a moment.",
+    "monthStart": {
+      "title": "Month starts on",
+      "description": "Start each month on the day that suits you, like payday or a card due date.",
+      "day": "Start day",
+      "dayOption": "Day {day}",
+      "lastDay": "Last day",
+      "shift": "Start early on days off",
+      "shiftHintHolidays": "If it falls on a weekend or Korean public holiday, start on the weekday before.",
+      "shiftHintWeekends": "If it falls on a weekend, start on the weekday before.",
+      "preview": "Current period · {month}",
+      "sharedHint": "This also applies to your partner's screen.",
+      "save": "Save",
+      "saving": "Saving…",
+      "everyDay": "Day {day}",
+      "everyLastDay": "Last day",
+      "withShift": "{label} · early on days off",
+      "saved": "Month start day changed",
+      "saveFailed": "Couldn't change the start day. Please try again in a moment."
+    }
   },
   "wizard": {
     "intro": {

@@ -465,7 +465,26 @@
     "currency": "통화",
     "currencyLocked": "내역이 있어 통화를 바꿀 수 없어요",
     "currencyChanged": "통화를 {currency}(으)로 바꿨어요",
-    "currencyFailed": "통화를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요."
+    "currencyFailed": "통화를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.",
+    "monthStart": {
+      "title": "한 달 시작일",
+      "description": "월급날이나 카드 결제일처럼 원하는 날부터 한 달을 시작해요",
+      "day": "시작일",
+      "dayOption": "{day}일",
+      "lastDay": "말일",
+      "shift": "쉬는 날이면 앞당기기",
+      "shiftHintHolidays": "주말·공휴일과 겹치면 바로 전 평일부터 시작해요",
+      "shiftHintWeekends": "주말과 겹치면 바로 전 평일부터 시작해요",
+      "preview": "지금 기간 · {month}",
+      "sharedHint": "짝꿍 화면에도 똑같이 적용돼요",
+      "save": "저장",
+      "saving": "저장하는 중…",
+      "everyDay": "매월 {day}일",
+      "everyLastDay": "매월 말일",
+      "withShift": "{label} · 쉬는 날 보정",
+      "saved": "한 달 시작일을 바꿨어요",
+      "saveFailed": "시작일을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요."
+    }
   },
   "wizard": {
     "intro": {

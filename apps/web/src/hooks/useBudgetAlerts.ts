@@ -8,13 +8,14 @@ import { useAtomValue } from 'jotai';
 import { Timestamp } from 'firebase/firestore';
 import { isSavingEntry, savingCategoryNames } from '@uandi/cashbook-core';
 import { userAtom } from '@/stores/auth.store';
-import { useCashbookEntries } from './useCashbook';
+import { useCashbookEntriesInRange } from './useCashbook';
 import { useMonthlyBudget, getBudgetThreshold, type BudgetThreshold } from './useMonthlyBudget';
 import { useCashbookCategories } from './useCashbookCategories';
 import { useNotificationSettings } from './useNotificationSettings';
 import { useSsrSafeLocalStorage } from './useSsrSafeLocalStorage';
 import type { BudgetAlert } from '@/components/cashbook/BudgetAlertBanner';
 import type { CashbookEntry, MonthlyBudgetItem, CashbookCategory } from '@/types';
+import { currentCursor, getPeriodRange } from '@/utils/date';
 
 type Threshold = Exclude<BudgetThreshold, 'safe'>;
 
@@ -100,13 +101,18 @@ type AddedExpense = {
   date?: Timestamp | Date;
 };
 
-export function useBudgetAlerts(coupleId: string | null, year: number, month1: number) {
+/** 현재 기간의 지출을 그 이름 달의 예산과 비교한다 */
+export function useBudgetAlerts(coupleId: string | null) {
   const t = useTranslations('cashbook.budgetAlert');
   const subject = useSubjectParticle();
   const user = useAtomValue(userAtom);
   const uid = user?.uid ?? null;
 
-  const { data: entries } = useCashbookEntries(coupleId, year, month1 - 1);
+  const cursor = currentCursor('monthly');
+  const year = cursor.year();
+  const month1 = cursor.month() + 1;
+  const { start, end } = getPeriodRange('monthly', cursor);
+  const { data: entries } = useCashbookEntriesInRange(coupleId, start, end);
   const { data: budget } = useMonthlyBudget(coupleId, year, month1);
   const { data: categories } = useCashbookCategories(coupleId);
   const { data: settings } = useNotificationSettings(uid);
@@ -149,10 +155,10 @@ export function useBudgetAlerts(coupleId: string | null, year: number, month1: n
     if (added.type !== 'expense') return;
     if (!entries || !budgetItems || !categories) return;
 
-    // 추가된 거래의 날짜가 알림 계산 대상 월과 다르면 임계값 판정이 부정확하므로 토스트를 띄우지 않는다.
+    // 추가된 거래의 날짜가 현재 기간 밖이면 임계값 판정이 부정확하므로 토스트를 띄우지 않는다.
     if (added.date) {
       const entryDate = added.date instanceof Timestamp ? added.date.toDate() : added.date;
-      if (entryDate.getFullYear() !== year || entryDate.getMonth() + 1 !== month1) return;
+      if (entryDate < start || entryDate > end) return;
     }
 
     const fakeEntry = {

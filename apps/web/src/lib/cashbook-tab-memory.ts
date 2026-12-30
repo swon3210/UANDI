@@ -37,6 +37,11 @@ export function requestHistoryRestore() {
   restoreHistory = true;
 }
 
+/** 한 달 시작일이 바뀌면 저장해 둔 기간의 뜻이 달라진다 */
+export function forgetHistoryState() {
+  history = null;
+}
+
 /** 탭으로 들어왔으면 마지막 내역 상태. 렌더 중에 여러 번 불러도 결과가 같다. */
 export function getHistoryStateToRestore(uid: string) {
   return restoreHistory && history?.uid === uid ? history.state : null;

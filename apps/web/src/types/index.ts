@@ -1,5 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
-import type { CurrencyCode } from '@uandi/cashbook-core';
+import type { CurrencyCode, MonthStart } from '@uandi/cashbook-core';
 import type { Locale } from '@/lib/locale';
 
 // ── 가계부 관련 타입: @uandi/cashbook-core에서 re-export ──
@@ -37,6 +37,8 @@ export type User = {
   locale?: Locale;
   /** 마지막으로 본 공지 id(docs/pages/09-announcements.md). 없으면 아직 본 적 없음 */
   lastSeenAnnouncementId?: string;
+  /** 이용 기록(GA) 보내기에 대한 답(docs/09-analytics.md 「동의」). 없으면 아직 묻지 않음 = 보내지 않음 */
+  analyticsConsent?: { granted: boolean; updatedAt: Timestamp };
 };
 
 export type Couple = {
@@ -46,6 +48,8 @@ export type Couple = {
   inviteCode?: string;
   /** 가계부 통화(docs/11-multi-currency.md). 없으면 KRW. 금액은 이 통화의 최소 단위 정수로 저장한다 */
   currency?: CurrencyCode;
+  /** 한 달 시작일(docs/pages/inner/cashbook-month-start-day.md). 없으면 매월 1일, 보정 없음 */
+  monthStart?: MonthStart;
   createdAt: Timestamp;
 };
 

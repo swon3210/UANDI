@@ -64,7 +64,7 @@ function Report({ report }: { report: GaReport }) {
       <div className="grid items-start gap-3 lg:grid-cols-3">
         <Block
           title="가입 흐름"
-          why="활성화와 연결이 낮을 때. 가입한 사람은 가계부를 만들거나 초대받아 합류해야 시작해요"
+          why="활성화와 연결이 낮을 때. 동의를 묻기 전에 하는 일이라 거의 잡히지 않아요"
         >
           <AdminBarTable
             testId="admin-ga-steps"
@@ -140,8 +140,8 @@ export function AdminGaSection({ ga, onRetry }: AdminGaSectionProps) {
           {ga.status === 'ready'
             ? `${dayjs(ga.report.from).format('M월 D일')}~${dayjs(ga.report.to).format('M월 D일')} · `
             : null}
-          GA는 가계부가 아니라 사람을 세요. 위 숫자와 나누거나 빼지 마세요. 최근 하루이틀 값은 늦게
-          채워져 적게 나올 수 있고, 우리·데모 계정도 들어 있어요.
+          GA는 이용 기록 보내기에 동의한 사람만 세요. 위 숫자와 나누거나 빼지 마세요. 최근 하루이틀
+          값은 늦게 채워져 적게 나올 수 있고, 우리·데모 계정도 들어 있어요.
           {ga.status === 'ready' && ga.report.timeZone && ga.report.timeZone !== 'Asia/Seoul'
             ? ` GA 시간대가 ${ga.report.timeZone}라 하루의 시작이 서울과 달라요.`
             : null}

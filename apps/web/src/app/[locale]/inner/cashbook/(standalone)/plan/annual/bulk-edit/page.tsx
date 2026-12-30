@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
-import dayjs from 'dayjs';
 import { ChevronLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@uandi/ui';
@@ -24,6 +23,7 @@ import { SUB_GROUPS_BY_GROUP } from '@/constants/default-categories';
 import { BulkEditGrid, type BulkEditRow } from '@/components/cashbook/plan-bulk-edit/BulkEditGrid';
 import { BulkEditSummaryBar } from '@/components/cashbook/plan-bulk-edit/BulkEditSummaryBar';
 import type { AnnualPlanItem, CashbookCategory } from '@/types';
+import { monthCursorOf } from '@/lib/month-start';
 
 const ANNUAL_MAIN = CASHBOOK_ROUTES.annualPlan;
 const WIZARD_INTRO = buildPlanWizardHref();
@@ -35,7 +35,8 @@ export default function AnnualPlanBulkEditPage() {
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? '';
-  const year = dayjs().year();
+  // 예산은 기간 이름의 달을 따른다 — 12월 말의 "1월" 기간에는 다음 해 예산이다
+  const year = monthCursorOf().year();
 
   const { data: plan, isPending: planPending } = useAnnualPlan(coupleId, year);
   const { data: categories, isPending: catPending } = useCashbookCategories(coupleId);
