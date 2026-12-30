@@ -83,9 +83,15 @@ export async function seedUserDocument(
   uid: string,
   email: string,
   coupleId: string | null = null,
-  options: { displayName?: string; photoURL?: string | null; locale?: 'ko' | 'en' } = {}
+  options: {
+    displayName?: string;
+    photoURL?: string | null;
+    locale?: 'ko' | 'en';
+    /** 이용 기록 보내기 답. 기본은 「보내지 않음」(동의 시트가 다른 테스트를 가리지 않게), null 이면 아직 묻지 않음 */
+    analyticsConsent?: boolean | null;
+  } = {}
 ) {
-  const { displayName = 'Test User', photoURL = null, locale } = options;
+  const { displayName = 'Test User', photoURL = null, locale, analyticsConsent = false } = options;
   await fetch(
     `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`,
     {
@@ -98,6 +104,18 @@ export async function seedUserDocument(
           displayName: { stringValue: displayName },
           photoURL: photoURL ? { stringValue: photoURL } : { nullValue: null },
           ...(locale ? { locale: { stringValue: locale } } : {}),
+          ...(analyticsConsent !== null
+            ? {
+                analyticsConsent: {
+                  mapValue: {
+                    fields: {
+                      granted: { booleanValue: analyticsConsent },
+                      updatedAt: { timestampValue: new Date().toISOString() },
+                    },
+                  },
+                },
+              }
+            : {}),
           coupleId: coupleId ? { stringValue: coupleId } : { nullValue: null },
           createdAt: { timestampValue: new Date().toISOString() },
         },
@@ -1767,6 +1785,20 @@ export async function getUserLastSeenAnnouncementId(uid: string): Promise<string
   const doc = (await res.json()) as RestDoc;
   const v = restValue(doc.fields?.lastSeenAnnouncementId);
   return typeof v === 'string' ? v : null;
+}
+
+/** users/{uid}.analyticsConsent.granted 를 owner 권한으로 읽는다. 아직 답하지 않았으면 null. */
+export async function getUserAnalyticsConsent(uid: string): Promise<boolean | null> {
+  const res = await fetch(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`,
+    { headers: { Authorization: 'Bearer owner' } }
+  );
+  const doc = (await res.json()) as {
+    fields?: {
+      analyticsConsent?: { mapValue?: { fields?: { granted?: { booleanValue?: boolean } } } };
+    };
+  };
+  return doc.fields?.analyticsConsent?.mapValue?.fields?.granted?.booleanValue ?? null;
 }
 
 // ── 공지 푸시 — docs/pages/10-announcement-push.md ─────────────────

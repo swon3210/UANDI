@@ -316,6 +316,8 @@ AppShell이 현재 공간에 따라 root 요소에 `data-space="inner" | "outer"
 
 폰트: **Pretendard Variable** (시스템 폰트 대체: -apple-system)
 
+예외 글꼴은 `packages/ui/src/globals.css`에 두고, 웹폰트는 쓰는 컴포넌트가 불러온다: `font-ai`(IBM Plex Sans KR, AI 분석 영역), `font-letter`(개구체, 말랑이 이모티콘이 붙은 공지).
+
 | 역할      | 클래스 조합                                   | 크기 / 행간 | 용도                 |
 | --------- | --------------------------------------------- | ----------- | -------------------- |
 | Display   | `text-2xl font-bold leading-tight`            | 24px / 1.3  | 페이지 타이틀        |

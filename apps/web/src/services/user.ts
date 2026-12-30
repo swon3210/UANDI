@@ -61,6 +61,13 @@ export async function markAnnouncementSeen(uid: string, announcementId: string):
   await updateDoc(doc(getDb(), 'users', uid), { lastSeenAnnouncementId: announcementId });
 }
 
+/** 이용 기록 보내기에 대한 답과 답한 시각을 남긴다(docs/09-analytics.md 「동의」). */
+export async function saveAnalyticsConsent(uid: string, granted: boolean): Promise<void> {
+  await updateDoc(doc(getDb(), 'users', uid), {
+    analyticsConsent: { granted, updatedAt: serverTimestamp() },
+  });
+}
+
 /**
  * 앱을 연 플랫폼의 마지막 사용 시각을 users/{uid}.clientPlatforms 에 남긴다(어드민 사용자 현황용).
  * 같은 기기·플랫폼에서는 하루 한 번만 쓴다. 실패해도 앱 사용에는 영향이 없다(best-effort).

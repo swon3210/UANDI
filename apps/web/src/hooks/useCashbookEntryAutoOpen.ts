@@ -6,10 +6,19 @@ import { useSsrSafeLocalStorage } from './useSsrSafeLocalStorage';
 import { openServiceTour } from '@/components/tutorial/openServiceTour';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
-/** 투어를 본 적 있는지 기록하는 localStorage 키(공지 시트가 투어와 겹치지 않게 확인할 때도 쓴다) */
+/** 투어를 본 적 있는지 기록하는 localStorage 키 */
 export const TOUR_SEEN_KEY = 'moa:tour:v1';
 /** 대시보드가 한 번 그려진 뒤 투어를 띄우기까지의 지연. 커플 카드·빈 화면을 먼저 보게 한다. */
 export const TOUR_OPEN_DELAY_MS = 1500;
+
+/** 온보딩 투어를 이미 봤는지. 투어와 겹치면 안 되는 자동 시트(공지·이용 기록 동의)가 확인한다 */
+export function isTourSeen() {
+  try {
+    return window.localStorage.getItem(TOUR_SEEN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 export type CashbookEntryContext = {
   /** 짝꿍 표시 이름. 없으면 null */

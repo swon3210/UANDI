@@ -6,6 +6,7 @@ import { NudgeButton } from '@/components/cashbook/NudgeButton';
 import { useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCoupleMembers } from '@/hooks/useCoupleMembers';
+import { useAnalyticsConsentPrompt } from '@/hooks/useAnalyticsConsentPrompt';
 import { useAnnouncementAutoOpen } from '@/hooks/useAnnouncementAutoOpen';
 import { useCashbookEntryAutoOpen } from '@/hooks/useCashbookEntryAutoOpen';
 import { useHasAnyEntries } from '@/hooks/useHasAnyEntries';
@@ -47,6 +48,7 @@ export function Dashboard() {
   useCashbookEntryAutoOpen(coupleId ?? null, tourContext);
   // 안 읽은 공지 시트 1회(투어를 이미 본 방문에만 — docs/pages/09-announcements.md)
   useAnnouncementAutoOpen();
+  useAnalyticsConsentPrompt();
 
   if (!coupleId) return null;
 

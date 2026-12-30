@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from '@uandi/ui';
 import type { Announcement } from '@/content/announcements';
+import { MallangAvatar } from '@/components/cashbook/assistant/MallangAvatar';
 import { AnnouncementItem } from './AnnouncementItem';
 
 /** 시트에 한 번에 보여줄 최대 공지 수. 넘치면 「지난 공지 모두 보기」 */
@@ -33,6 +34,8 @@ export function AnnouncementSheet({
   const t = useTranslations('announcements.sheet');
   const confirmRef = useRef<HTMLButtonElement>(null);
   const visible = announcements.slice(0, ANNOUNCEMENT_SHEET_MAX);
+  // 여러 공지에 붙어 있어도 시트에는 하나만 보인다
+  const mallang = visible.find((a) => a.mallang)?.mallang;
   const hasMore = announcements.length > ANNOUNCEMENT_SHEET_MAX;
 
   return (
@@ -47,6 +50,7 @@ export function AnnouncementSheet({
       }}
     >
       <SheetHeader>
+        {mallang ? <MallangAvatar mood={mallang} size={96} decorative className="mx-auto" /> : null}
         <SheetTitle>{t('title')}</SheetTitle>
         <SheetDescription className="sr-only">{t('description')}</SheetDescription>
       </SheetHeader>
@@ -55,7 +59,11 @@ export function AnnouncementSheet({
         {visible.map((announcement, i) => (
           <div key={announcement.id}>
             {i > 0 ? <Separator className="my-4" /> : null}
-            <AnnouncementItem announcement={announcement} onLinkClick={onLinkClick} />
+            <AnnouncementItem
+              announcement={announcement}
+              centered={!!mallang && visible.length === 1}
+              onLinkClick={onLinkClick}
+            />
           </div>
         ))}
         {hasMore ? (

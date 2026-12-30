@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, User as UserIcon } from 'lucide-react';
 import { Header, Button, Avatar, AvatarImage, AvatarFallback } from '@uandi/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocaleSetting } from '@/hooks/useLocaleSetting';
+import { useAnalyticsConsent } from '@/hooks/useAnalyticsConsent';
+import { AnalyticsSettingRow } from '@/components/settings/AnalyticsSettingRow';
 import { LanguageSettingRow } from '@/components/settings/LanguageSettingRow';
 
 /** 설정 첫 화면. 로그아웃·회원탈퇴는 계정 관리(/settings/account)에 있다(docs/04-auth-flow.md). */
@@ -16,6 +18,7 @@ export default function SettingsPage() {
   const t = useTranslations('settings');
   const tCommon = useTranslations('common');
   const { locale, setLocale, isPending } = useLocaleSetting();
+  const analytics = useAnalyticsConsent();
 
   if (!user) return null;
 
@@ -77,6 +80,7 @@ export default function SettingsPage() {
             <ChevronRight size={18} className="text-muted-foreground" />
           </Link>
           <LanguageSettingRow value={locale} onChange={setLocale} disabled={isPending} />
+          <AnalyticsSettingRow checked={analytics.granted} onChange={analytics.setGranted} />
           <Link
             href="/settings/feedback"
             data-testid="settings-feedback"
