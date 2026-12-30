@@ -54,6 +54,14 @@ async function maybeSeedAnnualPlanPrompted(context: BrowserContext, seed: boolea
   });
 }
 
+/** twoUserAuthedContext·authedContext 의 짝꿍(user2)으로 다른 브라우저 컨텍스트에서 로그인한다. */
+export async function signInAsPartner(page: Page) {
+  await maybeSeedTourSeen(page.context(), true);
+  await page.goto('/');
+  await signInOnPage(page, EMAIL_2, PASSWORD);
+  await page.waitForSelector('[data-testid="dashboard-header"]', { timeout: 15000 });
+}
+
 type AuthContext = {
   page: Page;
   uid: string;
@@ -87,11 +95,14 @@ type TourFixtureOptions = {
   seedTourSeen: boolean;
   /** 올해 목표 자동 진입 플래그를 미리 심을지 여부 (기본 true → 자동 진입 비활성) */
   seedAnnualPlanPrompted: boolean;
+  /** authedContext·twoUserAuthedContext 로그인 계정의 이용 기록 보내기 답 (기본 false → 보내지 않음, null → 아직 묻지 않음) */
+  seedAnalyticsConsent: boolean | null;
 };
 
 export const test = base.extend<Fixtures & TourFixtureOptions>({
   seedTourSeen: [true, { option: true }],
   seedAnnualPlanPrompted: [true, { option: true }],
+  seedAnalyticsConsent: [false, { option: true }],
 
   noCoupleAuthedPage: async ({ page, context, seedTourSeen }, use) => {
     await clearEmulatorData();
@@ -130,14 +141,17 @@ export const test = base.extend<Fixtures & TourFixtureOptions>({
     await use(page);
   },
 
-  authedContext: async ({ page, context, seedTourSeen, seedAnnualPlanPrompted }, use) => {
+  authedContext: async (
+    { page, context, seedTourSeen, seedAnnualPlanPrompted, seedAnalyticsConsent },
+    use
+  ) => {
     await clearEmulatorData();
     await context.clearCookies();
 
     const uid1 = await createTestUser(EMAIL_1, PASSWORD);
     const uid2 = await createTestUser(EMAIL_2, PASSWORD);
     const coupleId = await seedCoupleWithTwoMembers(uid1, uid2);
-    await seedUserDocument(uid1, EMAIL_1, coupleId);
+    await seedUserDocument(uid1, EMAIL_1, coupleId, { analyticsConsent: seedAnalyticsConsent });
     await seedUserDocument(uid2, EMAIL_2, coupleId);
 
     await maybeSeedTourSeen(context, seedTourSeen);
@@ -175,7 +189,10 @@ export const test = base.extend<Fixtures & TourFixtureOptions>({
     await use({ page, uid: uid1, coupleId });
   },
 
-  twoUserAuthedContext: async ({ page, context, seedTourSeen, seedAnnualPlanPrompted }, use) => {
+  twoUserAuthedContext: async (
+    { page, context, seedTourSeen, seedAnnualPlanPrompted, seedAnalyticsConsent },
+    use
+  ) => {
     await clearEmulatorData();
     await context.clearCookies();
 
@@ -185,6 +202,7 @@ export const test = base.extend<Fixtures & TourFixtureOptions>({
     await seedUserDocument(uid1, EMAIL_1, coupleId, {
       displayName: 'User 1',
       photoURL: 'https://example.com/user1.jpg',
+      analyticsConsent: seedAnalyticsConsent,
     });
     await seedUserDocument(uid2, EMAIL_2, coupleId, {
       displayName: 'User 2',

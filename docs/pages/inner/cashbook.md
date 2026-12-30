@@ -327,6 +327,7 @@ formatCurrency(amount: number): string
 - 카테고리 체계 및 관리: `04a-cashbook-categories.md`
 - 연간 예산 계획: `04b-cashbook-annual-plan.md`
 - 내역 달력 보기(목록 | 달력 전환): `cashbook-calendar.md`
+- 한 달 시작일(월급일·카드 결제일 등 원하는 날부터 한 달): `cashbook-month-start-day.md`
 - 내역 나누기: `cashbook-split.md`
 
 ## 제거된 기능: 점검(월 결산) — 2026-11-07
@@ -337,7 +338,7 @@ formatCurrency(amount: number): string
 
 ## 가계부 설정 (/inner/cashbook/settings)
 
-- **관리**: 예산 · 카테고리 설정 · 알림 설정 · 통화 (안드로이드 앱에서는 플로팅 버블 토글 포함)
+- **관리**: 예산 · 카테고리 설정 · 알림 설정 · 한 달 시작일(`cashbook-month-start-day.md`) · 통화 (안드로이드 앱에서는 플로팅 버블 토글 포함)
 - **화면**: "배경 꾸미기" 한 줄(`settings-link-background`). 오른쪽에 현재 상태("사진 있음"/"사진 없음")를 보여 준다.
   배경 사진 업로드·삭제와 투명도 슬라이더는 하위 화면 `/inner/cashbook/settings/background`에 둔다
   (설정 화면에 펼쳐 두면 자주 쓰는 관리 항목보다 큰 자리를 차지했다).

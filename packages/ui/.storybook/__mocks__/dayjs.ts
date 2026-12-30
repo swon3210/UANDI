@@ -1,7 +1,16 @@
 // Dayjs mock for Storybook — supports the subset of API used in components/stories
 
-const DAY_NAMES_KO = ['일', '월', '화', '수', '목', '금', '토'];
-const DAY_NAMES_SHORT = ['일', '월', '화', '수', '목', '금', '토'];
+const DAY_NAMES = {
+  ko: ['일', '월', '화', '수', '목', '금', '토'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
+const MONTH_NAMES_EN = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const TOKENS = /YYYY|MMM|MM|M|DD|D|ddd|dd|HH|mm/g;
+
+/** 툴바 Locale(preview.tsx 가 <html lang>에 맞춘다) */
+function mockLocale(): 'ko' | 'en' {
+  return typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'ko';
+}
 
 function pad(n: number) {
   return String(n).padStart(2, '0');
@@ -27,20 +36,22 @@ function dayjsObj(d: Date) {
   const obj = {
     _d: d,
     format(fmt: string) {
-      const y = d.getFullYear();
-      const m = d.getMonth() + 1;
-      const day = d.getDate();
-      const dow = DAY_NAMES_SHORT[d.getDay()];
-      return fmt
-        .replace('YYYY', String(y))
-        .replace('HH', pad(d.getHours()))
-        .replace('mm', pad(d.getMinutes()))
-        .replace('MM', pad(m))
-        .replace('M', String(m))
-        .replace('DD', pad(day))
-        .replace('D', String(day))
-        .replace('ddd', dow)
-        .replace('dd', dow);
+      const locale = mockLocale();
+      const month = d.getMonth() + 1;
+      const weekday = DAY_NAMES[locale][d.getDay()];
+      const values: Record<string, string> = {
+        YYYY: String(d.getFullYear()),
+        MMM: locale === 'en' ? MONTH_NAMES_EN[month - 1] : `${month}월`,
+        MM: pad(month),
+        M: String(month),
+        DD: pad(d.getDate()),
+        D: String(d.getDate()),
+        ddd: weekday,
+        dd: locale === 'en' ? weekday.slice(0, 2) : weekday,
+        HH: pad(d.getHours()),
+        mm: pad(d.getMinutes()),
+      };
+      return fmt.replace(TOKENS, (token) => values[token]);
     },
     toDate() {
       return new Date(d);
@@ -86,7 +97,8 @@ function dayjsObj(d: Date) {
       return dayjsObj(new Date(d));
     },
     endOf(unit: string) {
-      if (unit === 'day') return dayjsObj(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999));
+      if (unit === 'day')
+        return dayjsObj(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999));
       if (unit === 'month') return dayjsObj(new Date(d.getFullYear(), d.getMonth() + 1, 0));
       if (unit === 'week') {
         const s = startDate(d, 'week');
@@ -109,7 +121,10 @@ function dayjsObj(d: Date) {
       const otherDate = other._d || other.toDate?.() || new Date(other);
       const ms = d.getTime() - otherDate.getTime();
       if (unit === 'day') return Math.floor(ms / 86400000);
-      if (unit === 'month') return (d.getFullYear() - otherDate.getFullYear()) * 12 + d.getMonth() - otherDate.getMonth();
+      if (unit === 'month')
+        return (
+          (d.getFullYear() - otherDate.getFullYear()) * 12 + d.getMonth() - otherDate.getMonth()
+        );
       return ms;
     },
     isBefore(other: any, unit?: string) {

@@ -160,6 +160,32 @@ export const SixWeeks: Story = {
   },
 };
 
+/** 두 달에 걸친 기간(2026-12-24 ~ 2027-01-24) — 첫 칸과 1월 1일에 달을 함께 적는다. 폭 360px 화면 */
+export const AcrossMonths: Story = {
+  args: {
+    days: buildCalendarDays(
+      new Date(2026, 11, 24),
+      new Date(2027, 0, 24),
+      [
+        makeEntry(new Date(2026, 11, 24, 12), { type: 'income', amount: 3200000 }),
+        makeEntry(new Date(2026, 11, 24, 12), { amount: 62000 }),
+        makeEntry(new Date(2026, 11, 29, 12), { amount: 8000 }),
+        makeEntry(new Date(2027, 0, 1, 12), { amount: 45000 }),
+      ],
+      new Map()
+    ),
+    todayKey: '2026-12-29',
+    selectedKey: '2026-12-29',
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-[328px]">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 /** 큰 금액 — 좁은 칸(폭 360px 화면)에서 넘치지 않는지 확인 */
 export const LargeAmounts: Story = {
   args: {

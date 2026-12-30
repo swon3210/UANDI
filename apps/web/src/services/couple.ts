@@ -10,7 +10,13 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
-import { DEFAULT_CURRENCY, isCurrencyCode, type CurrencyCode } from '@uandi/cashbook-core';
+import {
+  DEFAULT_CURRENCY,
+  isCurrencyCode,
+  parseMonthStart,
+  type CurrencyCode,
+  type MonthStart,
+} from '@uandi/cashbook-core';
 import { getDb } from '@/lib/firebase/config';
 import type { Couple, InviteCode } from '@/types';
 import { updateUserDocument } from './user';
@@ -173,16 +179,27 @@ export async function joinCoupleByInviteCode(
   return { coupleId: inviteCode.coupleId, partnerUid: inviteCode.createdBy };
 }
 
-/** 커플 가계부 통화. 필드가 없는 기존 커플은 KRW */
-export async function getCoupleCurrency(coupleId: string): Promise<CurrencyCode> {
+/** 커플 문서에 있는 가계부 설정 */
+export type CoupleSettings = { currency: CurrencyCode; monthStart: MonthStart };
+
+/** 커플 가계부 설정. 필드가 없는 기존 커플은 KRW, 매월 1일 시작 */
+export async function getCoupleSettings(coupleId: string): Promise<CoupleSettings> {
   const snap = await getDoc(doc(getDb(), 'couples', coupleId));
-  const currency = snap.data()?.currency;
-  return isCurrencyCode(currency) ? currency : DEFAULT_CURRENCY;
+  const { currency, monthStart } = snap.data() ?? {};
+  return {
+    currency: isCurrencyCode(currency) ? currency : DEFAULT_CURRENCY,
+    monthStart: parseMonthStart(monthStart),
+  };
 }
 
 /** 커플 가계부 통화를 바꾼다. 내역이 없을 때만 호출한다(설정 화면이 확인) */
 export async function updateCoupleCurrency(coupleId: string, currency: CurrencyCode) {
   await updateDoc(doc(getDb(), 'couples', coupleId), { currency });
+}
+
+/** 한 달 시작일을 바꾼다. 내역은 그대로고 묶는 방법만 바뀐다 */
+export async function updateCoupleMonthStart(coupleId: string, monthStart: MonthStart) {
+  await updateDoc(doc(getDb(), 'couples', coupleId), { monthStart });
 }
 
 export function subscribeToCouple(

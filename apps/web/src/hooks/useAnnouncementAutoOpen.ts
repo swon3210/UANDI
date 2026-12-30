@@ -6,16 +6,8 @@ import { ANNOUNCEMENTS } from '@/content/announcements';
 import { openAnnouncementSheet } from '@/components/announcements/openAnnouncementSheet';
 import { getUnreadAnnouncements } from '@/lib/announcements';
 import { useAuth } from './useAuth';
-import { TOUR_OPEN_DELAY_MS, TOUR_SEEN_KEY } from './useCashbookEntryAutoOpen';
+import { isTourSeen, TOUR_OPEN_DELAY_MS } from './useCashbookEntryAutoOpen';
 import { useMarkAnnouncementSeen } from './useMarkAnnouncementSeen';
-
-function isTourSeen() {
-  try {
-    return window.localStorage.getItem(TOUR_SEEN_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
 
 /**
  * 대시보드 진입 시 안 읽은 공지 시트를 1회 연다(docs/pages/09-announcements.md).

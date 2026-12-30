@@ -1,4 +1,5 @@
-# PR과 main 푸시마다 lint·타입체크·유닛 테스트·i18n 검사만 돌린다. 배포는 하지 않는다(Vercel이 따로 한다).
+# PR과 main 푸시마다 lint·타입체크·유닛 테스트·i18n 검사와 앱별 빌드를 돌린다. 배포는 하지 않는다(Vercel이 따로 한다).
+# PR에서는 Vercel이 자동으로 빌드하지 않으므로(docs/01-tech-stack.md 「배포」) 빌드 오류는 여기서 잡는다.
 # E2E(Firebase 에뮬레이터)와 prettier 검사는 아직 넣지 않았다 — 포맷은 main에 맞지 않는 파일이 남아 있다.
 name: CI
 
@@ -48,3 +49,38 @@ jobs:
           pnpm --filter web test
           pnpm --filter @uandi/cashbook-core test
           pnpm --filter @uandi/investment-core test
+
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: web
+            # 빌드에 필요한 공개 Firebase 값은 에뮬레이터용 더미를 쓴다
+            run: set -a && . apps/web/.env.test && set +a && pnpm --filter web build
+          - name: blog
+            run: pnpm --filter blog build
+          - name: docs-viewer
+            run: pnpm --filter docs-viewer build
+          - name: ui
+            run: pnpm --filter @uandi/ui build-sb
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      STORYBOOK_DISABLE_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: ${{ matrix.run }}

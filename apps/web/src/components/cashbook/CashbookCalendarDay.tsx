@@ -12,6 +12,8 @@ type CashbookCalendarDayProps = {
   day: CalendarDay;
   isToday: boolean;
   isSelected: boolean;
+  /** 날짜를 '12/24'처럼 달과 함께 적는다 */
+  showMonth?: boolean;
   onSelect: (key: string) => void;
 };
 
@@ -25,6 +27,7 @@ export function CashbookCalendarDay({
   day,
   isToday,
   isSelected,
+  showMonth = false,
   onSelect,
 }: CashbookCalendarDayProps) {
   const t = useTranslations('cashbook.history.calendar');
@@ -60,7 +63,7 @@ export function CashbookCalendarDay({
       )}
     >
       <span className={cn('text-xs tabular-nums', isToday && 'font-semibold text-primary')}>
-        {day.date.getDate()}
+        {showMonth ? dayjs(day.date).format(dateFormat('calendarDay')) : day.date.getDate()}
       </span>
       {upcoming > 0 && (
         <span

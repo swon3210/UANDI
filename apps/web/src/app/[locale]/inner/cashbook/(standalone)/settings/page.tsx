@@ -9,6 +9,7 @@ import { userAtom } from '@/stores/auth.store';
 import { useCashbookDisplaySettings } from '@/hooks/useCashbookDisplaySettings';
 import { FloatingBubbleToggle } from '@/components/cashbook/FloatingBubbleToggle';
 import { CurrencySettingRow } from '@/components/cashbook/CurrencySettingRow';
+import { MonthStartSettingRow } from '@/components/cashbook/MonthStartSettingRow';
 import { BackButton } from '@/components/shell/BackButton';
 import { CASHBOOK_ROUTES } from '@/lib/cashbook-routes';
 
@@ -50,6 +51,7 @@ export default function CashbookSettingsPage() {
             {t('notifications')}
             <ChevronRight size={18} className="text-muted-foreground" />
           </Link>
+          <MonthStartSettingRow coupleId={user?.coupleId ?? null} />
           <CurrencySettingRow coupleId={user?.coupleId ?? null} />
           {/* 모바일 네이티브(안드로이드)에서만 보인다 — 그 외엔 null. */}
           <FloatingBubbleToggle />

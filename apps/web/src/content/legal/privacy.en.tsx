@@ -88,16 +88,17 @@ function PrivacyPolicyBody() {
           generated while you use the Service
         </li>
         <li>
-          <strong>Service usage records</strong>: screens visited, whether key features were used
-          (sign-up, couple connection, the number of budget entries added and how they were added,
-          annual goal creation, feedback submissions and their type, and which budget features were
-          used — such as the calendar view, setting up recurring items, budgets or cash flow,
-          reviewing expected transactions, sending a nudge, and chatting with Mallang — and whether
-          each was done on a screen or through Mallang), usage environment (web, Android, iOS), the
-          Service&rsquo;s internal member identifier (uid), and analytics cookies and device
-          identifiers — collected through Google Analytics. Budget amounts, memos, category names,
-          the content of your chats with Mallang, photos, email addresses, names, and similar
-          information are not sent for analytics.
+          <strong>Service usage records (optional)</strong>: collected only if you agree to
+          &ldquo;Share usage data&rdquo;. Screens visited, whether key features were used (sign-up,
+          couple connection, the number of budget entries added and how they were added, annual goal
+          creation, feedback submissions and their type, and which budget features were used — such
+          as the calendar view, setting up recurring items, budgets or cash flow, reviewing expected
+          transactions, sending a nudge, and chatting with Mallang — and whether each was done on a
+          screen or through Mallang), usage environment (web, Android, iOS), the Service&rsquo;s
+          internal member identifier (uid), and analytics cookies and device identifiers — collected
+          through Google Analytics. Budget amounts, memos, category names, the content of your chats
+          with Mallang, photos, email addresses, names, and similar information are not sent for
+          analytics.
         </li>
       </ul>
 
@@ -113,7 +114,10 @@ function PrivacyPolicyBody() {
         </li>
         <li>Sending push notifications (only if you have agreed)</li>
         <li>Operating the Service, handling errors, and responding to security threats</li>
-        <li>Analyzing usage statistics and improving features</li>
+        <li>
+          Analyzing usage statistics and improving features (only if you agree to &ldquo;Share usage
+          data&rdquo;)
+        </li>
         <li>
           Responding to inquiries, and checking errors reported through Send feedback to improve the
           Service
@@ -130,6 +134,11 @@ function PrivacyPolicyBody() {
           are also destroyed when you delete them yourself or delete your account. Budget entries
           (text) extracted by recognition (OCR) are kept as regular budget information only if you
           confirm saving them.
+        </li>
+        <li>
+          <strong>Service usage records</strong> are kept in Google Analytics for up to 14 months
+          after you last use the Service and then deleted. Once you turn off &ldquo;Share usage
+          data&rdquo;, no new records are collected.
         </li>
         <li>
           <strong>Feedback records</strong> (content, reply email, screenshot, device information)
@@ -179,7 +188,7 @@ function PrivacyPolicyBody() {
               <td className="px-3 py-2 border-b border-border">Google LLC (Firebase)</td>
               <td className="px-3 py-2 border-b border-border">
                 Authentication, database (Firestore), file storage (Storage), push notifications
-                (FCM), usage analytics (Google Analytics)
+                (FCM), usage analytics (Google Analytics, if you agree)
               </td>
               <td className="px-3 py-2 border-b border-border">
                 Google Cloud regions in the United States, Asia, and elsewhere
@@ -187,7 +196,10 @@ function PrivacyPolicyBody() {
             </tr>
             <tr>
               <td className="px-3 py-2 border-b border-border">Vercel Inc.</td>
-              <td className="px-3 py-2 border-b border-border">Web hosting and content delivery</td>
+              <td className="px-3 py-2 border-b border-border">
+                Web hosting and content delivery, and running the servers that handle requests such
+                as AI features
+              </td>
               <td className="px-3 py-2 border-b border-border">United States</td>
             </tr>
             <tr>
@@ -214,26 +226,112 @@ function PrivacyPolicyBody() {
 
       <h2 className="mt-8 text-lg font-semibold">5. Transfers outside Korea</h2>
       <p>
-        The Service processes personal information using infrastructure operated by overseas
-        companies such as Google Cloud, Vercel, and OpenAI. By using the Service, you are deemed to
-        consent to these international transfers.
+        The Service runs on infrastructure operated by overseas companies, so personal information
+        is transferred outside Korea as described below. Transfers to Google Analytics take place
+        only if you agree. The other transfers are outsourced processing and storage needed to
+        provide the Service to you.
       </p>
-      <ul className="list-disc pl-5 space-y-1">
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[40rem] text-sm border border-border">
+          <thead className="bg-muted">
+            <tr>
+              <th className="px-3 py-2 text-left border-b border-border">Recipient (contact)</th>
+              <th className="px-3 py-2 text-left border-b border-border">Country</th>
+              <th className="px-3 py-2 text-left border-b border-border">Items transferred</th>
+              <th className="px-3 py-2 text-left border-b border-border">Purpose</th>
+              <th className="px-3 py-2 text-left border-b border-border">Retention</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Google LLC — Firebase (googlekrsupport@google.com)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Google Cloud regions in the United States, Asia, and others
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Account information, couple connection information, budget information, attached
+                images, feedback, push notification tokens
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Authentication, data storage, and push notifications
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">Same as Section 3</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Google LLC — Google Analytics (googlekrsupport@google.com)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                The United States and other countries where Google operates data centers
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Service usage records in Section 1.C
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Usage statistics and improving features (only if you agree)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Up to 14 months after your last use
+              </td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Vercel Inc. (privacy@vercel.com)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">United States</td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Access logs, IP address, browser/device information, sign-in status, and the budget
+                text, chats with Mallang, and attached images that pass through the server when you
+                use AI features
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Web hosting and content delivery, and handling requests such as AI features
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">Same as Section 3</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 align-top border-b border-border">
+                OpenAI, L.L.C. (contact details in its{' '}
+                <a
+                  href="https://openai.com/policies/kr-privacy-policy/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Korea privacy policy
+                </a>
+                )
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">United States</td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Budget text, chats with Mallang, and images attached to AI features
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Providing AI features (see Section 6)
+              </td>
+              <td className="px-3 py-2 align-top border-b border-border">
+                Destroyed after a certain period under OpenAI&rsquo;s policy
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul className="mt-3 list-disc pl-5 space-y-1">
         <li>
-          <strong>Destination countries</strong>: the United States, some regions in Asia, and
-          others
+          <strong>When and how</strong>: sent over encrypted HTTPS (TLS) when you use the Service
         </li>
         <li>
-          <strong>Purpose</strong>: operating cloud infrastructure, AI processing, and web hosting
+          <strong>Refusing transfers to Google Analytics</strong>: turn off{' '}
+          <strong>Settings &gt; Share usage data</strong>, or do not agree in the first place. Every
+          feature works the same if you refuse.
         </li>
         <li>
-          <strong>Items transferred</strong>: the personal information listed in Section 1
-        </li>
-        <li>
-          <strong>Method</strong>: network transmission over encrypted HTTPS (TLS)
-        </li>
-        <li>
-          <strong>Retention period</strong>: same as Section 3
+          <strong>Refusing other transfers</strong>: nothing is transferred to OpenAI if you do not
+          use AI features such as chatting with Mallang. Transfers to Firebase and Vercel are
+          essential to the Service, so to refuse them you can delete your account or contact us at
+          the email address in Section 14, and you will no longer be able to use the Service.
         </li>
       </ul>
 
@@ -316,6 +414,11 @@ function PrivacyPolicyBody() {
           receiving the request.
         </li>
         <li>You can turn off push notifications at any time in your device settings.</li>
+        <li>
+          You can withdraw your consent to the collection of usage records at any time in{' '}
+          <strong>Settings &gt; Share usage data</strong>. You can ask by email for records already
+          collected to be deleted.
+        </li>
       </ul>
 
       <h2 className="mt-8 text-lg font-semibold">9. Destruction procedure and method</h2>
@@ -369,20 +472,12 @@ function PrivacyPolicyBody() {
         signed in. If you block cookies in your browser settings, sign-in may not work.
       </p>
       <p className="mt-2">
-        The Service also uses Google Analytics (Google Analytics for Firebase) to analyze usage
-        statistics, and for this stores a random identifier in analytics cookies and local storage
-        on your device. The collected information is used as statistics that do not directly
-        identify individual users, and is not used for advertising. You can refuse collection by
-        blocking cookies in your browser settings or installing the{' '}
-        <a
-          href="https://tools.google.com/dlpage/gaoptout"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          Google Analytics Opt-out Browser Add-on
-        </a>
-        .
+        Google Analytics (Google Analytics for Firebase), which we use to analyze usage statistics,
+        runs only if you agree to &ldquo;Share usage data&rdquo;. It then stores a random identifier
+        in analytics cookies and local storage on your device. The collected information is used as
+        statistics and is not used for advertising. You can withdraw your consent at any time in{' '}
+        <strong>Settings &gt; Share usage data</strong>; we then stop sending data and delete the
+        analytics cookies.
       </p>
 
       <h3 className="mt-3 font-semibold">B. App permissions</h3>

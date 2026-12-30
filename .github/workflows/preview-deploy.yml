@@ -1,0 +1,69 @@
+# PR에 `preview` 라벨을 붙이면 uandi-web Preview를 한 번 배포하고, 고정 도메인
+# (uandi-web-preview.vercel.app)을 그 배포에 붙인다. 끝나면 라벨을 뗀다 — 다시 배포하려면 라벨을 다시 붙인다.
+#
+# 브랜치 푸시마다 자동 배포하면 Vercel 하루 배포 한도(100회)를 넘겨 프로덕션 배포까지 막히므로,
+# 자동 배포는 main만 한다(각 프로젝트의 vercel.json `git.deploymentEnabled`).
+#
+# Firebase Auth 승인 도메인은 와일드카드를 지원하지 않으므로, 이 고정 도메인 하나만
+# 승인 도메인에 등록해 두면 어떤 Preview에서든 로그인할 수 있다. 가장 최근에 배포한 Preview가 별칭을 가져간다.
+#
+# 필요한 설정:
+# - GitHub Secret `VERCEL_TOKEN` (Vercel → Account Settings → Tokens, swon3210s-projects 스코프)
+# - Firebase Console → Authentication → 승인된 도메인에 uandi-web-preview.vercel.app 추가
+name: Preview 배포
+
+on:
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: preview-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  deploy:
+    # 포크 PR에는 VERCEL_TOKEN이 전달되지 않으므로 이 저장소의 브랜치만 배포한다
+    if: >-
+      github.event.label.name == 'preview' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: uandi-web-preview
+      url: https://uandi-web-preview.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Vercel 배포와 별칭 연결
+        # bash 를 명시해야 pipefail 이 켜져 `| tee` 뒤에서도 배포 실패를 놓치지 않는다
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          ALIAS: uandi-web-preview.vercel.app
+          SCOPE: swon3210s-projects
+          SHA: ${{ github.event.pull_request.head.sha }}
+          VERCEL: npx --yes vercel@59.23.2
+        run: |
+          # Hobby 요금제는 커밋 작성자가 팀 소유자가 아니면 배포를 막는다. git 정보를 빼고 올려
+          # 토큰 소유자의 배포로 만든다.
+          rm -rf .git
+          $VERCEL link --yes --project uandi-web --scope "$SCOPE" --token "$VERCEL_TOKEN"
+          $VERCEL deploy --yes --scope "$SCOPE" --token "$VERCEL_TOKEN" \
+            --build-env "NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA=$SHA" | tee deploy.out
+          URL=$(grep -oE 'https://[a-z0-9-]+\.vercel\.app' deploy.out | head -n 1)
+          $VERCEL alias set "${URL#https://}" "$ALIAS" --scope "$SCOPE" --token "$VERCEL_TOKEN"
+          echo "### Preview: https://$ALIAS (${SHA:0:8})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 라벨 떼기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/preview"

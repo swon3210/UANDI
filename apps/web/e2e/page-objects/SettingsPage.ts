@@ -10,6 +10,7 @@ export class SettingsPage {
   readonly deleteAccountButton: Locator;
   readonly languageRow: Locator;
   readonly languageSelect: Locator;
+  readonly analyticsSwitch: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -21,6 +22,7 @@ export class SettingsPage {
     this.deleteAccountButton = page.getByTestId('delete-account-button');
     this.languageRow = page.getByTestId('settings-language');
     this.languageSelect = page.getByTestId('settings-language-select');
+    this.analyticsSwitch = page.getByTestId('settings-analytics-switch');
   }
 
   async goto() {

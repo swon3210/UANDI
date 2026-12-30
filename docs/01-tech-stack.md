@@ -47,6 +47,18 @@
 
 ---
 
+## 배포
+
+Vercel 프로젝트는 4개다: `uandi-web`(`apps/web`), `uandi-blog`(`apps/blog`), `uandi-docs-viewer`(`apps/docs-viewer`), `uandi-ui`(`packages/ui`).
+
+- **프로덕션**: main에 병합하면 자동으로 배포된다.
+- **미리보기(Preview)**: 브랜치에 푸시해도 배포하지 않는다. PR에 **`preview` 라벨**을 붙이면 `uandi-web`만 한 번 배포해 <https://uandi-web-preview.vercel.app>에 붙이고 라벨을 뗀다(`.github/workflows/preview-deploy.yml`). 커밋을 더 올린 뒤 다시 보려면 라벨을 다시 붙인다.
+- **이유**: Vercel 무료 요금제는 하루 배포가 100회까지다. 푸시 한 번에 4개 프로젝트가 모두 배포돼 한도를 넘기면 프로덕션 배포까지 막힌다(2026-12-29 실제 발생).
+- **설정**: 각 프로젝트의 `vercel.json` `git.deploymentEnabled`. `*`는 `claude/foo`처럼 `/`가 든 브랜치에 맞지 않으므로 `**`를 쓴다. 이 설정은 푸시한 브랜치의 파일을 따르므로, 이 설정이 없는 옛 브랜치는 main을 합치기 전까지 자동 배포된다.
+- **빌드 확인**: PR의 빌드 오류는 CI의 `Build` 작업이 4개 프로젝트를 빌드해 잡는다.
+
+---
+
 ## 보안 헤더
 
 `apps/web/next.config.ts`의 `headers()`가 모든 페이지 응답에 붙인다(`/__/*` Firebase Auth 핸들러 프록시 제외).

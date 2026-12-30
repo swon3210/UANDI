@@ -6,7 +6,6 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
-import dayjs from 'dayjs';
 import { overlay } from 'overlay-kit';
 import { toast } from 'sonner';
 import { Sheet } from '@uandi/ui';
@@ -57,6 +56,7 @@ import {
   type WizardStepSheetRow,
 } from '@/components/cashbook/plan-wizard/PlanWizardStepSheet';
 import type { AnnualPlanItem } from '@/types';
+import { monthCursorOf } from '@/lib/month-start';
 
 type Draft = {
   monthlyAmounts: number[];
@@ -99,7 +99,8 @@ function WizardPageInner() {
   const user = useAtomValue(userAtom);
   const coupleId = user?.coupleId ?? null;
   const uid = user?.uid ?? '';
-  const year = dayjs().year();
+  // 예산은 기간 이름의 달을 따른다 — 12월 말의 "1월" 기간에는 다음 해 예산이다
+  const year = monthCursorOf().year();
 
   const { data: plan, isPending: planPending } = useAnnualPlan(coupleId, year);
   const { data: categories, isPending: catPending } = useCashbookCategories(coupleId);
